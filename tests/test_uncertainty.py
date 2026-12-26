@@ -1,4 +1,6 @@
 """Uncertainties written beside the elements, their bars on the figures, repeated analyses."""
+import time
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -183,3 +185,19 @@ def test_a_name_without_its_last_number(name, short):
 
 def test_a_table_without_its_list_of_columns():
     assert geochem.RecognizedDataset(df=ROCKS).uncertainties == {}
+
+
+def test_means_of_a_long_table_do_not_take_seconds():
+    """25 s for a core of 1900 analyses with its columns of text: the page looked frozen."""
+    n = 2000
+    df = pd.DataFrame({"Zr": range(n), **{f"Note {i}": ["a", "b"] * (n // 2) for i in range(15)}})
+    start = time.perf_counter()
+    mean, _, members = geochem.average(df, [f"S{i}" for i in range(n)])
+    assert time.perf_counter() - start < 3
+    assert len(mean) == n and mean["Note 3"].tolist()[:3] == ["a", "b", "a"] and members[5] == [5]
+
+
+def test_the_text_of_a_mean_is_the_most_frequent():
+    df = pd.DataFrame({"Zr": [1, 2, 3, 4, 5], "Rock": ["dacite", "basalt", "basalt", None, None]})
+    mean, _, _ = geochem.average(df, ["A", "A", "A", "B", "B"])
+    assert mean["Rock"][0] == "basalt" and pd.isna(mean["Rock"][1])

@@ -248,9 +248,11 @@ def average(df: pd.DataFrame, names, errors: pd.DataFrame | None = None) -> tupl
     positions in df of these analyses. Measured only once, an element keeps its own error.
     """
     df = df.reset_index(drop=True)
-    names = pd.Series(list(names), index=df.index, dtype=object)
-    names = names.where(names.notna() & (names.astype(str) != ""), [("", i) for i in df.index])
-    rank = pd.Series(pd.factorize(names)[0], index=df.index)
+    ranks, seen = [], {}
+    for i, name in enumerate(names):
+        alone = name is None or name != name or name == ""
+        ranks.append(seen.setdefault((i,) if alone else ("", name), len(seen)))
+    rank = pd.Series(ranks, index=df.index, dtype=int)
     sets = rank.groupby(rank)
     numbers = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]
     groups = df[numbers].groupby(rank)
@@ -265,7 +267,10 @@ def average(df: pd.DataFrame, names, errors: pd.DataFrame | None = None) -> tupl
         if c in numbers:
             out[c] = mean[c]
         else:
-            first = df[c].groupby(rank).agg(lambda v: v.dropna().mode(dropna=True).iloc[0] if v.notna().any() else None)
+            said = df[c].notna()
+            times = pd.DataFrame({"of": rank[said], "text": df[c][said].astype(object)}).groupby(["of", "text"], sort=False).size()
+            most = times.reset_index(name="n").sort_values("n", ascending=False, kind="stable").drop_duplicates("of")
+            first = most.set_index("of")["text"].reindex(mean.index)
             out[c] = first.astype(df[c].dtype) if first.notna().all() else first
     result = pd.DataFrame(out).reset_index(drop=True)
     result.attrs = dict(df.attrs)
