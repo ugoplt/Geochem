@@ -685,6 +685,43 @@ customize(fig, cfg)
 Un même `PlotConfig` peut être réutilisé sur toutes les figures pour un rendu
 homogène (charte graphique). Voir `examples/customization_demo.py`.
 
+### Tous les points d'une colonne
+
+Dans un profil ou un log, `column_styles` change tous les points d'une colonne, quel que soit leur groupe :
+
+```python
+geochem.customize(fig, column_styles={"Hg": {"color": "#d7263d", "marker": "D", "size": 90, "alpha": 0.8}})
+```
+
+Sur la page : clique un point, puis « Modifier : Tous les points de Hg ».
+
+## Exports bruts des appareils
+
+Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
+
+| Appareil | Ce qui est lu | Essayé sur |
+|---|---|---|
+| Ablation laser, GLITTER | bloc des teneurs, limites de détection comprises ; numéros d'ordre ôtés des noms | un export réel (GLITTER 4.4.4) |
+| Ablation laser, tableaux d'iolite ou de LADR | en-têtes `Fe_ppm_m57`, `57Fe`, colonnes `_LOD` | tableaux publiés qui gardent ces en-têtes |
+| Microsonde JEOL | tableau récapitulatif en mass %, noms pris dans « Comment », lignes Minimum, Maximum, Average et Sigma retirées | exports réels |
+| pXRF Olympus Vanta | en-têtes en français ou en anglais | un export réel |
+| pXRF Niton | colonne « Units » | un export réel |
+| pXRF Bruker | tout en % sans que le fichier le dise : reconnu à ses valeurs, et signalé | exports réels |
+| Scanner de carottes (Itrax) | position, coups en profil et en log seulement, mesures non valides retirées | exports réels |
+| ICP-MS MassHunter | en-têtes sur deux lignes, blancs et étalons retirés | fichier imité, pas d'export réel trouvé |
+| ICP-OES, ICP-MS, une ligne par élément | longueurs d'onde, gaz de cellule, tableau remis en colonnes | fichiers imités |
+| WD-XRF, une feuille par échantillon | feuilles réunies | classeurs réels |
+
+Refusés, avec la marche à suivre : le signal du laser en coups par seconde (il faut d'abord le réduire), le rapport
+complet de la microsonde, et ses tableaux en mole %, atom %, K-ratio ou cations.
+
+Tout ce que l'outil a déduit ou retiré est écrit à la lecture. Sur la page, « Voir » permet de corriger, et de donner
+une unité d'un coup à toutes les colonnes qui n'en ont pas.
+
+Fichiers qui ont servi à ces essais, tous en accès libre sur Zenodo (numéro de dépôt) : 11452155 (Vanta), 17183951 (Niton),
+15471723 et 23919092 (Bruker), 21415547 et 17414107 (scanners), 6349264 (microsonde JEOL), 7516492 et 4593408 (microsonde et ablation laser),
+17122783 (zircons), 8290569 (WD-XRF). Aucune de leurs valeurs n'est copiée ici : les tests utilisent des fichiers inventés.
+
 ## Filtrage qualité (enlever les valeurs bizarres)
 
 Trois contrôles indépendants, dans l'appli (« 2b · Nettoyage qualité ») ou en code :
@@ -776,6 +813,7 @@ geochem/
   units.py          unités et conversions
   iron.py           fer total
   recognizer.py     chargement tableur + classement des colonnes
+  instruments.py    exports bruts des logiciels d'appareils
   style.py          style publication
   customize.py      couche de personnalisation fine
   markers.py        les 145 symboles (formes et remplissages)

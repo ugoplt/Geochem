@@ -310,6 +310,7 @@ function showReading() {
   };
   const main = el("button", { className: "main", disabled: true, onclick: () => apply(changes, main) }, "Appliquer");
 
+  const setters = new Map(), bare = info.columns.filter(c => c.bare);
   const row = c => {
     const unit = select([["Automatique", null], ...options.units.map(u => [u, u])], c.unit || null, v => edit({ unit: v }),
       { "aria-label": `Unité de ${c.raw}` });
@@ -328,6 +329,12 @@ function showReading() {
         ...names.map(([label, code]) => el("option", { value: code }, label)))));
     name.value = c.name || "";
     unit.hidden = !measured(c.name);
+    setters.set(c.raw, (element, u) => {
+      name.value = element;
+      unit.hidden = false;
+      unit.selectedIndex = options.units.indexOf(u) + 1;
+      edit({});
+    });
     return el("tr", { className: c.changed ? "changed" : "" },
       el("td", {}, el("b", {}, c.raw), el("small", {}, c.examples.join(" ; "))),
       el("td", {}, name, c.name && !c.used ? el("small", {}, "Pas utilisée : une autre colonne l’est à sa place.") : null),
@@ -341,6 +348,10 @@ function showReading() {
     info.notes.length ? el("ul", {}, ...info.notes.map(n => el("li", {}, n))) : null,
     el("p", {}, "Une colonne est mal lue ? Choisis ce qu’elle contient, et son unité. Ton fichier ne change pas. "
       + "Une colonne « Pas lue » peut quand même servir à colorer les points."),
+    bare.length > 1 ? el("div", { className: "reading" }, field(`Donner une unité aux ${bare.length} colonnes qui n’en ont pas`,
+      select([["Laisser comme elles sont lues", null], ...options.units.map(u => [u, u])], null,
+        u => { if (u) for (const c of bare) setters.get(c.raw)(c.bare, u); }),
+      { hint: `Pour toutes d’un coup : ${bare.slice(0, 8).map(c => c.raw).join(", ")}${bare.length > 8 ? "…" : ""}` })) : null,
     ...table("Pas reconnues", info.columns.filter(c => !c.name && !c.beside)),
     ...table("Reconnues", info.columns.filter(c => c.name || c.beside)),
     el("div", { className: "apply" }, wrong, main,
@@ -444,7 +455,8 @@ async function refresh() {
         else {
           const dpi = sharpness(name === shown.name ? view.scale : 1);
           showPicture(await ask("show", { name, settings: sent, dpi }), name, dpi);
-          if (picked.length || name === "Log stratigraphique") syncPanel();
+          if (stale) { stale = false; buildPanel(); }
+          else if (picked.length || places.columns.length) syncPanel();
         }
       }
     } catch (e) {
@@ -637,6 +649,7 @@ for (const end of ["touchend", "touchcancel"]) $("#figure").addEventListener(end
 // A sample is known by its row in the opened table: info.names[row], info.lines[row]…
 
 let places = null, pointed = null, picked = [], adding = false;
+let scope = "points", clicked = null;      // what the card changes; the column of the clicked point, on a profile or a log
 const number = v => v.toLocaleString("fr", { maximumSignificantDigits: 6 });
 
 /** Column 28 of a sheet is AB. */
@@ -721,8 +734,10 @@ function showPoint(p) {
 }
 
 /** The panel becomes the card of the picked samples, or the settings again. */
-function pick(rows) {
+function pick(rows, column = null) {
   const first = !picked.length;
+  if (first || !rows.length) scope = "points";
+  clicked = column;
   picked = rows;
   if (rows.length) closeLayer();
   if (!rows.length) adding = false;
@@ -764,8 +779,10 @@ $("#picture").onclick = e => {
     else if (layer) closeLayer();
     return;
   }
-  if (adding || e.shiftKey || e.ctrlKey || e.metaKey) return pick(toggled(picked, row, !picked.includes(row)));
-  pick(picked.length === 1 && picked[0] === row ? [] : [row]);
+  const column = places.columns[p[6]]?.name ?? null;
+  if (adding || e.shiftKey || e.ctrlKey || e.metaKey) return pick(toggled(picked, row, !picked.includes(row)), column);
+  // the same sample on another curve: its card, for that column
+  pick(picked.length === 1 && picked[0] === row && clicked === column ? [] : [row], column);
 };
 $("#picture").onload = markPoints;
 new ResizeObserver(() => { if (view.scale !== 1) lookAt(view.scale, view.x, view.y); else markPoints(); }).observe($("#figure"));
@@ -1392,9 +1409,93 @@ function nameWritten(row) {
 }
 
 /** The card of the picked samples: who they are, their look, their values. */
+const LOOKS = ["color", "shape", "fill", "size", "alpha"];
+
+/** The controls of a look, and what goes back to the default. */
+function lookFields(look, own, reset) {
+  return [
+    el("div", { className: "field look" },
+      field("Couleur", el("input", { type: "color", value: look.color, oninput: e => own({ color: e.target.value }) })),
+      field("Forme", select(labels(options.shapes), look.shape, v => own({ shape: v }))),
+      field("Intérieur", select(labels(options.fills), look.fill, v => own({ fill: v })))),
+    range("Taille", look.size, SIZE, v => own({ size: v })),
+    range("Opacité", look.alpha, ALPHA, v => own({ alpha: v }), percent),
+    reset && el("div", { className: "field" }, reset),
+  ].filter(Boolean);
+}
+
+/** The points of a whole column, of a profile or a log, whatever the diagram shows of the others. */
+function changeColumn(name, patch) {
+  const { [name]: mine, ...others } = settings.column_points;
+  change({ column_points: patch ? { ...others, [name]: { ...mine, ...patch } } : others }, patch ? 80 : 0, `column ${name} ${Object.keys(patch || {})}`);
+}
+
+const lookOfColumn = name => ({ ...places?.columns.find(c => c.name === name), ...settings.column_points[name] });
+
+function resetColumn(name) {
+  const button = el("button", { className: "link", onclick: () => {
+    changeColumn(name, null);
+    stale = true;                     // its look is only known once the figure is drawn again
+  } }, "Comme au départ");
+  sync.push(() => { button.hidden = !(name in settings.column_points); });
+  button.hidden = !(name in settings.column_points);
+  return button;
+}
+
+/** The points of each column, without a click on the figure. */
+function columnPointsField() {
+  const box = el("div", { className: "field" });
+  let shown;
+  const show = () => {
+    const names = (places?.columns || []).map(c => c.name);
+    if (!names.includes(lookedColumn)) lookedColumn = names[0];
+    const key = JSON.stringify([names, lookedColumn]);
+    if (key === shown) return;
+    shown = key;
+    box.hidden = !names.length;
+    if (names.length) box.replaceChildren(
+      field("Points de la colonne", select(names.map(n => [n, n]), lookedColumn, v => { lookedColumn = v; show(); })),
+      ...lookFields(lookOfColumn(lookedColumn), patch => changeColumn(lookedColumn, patch), resetColumn(lookedColumn)));
+  };
+  sync.push(show);
+  show();
+  return box;
+}
+let lookedColumn = null, stale = false;
+
+/** One place to say how far the choices of the card go: this point, its column, its group, all of them. */
+function scopeField() {
+  const one = picked.length === 1, group = info.group_of[picked[0]];
+  const choices = [[one ? "Ce point" : `Ces ${picked.length} points`, "points"]];
+  if (places?.columns.some(c => c.name === clicked)) choices.push([`Tous les points de ${clicked}`, "column"]);
+  if (settings.group && group && picked.every(r => info.group_of[r] === group) && info.groups.some(g => g.name === group) && !places?.own_colors)
+    choices.push([`Tout le groupe ${group}`, "group"]);
+  choices.push(["Tous les points", "all"]);
+  if (!choices.some(([, v]) => v === scope)) scope = "points";
+  return field("Modifier", select(choices, scope, v => { scope = v; buildPanel(); }));
+}
+
+/** The look of more than the picked points. */
+function widerLook() {
+  if (scope === "column") return lookFields(lookOfColumn(clicked), patch => changeColumn(clicked, patch), resetColumn(clicked));
+  if (scope === "group") {
+    const name = info.group_of[picked[0]], group = info.groups.find(g => g.name === name);
+    return lookFields(group, patch => change({ groups: { ...settings.groups, [name]: { ...settings.groups[name], ...patch } } }, 80));
+  }
+  // all: the choices of each group, column or point no longer count for what is chosen here
+  const without = (styles, keys) => Object.fromEntries(Object.entries(styles).map(([k, own]) =>
+    [k, Object.fromEntries(Object.entries(own).filter(([key]) => !keys.includes(key)))]).filter(([, own]) => Object.keys(own).length));
+  return lookFields(lookOf(picked[0]), patch => {
+    const keys = Object.keys(patch), groups = without(settings.groups, keys);
+    if (settings.group && patch.color) for (const g of info.groups) groups[g.name] = { ...groups[g.name], color: patch.color };
+    change({ ...patch, groups, points: without(settings.points, keys), column_points: without(settings.column_points, keys) }, 80);
+  });
+}
+
 function pointCard() {
   const rows = picked, one = rows.length === 1, look = lookOf(rows[0]);
   const own = (patch, wait = 80) => changePoints(rows, patch, wait);
+  if (one && clicked) Object.assign(look, places?.columns.find(c => c.name === clicked), ownStyle(rows[0]));
   const label = el("input", { type: "checkbox", checked: rows.every(nameWritten), disabled: rows.every(r => !info.names[r]),
     onchange: () => own({ label: label.checked }, 0) });
   const noName = el("p", {}, "Ce diagramme n’écrit pas les noms.");
@@ -1412,7 +1513,7 @@ function pointCard() {
   sync.push(() => {
     noName.hidden = !places || places.named;
     if (one) here.replaceChildren(...coordinatesOf(rows[0]));
-    reset.hidden = rows.every(row => !["color", "shape", "fill", "size", "alpha"].some(k => k in ownStyle(row)));
+    reset.hidden = rows.every(row => !LOOKS.some(k => k in ownStyle(row)));
   });
   return [
     el("div", { className: "who" },
@@ -1421,13 +1522,9 @@ function pointCard() {
       one ? (info.names_cols.length || info.sheet ? el("p", {}, whereInFile(rows[0])) : null) : el("ul", {}, ...rows.map(row => el("li", {}, fullName(row)))),
       one && info.group_of[rows[0]] && info.group_of[rows[0]] !== nameOf(rows[0]) ? el("p", {}, info.group_of[rows[0]]) : null,
       more, here),
+    scopeField(),
+    ...(scope === "points" ? lookFields(look, own) : widerLook()),
     el("div", { className: "field" }, el("label", { className: "check" }, label, one ? "Écrire son nom" : "Écrire leurs noms"), noName),
-    el("div", { className: "field look" },
-      field("Couleur", el("input", { type: "color", value: look.color, oninput: e => own({ color: e.target.value }) })),
-      field("Forme", select(labels(options.shapes), look.shape, v => own({ shape: v }))),
-      field("Intérieur", select(labels(options.fills), look.fill, v => own({ fill: v })))),
-    range("Taille", look.size, SIZE, v => own({ size: v })),
-    range("Opacité", look.alpha, ALPHA, v => own({ alpha: v }), percent),
     el("div", { className: "field" },
       el("div", { className: "both" }, el("button", { className: "plain", onclick: () => removePoints(rows) },
         one ? "Retirer ce point" : "Retirer ces points"), reset),
@@ -1635,7 +1732,7 @@ function profileField() {
     el("div", { className: "field" }, el("div", { className: "label" }, "Colonnes"), columns,
       el("p", {}, "Aucune choisie : choix automatique. 10 au plus.")),
     field("Événements", marks, { hint: "Un par ligne : une profondeur ou un intervalle, puis son nom." }),
-    paletteSelect("Couleurs des colonnes", "column_colors"));
+    paletteSelect("Couleurs des colonnes", "column_colors"), fold("Points de chaque colonne", columnPointsField()));
 }
 
 const coreField = () => info.groups.length > 1
@@ -1755,6 +1852,7 @@ function logField() {
       settings.ages.trim() ? chart() : null]],
     ["Courbes", () => [missing, curveButtons(told => sync.push(told)),
       check("Montrer les points", "log_points"),
+      fold("Points de chaque colonne", columnPointsField()),
       fold("Rapports, seuils, échelles, couleurs", curves.node,
         examples([["A + B", "deux courbes sur le même axe"], ["A/B", "un rapport"], ["A : 50", "une ligne à 50"],
           ["A : 0 à 1 nom", "une bande grise"], ["A log", "une échelle logarithmique"],

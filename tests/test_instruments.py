@@ -390,3 +390,13 @@ def test_replicates_are_named_after_the_object(read):
     data = read("Nr,Object,Type,Units,Zr,Sr,Rb\n" + "".join(
         f"{i},MAR_{i // 3},TestAll Geo,ppm,{200 + i},{300 + i},{60 + i}\n" for i in range(12)))
     assert list(data.canonical_df()["Sample"][:4]) == ["MAR_0", "MAR_0", "MAR_0", "MAR_1"]
+
+
+def test_a_sheet_per_season_is_not_one_table(tmp_path):
+    path = tmp_path / "seasons.xlsx"
+    table = {"Sample number": [1, 2, 3], "Zn µg/L": [5, 6, 7], "Pb µg/L": [1, 2, 3], "Cu µg/L": [1, 2, 3]}
+    with pd.ExcelWriter(path) as book:
+        pd.DataFrame(table | {"Fe µg/L": [1, 2, 3]}).to_excel(book, sheet_name="Summer", index=False)
+        pd.DataFrame(table | {"Na mg/L": [8, 9, 9], "St.Dev.": [1, 1, 1]}).to_excel(book, sheet_name="Winter", index=False)
+    data = geochem.load(path)
+    assert data.sheet == "Summer" and "Na" not in data.canonical_df() and "St.Dev." not in data.df

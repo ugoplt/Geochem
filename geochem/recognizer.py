@@ -45,6 +45,7 @@ class RecognizedDataset:
     lines: list[int | None] = field(default_factory=list)
     across: bool = False                             # the samples were in columns
     row_units: dict[str, str] = field(default_factory=dict)   # units written under the headers
+    without_unit: dict[str, str] = field(default_factory=dict)      # {header: element}, when the file says no unit
 
     @property
     def majors(self) -> list[str]:
@@ -805,7 +806,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
                for raw, canonical in mapping.items()]
     return RecognizedDataset(df=df.reset_index(drop=True), columns=columns, notes=notes,
                              lines=[int(i) if i > 0 else None for i in df.index], across=upright is not table,
-                             row_units=every_unit)
+                             row_units=every_unit, without_unit=reading.elements)
 
 
 def _chemistry(dataset: RecognizedDataset) -> list[str]:
@@ -830,6 +831,9 @@ def _join(base: RecognizedDataset, other: RecognizedDataset) -> bool:
     if left is None or right is None or 2 * right.isin(left).sum() < min(len(left), len(right)):
         return False
     known = {c.canonical for c in base.columns if c.canonical}
+    again = [name for name in _chemistry(other) if name in known]
+    if 2 * len(again) > len(_chemistry(other)):           # measured twice, another season or another method
+        return False
     added = [c for c in other.columns
              if c.raw_name not in base.df and c.canonical not in known]
     if not added:
@@ -843,6 +847,7 @@ def _join(base: RecognizedDataset, other: RecognizedDataset) -> bool:
     base.lines += [None] * (len(joined) - len(base.lines))
     base.df = joined.reset_index(drop=True)
     base.columns += added
+    base.without_unit |= {c.raw_name: other.without_unit[c.raw_name] for c in added if c.raw_name in other.without_unit}
     base.notes += [note for note in other.notes if note not in base.notes]
     return True
 

@@ -241,8 +241,10 @@ class Reading:
         self.oxides = {c: name for c, name in mapping.items() if name in _OF_OXIDES and said.get(c) in (None, "wt%")}
         self.bare = [c for c in df.columns if not said.get(c) and (name := _element(c)) is not None
                      and name not in OXIDES and oxide_fraction(c, name) == 1]
+        self.elements = {c: _element(c) for c in self.bare if recognize(str(c)) or re.search(r"\d", str(c))}
         for look in (self._stage, self._cations, self._column_of_units, self._title, self._limits, self._percent, self._halogens):
             look()
+        self.elements = {c: name for c, name in self.elements.items() if c not in self.out}
 
     def _take(self, unit: str, columns: list[str] | None = None) -> None:
         for c in self.bare if columns is None else columns:

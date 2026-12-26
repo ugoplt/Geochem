@@ -184,7 +184,7 @@ def default_settings(df, group=None) -> dict:
     return {
         "group": group, "palette": "Okabe-Ito", "shape": "varied", "fill": "full",
         "color": "#0072B2", "size": 25 if crowded else 50, "alpha": 0.75 if crowded else 1.0,
-        "outline": "Noir", "outline_width": 0.8, "groups": {}, "points": {},
+        "outline": "Noir", "outline_width": 0.8, "groups": {}, "column_points": {}, "points": {},
         "names": False, "names_col": None, "named": [], "names_size": 7,
         "titles": {}, "title_size": 12, "title_bold": True, "font": "sans-serif",
         "font_size": 10, "label_size": 11, "tick_size": 9, "grid": False,
@@ -217,6 +217,8 @@ def clean_settings(given, defaults: dict, df) -> dict:
         kept["titles"] = {k: v for k, v in titles.items() if k in DIAGRAMS and _text(v) and v}
     if isinstance(groups := given.get("groups"), dict):
         kept["groups"] = _styles(groups, GROUP_RULES)
+    if isinstance(columns := given.get("column_points"), dict):
+        kept["column_points"] = _styles({c: s for c, s in columns.items() if len(str(c)) <= 200}, GROUP_RULES)
     if isinstance(points := given.get("points"), dict):
         rows = set(map(str, range(len(df))))
         kept["points"] = _styles({r: s for r, s in points.items() if r in rows}, POINT_RULES)
@@ -354,8 +356,10 @@ class Studio:
         used, beside = self.dataset.used, {
             header: f"Incertitude de {ratio}" if kind == ERROR else "Corrélation des incertitudes"
             for header, (ratio, kind) in self.dataset.companions.items()}
+        bare = self.dataset.without_unit
         return [{"raw": str(c.raw_name), "name": c.canonical, "unit": c.unit or "", "used": c.raw_name in used or c.raw_name in beside,
                  **({"beside": beside[c.raw_name]} if c.raw_name in beside else {}),
+                 **({"bare": bare[c.raw_name]} if c.raw_name in bare else {}),
                  "changed": c.raw_name in self.changes,
                  "examples": [_written(v) for v in self.dataset.df[c.raw_name].dropna().head(3)]}
                 for c in self.dataset.columns]
@@ -772,6 +776,7 @@ class Studio:
             cfg.marker_color = s["color"]
         cfg.marker_edgecolor, cfg.marker_edgewidth = OUTLINES[s["outline"]], s["outline_width"]
         cfg.point_names, cfg.point_names_fontsize = self._point_names(df, rows, s), s["names_size"]
+        cfg.column_styles = {c: {"marker" if k == "shape" else k: v for k, v in own.items()} for c, own in s["column_points"].items()}
         cfg.point_styles = self._point_styles(df, rows, s)
         cfg.band_color = s["band_color"] if s["look"] == "band" else None
         cfg.legend.loc, cfg.legend.fontsize = s["legend_loc"], s["legend_size"]
@@ -851,18 +856,19 @@ class Studio:
         """
         The picture of the page, and where each sample is in it:
         points = [x, y, row of the opened table, panel, value on x, value on y], x and y as
-        shares of the picture; panels = [name of x, name of y, elements along x of a spider].
+        shares of the picture, then the rank in columns = [{name and look of its points}] on
+        a profile or a log; panels = [name of x, name of y, elements along x of a spider].
         """
         with self._figure(name, settings) as (fig, df, rows, s):
             fig.draw_without_rendering()            # settles the layout, as savefig would
             box = fig.get_tightbbox().padded(plt.rcParams["savefig.pad_inches"])
-            panels, points = self._places(fig, box, df, rows, s)
+            panels, points, columns = self._places(fig, box, df, rows, s)
             # names are only written in figures that are not small multiples
             named = name == LOG or any(isinstance(c, PathCollection) and c.get_gid() is None
                         for ax in fig.axes for c in ax.collections)
             out = io.BytesIO()
             fig.savefig(out, format="png", dpi=dpi, bbox_inches=box)
-        return out.getvalue(), {"panels": panels, "points": points, "named": named,
+        return out.getvalue(), {"panels": panels, "points": points, "columns": columns, "named": named,
                                 "ignored": getattr(fig, "_ignored", []), "unread": getattr(fig, "_unread", []), "not_ages": getattr(fig, "_not_ages", []), "hidden_ages": getattr(fig, "_hidden_ages", []), "own_colors": getattr(fig, "_own_colors", False),
                                 "log": self._log(fig, box)}
 
@@ -894,7 +900,7 @@ class Studio:
         groups = ({str(g): i for g, i in df.groupby(s["group"]).indices.items()} if s["group"]
                   else {"": np.arange(len(df))})
         corners = [ax.get_position().p0 for ax in fig.axes]
-        panels, points = [], []
+        panels, points, columns = [], [], []
 
         def written(ax, side):
             """The name of an axis: its own, or the one at the edge of its row or column."""
@@ -903,11 +909,11 @@ class Studio:
             near = [a for a, corner in zip(fig.axes, corners) if abs(corner[at] - here) < 1e-3]
             return next((plain_label(t) for a in (ax, *near) if (t := getattr(a, f"get_{side}label")())), "")
 
-        def add(ax, places, who):
+        def add(ax, places, who, column=()):
             pixels = ax.transData.transform(places)
             shares = (pixels / fig.dpi - (box.x0, box.y0)) / (box.width, box.height)
             points.extend([round(float(x), 5), round(1 - float(y), 5), int(rows[i]), len(panels),
-                           float(f"{u:.7g}"), float(f"{v:.7g}")]
+                           float(f"{u:.7g}"), float(f"{v:.7g}"), *column]
                           for (x, y), pixel, i, (u, v) in zip(shares, pixels, who, places)
                           if ax.bbox.contains(*pixel))
 
@@ -921,7 +927,11 @@ class Studio:
                     label = dots.get_gid().removeprefix("group:")
                 who = groups.get("" if label.startswith("_") else label, ())
                 if len(who) == len(places):         # else rows were left out: who is who is lost
-                    add(ax, places, who)
+                    column = getattr(dots, "_column", None)
+                    if column is not None and column not in (known := [c["name"] for c in columns]):
+                        columns.append({"name": column, **dots._look})
+                        known.append(column)
+                    add(ax, places, who, () if column is None else (known.index(column),))
             for line in ax.lines:                   # the curves of a group, one after the other
                 gid = line.get_gid() or ""
                 if not gid.startswith("group:"):
@@ -934,7 +944,7 @@ class Studio:
                     ticks = [plain_label(t.get_text()) for t in ax.get_xticklabels()]
             panels.append([written(ax, "x"), written(ax, "y"), *([ticks] if ticks else [])]
                           if ax.axison else None)
-        return panels, points
+        return panels, points, columns
 
     def archive(self, settings, progress=lambda done, total: None) -> bytes:
         """ZIP of every figure the data allow, in the chosen formats."""

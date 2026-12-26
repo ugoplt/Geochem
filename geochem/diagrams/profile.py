@@ -204,7 +204,9 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
         start, end = ticks[0], ticks[-1]
         margin = 0.13 * (end - start)
         ax.set_xlim(start - margin, end + margin)
-        written = ticks if len(ticks) <= 3 else ticks[[0, -1]]
+        # "0.020 0.024 0.028" would touch
+        long = max(len(f"{t:.10g}") for t in ticks) > 4
+        written = ticks if len(ticks) <= (2 if long else 3) else ticks[[0, -1]]
         ax.set_xticks(written)
         ax.set_yticks([])
         ax.tick_params(axis="x", top=True, labeltop=True, direction="in", length=5, width=1.1, pad=-17)
@@ -233,10 +235,11 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
                 ax.fill_betweenx(curve.index, start, curve, color=color, lw=0, zorder=1, gid="reference")
 
         for group, rows in df.groupby(group_col) if grouped else [("_samples", df)]:
-            ax.scatter(rows[name], rows[level], s=20, zorder=3, lw=0.5, edgecolors="black",
-                       color=group_color.get(group, "#1C1D1A"),
-                       label=str(group) if len(group_color) > 1 else "_samples",
-                       gid=f"group:{group}" if grouped else "group:_samples")
+            dots = ax.scatter(rows[name], rows[level], s=20, zorder=3, lw=0.5, edgecolors="black",
+                              color=group_color.get(group, "#1C1D1A"),
+                              label=str(group) if len(group_color) > 1 else "_samples",
+                              gid=f"group:{group}" if grouped else "group:_samples")
+            dots._column = name
         for _, bottom, _ in (units or [])[:-1]:
             ax.axhline(bottom, color="black", lw=1, zorder=0.6, gid="reference")
         for j, (a, b, _) in enumerate(events):
