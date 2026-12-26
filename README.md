@@ -391,7 +391,7 @@ Sans `shown`, tout ce qui est tapé est montré. Sur la page, ce sont les cases 
 
 #### Dessiner le log à la main
 
-Sur la page, un clic sur le log, ou « Ajouter une couche », ouvre une petite fenêtre : roche, faciès, âge, autre colonne ou
+Sur la page, un clic sur le log, ou « + Couche », ouvre une petite fenêtre : roche, faciès, âge, autre colonne ou
 repère. La couche part de la fin de la précédente ; ses deux limites se tirent à la souris ou au doigt, et le contact avec la
 voisine suit. « Couche suivante » continue la coupe. Un clic sur une couche, dans la figure ou dans la liste du panneau, la
 modifie ou l'efface. L'onglet Courbes allume et éteint chaque courbe d'un clic.
@@ -685,6 +685,24 @@ customize(fig, cfg)
 Un même `PlotConfig` peut être réutilisé sur toutes les figures pour un rendu
 homogène (charte graphique). Voir `examples/customization_demo.py`.
 
+### Zones surlignées
+
+Une partie d'une figure peut être mise en évidence, après `customize()` :
+
+```python
+geochem.highlight(fig, x=(50, 57), y=(2, 6), name="Zone A")           # un rectangle
+geochem.highlight(fig, y=(2.5, 3), color="#7CFC5B")                   # une bande : sans x, toute la largeur
+geochem.highlight(fig, x=(50, 57), y=(2, 6), shape="oval", edge=True)
+geochem.highlight(fig, points=[(50, 2), (57, 3), (52, 6)], shape="free")
+```
+
+- Une zone est tenue par les valeurs des axes, pas par l'image : elle reste au même endroit des données si la taille ou
+  l'échelle change. Elle passe sous les points et les noms de champs.
+- `panel` choisit un des diagrammes d'une planche, par son nom : `from geochem.highlight import frames`, puis `frames(fig)`.
+- Sur un profil ou un log, `y` est un niveau et `columns=("Zn", "Pb")` limite la zone à ces colonnes.
+
+Sur la page : bouton « Surligner », puis glisser sur la figure (rectangle, ovale, bande, main levée).
+
 ### Barres d'erreur et mesures répétées
 
 Les colonnes d'erreur écrites à côté des éléments sont lues : `Zn Err`, `Zn.Error`, `Mg Error1s`, `Sr88_ppm_2SE`,
@@ -847,6 +865,7 @@ geochem/
   recognizer.py     chargement tableur + classement des colonnes
   instruments.py    exports bruts des logiciels d'appareils
   uncertainty.py    colonnes d'erreur, barres d'erreur, moyenne des mesures répétées
+  highlight.py      zones surlignées
   style.py          style publication
   customize.py      couche de personnalisation fine
   markers.py        les 145 symboles (formes et remplissages)

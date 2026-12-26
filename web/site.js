@@ -414,6 +414,8 @@ function markCurrent() {
 function choose(name) {
   if (name === current) return;
   current = name;
+  zoneAt = null;
+  stopMarking();
   $("#pick-select").value = name;
   markCurrent();
   buildPanel();
@@ -456,7 +458,7 @@ async function refresh() {
           const dpi = sharpness(name === shown.name ? view.scale : 1);
           showPicture(await ask("show", { name, settings: sent, dpi }), name, dpi);
           if (stale) { stale = false; buildPanel(); }
-          else if (picked.length || places.columns.length || settings.errors) syncPanel();
+          else if (picked.length || places.columns.length || settings.errors || zonesHere().length) syncPanel();
         }
       }
     } catch (e) {
@@ -520,7 +522,9 @@ addEventListener("keydown", e => {
   if (key === "y" || e.shiftKey) redo(); else undo();
 });
 addEventListener("keydown", e => {
+  if (e.key === "Escape" && marking) return stopMarking();
   if (e.key === "Escape" && layer) return closeLayer();
+  if (e.key === "Escape" && zoneAt !== null && !$("#tool").hidden && !$("#info").open) return openZone(null);
   if (e.key === "Escape" && picked.length && !$("#tool").hidden && !$("#info").open) pick([]);
 });
 
@@ -534,7 +538,7 @@ function showPicture({ png, places: found }, name, dpi) {
   $("#picture").src = URL.createObjectURL(new Blob([png], { type: "image/png" }));
   $("#picture").alt = `Diagramme ${name}`;
   $("#picture").hidden = false;
-  $("#zoom").hidden = false;
+  $("#zoom").hidden = $("#mark").hidden = false;
   $("#message").hidden = true;
   showDownloads(true);
 }
@@ -543,7 +547,8 @@ function showMessage(text) {
   $("#message").textContent = text;
   $("#message").hidden = false;
   $("#picture").hidden = true;
-  $("#zoom").hidden = true;
+  $("#zoom").hidden = $("#mark").hidden = true;
+  stopMarking();
   places = null;
   leavePoint();
   showDownloads(false);
@@ -687,6 +692,7 @@ function markPoints() {
   const shown = places && !$("#picture").hidden && $("#picture").naturalWidth;
   $("#marks").hidden = !shown;
   showBand();
+  showZone();
   if (!shown) return;
   const box = pictureBox(), wanted = new Set(picked);
   if (pointed) wanted.add(pointed[2]);
@@ -742,7 +748,7 @@ function pick(rows, column = null) {
   clicked = column;
   picked = [...new Set(rows.map(meanOf))];
   rows = picked;
-  if (rows.length) closeLayer();
+  if (rows.length) { closeLayer(); zoneAt = null; }
   if (!rows.length) adding = false;
   buildPanel();
   $("#set").scrollTop = 0;
@@ -777,7 +783,10 @@ $("#picture").onclick = e => {
   const place = !picked.length && placeOnLog(e);
   const p = place && place.zone !== "curves" ? null : nearest(e, e.pointerType === "touch" ? 24 : 14), row = p?.[2];
   if (!p) {
+    const under = picked.length || place ? -1 : zoneUnder(e);
     if (picked.length && !adding) pick([]);
+    else if (under >= 0) openZone(under);
+    else if (zoneAt !== null) openZone(null);
     else if (place) clickOnLog(place);
     else if (layer) closeLayer();
     return;
@@ -1204,6 +1213,327 @@ $("#picture").addEventListener("pointerup", () => {
   openLayer({ kind, column, from, to, words: "" });
 });
 $("#picture").addEventListener("pointercancel", () => { slide = null; showBand(); });
+
+// ── Zones set off, as with a highlighter ──────────────────────────────────────
+// A zone is kept by the values of the axes: { shape, x, y or points, color, alpha, panel, columns… }, as
+// geochem.highlight() takes it. Without x, or without y, it is a band across the figure.
+
+const PENS = [["Rectangle", "box", "M2 3h16v10H2z"], ["Ovale", "oval", "M2 8a8 5.5 0 1 0 16 0a8 5.5 0 1 0 -16 0"],
+              ["Bande horizontale", "across", "M0 5h20M0 11h20"], ["Bande verticale", "up", "M7 0v16M13 0v16"],
+              ["Main levée", "free", "M3 12C0 6 6 1 10 4s9-2 8 4-5 3-8 5-6 2-7-1z"]];
+const INKS = [["Jaune", "#FFE100"], ["Vert", "#7CFC5B"], ["Rose", "#FF7AC6"], ["Orange", "#FFA02E"], ["Bleu", "#5CC8FF"], ["Gris", "#9A9A9A"]];
+let marking = false, pen = null, zoneAt = null, stroke = null, ink = { color: INKS[0][1], alpha: 0.35 };
+// marking: the next slide draws a zone. zoneAt: the zone whose card is open. stroke: the one being drawn, moved or resized
+
+const zonesHere = () => settings.zones[current] || [];
+const between = (v, a, b) => Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b));
+
+/** From the values of a panel to shares of the picture, and back. side: 0 along x, 1 along y. */
+function toShare(frame, side, value) {
+  const [a, b] = frame.log[side] ? frame[side ? "y" : "x"].map(Math.log10) : frame[side ? "y" : "x"];
+  const [from, to] = side ? [frame.box[3], frame.box[1]] : [frame.box[0], frame.box[2]];
+  return from + ((frame.log[side] ? Math.log10(value) : value) - a) / (b - a) * (to - from);
+}
+function toValue(frame, side, share) {
+  const [a, b] = frame.log[side] ? frame[side ? "y" : "x"].map(Math.log10) : frame[side ? "y" : "x"];
+  const [from, to] = side ? [frame.box[3], frame.box[1]] : [frame.box[0], frame.box[2]];
+  const v = a + (between(share, from, to) - from) / (to - from) * (b - a);
+  if (frame.log[side]) return Number((10 ** v).toPrecision(4));
+  return Number(v.toFixed(between(Math.ceil(3 - Math.log10(Math.abs(b - a))), 0, 12)));
+}
+
+/** The panel of a zone, reduced to the columns it covers on a profile or a log; null when the figure has it no more. */
+function frameOf(zone) {
+  const frame = places?.frames.find(f => zone.panel === undefined || f.name === zone.panel);
+  if (!frame?.columns) return frame || null;
+  const [first, last] = (zone.columns || [frame.columns[0][0], frame.columns.at(-1)[0]]).map(name => frame.columns.find(c => c[0] === name));
+  return first && last ? { ...frame, box: [first[1], frame.box[1], last[2], frame.box[3]] } : null;
+}
+
+/** The outline of a zone, in shares of the picture. */
+function outlineOf(zone) {
+  const frame = frameOf(zone);
+  if (!frame) return null;
+  if (zone.points) return zone.points.map(([x, y]) => [toShare(frame, 0, x), toShare(frame, 1, y)]);
+  const [l, r] = (zone.x || frame.x).map(v => between(toShare(frame, 0, v), frame.box[0], frame.box[2]));
+  const [b, t] = (zone.y || frame.y).map(v => between(toShare(frame, 1, v), frame.box[1], frame.box[3]));
+  if (zone.shape !== "oval") return [[l, t], [r, t], [r, b], [l, b]];
+  return Array.from({ length: 60 }, (_, i) => [(l + r) / 2 + (r - l) / 2 * Math.cos(i * Math.PI / 30), (t + b) / 2 + (b - t) / 2 * Math.sin(i * Math.PI / 30)]);
+}
+const sidesOf = outline => [0, 1].flatMap(side => [Math.min(...outline.map(p => p[side])), Math.max(...outline.map(p => p[side]))]);
+
+/** The same zone, drawn from an outline in shares of the picture. bare: { shape, across and up: it has an x, a y… } */
+function zoneFrom(outline, bare) {
+  const [l, r, t, b] = sidesOf(outline), { shape, across = true, up = true } = bare;
+  const middle = [(l + r) / 2, (t + b) / 2], out = v => Math.max(v[0], v[1], 0);
+  const frame = places.frames.find(f => f.name === bare.panel);
+  const zone = { shape, panel: frame.name };
+  let inner = frame;
+  if (frame.columns && across) {
+    const near = x => frame.columns.reduce((a, c) => out([c[1] - x, x - c[2]]) < out([a[1] - x, x - a[2]]) ? c : a);
+    const first = near(l + 1e-6), last = near(r - 1e-6);
+    zone.columns = [first[0], last[0]];
+    inner = frameOf(zone);
+  }
+  if (shape === "free") zone.points = outline.map(([x, y]) => [toValue(inner, 0, x), toValue(inner, 1, y)]);
+  else {
+    if (across) zone.x = [toValue(inner, 0, l), toValue(inner, 0, r)];
+    if (up) zone.y = [toValue(inner, 1, b), toValue(inner, 1, t)];
+  }
+  return zone;
+}
+const bareOf = zone => ({ shape: zone.shape, panel: zone.panel ?? places.frames[0].name, across: !!(zone.x || zone.points), up: !!(zone.y || zone.points) });
+
+/** The dashed line around the zone whose card is open, or being drawn, and its handles. */
+function showZone() {
+  const zone = zoneAt === null ? null : zonesHere()[zoneAt], ready = places && !$("#picture").hidden && $("#picture").naturalWidth;
+  const outline = !ready ? null : stroke?.outline || zone && outlineOf(zone);
+  $("#zone").hidden = !outline;
+  $("#grips").hidden = !outline || !zone || marking;
+  if (!outline) return;
+  const box = pictureBox(), at = ([x, y]) => [box.left + x * box.width, box.top + y * box.height];
+  $("#zone").classList.toggle("moving", !!stroke?.outline);
+  $("#zone path").setAttribute("d", `M${outline.map(p => at(p).map(v => v.toFixed(1)).join(" ")).join("L")}Z`);
+  $("#zone path").style.fill = stroke?.outline && marking ? ink.color : zone?.color;
+  if ($("#grips").hidden) return;
+  const [l, r, t, b] = sidesOf(outline), { across, up } = bareOf(zone), x = (l + r) / 2, y = (t + b) / 2;
+  const grips = { all: [x, y], ...(across && up ? { lt: [l, t], rt: [r, t], lb: [l, b], rb: [r, b] } : across ? { l: [l, y], r: [r, y] } : { t: [x, t], b: [x, b] }) };
+  if ($("#grips").children.length !== Object.keys(grips).length || !Object.keys(grips).every(k => $(`#grips [data-grip=${k}]`)))
+    $("#grips").replaceChildren(...Object.keys(grips).map(k => { const i = el("i"); i.dataset.grip = k; return i; }));
+  for (const [key, place] of Object.entries(grips)) {
+    const [left, top] = at(place), node = $(`#grips [data-grip=${key}]`);
+    node.style.left = `${left}px`;
+    node.style.top = `${top}px`;
+  }
+}
+
+const shareAt = e => {
+  const box = pictureBox();
+  return [(e.clientX - box.frame.left - box.left) / box.width, (e.clientY - box.frame.top - box.top) / box.height];
+};
+
+function changeZone(patch, wait = 80) {
+  const zones = [...zonesHere()], { ...next } = { ...zones[zoneAt], ...patch };
+  for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
+  zones[zoneAt] = next;
+  change({ zones: { ...settings.zones, [current]: zones } }, wait, `zone ${zoneAt} ${Object.keys(patch).join()}`);
+  showZone();
+}
+
+/** The panel becomes the card of a zone, or the settings again. */
+function openZone(i) {
+  zoneAt = i;
+  if (i !== null) { picked = []; adding = false; closeLayer(); }
+  buildPanel();
+  $("#set").scrollTop = 0;
+  markPoints();
+}
+
+/** The zone under the mouse, the last one drawn first. */
+function zoneUnder(e) {
+  const [x, y] = shareAt(e);
+  return zonesHere().findLastIndex(zone => {
+    const outline = outlineOf(zone);
+    return outline?.reduce((inside, [ax, ay], i) => {
+      const [bx, by] = outline.at(i - 1);
+      return (ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax ? !inside : inside;
+    }, false);
+  });
+}
+
+function startMarking() {
+  if (!places) return;
+  if (picked.length || zoneAt !== null) { picked = []; zoneAt = null; buildPanel(); }
+  closeLayer();
+  leavePoint();
+  pen ||= places.frames[0].columns ? "across" : "box";
+  marking = true;
+  showPens();
+  // on a small screen the button may be far from the figure
+  $("#pens").scrollIntoView({ block: "nearest" });
+}
+function stopMarking() {
+  marking = false;
+  stroke = null;
+  showPens();
+  showZone();
+}
+function showPens() {
+  $("#mark").setAttribute("aria-pressed", marking);
+  $("#pens").hidden = !marking;
+  $("#figure").classList.toggle("marking", marking);
+  if (!marking) return;
+  $("#pens").replaceChildren(...PENS.map(([label, value, path]) => {
+    const button = el("button", { type: "button", "aria-pressed": pen === value, onclick: () => { pen = value; showPens(); } });
+    button.innerHTML = `<svg viewBox="0 0 20 16" aria-hidden="true"><path d="${path}"/></svg>`;
+    button.append(label);
+    return button;
+  }), el("button", { className: "link", onclick: stopMarking }, "Annuler"),
+  el("p", {}, pen === "free" ? "Entoure la zone sur la figure, sans relâcher." : "Glisse sur la figure pour tracer la zone. Un simple clic en pose une."));
+}
+$("#mark").onclick = () => marking ? stopMarking() : startMarking();
+
+/** What is drawn between the first place of the slide and here. */
+function strokeOutline(from, to, frame) {
+  const [l, t, r, b] = frame.box, [x0, y0] = from, [x1, y1] = [between(to[0], l, r), between(to[1], t, b)];
+  if (pen === "across") return [[l, y0], [r, y0], [r, y1], [l, y1]];
+  if (pen === "up") return [[x0, t], [x1, t], [x1, b], [x0, b]];
+  if (pen === "oval") return Array.from({ length: 60 }, (_, i) => [(x0 + x1) / 2 + (x1 - x0) / 2 * Math.cos(i * Math.PI / 30), (y0 + y1) / 2 + (y1 - y0) / 2 * Math.sin(i * Math.PI / 30)]);
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+}
+
+function addZone(outline, frame) {
+  const zone = { ...zoneFrom(outline, { shape: ["across", "up"].includes(pen) ? "box" : pen, panel: frame.name, across: pen !== "across", up: pen !== "up" }), ...ink };
+  if (zonesHere().length >= 100) return say("100 zones au plus sur une figure.");
+  change({ zones: { ...settings.zones, [current]: [...zonesHere(), zone] } }, 0, null);
+  stopMarking();
+  openZone(zonesHere().length - 1);
+}
+
+// While marking, the figure hears the slide before the points, the log and the zoom do
+const onFigure = (type, does) => $("#figure").addEventListener(type, e => {
+  if (!marking || !e.target.closest("#picture")) return;
+  e.stopPropagation();
+  does(e);
+}, { capture: true });
+onFigure("pointerdown", e => {
+  if (!e.isPrimary) { stroke = null; return showZone(); }        // two fingers zoom
+  if (e.button || !places) return;
+  const [x, y] = shareAt(e), away = f => Math.hypot(x - between(x, f.box[0], f.box[2]), y - between(y, f.box[1], f.box[3]));
+  const frame = places.frames.reduce((a, f) => away(f) < away(a) ? f : a);
+  const from = [between(x, frame.box[0], frame.box[2]), between(y, frame.box[1], frame.box[3])];
+  stroke = { frame, from, path: [from], start: [e.clientX, e.clientY], outline: null };
+  $("#picture").setPointerCapture(e.pointerId);
+});
+onFigure("pointermove", e => {
+  if (!stroke?.frame || pinch) return;
+  if (!stroke.outline && Math.hypot(e.clientX - stroke.start[0], e.clientY - stroke.start[1]) < 5) return;
+  const [l, t, r, b] = stroke.frame.box, here = shareAt(e), at = [between(here[0], l, r), between(here[1], t, b)], box = pictureBox();
+  if (pen === "free") {
+    const [px, py] = stroke.path.at(-1);
+    if (Math.hypot((at[0] - px) * box.width, (at[1] - py) * box.height) > 3) stroke.path.push(at);
+    stroke.outline = stroke.path;
+  } else stroke.outline = strokeOutline(stroke.from, here, stroke.frame);
+  showZone();
+});
+onFigure("pointerup", () => {
+  const done = stroke;
+  stroke = null;
+  moved = true;                // the click that follows is not a choice
+  if (!done?.frame) return;
+  const [l, t, r, b] = done.frame.box, [x, y] = done.from;
+  let outline = done.outline;
+  if (!outline && pen === "free") return say("Garde le bouton appuyé et entoure la zone.");
+  // a click: a zone of a fifth of the panel, to be resized
+  outline ||= strokeOutline([between(x - (r - l) / 10, l, r), between(y - (b - t) / 10, t, b)], [x + (r - l) / 10, y + (b - t) / 10], done.frame);
+  const [x0, x1, y0, y1] = sidesOf(outline);
+  if (x1 - x0 < 0.002 || y1 - y0 < 0.002 || outline.length < 3) { showZone(); return say("Zone trop petite, recommence."); }
+  while (outline.length > 400) outline = outline.filter((_, i) => i % 2 === 0);
+  addZone(outline, done.frame);
+});
+onFigure("pointercancel", () => { stroke = null; showZone(); });
+onFigure("click", () => {});
+
+$("#grips").addEventListener("pointerdown", e => {
+  const key = e.target.dataset.grip, zone = zonesHere()[zoneAt], outline = key && zone && outlineOf(zone);
+  if (!outline) return;
+  e.preventDefault();
+  e.target.setPointerCapture(e.pointerId);
+  stroke = { key, from: shareAt(e), first: outline, bare: bareOf(zone), outline: null };
+});
+$("#grips").addEventListener("pointermove", e => {
+  if (!stroke?.key) return;
+  const { key, from, first, bare } = stroke, here = shareAt(e), [dx, dy] = [here[0] - from[0], here[1] - from[1]];
+  const [l, r, t, b] = sidesOf(first), [L, T, R, B] = places.frames.find(f => f.name === bare.panel).box;
+  let to;
+  if (key === "all") {
+    const x = bare.across ? between(dx, L - l, R - r) : 0, y = bare.up ? between(dy, T - t, B - b) : 0;
+    to = [l + x, r + x, t + y, b + y];
+  } else to = [key.includes("l") ? between(l + dx, L, r - 0.004) : l, key.includes("r") ? between(r + dx, l + 0.004, R) : r,
+               key.includes("t") ? between(t + dy, T, b - 0.004) : t, key.includes("b") ? between(b + dy, t + 0.004, B) : b];
+  stroke.outline = first.map(([x, y]) => [to[0] + (x - l) / (r - l) * (to[1] - to[0]), to[2] + (y - t) / (b - t) * (to[3] - to[2])]);
+  showZone();
+});
+$("#grips").addEventListener("pointerup", () => {
+  const done = stroke;
+  stroke = null;
+  if (!done?.outline) return showZone();
+  const { shape, panel, ...place } = zoneFrom(done.outline, done.bare);
+  changeZone({ x: undefined, y: undefined, points: undefined, columns: undefined, ...place, panel }, 0);
+  buildPanel();
+});
+$("#grips").addEventListener("pointercancel", () => { stroke = null; showZone(); });
+
+/** The two ends of a zone along an axis, to type them exactly. */
+function endsField(label, side) {
+  const key = side ? "y" : "x", zone = zonesHere()[zoneAt];
+  if (!zone[key]) return null;
+  const inputs = zone[key].map((v, i) => el("input", { type: "text", inputMode: "decimal", value: levelOut(v), "aria-label": `${label}, ${i ? "à" : "de"}`,
+    onchange: () => {
+      const typed = inputs.map(input => levelIn(input.value)), frame = frameOf(zone);
+      if (typed.includes(null) || typed[0] === typed[1] || frame?.log[side] && Math.min(...typed) <= 0) {
+        inputs[i].value = levelOut(zonesHere()[zoneAt][key][i]);
+        return say("Il faut deux nombres différents" + (frame?.log[side] ? ", au-dessus de zéro." : "."));
+      }
+      if (`${typed}` !== `${zonesHere()[zoneAt][key]}`) changeZone({ [key]: typed }, 0);
+    } }));
+  return el("div", { className: "field" }, el("div", { className: "label" }, label), el("div", { className: "ends" }, inputs[0], "à", inputs[1]));
+}
+
+const zoneName = (zone, i) => zone.name || `${PENS.find(p => p[1] === (zone.shape === "box" ? zone.x ? zone.y ? "box" : "up" : "across" : zone.shape))[0]} ${i + 1}`;
+
+function zoneCard() {
+  const i = zoneAt, zone = zonesHere()[i], frame = frameOf(zone), panel = places?.panels[places.frames.indexOf(frame)];
+  const levels = !!places?.frames[0]?.columns, gone = el("p", { className: "note" }, "Cette zone n’est pas sur la figure en ce moment : son panneau ou sa colonne n’y est plus.");
+  sync.push(() => { gone.hidden = !places || places.zones[i] !== false; });
+  const colors = el("div", { className: "inks" }), custom = el("input", { type: "color", value: zone.color, "aria-label": "Autre couleur", title: "Autre couleur",
+    oninput: () => { ink.color = custom.value; changeZone({ color: custom.value }); paint(); } });
+  const paint = () => colors.replaceChildren(...INKS.map(([label, color]) => {
+    const button = el("button", { type: "button", title: label, "aria-label": label, "aria-pressed": zonesHere()[i].color.toUpperCase() === color, onclick: () => {
+      ink.color = custom.value = color;
+      changeZone({ color }, 0);
+      paint();
+    } });
+    button.style.background = color;
+    return button;
+  }), custom);
+  paint();
+  const place = field("Place du nom", select([["En haut", "top"], ["Au milieu", "middle"], ["En bas", "bottom"]], zone.place || "top", v => changeZone({ place: v }, 0)));
+  place.hidden = !zone.name;
+  const edge = el("input", { type: "checkbox", checked: !!zone.edge, onchange: () => changeZone({ edge: edge.checked }, 0) });
+  return [
+    el("div", { className: "who" }, el("div", {}, el("h3", {}, "Zone surlignée"), el("button", { className: "link", onclick: () => openZone(null) }, "Fermer")),
+      el("p", {}, "Tire les carrés pour la redimensionner, le rond pour la déplacer.")),
+    gone,
+    el("div", { className: "field" }, el("div", { className: "label" }, "Couleur"), colors),
+    range("Opacité", zone.alpha, [0.05, 1, 0.05], v => { ink.alpha = v; changeZone({ alpha: v }, 120); }, percent),
+    field("Nom écrit dans la zone", el("input", { type: "text", maxLength: 200, value: zone.name || "", placeholder: "Aucun",
+      oninput: e => { place.hidden = !e.target.value; changeZone({ name: e.target.value || undefined }, 300); } })),
+    place,
+    el("div", { className: "field" }, el("label", { className: "check" }, edge, "Contour")),
+    // no exact values where an axis has none to read: a triangle, the elements of a spider
+    panel?.[0] && !panel[2] ? endsField(panel[0], 0) : null, levels || panel?.[1] ? endsField(levels ? "Niveaux" : panel[1], 1) : null,
+    el("div", { className: "field" }, el("div", { className: "both" }, el("button", { className: "plain", onclick: startMarking }, "Une autre zone"),
+      el("button", { className: "link", onclick: () => {
+        change({ zones: { ...settings.zones, [current]: zonesHere().filter((_, j) => j !== i) } }, 0, null);
+        openZone(null);
+      } }, "Supprimer"))),
+  ];
+}
+
+/** The zones of this figure, to find them again: those of a log are not opened by a click. */
+function zonesFold() {
+  const list = el("ul", { className: "zones" });
+  sync.push(() => list.replaceChildren(...zonesHere().map((zone, i) => {
+    const swatch = el("i");
+    swatch.style.background = zone.color;
+    return el("li", {}, el("button", { type: "button", onclick: () => openZone(i) }, swatch,
+      el("span", {}, zoneName(zone, i), places?.zones[i] === false ? el("small", {}, " (pas sur la figure en ce moment)") : null)));
+  })));
+  const node = fold("Zones surlignées", list, el("div", { className: "field" }, el("button", { className: "plain", onclick: startMarking }, "Surligner une zone")));
+  if (zonesHere().length) node.open = true;
+  return node;
+}
 
 // ── Files ────────────────────────────────────────────────────────────────────
 
@@ -2205,7 +2535,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
-                    "points", "named", "names_col", "density_x", "density_y", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {
@@ -2251,10 +2581,11 @@ function paletteField() {
 
 function buildPanel() {
   sync = [];
+  if (!zonesHere()[zoneAt]) zoneAt = null;
   const scroll = $("#set").scrollTop, grouped = settings.group !== null;
   const sizes = [["size", "Taille", SIZE], ["alpha", "Opacité", ALPHA, percent]].map(([key, label, limits, show]) =>
     range(label, settings[key], limits, v => change({ [key]: v, groups: forAll(key) }, 120), show));
-  const history = el("div", { className: "history" }, el("h2", {}, picked.length ? "Sélection" : "Réglages"),
+  const history = el("div", { className: "history" }, el("h2", {}, picked.length || zoneAt !== null ? "Sélection" : "Réglages"),
     el("button", { className: "link", id: "undo", title: "Ctrl+Z", onclick: undo }, "Annuler"),
     el("button", { className: "link", id: "redo", title: "Ctrl+Maj+Z", onclick: redo }, "Rétablir"));
   const points = [
@@ -2279,11 +2610,12 @@ function buildPanel() {
         dialog(el("h2", {}, "Tous les symboles"), el("img", { src: url, alt: "Chaque forme avec chaque intérieur" }));
       } }, "Voir tous les symboles"))),
   ].filter(Boolean);
-  $("#set").replaceChildren(...(picked.length ? [history, ...pointCard()] : [
+  $("#set").replaceChildren(...(picked.length ? [history, ...pointCard()] : zoneAt !== null ? [history, ...zoneCard()] : [
     history,
     ...(current === LOG ? [ownField(), findField(), removedField()] : [findField(), removedField(), ownField()]),
     materialsField(),
     ...(current === LOG ? [fold("Points et style", ...points)] : points),
+    zonesFold(),
     errorsFold(),
     fold("Titre, axes et légende",
       titleField(),

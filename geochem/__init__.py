@@ -7,4 +7,5 @@ from .customize import (
 from . import diagrams
 from . import quality
 from .uncertainty import average, error_bars
+from .highlight import highlight
 from .quality import clean, QualityReport

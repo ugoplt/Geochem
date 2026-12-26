@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import zipfile
+from functools import lru_cache
 from pathlib import Path
 from unittest.mock import patch
 
@@ -1287,3 +1288,61 @@ def test_reference_materials_are_compared_one_by_one():
     lab = table("Sample,La (ppm),Ce (ppm),Nd (ppm),Sr (ppm)\nBHVO-2G,15,37,24,396\nBHVO-2G,15.4,38,25,390\nX,1,2,3,4\n")
     s = {"average": "name", "errors": 1}
     assert lab.accuracy(s)[1][2] == "2" and lab.draw("Matériaux de référence", s, "png", 40)
+
+
+# ── Zones ─────────────────────────────────────────────────────────────────────
+
+ZONE = {"shape": "box", "x": [50, 57], "y": [2, 6], "color": "#00FF00", "alpha": 0.4}
+
+
+def test_zones_are_drawn_on_their_diagram_only(rocks):
+    zones = {"TAS": [ZONE, {**ZONE, "shape": "oval", "name": "Zone A"}]}
+    fig = drawn(rocks, "TAS", zones=zones)
+    assert sum(p.get_gid() == "zone" for p in fig.axes[0].patches) == 2
+    fig = drawn(rocks, "Harker (oxydes vs SiO₂)", zones=zones)
+    assert not any(p.get_gid() == "zone" for ax in fig.axes for p in ax.patches)
+
+
+def test_the_page_is_told_the_frames_of_a_figure(rocks):
+    _, places = rocks.show("TAS", rocks.settings)
+    frame, = places["frames"]
+    left, top, right, bottom = frame["box"]
+    assert 0 < left < right < 1 and 0 < top < bottom < 1
+    # a point, put back from its values, falls where it is
+    x, y, _, _, u, v = places["points"][0]
+    (x0, x1), (y0, y1) = frame["x"], frame["y"]
+    assert left + (right - left) * (u - x0) / (x1 - x0) == pytest.approx(x, abs=2e-3)
+    assert bottom + (top - bottom) * (v - y0) / (y1 - y0) == pytest.approx(y, abs=2e-3)
+
+
+def test_wrong_zones_are_left_out(rocks):
+    given = {"TAS": [ZONE, {**ZONE, "color": "red"}, {**ZONE, "x": ["a", 2]}, {**ZONE, "shape": "star"}, "no", {**ZONE, "name": 3},
+                     {**ZONE, "x": [50, float("inf")]}, {**ZONE, "extra": 1}], "Unknown": [ZONE], "AFM": "no"}
+    assert rocks.usable({"zones": given})["zones"] == {"TAS": [ZONE, ZONE]}
+    assert rocks.usable({"zones": 3})["zones"] == {}
+    assert len(rocks.usable({"zones": {"TAS": [ZONE] * 500}})["zones"]["TAS"]) == 100
+
+
+def test_the_page_knows_which_zones_are_not_drawn(rocks):
+    _, places = rocks.show("TAS", {**rocks.settings, "zones": {"TAS": [ZONE, {**ZONE, "panel": "another"}]}})
+    assert places["zones"] == [True, False]
+
+
+_example = lru_cache(Studio.example)
+
+
+@pytest.mark.parametrize("name", DIAGRAMS)
+def test_every_figure_takes_a_zone(name):
+    """The whole width at the middle of the first panel, on every example that allows the diagram."""
+    for example in EXAMPLES:
+        studio = _example(example)
+        if studio.why_not(name, studio.settings) is None:
+            _, places = studio.show(name, studio.settings, dpi=40)
+            frame = places["frames"][0]
+            y = sorted(frame["y"])
+            zone = {"shape": "box", "y": [y[0] + 0.4 * (y[1] - y[0]), y[0] + 0.6 * (y[1] - y[0])], "panel": frame["name"], "color": "#FFE100", "alpha": 0.4}
+            _, again = studio.show(name, {**studio.settings, "zones": {name: [zone]}}, dpi=40)
+            assert again["zones"] == [True]
+            assert again["frames"] == places["frames"] and again["points"] == places["points"]
+            return
+    pytest.skip("no example")
