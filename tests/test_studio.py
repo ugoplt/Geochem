@@ -1196,3 +1196,94 @@ def test_a_column_with_negative_values_has_a_colored_line():
 def test_areas_that_mean_nothing_are_dropped():
     lab = table(CORE)
     assert lab.usable({"column_areas": {"Hg": {"color": "red", "alpha": 0}, "Zn": {"alpha": 7}, "TOC": 3}})["column_areas"] == {"Hg": {"alpha": 0}}
+
+
+# ── Uncertainties and repeated analyses ─────────────────────────────────────────
+
+ERRORS = ("Sample,Unit,SiO2 (wt%),SiO2 Err,Na2O (wt%),Na2O Err,K2O (wt%),K2O Err,Zr (ppm),Zr 2s,Y (ppm)\n"
+          "AB_1,x,50,1,3,0.3,1,0.4,100,8,20\nAB_2,x,52,1,3.2,0.3,1.2,0.4,110,8,22\nCD_1,y,60,1,4,0.3,2,0.4,200,8,30\n"
+          "EF,y,70,1,5,0.3,3,0.4,300,8,40\nEF,y,72,1,5,0.3,3,0.4,310,8,44\n")
+
+
+def bars_of(lab, name, **settings):
+    with lab._figure(name, lab.settings | settings) as (fig, *_):
+        return [(c.get_segments(), c.get_colors()) for ax in fig.axes for c in ax.collections if c.get_gid() == "error"]
+
+
+def test_the_columns_of_errors_are_read():
+    about = table(ERRORS).describe()
+    beside = {c["raw"]: c.get("beside") for c in about["columns"] if c.get("beside")}
+    assert beside == {"SiO2 Err": "Erreur de SiO2", "Na2O Err": "Erreur de Na2O", "K2O Err": "Erreur de K2O", "Zr 2s": "Erreur de Zr (2σ)"}
+    assert about["errors"] == {"columns": 4, "unsaid": 3} and "SiO2 Err" not in about["group_options"]
+    assert table(CORE).describe()["errors"] == {"columns": 0, "unsaid": 0}
+
+
+def test_bars_only_when_asked():
+    lab = table(ERRORS)
+    assert bars_of(lab, "TAS") == []
+    (x, _), (y, _) = bars_of(lab, "TAS", errors=1)
+    assert [s[1][0] - s[0][0] for s in x] == pytest.approx([2] * 5) and y[0][1][1] - y[0][0][1] == pytest.approx(1)
+    (x, _), _ = bars_of(lab, "TAS", errors=2)
+    assert x[0][1][0] - x[0][0][0] == pytest.approx(4)
+    (x, _), _ = bars_of(lab, "TAS", errors=2, errors_read=2)
+    assert x[0][1][0] - x[0][0][0] == pytest.approx(2)
+
+
+def test_the_page_gets_the_errors_of_the_points():
+    lab = table(ERRORS)
+    _, places = lab.show("TAS", lab.settings | {"errors": 2})
+    assert len(places["errors"]) == len(places["points"]) and places["errors"][0] == pytest.approx([2, 1])
+    assert lab.show("TAS", lab.settings)[1]["errors"] is None
+    assert lab.show("Boîtes à moustaches", lab.settings | {"errors": 1})[1]["errors"] is None
+
+
+@pytest.mark.parametrize("name", [n for n in DIAGRAMS])
+def test_bars_never_break_a_figure(name, rocks):
+    lab = rocks
+    if lab.why_not(name, lab.settings) is None:
+        with patch("studio.uncertainty.table", lambda data, unsaid: pd.DataFrame(
+                {c: lab.df[c].abs() * .05 for c in lab.df.select_dtypes("number")}).set_axis(lab.rows)):
+            assert lab.draw(name, lab.settings | {"errors": 1}, "png", 40)
+
+
+def test_one_mean_for_each_name():
+    lab = table(ERRORS)
+    s = lab.usable(lab.settings | {"average": "name", "errors": 1})
+    df, _, rows = lab.table(s)
+    assert list(df["Sample"]) == ["AB_1", "AB_2", "CD_1", "EF"] and rows == [0, 1, 2, 3] and df["SiO2"].iloc[3] == 71
+    about = lab.describe(s)
+    assert about["average"] == {"samples": 4, "several": 1, "most": 2} and about["members"] == {"3": [3, 4]}
+    (x, _), _ = bars_of(lab, "TAS", errors=1, average="name")
+    assert x[3][1][0] - x[3][0][0] == pytest.approx(2 * 2 ** .5) and x[0][1][0] - x[0][0][0] == pytest.approx(2)
+
+
+def test_one_mean_for_each_name_without_its_number():
+    lab = table(ERRORS)
+    s = lab.usable(lab.settings | {"average": "stem", "names": True})
+    assert len(lab.table(s)[0]) == 3 and lab.describe(s)["names"][0] == "AB"
+    assert lab.describe(lab.settings)["average"] is None and lab.describe(lab.settings)["members"] == {}
+
+
+def test_a_sample_at_two_depths_is_two_samples():
+    lab = table("Sample,Depth (m),Hg (ppm)\nA,1,5\nA,1,7\nA,2,9\n")
+    assert lab.table(lab.usable({"average": "name"}))[0]["Hg"].tolist() == [6, 9]
+
+
+def test_the_card_of_a_mean():
+    lab = table(ERRORS)
+    found = {name: (value, unit) for name, value, unit in lab.sample(3, {"average": "name"})}
+    assert found["SiO2"] == ("71 ± 1.41", "wt%") and found["Zr"] == ("305 ± 7.07", "ppm") and found["Unit"] == ("y", "")
+    assert ["SiO2 (wt%)", "50", "wt%"] in lab.sample(0, {"average": "name"})
+
+
+def test_an_analysis_taken_out_leaves_the_mean():
+    lab = table(ERRORS)
+    s = lab.usable({"average": "name", "points": {"3": {"removed": True}}})
+    df, _, rows = lab.table(s)
+    assert df["SiO2"].tolist() == [50, 52, 60, 72] and rows == [0, 1, 2, 4]
+
+
+def test_reference_materials_are_compared_one_by_one():
+    lab = table("Sample,La (ppm),Ce (ppm),Nd (ppm),Sr (ppm)\nBHVO-2G,15,37,24,396\nBHVO-2G,15.4,38,25,390\nX,1,2,3,4\n")
+    s = {"average": "name", "errors": 1}
+    assert lab.accuracy(s)[1][2] == "2" and lab.draw("Matériaux de référence", s, "png", 40)

@@ -456,7 +456,7 @@ async function refresh() {
           const dpi = sharpness(name === shown.name ? view.scale : 1);
           showPicture(await ask("show", { name, settings: sent, dpi }), name, dpi);
           if (stale) { stale = false; buildPanel(); }
-          else if (picked.length || places.columns.length) syncPanel();
+          else if (picked.length || places.columns.length || settings.errors) syncPanel();
         }
       }
     } catch (e) {
@@ -707,10 +707,12 @@ function leavePoint() {
 }
 
 /** [[name of the axis, value]] of one place of the figure. */
-function coordinates([, , , panel, x, y]) {
+function coordinates(p) {
+  const [, , , panel, x, y] = p, [ex, ey] = places.errors?.[places.points.indexOf(p)] || [];
+  const about = (value, error) => number(value) + (error ? ` ± ${number(Number(error.toPrecision(2)))}` : "");
   const [across, up, elements] = places.panels[panel] || [];
   if (elements) return [[`${elements[x]} normalisé`, number(y)]];
-  return [[across, number(x)], [up, number(y)]].filter(([label]) => label);
+  return [[across, about(x, ex)], [up, about(y, ey)]].filter(([label]) => label);
 }
 
 function showPoint(p) {
@@ -738,7 +740,8 @@ function pick(rows, column = null) {
   const first = !picked.length;
   if (first || !rows.length) scope = "points";
   clicked = column;
-  picked = rows;
+  picked = [...new Set(rows.map(meanOf))];
+  rows = picked;
   if (rows.length) closeLayer();
   if (!rows.length) adding = false;
   buildPanel();
@@ -1387,7 +1390,13 @@ function changePoints(rows, patch, wait) {
   change({ points }, wait, `points ${rows} ${Object.keys(patch)}`);
 }
 
-function removePoints(rows) {
+/** The analyses behind a point: several for a mean. */
+const analysesOf = row => info.members[row] || [row];
+/** The point that an analysis is part of. */
+const meanOf = row => Number(Object.entries(info.members).find(([, all]) => all.includes(row))?.[0] ?? row);
+
+function removePoints(points) {
+  const rows = points.flatMap(analysesOf);
   changePoints(rows, { removed: true });
   pick([]);
   say(rows.length > 1 ? `${rows.length} analyses retirées des figures et des calculs.`
@@ -1548,7 +1557,9 @@ function pointCard() {
     el("div", { className: "who" },
       el("div", {}, el("h3", {}, one ? nameOf(rows[0]) : `${rows.length} échantillons`),
         el("button", { className: "link", onclick: () => pick([]) }, "Fermer")),
-      one ? (info.names_cols.length || info.sheet ? el("p", {}, whereInFile(rows[0])) : null) : el("ul", {}, ...rows.map(row => el("li", {}, fullName(row)))),
+      one && info.members[rows[0]] ? el("p", {}, `Moyenne de ${info.members[rows[0]].length} mesures : `
+        + `${info.across ? "colonnes" : "lignes"} ${info.members[rows[0]].map(r => info.lines[r] ?? "?").join(", ")}`)
+        : one ? (info.names_cols.length || info.sheet ? el("p", {}, whereInFile(rows[0])) : null) : el("ul", {}, ...rows.map(row => el("li", {}, fullName(row)))),
       one && info.group_of[rows[0]] && info.group_of[rows[0]] !== nameOf(rows[0]) ? el("p", {}, info.group_of[rows[0]]) : null,
       more, here),
     scopeField(),
@@ -1582,8 +1593,8 @@ function coordinatesOf(row) {
 /** As written in the file. */
 function valuesOf(row) {
   const all = el("div", {}, el("p", {}, "Lecture…"));
-  ask("sample", { row }).then(found => all.replaceChildren(valueTable(found)), e => all.replaceChildren(el("p", {}, e.message)));
-  return el("div", { className: "values" }, el("h3", {}, "Dans le fichier"), all);
+  ask("sample", { row, settings: JSON.stringify(settings) }).then(found => all.replaceChildren(valueTable(found)), e => all.replaceChildren(el("p", {}, e.message)));
+  return el("div", { className: "values" }, el("h3", {}, info.members[row] ? "Moyenne ± écart-type" : "Dans le fichier"), all);
 }
 
 /** Finds a sample by its name or its line, also when it is hidden under others. */
@@ -2118,6 +2129,39 @@ function ageField() {
     report);
 }
 
+/** The bars of the uncertainties, and one point for each sample. */
+function errorsFold() {
+  const about = el("p"), means = el("p");
+  const unsaid = field("Les erreurs du fichier valent", select([["1σ", 1], ["2σ", 2]], settings.errors_read, v => change({ errors_read: v })),
+    { hint: "Leurs en-têtes ne le disent pas. Vérifie dans le logiciel de ton appareil." });
+  const width = rangeField("Épaisseur des barres", "error_width", [0.2, 4, 0.2]);
+  sync.push(() => {
+    const on = settings.errors !== null, { columns, unsaid: left } = info.errors;
+    unsaid.hidden = !left || !on;
+    width.hidden = !on;
+    about.textContent = !columns && !settings.average
+      ? "Ton fichier n’a pas de colonne d’erreur à côté des éléments (Err, SD, 2SE, RSD…)."
+      : on && places && !places.errors ? "Pas de barres sur ce diagramme."
+      : columns ? `${plural(columns, "élément")} avec une erreur dans le fichier.` : "";
+    about.hidden = !about.textContent;
+    const a = info.average;
+    means.hidden = !settings.average || !a;
+    if (a) means.textContent = (a.several ? `${plural(a.samples, "point")}, dont ${a.several} qui ${a.several > 1 ? "sont des moyennes" : "est une moyenne"} (jusqu’à ${a.most} mesures).`
+      : "Aucun nom ne revient deux fois : rien n’est regroupé.")
+      + (a.several ? " Les barres montrent l’écart-type des mesures ; un échantillon mesuré une seule fois garde l’erreur du fichier." : "");
+  });
+  return fold("Erreurs et mesures répétées",
+    field("Barres d’erreur", select([["Aucune", null], ["1σ", 1], ["2σ", 2]], settings.errors, v => change({ errors: v }))),
+    el("div", { className: "field" }, about), unsaid, width,
+    field("Mesures d’un même échantillon", select([["Un point par mesure", null], ["Moyenne par nom", "name"],
+      ["Moyenne, AB-1_1 avec AB-1_2", "stem"]], settings.average, v => {
+      picked = [];
+      change({ average: v, ...(v && settings.errors === null ? { errors: 1 } : {}) });
+      buildPanel();
+    }), { hint: "Le dernier choix ignore le numéro à la fin du nom : AB-1_1 et AB-1_2 font un seul point, AB-1. Deux profondeurs différentes restent deux points." }),
+    el("div", { className: "field" }, means));
+}
+
 function cleaningFold() {
   const more = el("div"), report = el("p", { className: "note" });
   const flip = () => more.replaceChildren(...[
@@ -2160,7 +2204,7 @@ function titleField() {
 }
 
 // Kept out of the settings file: they belong to one table, not to a style
-const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials",
+const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
                     "points", "named", "names_col", "density_x", "density_y", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
@@ -2240,6 +2284,7 @@ function buildPanel() {
     ...(current === LOG ? [ownField(), findField(), removedField()] : [findField(), removedField(), ownField()]),
     materialsField(),
     ...(current === LOG ? [fold("Points et style", ...points)] : points),
+    errorsFold(),
     fold("Titre, axes et légende",
       titleField(),
       rangeField("Taille du titre", "title_size", [8, 24, 1]),

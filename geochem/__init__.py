@@ -6,4 +6,5 @@ from .customize import (
 )
 from . import diagrams
 from . import quality
+from .uncertainty import average, error_bars
 from .quality import clean, QualityReport
