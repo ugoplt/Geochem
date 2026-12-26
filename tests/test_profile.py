@@ -102,7 +102,7 @@ def test_the_area_follows_the_values(core):
 def test_values_that_can_be_negative_are_a_line(core):
     ax = panel(depth_profile(core), "eNd")
     assert all(isinstance(c, PathCollection) for c in ax.collections if len(c.get_paths()) and c.get_gid() != "reference")
-    assert any(line.get_gid() != "reference" for line in ax.lines)
+    assert any(line.get_label() == "_curve" for line in ax.lines)
 
 
 def test_groups_one_above_the_other_are_named_on_the_side(core):

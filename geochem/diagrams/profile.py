@@ -8,6 +8,7 @@ import textwrap
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.colors import to_hex
 from matplotlib.patches import Rectangle
 from matplotlib.ticker import AutoMinorLocator, MaxNLocator
 
@@ -92,7 +93,7 @@ def _family(name: str) -> str:
 
 def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] = None,
                   unit: str = "", only: str = None, marks: str = None, colors: list[str] = None,
-                  band: str = BAND, figsize: tuple[float, float] = None) -> plt.Figure:
+                  band: str = BAND, areas: dict = None, figsize: tuple[float, float] = None) -> plt.Figure:
     """
     Groups one above the other are the units of a section, named on its side; groups that
     overlap are several cores, one curve each.
@@ -101,6 +102,7 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
     only   : draw this group alone, one core among several
     marks  : events, as read_marks() reads them
     colors : of the columns, one after the other
+    areas  : {column: {"color", "alpha"}}, for the area under its curve; not with several cores
     """
     level = next((c for c in LEVELS if c in df.columns and df[c].notna().any()), None)
     if level is None:
@@ -195,6 +197,7 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
     # ── One column per element ──
     group_color = group_colors(df, group_col) if grouped else {}
     colors = colors or PALETTES["Log"]
+    fig._areas = {}
     order = np.argsort(levels.to_numpy(float), kind="stable")
     for i, name in enumerate(found):
         cell(first + i, first + i + 1, body, names, _title(name))
@@ -222,17 +225,20 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
             if not np.isclose(x, ticks).any():
                 ax.plot([x, x], [low, high], color="0.88", lw=0.6, ls=(0, (6, 6)), zorder=0.4, gid="reference")
 
+        fig._areas[name] = None
         if several:
             for group, rows in df.groupby(group_col):
                 curve = rows[[level, name]].dropna().groupby(level)[name].median()
                 ax.plot(curve, curve.index, color=group_color[group], lw=1.6, gid=f"group:{group}", label="_curve")
         else:
             curve = df[[level, name]].dropna().groupby(level)[name].median()
-            color = colors[i % len(colors)]
-            if (values.min() < 0) or name in ISOTOPES:
-                ax.plot(curve, curve.index, color=color, lw=2, label="_curve", zorder=1.5)
+            own = {"color": colors[i % len(colors)], "alpha": 1, **(areas or {}).get(name, {})}
+            line = bool(values.min() < 0 or name in ISOTOPES)
+            fig._areas[name] = {"color": to_hex(own["color"]), "alpha": own["alpha"], "line": line}
+            if line:
+                ax.plot(curve, curve.index, **own, lw=2, label="_curve", zorder=1.5, gid="reference")
             else:
-                ax.fill_betweenx(curve.index, start, curve, color=color, lw=0, zorder=1, gid="reference")
+                ax.fill_betweenx(curve.index, start, curve, **own, lw=0, zorder=1, gid="reference")
 
         for group, rows in df.groupby(group_col) if grouped else [("_samples", df)]:
             dots = ax.scatter(rows[name], rows[level], s=20, zorder=3, lw=0.5, edgecolors="black",
