@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, replace
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import to_rgb
+from matplotlib.colors import to_hex, to_rgb
 from matplotlib.patches import Rectangle
 from matplotlib.patheffects import withStroke
 from matplotlib.ticker import AutoMinorLocator, MaxNLocator, MultipleLocator, NullLocator
@@ -253,7 +253,7 @@ def strat_log(df: pd.DataFrame, group_col: str = None, curves: str = "", layers:
               band: str = BAND, accent: str = ACCENT, header: str = None,
               facies: str = "", facies_text: str = "auto", facies_width: float = 0.55,
               picto_size: float = 1.0, language: str = "en",
-              ages: str = "", shown: list[str] = None,
+              ages: str = "", shown: list[str] = None, areas: dict = None,
               figsize: tuple[float, float] = None) -> plt.Figure:
     """
     Every text holds one thing per line.
@@ -267,6 +267,7 @@ def strat_log(df: pd.DataFrame, group_col: str = None, curves: str = "", layers:
              environments, one for the facies, and their pictos beside the log
     facies_text : "name", "code" (F1, F2… or the one typed in brackets), or "auto": the code when it was typed or when the name is too long
     facies_width in inches, picto_size : 1 for the usual size; language : "en" or "fr", of the names it writes
+    areas  : {title of a curve: {"color", "alpha"}}, to fill under it; not with several cores
     shown  : these columns alone, among COLUMNS: ["period"], ["facies", "pictos"]…; None: all that is typed
     marks  : '11 - 12 : Zone 1' is a band, one without a name is grey, '16 : Level 2' a dashed line;
              'Hg | 13 : Peak' is written on that curve, 'd13C | 15 - 14 : Drop' is an arrow
@@ -531,6 +532,7 @@ def strat_log(df: pd.DataFrame, group_col: str = None, curves: str = "", layers:
     rule([left, right], [base, base])
 
     # ── Curves ──
+    fig._areas = {}
     group_color = group_colors(df, group_col) if several else {}
     asked = _curve_marks(marks)
     for i, column in enumerate(columns):
@@ -559,11 +561,16 @@ def strat_log(df: pd.DataFrame, group_col: str = None, curves: str = "", layers:
                 name = series.name or (series.title.removeprefix(common).strip() if common else series.title)
                 page.text(x0 + 0.45, y, name or series.title, va="center", fontsize=key_size, zorder=5)
             table = pd.DataFrame({"level": df[level], "value": series.values if not column.log else series.values.where(series.values > 0)})
+            asked_area = (areas or {}).get(series.title)
+            area = {"color": color, "alpha": 0.35 if asked_area else 0, **(asked_area or {})}
+            fig._areas[series.title] = None if several else {"color": to_hex(area["color"]), "alpha": area["alpha"], "line": False}
             for group, places in df.groupby(group_col).groups.items() if several else [(None, df.index)]:
                 ink = group_color.get(group, color)
                 curve = table.loc[places].dropna().groupby("level")["value"].median()
                 lines.append((series, curve))
                 for piece in _pieces(curve, gaps):
+                    if area["alpha"] and not several:
+                        ax.fill_betweenx(piece.index, ax.get_xlim()[0], piece, **area, lw=0, zorder=0.9, gid="reference")
                     ax.plot(piece, piece.index, color=ink, lw=line_width, zorder=2,
                             ls="--" if several and j and series.style == "-" else series.style,
                             label="_curve", gid="reference", solid_joinstyle="round")

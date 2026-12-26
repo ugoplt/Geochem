@@ -1140,3 +1140,59 @@ def test_the_columns_without_a_unit_are_told_to_the_page():
 def test_units_written_under_the_headers_are_not_asked_again():
     lab = table("Sample,Zr,Sr,Rb\n,ppm,ppm,ppb\nA,1,2,3\nB,4,5,6\n")
     assert not any("bare" in c for c in lab.columns)
+
+
+# ── The area under a curve ──────────────────────────────────────────────────────
+
+def _areas(lab, name, settings):
+    from matplotlib.collections import PathCollection
+    with lab._figure(name, lab.settings | settings) as (fig, *_):
+        return [(tuple(np.round(c.get_facecolor()[0], 2))) for ax in fig.axes if ax.get_label().startswith(("curves", "Hg", "Zn", "TOC"))
+                for c in ax.collections if not isinstance(c, PathCollection)]
+
+
+def test_the_area_of_a_column_takes_a_color():
+    lab, name = table(CORE), "Profil en profondeur"
+    before, chosen = _areas(lab, name, {}), {"column_areas": {"Hg": {"color": "#ff0000", "alpha": 0.4}}}
+    after = _areas(lab, name, chosen)
+    assert len(before) == len(after) and (1, 0, 0, .4) in after and (1, 0, 0, .4) not in before
+    assert sum(a != b for a, b in zip(before, after)) == 1
+
+
+def test_the_log_fills_a_curve_when_asked():
+    lab, name = table(CORE), "Log stratigraphique"
+    assert _areas(lab, name, {}) == []
+    assert _areas(lab, name, {"column_areas": {"Hg": {"color": "#ff0000", "alpha": 0.4}}}) == [(1, 0, 0, .4)]
+    assert _areas(lab, name, {"column_areas": {"Hg": {"color": "#ff0000", "alpha": 0}}}) == []
+
+
+@pytest.mark.parametrize("name", ["Profil en profondeur", "Log stratigraphique"])
+def test_the_page_knows_the_areas(name):
+    lab = table(CORE)
+    columns = {c["name"]: c for c in lab.show(name, lab.settings | {"column_areas": {"Hg": {"color": "#ff0000", "alpha": 0.4}}})[1]["columns"]}
+    assert columns["Hg"]["area"] == {"color": "#ff0000", "alpha": 0.4, "line": False} and "shape" in columns["Hg"]
+    assert columns["Zn"]["area"]["alpha"] == (1 if name[0] == "P" else 0)
+    bare = lab.show("Log stratigraphique", lab.settings | {"log_points": False})[1]["columns"]
+    assert bare and all("shape" not in c and c["area"] for c in bare)
+
+
+def test_several_cores_have_no_area():
+    several = "Core,Depth (m),Hg (ppm),Zn (ppm)\n" + "".join(f"{c},{i},{10 + i},{90 - i}\n" for c in "AB" for i in range(6))
+    lab = table(several)
+    for name in ("Profil en profondeur", "Log stratigraphique"):
+        chosen = {"group": "Core", "column_areas": {"Hg": {"color": "#ff0000", "alpha": 0.4}}}
+        assert _areas(lab, name, chosen) == []
+        assert all(c["area"] is None for c in lab.show(name, lab.settings | chosen)[1]["columns"])
+
+
+def test_a_column_with_negative_values_has_a_colored_line():
+    lab = table("Depth (m),d13C (permil),Hg (ppm)\n" + "".join(f"{i},{-20 - i},{i + 1}\n" for i in range(6)))
+    chosen = {"columns": ["d13C (permil)"], "column_areas": {"d13C (permil)": {"color": "#ff0000"}}}
+    with lab._figure("Profil en profondeur", lab.settings | chosen) as (fig, *_):
+        line, = [li for ax in fig.axes for li in ax.lines if li.get_label() == "_curve"]
+        assert line.get_color() == "#ff0000" and fig._areas["d13C (permil)"]["line"] is True
+
+
+def test_areas_that_mean_nothing_are_dropped():
+    lab = table(CORE)
+    assert lab.usable({"column_areas": {"Hg": {"color": "red", "alpha": 0}, "Zn": {"alpha": 7}, "TOC": 3}})["column_areas"] == {"Hg": {"alpha": 0}}

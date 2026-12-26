@@ -1427,35 +1427,64 @@ function lookFields(look, own, reset) {
 /** The points of a whole column, of a profile or a log, whatever the diagram shows of the others. */
 function changeColumn(name, patch) {
   const { [name]: mine, ...others } = settings.column_points;
-  change({ column_points: patch ? { ...others, [name]: { ...mine, ...patch } } : others }, patch ? 80 : 0, `column ${name} ${Object.keys(patch || {})}`);
+  change({ column_points: { ...others, [name]: { ...mine, ...patch } } }, 80, `column ${name} ${Object.keys(patch)}`);
 }
 
 const lookOfColumn = name => ({ ...places?.columns.find(c => c.name === name), ...settings.column_points[name] });
 
+/** The area under the curve of a column, or the curve itself when it has none. */
+function areaFields(name) {
+  const drawn = places?.columns.find(c => c.name === name)?.area;
+  if (!drawn) return [];                    // several cores: their curves cross
+  const now = { ...drawn, ...settings.column_areas[name] };
+  const own = patch => {
+    Object.assign(now, patch);
+    change({ column_areas: { ...settings.column_areas, [name]: { ...settings.column_areas[name], ...patch } } }, 80,
+      `area ${name} ${Object.keys(patch)}`);
+  };
+  const opacity = range(drawn.line ? "Opacité de la courbe" : "Opacité de l’aire", now.alpha, [0, 1, 0.05], v => own({ alpha: v }), percent);
+  const color = el("input", { type: "color", value: now.color, oninput: e => {
+    if (now.alpha) return own({ color: e.target.value });
+    own({ color: e.target.value, alpha: 0.35 });              // a color for an area that was not there
+    opacity.querySelector("input").value = 0.35;
+    opacity.querySelector("output").textContent = percent(0.35);
+  } });
+  return [field(drawn.line ? "Couleur de la courbe" : "Couleur de l’aire sous la courbe", color), opacity];
+}
+
+/** Everything a column has of its own, on a profile or a log. */
+const columnFields = name => {
+  const look = lookOfColumn(name);
+  return [...(look.shape ? [el("div", { className: "label" }, "Ses points"), ...lookFields(look, patch => changeColumn(name, patch))] : []),
+    ...areaFields(name), el("div", { className: "field" }, resetColumn(name))];
+};
+
 function resetColumn(name) {
   const button = el("button", { className: "link", onclick: () => {
-    changeColumn(name, null);
+    const { [name]: points, ...column_points } = settings.column_points, { [name]: area, ...column_areas } = settings.column_areas;
+    change({ column_points, column_areas });
     stale = true;                     // its look is only known once the figure is drawn again
   } }, "Comme au départ");
-  sync.push(() => { button.hidden = !(name in settings.column_points); });
-  button.hidden = !(name in settings.column_points);
+  const show = () => { button.hidden = !(name in settings.column_points || name in settings.column_areas); };
+  sync.push(show);
+  show();
   return button;
 }
 
-/** The points of each column, without a click on the figure. */
+/** The points and the area of each column, without a click on the figure. */
 function columnPointsField() {
   const box = el("div", { className: "field" });
   let shown;
   const show = () => {
     const names = (places?.columns || []).map(c => c.name);
     if (!names.includes(lookedColumn)) lookedColumn = names[0];
-    const key = JSON.stringify([names, lookedColumn]);
+    const key = JSON.stringify([current, names, lookedColumn, places?.columns.map(c => [!c.shape, !c.area])]);
     if (key === shown) return;
     shown = key;
     box.hidden = !names.length;
     if (names.length) box.replaceChildren(
-      field("Points de la colonne", select(names.map(n => [n, n]), lookedColumn, v => { lookedColumn = v; show(); })),
-      ...lookFields(lookOfColumn(lookedColumn), patch => changeColumn(lookedColumn, patch), resetColumn(lookedColumn)));
+      field("Colonne", select(names.map(n => [n, n]), lookedColumn, v => { lookedColumn = v; show(); })),
+      ...columnFields(lookedColumn));
   };
   sync.push(show);
   show();
@@ -1467,7 +1496,7 @@ let lookedColumn = null, stale = false;
 function scopeField() {
   const one = picked.length === 1, group = info.group_of[picked[0]];
   const choices = [[one ? "Ce point" : `Ces ${picked.length} points`, "points"]];
-  if (places?.columns.some(c => c.name === clicked)) choices.push([`Tous les points de ${clicked}`, "column"]);
+  if (places?.columns.some(c => c.name === clicked)) choices.push([`Toute la colonne ${clicked}`, "column"]);
   if (settings.group && group && picked.every(r => info.group_of[r] === group) && info.groups.some(g => g.name === group) && !places?.own_colors)
     choices.push([`Tout le groupe ${group}`, "group"]);
   choices.push(["Tous les points", "all"]);
@@ -1477,7 +1506,7 @@ function scopeField() {
 
 /** The look of more than the picked points. */
 function widerLook() {
-  if (scope === "column") return lookFields(lookOfColumn(clicked), patch => changeColumn(clicked, patch), resetColumn(clicked));
+  if (scope === "column") return columnFields(clicked);
   if (scope === "group") {
     const name = info.group_of[picked[0]], group = info.groups.find(g => g.name === name);
     return lookFields(group, patch => change({ groups: { ...settings.groups, [name]: { ...settings.groups[name], ...patch } } }, 80));
@@ -1732,7 +1761,7 @@ function profileField() {
     el("div", { className: "field" }, el("div", { className: "label" }, "Colonnes"), columns,
       el("p", {}, "Aucune choisie : choix automatique. 10 au plus.")),
     field("Événements", marks, { hint: "Un par ligne : une profondeur ou un intervalle, puis son nom." }),
-    paletteSelect("Couleurs des colonnes", "column_colors"), fold("Points de chaque colonne", columnPointsField()));
+    paletteSelect("Couleurs des colonnes", "column_colors"), fold("Points et aire de chaque colonne", columnPointsField()));
 }
 
 const coreField = () => info.groups.length > 1
@@ -1852,7 +1881,7 @@ function logField() {
       settings.ages.trim() ? chart() : null]],
     ["Courbes", () => [missing, curveButtons(told => sync.push(told)),
       check("Montrer les points", "log_points"),
-      fold("Points de chaque colonne", columnPointsField()),
+      fold("Points et aire de chaque colonne", columnPointsField()),
       fold("Rapports, seuils, échelles, couleurs", curves.node,
         examples([["A + B", "deux courbes sur le même axe"], ["A/B", "un rapport"], ["A : 50", "une ligne à 50"],
           ["A : 0 à 1 nom", "une bande grise"], ["A log", "une échelle logarithmique"],

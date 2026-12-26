@@ -685,7 +685,7 @@ customize(fig, cfg)
 Un même `PlotConfig` peut être réutilisé sur toutes les figures pour un rendu
 homogène (charte graphique). Voir `examples/customization_demo.py`.
 
-### Tous les points d'une colonne
+### Tous les points d'une colonne, et l'aire sous sa courbe
 
 Dans un profil ou un log, `column_styles` change tous les points d'une colonne, quel que soit leur groupe :
 
@@ -693,7 +693,15 @@ Dans un profil ou un log, `column_styles` change tous les points d'une colonne, 
 geochem.customize(fig, column_styles={"Hg": {"color": "#d7263d", "marker": "D", "size": 90, "alpha": 0.8}})
 ```
 
-Sur la page : clique un point, puis « Modifier : Tous les points de Hg ».
+`areas` donne la couleur et l'opacité de l'aire, sur `depth_profile` comme sur `strat_log` (qui n'en remplit aucune
+sans cela) :
+
+```python
+geochem.depth_profile(df, areas={"Hg": {"color": "#d7263d", "alpha": 0.4}})
+```
+
+Sur la page : clique un point, puis « Modifier : Toute la colonne Hg ». Ou bien « Points et aire de chaque colonne » dans
+les réglages.
 
 ## Exports bruts des appareils
 

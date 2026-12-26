@@ -132,6 +132,7 @@ GROUP_RULES = {
     "shape": _one_of(*SHAPES), "fill": _one_of(*FILLS),
     "size": _within(5, 200), "alpha": _within(0.1, 1),
 }
+AREA_RULES = {"color": GROUP_RULES["color"], "alpha": _within(0, 1)}
 # One sample, by its row in the opened table: name written or not, out of every figure
 POINT_RULES = {**GROUP_RULES, "label": _flag, "removed": _flag}
 
@@ -184,7 +185,7 @@ def default_settings(df, group=None) -> dict:
     return {
         "group": group, "palette": "Okabe-Ito", "shape": "varied", "fill": "full",
         "color": "#0072B2", "size": 25 if crowded else 50, "alpha": 0.75 if crowded else 1.0,
-        "outline": "Noir", "outline_width": 0.8, "groups": {}, "column_points": {}, "points": {},
+        "outline": "Noir", "outline_width": 0.8, "groups": {}, "column_points": {}, "column_areas": {}, "points": {},
         "names": False, "names_col": None, "named": [], "names_size": 7,
         "titles": {}, "title_size": 12, "title_bold": True, "font": "sans-serif",
         "font_size": 10, "label_size": 11, "tick_size": 9, "grid": False,
@@ -217,8 +218,9 @@ def clean_settings(given, defaults: dict, df) -> dict:
         kept["titles"] = {k: v for k, v in titles.items() if k in DIAGRAMS and _text(v) and v}
     if isinstance(groups := given.get("groups"), dict):
         kept["groups"] = _styles(groups, GROUP_RULES)
-    if isinstance(columns := given.get("column_points"), dict):
-        kept["column_points"] = _styles({c: s for c, s in columns.items() if len(str(c)) <= 200}, GROUP_RULES)
+    for key, rules in (("column_points", GROUP_RULES), ("column_areas", AREA_RULES)):
+        if isinstance(columns := given.get(key), dict):
+            kept[key] = _styles({c: s for c, s in columns.items() if len(str(c)) <= 200}, rules)
     if isinstance(points := given.get("points"), dict):
         rows = set(map(str, range(len(df))))
         kept["points"] = _styles({r: s for r, s in points.items() if r in rows}, POINT_RULES)
@@ -791,10 +793,10 @@ class Studio:
         if name == "ACP (biplot)":
             kw["transform"] = "clr" if s["clr"] else "none"
         if name == PROFILE:
-            kw |= {"unit": self.dataset.level_unit, "only": self._core(s), "marks": s["marks"], "band": s["band_color"],
+            kw |= {"unit": self.dataset.level_unit, "only": self._core(s), "marks": s["marks"], "band": s["band_color"], "areas": s["column_areas"],
                    "elements": s["columns"], "colors": palette_colors(s["column_colors"], MAX_COLUMNS)}
         if name == LOG:
-            kw |= {"unit": self.dataset.level_unit, "only": self._core(s), "points": s["log_points"],
+            kw |= {"unit": self.dataset.level_unit, "only": self._core(s), "points": s["log_points"], "areas": s["column_areas"],
                    "colors": palette_colors(s["log_colors"], MAX_COLUMNS) if s["log_colors"] else None,
                    **{k: s[k] for k in ("curves", "layers", "beds", "facies", "ages", "marks")},
                    **{k: s[f"log_{k}"] for k in ("key", "key_place", "window", "scale", "step", "band", "accent",
@@ -857,7 +859,7 @@ class Studio:
         The picture of the page, and where each sample is in it:
         points = [x, y, row of the opened table, panel, value on x, value on y], x and y as
         shares of the picture, then the rank in columns = [{name and look of its points}] on
-        a profile or a log; panels = [name of x, name of y, elements along x of a spider].
+        a profile or a log, with its area; panels = [name of x, name of y, elements along x of a spider].
         """
         with self._figure(name, settings) as (fig, df, rows, s):
             fig.draw_without_rendering()            # settles the layout, as savefig would
@@ -900,7 +902,9 @@ class Studio:
         groups = ({str(g): i for g, i in df.groupby(s["group"]).indices.items()} if s["group"]
                   else {"": np.arange(len(df))})
         corners = [ax.get_position().p0 for ax in fig.axes]
-        panels, points, columns = [], [], []
+        panels, points = [], []
+        columns = [{"name": name, "area": area} for name, area in getattr(fig, "_areas", {}).items()]
+        known = [c["name"] for c in columns]
 
         def written(ax, side):
             """The name of an axis: its own, or the one at the edge of its row or column."""
@@ -928,9 +932,8 @@ class Studio:
                 who = groups.get("" if label.startswith("_") else label, ())
                 if len(who) == len(places):         # else rows were left out: who is who is lost
                     column = getattr(dots, "_column", None)
-                    if column is not None and column not in (known := [c["name"] for c in columns]):
-                        columns.append({"name": column, **dots._look})
-                        known.append(column)
+                    if column is not None and "shape" not in columns[known.index(column)]:
+                        columns[known.index(column)] |= dots._look
                     add(ax, places, who, () if column is None else (known.index(column),))
             for line in ax.lines:                   # the curves of a group, one after the other
                 gid = line.get_gid() or ""
