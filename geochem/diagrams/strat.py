@@ -539,6 +539,7 @@ def strat_log(df: pd.DataFrame, group_col: str = None, curves: str = "", layers:
         x0 = left + i * curve_width
         rule([x0, x0], [base, roof])
         ax = fig.add_axes([x0 / width, base / whole, curve_width / width, height / whole], label=f"curves {i}")
+        ax._holds = ", ".join(s.title for s in column.series)
         ax.set(ylim=limits, facecolor="none", yticks=[])
         ax.yaxis.set_minor_locator(NullLocator())
         for spine in ax.spines.values():

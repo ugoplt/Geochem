@@ -59,6 +59,7 @@ from geochem.recognizer import (
 )
 from geochem.reference_materials import MATERIALS, accuracy_table, materials_of
 from geochem.style import palette_colors
+from geochem.highlight import PLACES as ZONE_PLACES, SHAPES as ZONE_SHAPES, frames, highlight
 from geochem.uncertainty import average, error_bars, stem
 from geochem.units import UNITS
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, METALS, REFERENCES, indices, metals_of, references_of
@@ -140,6 +141,16 @@ AREA_RULES = {"color": GROUP_RULES["color"], "alpha": _within(0, 1)}
 POINT_RULES = {**GROUP_RULES, "label": _flag, "removed": _flag}
 
 
+_number = lambda v: type(v) in (int, float) and abs(v) < 1e300          # neither text, nor infinite                 # noqa: E731
+_couple = lambda usable: lambda v: isinstance(v, list) and len(v) == 2 and all(map(usable, v))                       # noqa: E731
+# A zone set off on a diagram: the arguments of geochem.highlight()
+ZONE_RULES = {
+    "shape": _one_of(*ZONE_SHAPES), "color": GROUP_RULES["color"], "alpha": _within(0.05, 1),
+    "x": _couple(_number), "y": _couple(_number), "points": lambda v: isinstance(v, list) and 3 <= len(v) <= 500 and all(map(_couple(_number), v)),
+    "name": lambda v: _text(v) and len(v) <= 200, "place": _one_of(*ZONE_PLACES), "edge": _flag,
+    "panel": lambda v: _text(v) and len(v) <= 300, "columns": _couple(lambda v: _text(v) and len(v) <= 300),
+}
+
 # Centimeters
 LOG_SIZES = {"log_height": (5, 60), "log_curve_width": (1.5, 12), "log_bed_width": (1, 8), "log_layer_width": (0.5, 5),
              "log_facies_width": (0.5, 6)}
@@ -190,7 +201,7 @@ def default_settings(df, group=None) -> dict:
     return {
         "group": group, "palette": "Okabe-Ito", "shape": "varied", "fill": "full",
         "color": "#0072B2", "size": 25 if crowded else 50, "alpha": 0.75 if crowded else 1.0,
-        "outline": "Noir", "outline_width": 0.8, "groups": {}, "column_points": {}, "column_areas": {}, "points": {},
+        "outline": "Noir", "outline_width": 0.8, "groups": {}, "column_points": {}, "column_areas": {}, "points": {}, "zones": {},
         "names": False, "names_col": None, "named": [], "names_size": 7,
         "titles": {}, "title_size": 12, "title_bold": True, "font": "sans-serif",
         "font_size": 10, "label_size": 11, "tick_size": 9, "grid": False,
@@ -227,10 +238,18 @@ def clean_settings(given, defaults: dict, df) -> dict:
     for key, rules in (("column_points", GROUP_RULES), ("column_areas", AREA_RULES)):
         if isinstance(columns := given.get(key), dict):
             kept[key] = _styles({c: s for c, s in columns.items() if len(str(c)) <= 200}, rules)
+    if isinstance(zones := given.get("zones"), dict):
+        kept["zones"] = {k: found for k, v in zones.items() if k in DIAGRAMS and isinstance(v, list) and (found := _zones(v))}
     if isinstance(points := given.get("points"), dict):
         rows = set(map(str, range(len(df))))
         kept["points"] = _styles({r: s for r, s in points.items() if r in rows}, POINT_RULES)
     return kept
+
+
+def _zones(given: list) -> list[dict]:
+    """The zones that can be drawn; one with a wrong value is left out, not drawn elsewhere."""
+    found = [{k: v for k, v in zone.items() if k in ZONE_RULES} for zone in given[:100] if isinstance(zone, dict)]
+    return [zone for zone in found if all(ZONE_RULES[k](v) for k, v in zone.items())]
 
 
 def _styles(given: dict, rules: dict) -> dict:
@@ -905,6 +924,10 @@ class Studio:
                 error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),
                            df, errors, s["errors"])
             customize(fig, self._config(name, df, rows, s))
+            zones = s["zones"].get(name, [])
+            if zones:
+                fig.draw_without_rendering()        # limits and places are final
+            fig._drawn_zones = [highlight(fig, **zone, fontsize=s["font_size"]) for zone in zones]
             yield fig, df, rows, s
         finally:
             plt.close(fig)
@@ -935,7 +958,26 @@ class Studio:
             fig.savefig(out, format="png", dpi=dpi, bbox_inches=box)
         return out.getvalue(), {"panels": panels, "points": points, "columns": columns, "errors": errors, "named": named,
                                 "ignored": getattr(fig, "_ignored", []), "unread": getattr(fig, "_unread", []), "not_ages": getattr(fig, "_not_ages", []), "hidden_ages": getattr(fig, "_hidden_ages", []), "own_colors": getattr(fig, "_own_colors", False),
-                                "log": self._log(fig, box)}
+                                "log": self._log(fig, box), "frames": self._frames(fig, box), "zones": fig._drawn_zones}
+
+    @staticmethod
+    def _frames(fig, box):
+        """frames() of the figure, as shares of the picture, from its top: box = [left, top, right, bottom]."""
+        wide, high = fig.get_size_inches()
+
+        def across(x):
+            return round(float((x * wide - box.x0) / box.width), 5)
+
+        def down(y):
+            return round(float(1 - (y * high - box.y0) / box.height), 5)
+
+        found = frames(fig)
+        for frame in found:
+            left, bottom, right, top = frame["box"]
+            frame["box"] = [across(left), down(top), across(right), down(bottom)]
+            if "columns" in frame:
+                frame["columns"] = [[name, across(a), across(b)] for name, a, b in frame["columns"]]
+        return found
 
     @staticmethod
     def _log(fig, box):

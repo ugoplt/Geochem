@@ -173,7 +173,7 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
         return ax
 
     cell(first - 1, first, 0, body, color="none")
-    scale = axes(first - 1, start=0.97)
+    scale = axes(first - 1, "scale", start=0.97)
     scale.set_xticks([])
     scale.set_facecolor("none")
     for side in ("top", "bottom", "left", "right"):
@@ -255,7 +255,7 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
 
     # ── Events ──
     if events:
-        ax = axes(len(widths) - 1)
+        ax = axes(len(widths) - 1, "events")
         ax.set(xlim=(0, 1), xticks=[], yticks=[])
         for j, (a, b, name) in enumerate(events):
             color = EVENT_COLORS[j % 4]

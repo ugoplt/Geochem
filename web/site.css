@@ -111,7 +111,36 @@ body.over::after { content: "Lâche ton tableau ici"; position: fixed; inset: 14
 #add { margin-left: auto; background: var(--pick); border: 1.5px solid #000; border-radius: 6px; padding: .5em .95em; font-weight: 650 }
 #add[hidden] { display: none }
 #add:hover { background: #000; color: #fff }
-#add:not([hidden]) + #zoom { margin-left: 0 }
+#mark { margin-left: auto; background: #fff; border: 1.5px solid #000; border-radius: 6px; padding: .5em .95em; font-weight: 600 }
+#mark[hidden] { display: none }
+#mark:hover, #mark[aria-pressed=true] { background: var(--pick) }
+#add:not([hidden]) + #mark, #mark:not([hidden]) + #zoom { margin-left: 0 }
+#pens { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; background: var(--soft); border-radius: 6px; padding: 8px 10px }
+#pens[hidden] { display: none }
+#pens button:not(.link) { display: flex; align-items: center; gap: 7px; border: 1.5px solid var(--line); border-radius: 6px; background: #fff; padding: .35em .65em }
+#pens button[aria-pressed=true] { background: var(--pick); border-color: #000; font-weight: 650 }
+#pens svg { width: 20px; height: 16px; fill: #0002; stroke: #000; stroke-width: 1.5 }
+#pens .link { margin-left: auto }
+#pens p { margin: 0; flex: 1 1 100%; font-size: .95rem }
+#figure.marking #picture { cursor: crosshair; touch-action: none }
+#zone { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden }
+#zone[hidden], #grips[hidden] { display: none }
+#zone path { fill-opacity: 0; stroke: #000; stroke-width: 1.5; stroke-dasharray: 5 4 }
+#zone.moving path { fill-opacity: .35 }
+#grips i { position: absolute; width: 32px; height: 32px; margin: -16px; padding: 9px; touch-action: none; cursor: move }
+#grips i::before { content: ""; display: block; width: 14px; height: 14px; border: 2px solid #000; border-radius: 3px; background: var(--pick) }
+#grips i[data-grip=all]::before { border-radius: 50%; background: #fff }
+#grips i:hover::before { background: #000 }
+#set .inks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+#set .inks button { width: 34px; height: 34px; border: 1.5px solid var(--line); border-radius: 6px; padding: 0 }
+#set .inks button[aria-pressed=true] { border: 3px solid #000 }
+#set .ends { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center }
+#set .ends input { min-width: 0; width: 100% }
+#set .zones { list-style: none; margin: 0 0 10px; padding: 0 }
+#set .zones button { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; border: 0; background: none; border-radius: 6px; padding: .4em .5em }
+#set .zones button:hover { background: var(--pick) }
+#set .zones i { flex: none; width: 22px; height: 16px; border: 1px solid #0006; border-radius: 3px }
+#set .zones small { color: var(--quiet) }
 #band b { position: absolute; right: 0; bottom: 100%; margin-bottom: 3px; background: #000; color: #fff; border-radius: 4px; padding: .1em .5em; font-size: .9rem; font-variant-numeric: tabular-nums }
 #layer { position: fixed; z-index: 3; width: 392px; max-height: calc(100vh - 16px); overflow-y: auto; background: #fff; border: 1.5px solid #000; border-radius: 10px; padding: 14px; display: grid; gap: 12px; box-shadow: 0 6px 24px #0003 }
 #layer[hidden], #layer [hidden] { display: none }
@@ -285,6 +314,8 @@ dialog table.reading { table-layout: fixed }
   /* the figure stays in sight while the settings scroll under it */
   #view { display: contents }
   .bar, #notes { margin: 12px 20px 0 }
+  #pens { margin: 12px 20px 0; padding: 8px; font-size: .95rem }
+  #pens button:not(.link) { padding-inline: .5em }
   #figure { min-height: 200px; padding: 8px 20px; background: #fff; border-bottom: 1px solid var(--rule); z-index: 2 }
   #picture { height: auto; max-height: 46svh }
   #set { border: 0; overflow: visible }
