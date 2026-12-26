@@ -11,7 +11,7 @@ import pandas as pd
 from pathlib import Path
 from dataclasses import dataclass, field, replace
 
-from . import instruments
+from . import instruments, uncertainty
 from .aliases import ALIASES, ISOTOPE_RATIOS, oxide_fraction, recognize, recognize_dataframe, recognize_level
 from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, parse_unit, split_unit
 
@@ -264,17 +264,33 @@ class RecognizedDataset:
                 headers[CORRELATION] = header
         return out, headers
 
-    def _numbers(self, raw_name: str, file_comma: str = "thousands") -> pd.Series:
+    @property
+    def uncertainties(self) -> dict[str, tuple[str, uncertainty.Uncertainty]]:
+        """The columns that give the error of an element that canonical_df() takes: {header: (element, how it is given)}."""
+        return uncertainty.find(self)
+
+    def errors(self, unsaid: int = 1) -> pd.DataFrame:
+        """
+        1σ of the elements whose error is in the file, beside canonical_df(): same rows, same units.
+        `unsaid`: how many σ an error is worth when its header does not say.
+        """
+        return uncertainty.table(self, unsaid).loc[self.canonical_df(reset=False).index].reset_index(drop=True)
+
+    def _numbers(self, raw_name: str, file_comma: str = "thousands", of: str | None = None, unit: str | None = None) -> pd.Series:
+        """The column in the unit of canonical_df(); or the column `of`, that has the same unit, or `unit`."""
         column = next(c for c in self.columns if c.raw_name == raw_name)
+        if of is not None:
+            column = replace(column, unit=unit or column.unit)
+        cells = self.df[of or raw_name]
         if column.canonical in LEVELS:
-            return _middles(self.df[raw_name], file_comma)
+            return _middles(cells, file_comma)
         target = _canonical_unit(column.canonical)
         fraction = oxide_fraction(raw_name, column.canonical)
         if fraction != 1:
-            return fraction * _coerce_numeric(self.df[raw_name], unit=column.unit, file_comma=file_comma, target=target)
+            return fraction * _coerce_numeric(cells, unit=column.unit, file_comma=file_comma, target=target)
         if column.unit in AMOUNTS:
-            return _coerce_numeric(self.df[raw_name], file_comma=file_comma) * factor(column.unit, target, column.canonical)
-        return _coerce_numeric(self.df[raw_name], unit=column.unit, file_comma=file_comma, target=target)
+            return _coerce_numeric(cells, file_comma=file_comma) * factor(column.unit, target, column.canonical)
+        return _coerce_numeric(cells, unit=column.unit, file_comma=file_comma, target=target)
 
     def summary(self) -> str:
         lines = ["=== Column recognition summary ==="]

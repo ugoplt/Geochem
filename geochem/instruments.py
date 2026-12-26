@@ -85,6 +85,13 @@ def glitter(text: str) -> pd.DataFrame | None:
         if not row[0].strip():
             break
         rows.append([f"{row[0].strip()} ({unit or 'ppm'})", *(cell.strip() for cell in row[1:len(names)])])
+    # their errors, further down: one more line for each element
+    after = next((i for i, row in enumerate(lines) if re.search(r"glitter!: 1 sigma error", row[0], re.I)), None)
+    if after is not None and [name.strip() for name in lines[after + 1]][:len(names)] == names:
+        for row in lines[after + 2:]:
+            if not row[0].strip():
+                break
+            rows.append([f"{row[0].strip()} ({unit or 'ppm'}) 1s error", *(cell.strip() for cell in row[1:len(names)])])
     counters = [re.match(r"(\d{3})(?=.)", name) for name in names[1:]]
     ranks = [int(c[1]) for c in counters if c]
     if len(ranks) == len(names) - 1 and ranks[:1] == [1] and all(a < b for a, b in zip(ranks, ranks[1:])):
@@ -143,6 +150,7 @@ def _to_number(cell) -> float | None:
 _ANALYTES = {"element", "elements", "elementname", "formula", "formule", "compound", "compose", "analyte", "analytes", "oxide",
              "oxyde", "parameter", "parametre", "analysisname"}
 _RESULT_RE = re.compile(r"(?:sample\s+)?(?:conc|result|r[ée]sultat|valeur|value|teneur|content|mass\s*%|wt|ppm|ppb|mg/|ug/)")
+_ERROR_OF_RESULT = re.compile(r"rsd|sd\b|se\b|std|error|erreur|±|\+/-")
 _UNIT_HEADERS = {"unit", "units", "unite", "unites"}
 REPORT = "report"
 
@@ -170,15 +178,21 @@ def one_row_per_analysis(df: pd.DataFrame) -> pd.DataFrame | None:
             and _values(named[result]).sum() <= 101:
         every = "wt%"                                 # the report of a WD-XRF: its limits alone are in ppm
 
+    beside = next((c for c in df.columns if c != result and _BESIDE_RE.search(clean_text(c)) and _ERROR_OF_RESULT.search(clean_text(c))
+                   and _values(named[c]).notna().any()), None)
     keys = named[sample].ffill().astype(str).str.strip() if sample else pd.Series("", index=named.index)
     again = pd.Series(0, index=named.index)
     again[:] = named.assign(_k=keys).groupby(["_k", analyte], sort=False).cumcount()
     rows, lines = {}, {}
-    for line, element, value, unit, key, k in zip(named.index, named[analyte], named[result],
-                                                  named[units] if units else [None] * len(named), keys, again):
+    for line, element, value, unit, key, k, error in zip(named.index, named[analyte], named[result],
+                                                         named[units] if units else [None] * len(named), keys, again,
+                                                         named[beside] if beside else [None] * len(named)):
         unit = every or (parse_unit(unit) if isinstance(unit, str) else None)
         element = str(element).strip()
-        rows.setdefault((key, k), {"Sample": key} if sample else {})[f"{element} ({unit})" if unit else element] = value
+        name = f"{element} ({unit})" if unit else element
+        rows.setdefault((key, k), {"Sample": key} if sample else {})[name] = value
+        if beside:
+            rows[key, k][f"{name} {beside}"] = error
         lines.setdefault((key, k), line)
     out = pd.DataFrame(list(rows.values()), index=list(lines.values()))
     if sample is None:

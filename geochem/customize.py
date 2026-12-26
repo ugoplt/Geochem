@@ -115,6 +115,7 @@ class PlotConfig:
     marker_edgecolor: str | None = None
     marker_edgewidth: float | None = None
     marker_alpha: float | None = None
+    error_width: float | None = None          # of the bars that error_bars() added
     line_width: float | None = None
 
     # titles in a band of this color, thick frames and dashed grid, as on a poster
@@ -305,6 +306,8 @@ def _point_apart(ax: Axes, group, i: int, style: dict, cfg: PlotConfig, looks: d
                            facecolors=[inside], edgecolors=[line], alpha=looks["alpha"],
                            linewidths=group.get_linewidths() if width is None else [width],
                            zorder=group.get_zorder() + 0.05, gid="point", label="_point")
+    point._color = color
+    group._apart = {**getattr(group, "_apart", {}), i: point}
     point.set_transform(IdentityTransform())
     ax.add_collection(point, autolim=False)
     hidden = np.ma.getmaskarray(group.get_offsets()).copy()
@@ -381,6 +384,21 @@ def _apply_markers(ax: Axes, cfg: PlotConfig):
             if i < len(coll._all_offsets):
                 _point_apart(ax, coll, i, style, cfg, {"marker": shape, "fill": fill, "color": color,
                                                        "edgecolor": edge, "alpha": alpha, "small": small})
+
+    # ── Bars of error_bars(): the color of their point ──────────────────────────
+    for bars in ax.collections:
+        if (dots := getattr(bars, "_bars_of", None)) is None:
+            continue
+        apart = getattr(dots, "_apart", {})
+        own = getattr(dots, "_group_color", dots.get_facecolor()[0] if len(dots.get_facecolor()) else "0.3")
+        if hasattr(dots, "_column"):                    # over the area of a curve, only black is seen on every color
+            bars.set_color("#1C1D1A")
+            bars.set_zorder(dots.get_zorder() + 0.1)
+        else:
+            bars.set_color([to_rgba(apart[i]._color, apart[i].get_alpha()) if i in apart else to_rgba(own, dots.get_alpha())
+                            for i in bars._samples])
+        if cfg.error_width is not None:
+            bars.set_linewidth(cfg.error_width)
 
     # ── Boxes, violins, bars: the group color only ──────────────────────────────
     for artist in (*ax.patches, *ax.collections):

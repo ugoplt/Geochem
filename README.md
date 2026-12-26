@@ -685,6 +685,30 @@ customize(fig, cfg)
 Un même `PlotConfig` peut être réutilisé sur toutes les figures pour un rendu
 homogène (charte graphique). Voir `examples/customization_demo.py`.
 
+### Barres d'erreur et mesures répétées
+
+Les colonnes d'erreur écrites à côté des éléments sont lues : `Zn Err`, `Zn.Error`, `Mg Error1s`, `Sr88_ppm_2SE`,
+`Si(Error%)`, `RSD`, `±`, et le bloc « 1 sigma error » de GLITTER. `errors()` les donne à 1σ, dans les unités et sur les
+lignes de `canonical_df()` :
+
+```python
+data = geochem.load("mesures.csv")
+df, errors = data.canonical_df(), data.errors()      # data.errors(unsaid=2) si l'appareil les donne à 2σ sans le dire
+draw = geochem.diagrams.tas
+fig = draw(df)
+geochem.error_bars(fig, draw, df, errors, times=2)   # barres à 2σ, avant customize()
+
+moyenne, ecart_type, lignes = geochem.average(df, df["Sample"], errors)   # un point par échantillon
+```
+
+- Une somme ou un rapport prend l'erreur de chacun de ses éléments, supposées indépendantes.
+- Pas d'erreur pour une valeur sous la limite de détection, ni de barres sur les triangles, les spectres, les statistiques
+  ou au-delà de 1000 analyses. Les isochrones gardent leurs propres erreurs.
+- La barre d'une moyenne est l'écart-type des mesures (pas l'erreur sur la moyenne). Un échantillon mesuré une seule
+  fois garde l'erreur du fichier.
+
+Sur la page : « Erreurs et mesures répétées ».
+
 ### Tous les points d'une colonne, et l'aire sous sa courbe
 
 Dans un profil ou un log, `column_styles` change tous les points d'une colonne, quel que soit leur groupe :
@@ -822,6 +846,7 @@ geochem/
   iron.py           fer total
   recognizer.py     chargement tableur + classement des colonnes
   instruments.py    exports bruts des logiciels d'appareils
+  uncertainty.py    colonnes d'erreur, barres d'erreur, moyenne des mesures répétées
   style.py          style publication
   customize.py      couche de personnalisation fine
   markers.py        les 145 symboles (formes et remplissages)

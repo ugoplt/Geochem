@@ -4,6 +4,7 @@ Python side of the site: one table, its diagrams and its figures.
 web/worker.js runs it in the browser (Pyodide) and only passes JSON and bytes.
 """
 import io
+import json
 import re
 import sys
 import tempfile
@@ -25,6 +26,7 @@ import pandas as pd
 from matplotlib.collections import PathCollection
 
 import geochem
+from geochem import uncertainty
 from geochem.aliases import ALIASES
 from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FILL_LABELS, MAX_NAMES, OUTLINES, PALETTE_LABELS,
@@ -53,10 +55,11 @@ from geochem.initial import BABI, EARTH_AGE, ND, SR, initial_ratios, missing_for
 from geochem.isochron import SYSTEMS, isochron_data, usable_points
 from geochem.markers import symbol_chart
 from geochem.recognizer import (
-    ERROR, ISOTOPES, LEVELS, MAJOR_OXIDES, METADATA, REE, TITLES, TRACES, _coerce_numeric,
+    COMPANIONS, ERROR, ISOTOPES, LEVELS, MAJOR_OXIDES, METADATA, REE, TITLES, TRACES, _canonical_unit, _coerce_numeric,
 )
 from geochem.reference_materials import MATERIALS, accuracy_table, materials_of
 from geochem.style import palette_colors
+from geochem.uncertainty import average, error_bars, stem
 from geochem.units import UNITS
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, METALS, REFERENCES, indices, metals_of, references_of
 from geochem.diagrams.thresholds import GUIDELINES, SEDIMENT, limited_metals, over_limit
@@ -113,7 +116,7 @@ def _within(low, high):
 
 
 def _one_of(*values):
-    return lambda v: isinstance(v, (str, type(None))) and v in values
+    return lambda v: isinstance(v, (str, int, type(None))) and not isinstance(v, bool) and v in values
 
 
 def _flag(v):
@@ -176,6 +179,8 @@ def _rules(df) -> dict:
         "dpi": _within(72, 600),
         "impossible": _flag, "totals": _flag, "total_min": _within(80, 120),
         "total_max": _within(80, 120), "outliers": _one_of(None, "mad", "iqr"),
+        "errors": _one_of(None, 1, 2), "errors_read": _one_of(1, 2), "error_width": _within(0.2, 4),
+        "average": _one_of(None, "name", "stem"),
         "threshold": _within(1.5, 6), "per_group": _flag, "drop": _flag, "hide_materials": _flag,
     }
 
@@ -202,6 +207,7 @@ def default_settings(df, group=None) -> dict:
         "background": "UCC_Rudnick2003", "reference": None, "metals": [], "guideline": "EU_2020",
         "formats": ["pdf", "png"], "dpi": 300,
         "impossible": False, "totals": False, "total_min": 95, "total_max": 105,
+        "errors": None, "errors_read": 1, "error_width": 0.8, "average": None,
         "outliers": None, "threshold": 3.5, "per_group": False, "drop": False, "hide_materials": False,
     }
 
@@ -231,6 +237,11 @@ def _styles(given: dict, rules: dict) -> dict:
     styles = {str(g): {k: s[k] for k, usable in rules.items() if k in s and usable(s[k])}
               for g, s in given.items() if isinstance(s, dict)}
     return {g: s for g, s in styles.items() if s}
+
+
+# What decides which rows are drawn
+FILTER = ("points", "hide_materials", "impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop",
+          "group", "names_col", "average", "errors_read")
 
 
 def name_columns(df) -> list:
@@ -266,7 +277,8 @@ class Studio:
         build : dataset → canonical_df(reset=False), whose index says where each row is in
                 the dataset; read_as() uses it again. df : its result, when already there.
         """
-        self.build = build or (lambda data: data.canonical_df(keep=data.unknown, reset=False))
+        self.build = build or (lambda data: data.canonical_df(
+            keep=[c for c in data.unknown if c not in data.uncertainties], reset=False))
         df = self.build(dataset) if df is None else df
         self.automatic, self.changes, self.group = dataset, {}, group
         self.dataset, self.df, self.rows = dataset, df.reset_index(drop=True), list(df.index)
@@ -279,6 +291,8 @@ class Studio:
         self.settings = default_settings(
             df, next((g for g in (group, "Rock_type", "Group", TITLES) if g in found), None))
         self._cleaned = lru_cache(maxsize=4)(self._clean)
+        self._averaged = lru_cache(maxsize=4)(self._average)
+        self._sigmas = lru_cache(maxsize=2)(lambda unsaid: uncertainty.table(self.dataset, unsaid).reindex(self.rows).reset_index(drop=True))
 
     @classmethod
     def example(cls, name):
@@ -358,6 +372,9 @@ class Studio:
         used, beside = self.dataset.used, {
             header: f"Incertitude de {ratio}" if kind == ERROR else "Corrélation des incertitudes"
             for header, (ratio, kind) in self.dataset.companions.items()}
+        for header, (element, how) in self.dataset.uncertainties.items():
+            said = [f"{how.level}σ"] * bool(how.level) + ["en % de la valeur"] * how.relative
+            beside.setdefault(header, f"Erreur de {element}" + (f" ({', '.join(said)})" if said else ""))
         bare = self.dataset.without_unit
         return [{"raw": str(c.raw_name), "name": c.canonical, "unit": c.unit or "", "used": c.raw_name in used or c.raw_name in beside,
                  **({"beside": beside[c.raw_name]} if c.raw_name in beside else {}),
@@ -370,6 +387,8 @@ class Studio:
         """What the page shows around the figure, as plain JSON."""
         settings = self.usable(settings)
         df, report, _ = self.table(settings)
+        given = self.dataset.uncertainties
+        members = {str(who[0]): who for who in self._prepared(settings)[4] if len(who) > 1}
         names = self._names(settings)
         group = self.df[settings["group"]] if settings["group"] else pd.Series("", index=self.df.index)
         diagrams = [{"name": name, "family": family, "why": self.why_not(name, settings)}
@@ -398,6 +417,10 @@ class Studio:
             "group_of": list(group.astype(str).where(group.notna(), "")),
             "max_names": MAX_NAMES,
             "cleaning": report,
+            "errors": {"columns": len(given), "unsaid": sum(how.level is None for _, how in given.values())},
+            "average": {"samples": len(df), "several": len(members), "most": max(map(len, members.values()), default=1)}
+            if settings["average"] else None,
+            "members": members,                  # {row of a mean: the rows it is made of}
             "materials": [{"name": MATERIALS[key].name, "count": int(count),
                            "sources": [list(s) for s in MATERIALS[key].sources.items()]}
                           for key, count in self._materials(settings).value_counts().items()],
@@ -407,8 +430,20 @@ class Studio:
             "settings": settings,
         }
 
-    def sample(self, row: int) -> list[list[str]]:
-        """What the file says of one sample: [header, value as written, unit]."""
+    def sample(self, row: int, settings=None) -> list[list[str]]:
+        """What the file says of one sample: [header, value as written, unit]; the means of one analyzed several times."""
+        df, _, _, errors, members = self._prepared(self.usable(settings))
+        place = next((i for i, who in enumerate(members) if who[0] == row and len(who) > 1), None)
+        if place is not None:
+            def mean(name, value):
+                error = errors[name].iloc[place] if name in errors else np.nan
+                return f"{value:.5g}" + (f" ± {error:.3g}" if error > 0 else "")
+
+            def unit(name):
+                return u if name in ALIASES and (u := _canonical_unit(name)) and u != "ratio" else ""
+
+            return [[str(name), value, ""] if isinstance(value, str) else [str(name), mean(name, value), unit(name)]
+                    for name, value in df.iloc[place].items() if pd.notna(value) and name not in COMPANIONS and name != self._names_column(self.usable(settings))]
         cells = self.dataset.df.iloc[self.rows[row]]
         units = {c.raw_name: c.unit for c in self.dataset.columns}
 
@@ -440,7 +475,7 @@ class Studio:
     @staticmethod
     def _seen_by(name, s) -> dict:
         """The settings for this diagram: the comparison keeps the reference materials."""
-        return {**s, "hide_materials": False} if name == COMPARISON else s
+        return {**s, "hide_materials": False, "average": None, "errors": None} if name == COMPARISON else s
 
     def usable(self, settings) -> dict:
         s = clean_settings(settings, self.settings, self.df)
@@ -496,8 +531,31 @@ class Studio:
     # ── Table after the quality filter ──
 
     def table(self, settings) -> tuple[pd.DataFrame, dict | None, list[int]]:
-        """The table to draw, what the filter did, and the row of the opened table of each analysis."""
-        s = settings
+        """The table to draw, what the filter did, and the row of the opened table of each analysis (the first, for a mean)."""
+        return self._prepared(settings)[:3]
+
+    def _prepared(self, s) -> tuple:
+        """table(), then the errors at 1σ of its rows, and the rows of the opened table that each one is made of."""
+        df, report, rows = self._filtered(s)
+        if not s["average"]:
+            errors = self._sigmas(s["errors_read"]) if s["errors"] else pd.DataFrame(index=self.df.index)
+            return df, report, rows, errors.iloc[rows].reset_index(drop=True), [[r] for r in rows]
+        return self._averaged(json.dumps({k: s[k] for k in FILTER}, sort_keys=True))
+
+    def _average(self, given: str) -> tuple:
+        s = json.loads(given)
+        df, report, rows = self._filtered(s)
+        by = [self._names(s).iloc[rows].reset_index(drop=True)]
+        by += [df[c].astype(str) for c in (*LEVELS, s["group"]) if c in df.columns]
+        keys = [key if key[0] else None for key in zip(*by)]           # one sample: same name, same level, same group
+        df, errors, members = average(df, keys, self._sigmas(s["errors_read"]).iloc[rows])
+        for name in COMPANIONS & set(df.columns):                      # the isochrons take the scatter as the error at 2σ
+            if name.endswith(ERROR) and (ratio := name.removesuffix(ERROR)) in errors:
+                df[name] = (2 * errors[ratio]).where([len(who) > 1 for who in members], df[name])
+        members = [[rows[i] for i in who] for who in members]
+        return df, report, [who[0] for who in members], errors, members
+
+    def _filtered(self, s) -> tuple[pd.DataFrame, dict | None, list[int]]:
         removed = tuple(self._removed(s))
         if not (s["impossible"] or s["totals"] or s["outliers"] or removed):
             return self.df, None, list(self.df.index)
@@ -723,7 +781,8 @@ class Studio:
         """One name per row of the opened table; the line in the file when no column has names."""
         column = self._names_column(s)
         names = self.df[column] if column else pd.Series(self.lines, index=self.df.index, dtype="Int64")
-        return names.astype(str).where(names.notna(), "")       # "" for a nameless sample
+        names = names.astype(str).where(names.notna(), "")      # "" for a nameless sample
+        return names.map(stem) if s["average"] == "stem" else names
 
     def _by_group(self, df, s, values: list) -> dict[str, list]:
         """One value per row of df, as customize() wants them."""
@@ -767,7 +826,7 @@ class Studio:
             axis.label_fontsize, axis.tick_fontsize = s["label_size"], s["tick_size"]
             if s["grid"] and s["look"] == "simple":
                 axis.grid, axis.grid_alpha = True, 0.3
-        cfg.marker_size, cfg.marker_alpha = s["size"], s["alpha"]
+        cfg.marker_size, cfg.marker_alpha, cfg.error_width = s["size"], s["alpha"], s["error_width"]
         if s["group"]:
             cfg.group_styles = {g["name"]: {"color": g["color"], "marker": g["shape"], "fill": g["fill"],
                                             "size": g["size"], "alpha": g["alpha"]}
@@ -834,7 +893,7 @@ class Studio:
     @contextmanager
     def _figure(self, name, settings):
         s = self._seen_by(name, self.usable(settings))
-        df, _, rows = self.table(s)
+        df, _, rows, errors, _ = self._prepared(s)
         geochem.apply_publication_style()
         plt.rcParams["font.size"] = s["font_size"]
         kw = self._arguments(name, s)
@@ -842,6 +901,9 @@ class Studio:
             kw["names"] = self._written_names(df, rows, s)
         fig = DIAGRAMS[name][0](df, group_col=s["group"], **kw)
         try:
+            if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone"):
+                error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),
+                           df, errors, s["errors"])
             customize(fig, self._config(name, df, rows, s))
             yield fig, df, rows, s
         finally:
@@ -859,18 +921,19 @@ class Studio:
         The picture of the page, and where each sample is in it:
         points = [x, y, row of the opened table, panel, value on x, value on y], x and y as
         shares of the picture, then the rank in columns = [{name and look of its points}] on
-        a profile or a log, with its area; panels = [name of x, name of y, elements along x of a spider].
+        a profile or a log, with its area; errors = [half a bar on x, on y] of each point, None without
+        bars; panels = [name of x, name of y, elements along x of a spider].
         """
         with self._figure(name, settings) as (fig, df, rows, s):
             fig.draw_without_rendering()            # settles the layout, as savefig would
             box = fig.get_tightbbox().padded(plt.rcParams["savefig.pad_inches"])
-            panels, points, columns = self._places(fig, box, df, rows, s)
+            panels, points, columns, errors = self._places(fig, box, df, rows, s)
             # names are only written in figures that are not small multiples
             named = name == LOG or any(isinstance(c, PathCollection) and c.get_gid() is None
                         for ax in fig.axes for c in ax.collections)
             out = io.BytesIO()
             fig.savefig(out, format="png", dpi=dpi, bbox_inches=box)
-        return out.getvalue(), {"panels": panels, "points": points, "columns": columns, "named": named,
+        return out.getvalue(), {"panels": panels, "points": points, "columns": columns, "errors": errors, "named": named,
                                 "ignored": getattr(fig, "_ignored", []), "unread": getattr(fig, "_unread", []), "not_ages": getattr(fig, "_not_ages", []), "hidden_ages": getattr(fig, "_hidden_ages", []), "own_colors": getattr(fig, "_own_colors", False),
                                 "log": self._log(fig, box)}
 
@@ -902,7 +965,7 @@ class Studio:
         groups = ({str(g): i for g, i in df.groupby(s["group"]).indices.items()} if s["group"]
                   else {"": np.arange(len(df))})
         corners = [ax.get_position().p0 for ax in fig.axes]
-        panels, points = [], []
+        panels, points, errors = [], [], []
         columns = [{"name": name, "area": area} for name, area in getattr(fig, "_areas", {}).items()]
         known = [c["name"] for c in columns]
 
@@ -913,13 +976,15 @@ class Studio:
             near = [a for a, corner in zip(fig.axes, corners) if abs(corner[at] - here) < 1e-3]
             return next((plain_label(t) for a in (ax, *near) if (t := getattr(a, f"get_{side}label")())), "")
 
-        def add(ax, places, who, column=()):
+        def add(ax, places, who, column=(), spread=None):
             pixels = ax.transData.transform(places)
             shares = (pixels / fig.dpi - (box.x0, box.y0)) / (box.width, box.height)
             points.extend([round(float(x), 5), round(1 - float(y), 5), int(rows[i]), len(panels),
                            float(f"{u:.7g}"), float(f"{v:.7g}"), *column]
                           for (x, y), pixel, i, (u, v) in zip(shares, pixels, who, places)
                           if ax.bbox.contains(*pixel))
+            errors.extend([0, 0] if spread is None else [float(f"{s['errors'] * e:.4g}") for e in spread[k]]
+                          for k, pixel in enumerate(pixels) if ax.bbox.contains(*pixel))
 
         for ax in fig.axes:
             ticks = None
@@ -934,7 +999,7 @@ class Studio:
                     column = getattr(dots, "_column", None)
                     if column is not None and "shape" not in columns[known.index(column)]:
                         columns[known.index(column)] |= dots._look
-                    add(ax, places, who, () if column is None else (known.index(column),))
+                    add(ax, places, who, () if column is None else (known.index(column),), getattr(dots, "_spread", None))
             for line in ax.lines:                   # the curves of a group, one after the other
                 gid = line.get_gid() or ""
                 if not gid.startswith("group:"):
@@ -947,7 +1012,7 @@ class Studio:
                     ticks = [plain_label(t.get_text()) for t in ax.get_xticklabels()]
             panels.append([written(ax, "x"), written(ax, "y"), *([ticks] if ticks else [])]
                           if ax.axison else None)
-        return panels, points, columns
+        return panels, points, columns, errors if any(map(any, errors)) else None
 
     def archive(self, settings, progress=lambda done, total: None) -> bytes:
         """ZIP of every figure the data allow, in the chosen formats."""
