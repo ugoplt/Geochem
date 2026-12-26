@@ -1,0 +1,398 @@
+"""
+Files as the software of the instruments writes them: GLITTER, iolite, Qtegra and
+MassHunter, JEOL microprobes, portable XRF, core scanners.
+
+Each function takes a table, or what is above it, and gives back an ordinary table: one
+row per analysis, headers that recognize() understands. What is not a concentration is
+refused, or named otherwise so that no diagram takes it for one.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+
+import numpy as np
+import pandas as pd
+
+from .aliases import ALIASES, OXIDES, oxide_fraction, recognize
+from .units import TO_PPM, clean_text, parse_unit, split_unit
+
+_NOT_ELEMENTS = {"Sample", "Latitude", "Longitude", "Altitude", "Rock_type", "Age", "pH", "EC", "Depth", "Height",
+                 "Total", "LOI", "eNd", "eSr"}
+
+
+def _plain(text) -> str:
+    """'N° of data' → 'nofdata'"""
+    text = unicodedata.normalize("NFKD", clean_text(text))
+    return re.sub(r"[^a-z0-9]", "", text)
+
+
+def _element(header) -> str | None:
+    """The element, or the oxide, of a header whose unit may be written elsewhere."""
+    found = recognize(str(header)) or recognize(f"{header} (ppm)")
+    return found if found in ALIASES and found not in _NOT_ELEMENTS and "/" not in found else None
+
+
+def _values(column: pd.Series) -> pd.Series:
+    if pd.api.types.is_numeric_dtype(column):
+        return column.astype(float)
+    return pd.to_numeric(column.astype(str).str.strip().str.replace(",", "."), errors="coerce")
+
+
+# ── What cannot be used ─────────────────────────────────────────────────────────
+
+# written at the start of a line above the table
+_MOLES_RE = re.compile(r"^\W*(?:(?:mole?|atom(?:ic)?|at)\.?\s*(?:%|percent)|k-?\s?ratios?\b|cations?\s*(?:\t|$))", re.I | re.M)
+
+
+def refuse_text(text: str) -> None:
+    """The long reports of the microprobe, one block per analysis."""
+    if text.count("Unknown Specimen No.") > 1 or re.search(r"CITZAF.{0,400}Measurement\s+Condition", text[:3000], re.S):
+        raise ValueError("c'est le rapport complet de la microsonde, un bloc par analyse. Exporte plutôt son "
+                         "tableau récapitulatif (Summary, en mass %), avec une ligne par analyse")
+
+
+def refuse_table(df: pd.DataFrame, above: str) -> None:
+    title = _MOLES_RE.search(above)
+    if title and sum(_element(c) is not None for c in df.columns) > 1:
+        raise ValueError(f"ce tableau est en « {title[0].strip()} », pas en teneurs : ouvre celui en mass %")
+    if len(df.columns) and re.match(r"(?:time|temps|elapsed\s*time)\b", clean_text(df.columns[0])):
+        time = _values(df.iloc[:, 0]).dropna()
+        if len(time) > 4 and time.is_monotonic_increasing and time.is_unique \
+                and sum(_element(c) is not None and split_unit(c)[1] is None for c in df.columns) > 2:
+            raise ValueError("c'est le signal brut du laser, en coups par seconde au cours du temps. Il faut d'abord le "
+                             "réduire (iolite, LADR, GLITTER…), puis ouvrir ici le tableau des teneurs")
+
+
+# ── Layouts ─────────────────────────────────────────────────────────────────────
+
+def glitter(text: str) -> pd.DataFrame | None:
+    """The block of the concentrations, below their detection limits as "<0.30"; elements in rows."""
+    if not text.lstrip().startswith("GLITTER"):
+        return None
+    lines = [re.split(r"[,;\t]", line) for line in text.splitlines()]
+    unit = re.search(r"values are reported in\s+(\S+)", text)
+    unit = parse_unit(unit[1]) if unit else None
+    starts = [i for i, row in enumerate(lines)
+              if re.search(r"trace element concentrations\s*(?:mdl filtered|,?\s*not filtered)", row[0] + " " + " ".join(row[1:]), re.I)]
+    if not starts or starts[0] + 2 >= len(lines):
+        return None
+    names = [name.strip() for name in lines[starts[0] + 1]]
+    while names and not names[-1]:
+        names.pop()
+    rows = []
+    for row in lines[starts[0] + 2:]:
+        if not row[0].strip():
+            break
+        rows.append([f"{row[0].strip()} ({unit or 'ppm'})", *(cell.strip() for cell in row[1:len(names)])])
+    counters = [re.match(r"(\d{3})(?=.)", name) for name in names[1:]]
+    ranks = [int(c[1]) for c in counters if c]
+    if len(ranks) == len(names) - 1 and ranks[:1] == [1] and all(a < b for a, b in zip(ranks, ranks[1:])):
+        names[1:] = [name[3:] for name in names[1:]]
+    return pd.DataFrame(rows, columns=names, index=range(starts[0] + 3, starts[0] + 3 + len(rows)))
+
+
+# what is written under an element: its concentration, then what goes with it
+_CONTENT_RE = re.compile(r"(?:conc|mean|average|moyenne|teneur|result)")
+_BESIDE_RE = re.compile(r"rsd|sd\b|se\b|std|error|erreur|lod|mdl|cps|count|\bratio|ci\b|±|\+/-")
+
+
+def join_headers(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    MassHunter writes the element over several columns, then on the next row
+    "Conc. [ ug/l ]", "Conc. RSD"…: one header for each column.
+    """
+    if df.empty:
+        return df
+    headers, below = [str(c) for c in df.columns], df.iloc[0]
+
+    def label(j):
+        cell = below.iloc[j]
+        return str(cell).strip() if isinstance(cell, str) and _to_number(cell) is None else ""
+
+    unnamed = [h.startswith("Unnamed") for h in headers]
+    owners = [j for j, h in enumerate(headers) if not unnamed[j] and _element(h)]
+    wide = [j for j in owners if j + 1 < len(headers) and unnamed[j + 1] and label(j + 1)]
+    if len(wide) < 2 or any(not label(j) for j in owners):
+        return df
+    names, owner = [], None
+    for j, header in enumerate(headers):
+        said = label(j)
+        if j in owners:
+            owner = header.strip()
+        elif not unnamed[j]:
+            owner = None
+        if owner is None:
+            names.append(said or header)
+            continue
+        unit = parse_unit(said) or split_unit(said)[1]
+        content = unit and not _BESIDE_RE.search(split_unit(said)[0]) or _CONTENT_RE.search(said.lower()) and not _BESIDE_RE.search(said.lower())
+        names.append((f"{owner} ({unit})" if unit else owner) if content else f"{owner} / {said}")
+    out = df.iloc[1:].copy()
+    out.columns = names
+    return out
+
+
+def _to_number(cell) -> float | None:
+    try:
+        return float(str(cell).strip().lstrip("<> ").replace(",", "."))
+    except ValueError:
+        return None
+
+
+_ANALYTES = {"element", "elements", "elementname", "formula", "formule", "compound", "compose", "analyte", "analytes", "oxide",
+             "oxyde", "parameter", "parametre", "analysisname"}
+_RESULT_RE = re.compile(r"(?:sample\s+)?(?:conc|result|r[ée]sultat|valeur|value|teneur|content|mass\s*%|wt|ppm|ppb|mg/|ug/)")
+_UNIT_HEADERS = {"unit", "units", "unite", "unites"}
+REPORT = "report"
+
+
+def one_row_per_analysis(df: pd.DataFrame) -> pd.DataFrame | None:
+    """
+    A line for each element ("AB-1, Sr, 445, ppb") becomes a column for each. Without names
+    of samples the table is the report of a single one: attrs[REPORT] is set.
+    """
+    headers = {c: _plain(c) for c in df.columns}
+    analyte = next((c for c, h in headers.items() if h in _ANALYTES), None)
+    result = next((c for c in df.columns if c != analyte and _RESULT_RE.match(clean_text(c))
+                   and not _BESIDE_RE.search(clean_text(c)) and _values(df[c]).notna().any()), None)
+    if analyte is None or result is None or sum(_element(c) is not None for c in df.columns) > 2:
+        return None
+    named = df[df[analyte].notna()]
+    known = named[analyte].map(lambda v: _element(str(v).strip()) is not None)
+    if known.sum() < 3 or known.mean() < 0.6:
+        return None
+    named = named[known]
+    sample = next((c for c in df.columns if recognize(str(c)) == "Sample"), None)
+    every = split_unit(result)[1] or parse_unit(result)
+    units = next((c for c, h in headers.items() if h in _UNIT_HEADERS), None)
+    if every is None and units is None and any("netint" in h for h in headers.values()) \
+            and _values(named[result]).sum() <= 101:
+        every = "wt%"                                 # the report of a WD-XRF: its limits alone are in ppm
+
+    keys = named[sample].ffill().astype(str).str.strip() if sample else pd.Series("", index=named.index)
+    again = pd.Series(0, index=named.index)
+    again[:] = named.assign(_k=keys).groupby(["_k", analyte], sort=False).cumcount()
+    rows, lines = {}, {}
+    for line, element, value, unit, key, k in zip(named.index, named[analyte], named[result],
+                                                  named[units] if units else [None] * len(named), keys, again):
+        unit = every or (parse_unit(unit) if isinstance(unit, str) else None)
+        element = str(element).strip()
+        rows.setdefault((key, k), {"Sample": key} if sample else {})[f"{element} ({unit})" if unit else element] = value
+        lines.setdefault((key, k), line)
+    out = pd.DataFrame(list(rows.values()), index=list(lines.values()))
+    if sample is None:
+        out.attrs[REPORT] = True
+    return out
+
+
+# ── Counts ──────────────────────────────────────────────────────────────────────
+
+_SCANNER = {"mse", "kcps", "cps", "egain", "eoffset", "fslope", "foffset"}
+
+
+def counts(df: pd.DataFrame, above: str) -> tuple[pd.DataFrame, list[str]]:
+    """
+    A core scanner, or a laser before its reduction, gives counts. "Ca" becomes "Ca (counts)",
+    which only a profile down the core draws.
+    """
+    plain = [_plain(c) for c in df.columns]
+    elements = [c for c in df.columns if _element(c) and split_unit(c)[1] is None]
+    under = [str(df[c].iloc[0]) for c in elements] if len(df) else []
+    speed = bool(under) and all(re.search(r"\b(?:k?cps|counts?)\b", cell, re.I) for cell in under)
+    scanner = len(_SCANNER & set(plain)) >= 3 or re.search(r"peak\s*area", above, re.I)
+    if not elements or not (speed or scanner):
+        return df, []
+    df = df.iloc[1:] if speed else df
+    notes = ["Ce sont des coups du détecteur, pas des teneurs : ces éléments servent au profil en profondeur et au log, "
+             "pas aux diagrammes en ppm ou en %"]
+    if "validity" in plain:
+        valid = _values(df.iloc[:, plain.index("validity")]) != 0
+        if valid.any() and not valid.all():
+            notes.append(f"{int((~valid).sum())} mesures retirées, l'appareil les donne comme non valides (validity = 0)")
+            df = df[valid]
+    return df.rename(columns={c: f"{c} ({'cps' if speed else 'counts'})" for c in elements}), notes
+
+
+def is_counts(df: pd.DataFrame) -> bool:
+    return any(re.search(r" \((?:counts|cps)\)$", str(c)) for c in df.columns)
+
+
+# ── Units that nobody wrote ─────────────────────────────────────────────────────
+
+_ERROR_RE = re.compile(r"(?:^|[\s._])(?:err|error|error1s|1s|2s|\+/-|±)\s*$|err(?:or)?\d?s?$")
+_LIMIT_RE = re.compile(r"(?:^|[\s._])(?:lod|mdl|dl|limit)\b|_lod")
+_IN_ROCKS = {"Si": "SiO2", "Al": "Al2O3", "Fe": "FeO", "Ca": "CaO", "K": "K2O", "Mg": "MgO", "Ti": "TiO2"}
+_OF_OXIDES = {"SiO2": ("Si", .46743), "TiO2": ("Ti", .59934), "Al2O3": ("Al", .52925), "FeO": ("Fe", .77731),
+              "FeOT": ("Fe", .77731), "Fe2O3": ("Fe", .69943), "Fe2O3T": ("Fe", .69943), "MnO": ("Mn", .77446),
+              "MgO": ("Mg", .60304), "CaO": ("Ca", .71469), "Na2O": ("Na", .74185), "K2O": ("K", .83013),
+              "P2O5": ("P", .43642), "Cr2O3": ("Cr", .68420), "NiO": ("Ni", .78584)}
+
+
+class Reading:
+    """What is found out of a table about the columns whose header has no unit."""
+
+    def __init__(self, df: pd.DataFrame, mapping: dict, units: dict, above: str):
+        self.df, self.mapping, self.above = df, mapping, above
+        self.units: dict[str, str] = {}
+        self.out: set[str] = set()                     # not concentrations at all
+        self.notes: list[str] = []
+        said = {**{c: split_unit(c)[1] for c in df.columns}, **units}
+        self.oxides = {c: name for c, name in mapping.items() if name in _OF_OXIDES and said.get(c) in (None, "wt%")}
+        self.bare = [c for c in df.columns if not said.get(c) and (name := _element(c)) is not None
+                     and name not in OXIDES and oxide_fraction(c, name) == 1]
+        for look in (self._stage, self._cations, self._column_of_units, self._title, self._limits, self._percent, self._halogens):
+            look()
+
+    def _take(self, unit: str, columns: list[str] | None = None) -> None:
+        for c in self.bare if columns is None else columns:
+            self.units[c] = unit
+        self.bare = [c for c in self.bare if c not in self.units and c not in self.out]
+
+    def _leave(self, columns) -> None:
+        self.out |= set(columns)
+        self.bare = [c for c in self.bare if c not in self.out]
+
+    def _stage(self) -> None:
+        """X, Y and Z of the stage: neither yttrium nor an altitude."""
+        if {"X", "Y"} <= {str(c).strip().upper() for c in self.df.columns}:
+            self._leave(c for c in self.df.columns if str(c).strip().upper() in ("Y", "Z"))
+
+    def _cations(self) -> None:
+        """
+        "Si" beside "SiO2" is in ppm, in % or per formula unit. In ppm it is about ten
+        thousand times the oxide; a trace measured otherwise may be some way off.
+        """
+        ratio = {}
+        for c in self.bare:
+            oxide = next((o for o, name in self.oxides.items() if _OF_OXIDES[name][0] == _element(c)), None)
+            if oxide is None:
+                continue
+            mass = _values(self.df[oxide]) * _OF_OXIDES[self.oxides[oxide]][1]
+            found = (_values(self.df[c]) / mass.where(mass > 0.02)).median()
+            if found == found:
+                ratio[c] = found
+        low = [c for c, r in ratio.items() if r < 100]
+        if len(low) < 2:
+            return
+        if 0.9 < np.median([ratio[c] for c in low]) < 1.1 and np.ptp([ratio[c] for c in low]) < 0.5:
+            self._take("wt%", low)
+            return
+        # with the ones beside them, that have no oxide to be compared to
+        order, left, beside = list(self.df.columns), set(low), True
+        while beside:
+            beside = [c for c in self.bare if c not in left and not ratio.get(c, 0) >= 100
+                      and any(0 <= k < len(order) and order[k] in left for k in (order.index(c) - 1, order.index(c) + 1))
+                      and not _values(self.df[c]).max() > 30]
+            left |= set(beside)
+        self._leave(left)
+        self.notes.append("Laissées de côté, ce sont des cations par formule et pas des teneurs : "
+                          + ", ".join(str(c) for c in order if c in left))
+
+    def _column_of_units(self) -> None:
+        """A portable XRF repeats the unit on each line."""
+        column = next((c for c in self.df.columns if _plain(c) in _UNIT_HEADERS), None)
+        if column is None or not self.bare:
+            return
+        given = self.df[column].map(lambda v: parse_unit(v) if isinstance(v, str) else None)
+        found = given.dropna().unique()
+        if len(found) == 1:
+            self._take(found[0])
+        elif len(found) > 1 and all(u in TO_PPM for u in found):
+            scale = given.map(TO_PPM).fillna(1.0)
+            for c in self.bare:
+                self.df[c] = [_scaled(v, k) for v, k in zip(self.df[c], scale)]
+            self._take("ppm")
+            self.notes.append("L'unité change d'une ligne à l'autre (" + ", ".join(found) + ") : tout est converti en ppm")
+
+    def _title(self) -> None:
+        """'Weight percent' above the table of a microprobe, 'All values in ppb'."""
+        if re.search(r"^\W*(?:weight|mass|wt\.?)\s*(?:percent|%)", self.above, re.I | re.M):
+            self._take("wt%")
+            return
+        found = {parse_unit(m[0]) for m in re.finditer(r"(?<![\w/])(?:ppm|ppb|ppt|[µu]g/g|mg/kg|ng/g)(?![\w/])", clean_text(self.above))}
+        if len(found) == 1 and not re.search(r"wt|%|percent", self.above, re.I):
+            self._take(found.pop())
+
+    def _limits(self) -> None:
+        """Masses ("Fe_m57") with detection limits beside them are concentrations, not counts."""
+        if sum(bool(_LIMIT_RE.search(clean_text(c))) for c in self.df.columns) >= 2:
+            self._take("ppm", [c for c in self.bare if self.mapping.get(c) is None and re.search(r"\d", str(c))])
+
+    def _percent(self) -> None:
+        """
+        Some portable XRF (Bruker) write everything in % and say it nowhere. With ppm, a
+        rock would have less than 100 ppm of iron and of calcium together with its silica.
+        """
+        major = {name: _values(self.df[c]) for c in self.bare if (name := _element(c)) in _IN_ROCKS}
+        major = {name: v for name, v in major.items() if v.notna().any()}
+        if len(major) < 2 or any(name in ("Na", "HCO3", "NO3", "SO4") for name in map(_element, self.bare)) \
+                or any(v.max() > 100 for v in major.values()):
+            return
+        given = [_values(self.df[c]) for c in self.oxides]
+        total = pd.DataFrame({i: v for i, v in enumerate([*major.values(), *given])}).sum(axis=1)
+        errors = sum(bool(_ERROR_RE.search(clean_text(c))) for c in self.df.columns)
+        if not (given or "Si" in major) or not 1 < total.median() <= 105:
+            return
+        names = ", ".join(str(c) for c in self.bare)
+        if errors >= 3:
+            self._take("wt%")
+            self.notes.append(f"Colonnes sans unité, lues en % d'après leurs valeurs : {names}")
+        elif len(given) >= 2 or len(major) >= 5:
+            self.notes.append(f"Colonnes sans unité, lues en ppm : {names}. Leurs valeurs ressemblent pourtant à des % : "
+                              "vérifie leur unité dans la lecture des colonnes")
+
+    def _halogens(self) -> None:
+        """F, Cl and S among the oxides of a microprobe, before the total, are in % as they are."""
+        places = [i for i, c in enumerate(self.df.columns) if c in self.oxides or self.mapping.get(c) == "Total"]
+        if len(self.oxides) < 2:
+            return
+        among = [c for i, c in enumerate(self.df.columns) if c in self.bare and _element(c) in ("F", "Cl", "S")
+                 and places[0] < i < places[-1]]
+        if among and not any(_values(self.df[c]).max() > 10 for c in among):
+            self._take("wt%", among)
+
+
+def _scaled(cell, k: float):
+    if k == 1 or pd.isna(cell):
+        return cell
+    number = _to_number(cell)
+    if number is None:
+        return cell
+    sign = str(cell).strip()[0]
+    return f"{sign}{number * k:.12g}" if sign in "<>" else float(f"{number * k:.12g}")
+
+
+# ── Rows and names ──────────────────────────────────────────────────────────────
+
+_CHECK_RE = re.compile(
+    r"(?:procedural|process|method|total|cal|calibration|instrument|reagent|acid|field)?(?:blank|blk|blanc)s?(?:chimie|chimique)?\d*"
+    r"|(?:rinse|rincage|wash|lavage)\d*|[ci]c[vb]\d*|(?:cal|calib|calibration)?(?:std|standard|etalon)s?\d+")
+_TYPES = {"calstd", "calblk", "calibration", "blank", "blk", "rinse", "std", "standard", "ccv", "ccb", "icv", "icb", "qc", "bkgnd"}
+
+
+def not_analyses(df: pd.DataFrame, names: list[str]) -> pd.Series:
+    """True for the blanks, the rinses, the calibration and its checks, by their name or their type."""
+    out = pd.Series(False, index=df.index)
+    for c in names:
+        out |= df[c].map(lambda v: isinstance(v, str) and _CHECK_RE.fullmatch(_plain(v)) is not None).astype(bool)
+    for c in df.columns:
+        if _plain(c) in ("type", "sampletype"):
+            out |= df[c].map(lambda v: isinstance(v, str) and _plain(v) in _TYPES).astype(bool)
+    return out if not out.all() else pd.Series(False, index=df.index)
+
+
+# where the software writes what the user typed, the best first
+_NAMES = ("samplename", "sampleid", "comment", "comments", "commentaire", "commentaires", "label", "object", "objet",
+          "spot", "spotname", "refusuario", "userref", "analysis", "analyse", "analysisname", "point", "filename", "sourcefile")
+
+
+def column_of_names(df: pd.DataFrame) -> str | None:
+    """The column that names the analyses when none is called "Sample"."""
+    found = {}
+    for c in df.columns:
+        plain, texts = _plain(c), df[c].dropna()
+        if plain in _NAMES and len(texts) >= 0.8 * len(df) and len(texts) > 1 \
+                and _values(texts).isna().mean() > 0.5 and 5 * texts.nunique() >= len(texts):
+            found.setdefault(plain, c)
+    return next((found[name] for name in _NAMES if name in found), None)

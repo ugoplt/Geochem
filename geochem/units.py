@@ -27,20 +27,23 @@ UNITS = (*TO_PPM, *AMOUNTS)
 
 # Spellings, once lowercased, with spaces and dots removed and "µ" written "u"
 _SPELLINGS = {
-    "wt%": ("wt%", "%wt", "wt", "%", "pct", "wtpct", "wt_percent", "wtpercent", "weight%", "mass%", "%m/m", "g/100g"),
-    "ppm": ("ppm", "mg/kg", "ug/g", "g/t"),
-    "ppb": ("ppb", "ng/g", "ug/kg", "mg/t"),
-    "ppt": ("ppt", "pg/g", "ng/kg"),
-    "g/L": ("g/l", "gl-1"), "mg/L": ("mg/l", "mgl-1", "mg_l"), "µg/L": ("ug/l", "ugl-1", "ug_l"), "ng/L": ("ng/l", "ngl-1"),
+    "wt%": ("wt%", "%wt", "wt", "%", "pct", "wtpct", "wt_percent", "wt_pct", "wtpercent", "weight%", "mass%", "%m/m", "g/100g"),
+    "ppm": ("ppm", "mg/kg", "ug/g", "g/t", "mg_per_kg", "ug_per_g", "g_per_t"),
+    "ppb": ("ppb", "ng/g", "ug/kg", "mg/t", "ug_per_kg", "microg_per_kg", "ng_per_g"),
+    "ppt": ("ppt", "pg/g", "ng/kg", "ng_per_kg"),
+    "g/L": ("g/l", "gl-1"), "mg/L": ("mg/l", "mgl-1", "mg_l", "mg_per_l"),
+    "µg/L": ("ug/l", "ugl-1", "ug_l", "ug_per_l", "mkg/l", "mcg/l"), "ng/L": ("ng/l", "ngl-1"),
     "meq/L": ("meq/l", "meql-1", "meq_l"), "mmol/L": ("mmol/l", "mmoll-1"), "µmol/L": ("umol/l", "umoll-1"),
 }
 _UNIT_OF = {s: unit for unit, spellings in _SPELLINGS.items() for s in spellings}
 
 _BRACKETED = re.compile(r"\s*[(\[]([^()\[\]]*)[)\]]")
-_TOKEN = (r"wt[_\s]?percent|wt\.?\s*%|%\s*wt|wt|%|pct|ppm|ppb|ppt|"
+_TOKEN = (r"wt[_\s]?percent|wt[_\s]pct|(?:mg|ug|microg|ng|g)_per_(?:kg|g|t|l)|m[kc]g/l|wt\.?\s*%|%\s*wt|wt|%|pct|ppm|ppb|ppt|"
           r"g/100\s*g|(?:g|mg|ug|ng|meq|mmol|umol)(?:/l|[\s.]l-1)|mg/kg|ug/kg|ng/kg|ug/g|ng/g|pg/g|mg/t|g/t")
 # after a separator ("Sr_ppm", "Mg24_ppm_mean"), or glued for unambiguous ones ("SiO2%")
 _TRAILING = re.compile(rf"(?:[\s_,;-]+({_TOKEN})|(wt\.?\s*%|%|ppm|ppb))(?:_(?:mean|median))?$")
+# "Fe_ppm_m57", of iolite: "57fe_ppm"
+_ISOTOPE_LAST = re.compile(r"^([a-z]{1,2})((?:_[a-z%]+)?)_m(\d{1,3})$")
 _LEADING = re.compile(r"^(wt\.?\s*%|%)\s*(?=\S)")
 
 
@@ -58,7 +61,13 @@ def parse_unit(text) -> str | None:
 
 def split_unit(header) -> tuple[str, str | None]:
     """'Sr (mg/kg)' → ('sr', 'ppm'); 'Fe2O3(T)' → ('fe2o3(t)', None)."""
-    s = clean_text(header)
+    name, unit = _split(_ISOTOPE_LAST.sub(r"\3\1\2", clean_text(header)))
+    return _ISOTOPE_LAST.sub(r"\3\1\2", name), unit
+
+
+def _split(s: str) -> tuple[str, str | None]:
+    if s.endswith("_mass"):                      # mass %, beside the atomic %
+        return s.removesuffix("_mass"), "wt%"
     for m in _BRACKETED.finditer(s):
         unit = parse_unit(m.group(1))
         if unit:

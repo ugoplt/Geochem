@@ -165,7 +165,7 @@ ALIASES = {
     # ── METADATA ──────────────────────────────────────────────────────────────
     "Sample": [
         "sample", "échantillon", "echantillon", "sample_id", "sampleid",
-        "sample_name", "id", "nom", "name", "label", "numéro", "numero",
+        "sample_name", "id", "nom", "name", "label", "sample_number", "sample_no", "numéro", "numero",
     ],
     "Latitude": [
         "latitude", "lat", "lati", "y_coord", "y coord", "lat_dd",
@@ -244,6 +244,26 @@ _MASSES = {
 _AMBIGUOUS = {"fet", "fe_t", "fe(t)", "fetot", "fe_tot", "fetotal", "fe_total",
               "totaliron", "irontotal", "fertotal"}
 
+# What a microprobe or an XRF gives as an oxide and the diagrams want as an element: the
+# mass of the element in it, from the standard atomic weights (IUPAC 2021, abridged)
+_OXYGEN = 15.999
+_WEIGHTS = {
+    "Li": 6.94, "Be": 9.0122, "B": 10.81, "S": 32.06, "Sc": 44.956, "V": 50.942, "Co": 58.933, "Cu": 63.546,
+    "Zn": 65.38, "Ga": 69.723, "Ge": 72.630, "As": 74.922, "Rb": 85.468, "Sr": 87.62, "Y": 88.906, "Zr": 91.224,
+    "Nb": 92.906, "Mo": 95.95, "Cd": 112.41, "Sn": 118.71, "Sb": 121.76, "Cs": 132.91, "Ba": 137.33, "La": 138.91,
+    "Ce": 140.12, "Pr": 140.91, "Nd": 144.24, "Sm": 150.36, "Eu": 151.96, "Gd": 157.25, "Tb": 158.93, "Dy": 162.50,
+    "Ho": 164.93, "Er": 167.26, "Tm": 168.93, "Yb": 173.05, "Lu": 174.97, "Hf": 178.49, "Ta": 180.95, "W": 183.84,
+    "Pb": 207.2, "Bi": 208.98, "Th": 232.04, "U": 238.03,
+}
+TRACE_OXIDES = {
+    formula.lower(): (element, _WEIGHTS[element] * n / (_WEIGHTS[element] * n + _OXYGEN * oxygens))
+    for formula in ("Li2O BeO B2O3 SO3 Sc2O3 V2O3 V2O5 CoO CuO ZnO Ga2O3 GeO2 As2O3 As2O5 Rb2O SrO Y2O3 ZrO2 "
+                    "Nb2O5 MoO3 CdO SnO2 Sb2O3 Cs2O BaO La2O3 Ce2O3 CeO2 Pr2O3 Nd2O3 Sm2O3 Eu2O3 Gd2O3 Tb2O3 Dy2O3 "
+                    "Ho2O3 Er2O3 Tm2O3 Yb2O3 Lu2O3 HfO2 Ta2O5 WO3 PbO Bi2O3 ThO2 UO2").split()
+    for element, n, oxygens in [(lambda m: (m[1], int(m[2] or 1), int(m[3] or 1)))(
+        re.fullmatch(r"([A-Z][a-z]?)(\d?)O(\d?)", formula))]
+}
+
 ISOTOPE_RATIOS = ("87Sr/86Sr", "143Nd/144Nd",
                   "206Pb/204Pb", "207Pb/204Pb", "208Pb/204Pb",
                   "87Rb/86Sr", "147Sm/144Nd")
@@ -286,7 +306,7 @@ _REJECT_SUBSTR = (
 # LA-ICP-MS / iolite style:  El[mass]_unit[_mean]  e.g.  Mg24_ppm_mean, P31_ppm
 # and, once the unit is known, the mass alone: "49Ti", "La139"
 _MASS_RE = re.compile(r"(?:\d{2,3}|[79])([a-z]{1,2})|([a-z]{1,2})(?:\d{2,3}|[79])")
-_LAICPMS_RE = re.compile(r"^\s*([A-Za-z]{1,2})(\d{0,3})_(?:ppm|ppb|wt%?|pct|mass)(?:_(?:mean|median))?\s*$", re.I)
+_LAICPMS_RE = re.compile(r"^\s*([A-Za-z]{1,2})(\d{0,3})_(?:ppm|ppb|wt%?|pct)(?:_(?:mean|median))?\s*$", re.I)
 
 # "Age", "Age (Ma)": the age of the sample. Spot ages, errors and dates are not.
 _AGE_RE = re.compile(r"[aâ]ge[\s_]*(\(?ma\)?)?$")
@@ -296,7 +316,7 @@ _AGE_RE = re.compile(r"[aâ]ge[\s_]*(\(?ma\)?)?$")
 _LEVEL_RE = re.compile(
     r"(?:(?P<up>(?:strat(?:igraphic|\.)?\s*)?height|hauteur|c[oô]te)"
     r"|(?:(?:mid|mean|average|top|sample|sampling|sediment|core|soil)[\s_-]*)?depth(?:[\s_-]*(?:top|mid))?"
-    r"|profondeur|prof\.?)"
+    r"|profondeur|prof\.?|(?P<along>(?:core[\s_-]*)?position))"
     r"[\s_]*[(\[]?(?P<unit>mm|cm|m|ft|mbsf|cmbsf|mcd|mbgs|cmbgs)?[)\]]?$")
 _LEVEL_UNITS = ("mbsf", "cmbsf", "mcd")
 
@@ -305,6 +325,20 @@ _RATIO_SUFFIX_RE = re.compile(r"(initial|init|measured|meas|i|m|t|0)$")
 
 # "SiO2b", "87Sr/86Sr(i)d", "K2O*": the note is under the table. Not h, FeOH is a formula
 _FOOTNOTE_RE = re.compile(r"[a-g*#†‡]$")
+
+
+# "7  Li  [ He ]", "137Ba (KED)", "75 -> 91  As  [ O2 ]": the gas in the cell, the mass after it
+_GAS_RE = re.compile(r"^(\d{1,3})\s*(?:->\s*\d{1,3}\s*)?([a-z]{1,2})\s*(?:[\[(]\s*(?:no\s*gas|he|hehe|h2|o2|nh3|ked|std|dt|cct|stdr?)\s*[\])])?$")
+# "Al 396.153", "Al 396.152 {85} (Axial)": the wavelength of an ICP-OES
+_LINE_RE = re.compile(r"^([a-z]{1,2})\s*\d{3}[.,]\d{2,4}(?:\s*nm)?(?:\s*\{[^}]*\})?(?:\s*[\[(]?\s*(?:axial|radial)\s*[\])]?)?$")
+# "Zn_icp", "Al Concentration", "Mg, filtered"
+_METHOD_RE = re.compile(r"(?:[_\s]+(?:icp(?:[-_]?(?:ms|oes|aes))?|p?xrf|epma|edx|eds|concentration|conc\.?)|,\s*(?:un)?filtr?er?ed)$")
+
+
+def oxide_fraction(raw: str, canonical: str | None) -> float:
+    """What to multiply a column by to have the element: 0.8957 for "BaO", 1 for "Ba"."""
+    element, fraction = TRACE_OXIDES.get(normalize(raw), (None, 1.0))
+    return fraction if element == canonical else 1.0
 
 
 def _recognize_laicpms(raw: str) -> str | None:
@@ -345,6 +379,8 @@ def recognize_level(raw: str) -> tuple[str, str] | None:
     if text in _LEVEL_UNITS:
         return "Depth", text
     found = _LEVEL_RE.match(text)
+    if found and found["along"] and not found["unit"]:           # a place, or a rank
+        return None
     return ("Height" if found["up"] else "Depth", found["unit"] or "") if found else None
 
 
@@ -377,6 +413,12 @@ def recognize(raw: str) -> str | None:
         return ion
     if any(tok in name for tok in _REJECT_SUBSTR):
         return None
+    if gas := _GAS_RE.match(name):
+        name = gas[1] + gas[2]
+    if line := _LINE_RE.match(name):
+        name = line[1]
+    if (method := _METHOD_RE.search(name)) and _REVERSE.get(re.sub(r"\s+", "", name[:method.start()])) not in (None, *_WORDS):
+        name = name[:method.start()]
     key = re.sub(r"_(mean|median)$", "", re.sub(r"\s+", "", name))
     key = re.sub(r"^\[([a-z]+)\]$", r"\1", key)                 # "[U]", a concentration
     if key in _AMBIGUOUS:
@@ -395,6 +437,8 @@ def recognize(raw: str) -> str | None:
     for oxide in (formula, _FOOTNOTE_RE.sub("", formula)):
         if _REVERSE.get(oxide) in OXIDES | {"LOI", "eNd"}:
             return _REVERSE[oxide]
+    if key in TRACE_OXIDES:
+        return TRACE_OXIDES[key][0]
     close = get_close_matches(key, _WORD_ALIASES, n=1, cutoff=0.82)
     return _REVERSE[close[0]] if close else None
 

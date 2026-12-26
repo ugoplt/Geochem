@@ -1068,3 +1068,8 @@ def test_the_patterns_of_the_rocks_are_drawn_for_the_list():
     count = len(OPTIONS["facies"]["rocks"])
     picture = Image.open(io.BytesIO(rock_patterns()))
     assert picture.height == count * picture.width * 24 // 40
+
+
+def test_a_column_that_never_changes_does_not_name_the_points():
+    lab = Studio.read("a.csv", b"Type,Zone,Zr ppm,Sr ppm,Rb ppm\nsoil,North,1,2,3\nsoil,South,4,5,6\n")
+    assert lab.describe(lab.settings)["names"][:2] == ["North", "South"]

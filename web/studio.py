@@ -231,7 +231,8 @@ def _styles(given: dict, rules: dict) -> dict:
 
 def name_columns(df) -> list:
     text = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c])]
-    return sorted(text, key=lambda c: c != "Sample")
+    # a column that says the same thing on every line, "Type" or "Method", names nothing
+    return sorted(text, key=lambda c: (c != "Sample", df[c].nunique() < 2))
 
 
 SUB = str.maketrans("0123456789+-", "₀₁₂₃₄₅₆₇₈₉₊₋")
