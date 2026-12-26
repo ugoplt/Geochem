@@ -568,9 +568,10 @@ def strat_log(df: pd.DataFrame, group_col: str = None, curves: str = "", layers:
                             ls="--" if several and j and series.style == "-" else series.style,
                             label="_curve", gid="reference", solid_joinstyle="round")
             for group, rows_ in table.groupby(df[group_col]) if grouped and points else [("_samples", table)] if points else []:
-                ax.scatter(rows_["value"], rows_["level"], s=20, zorder=3, lw=0.5, edgecolors="black",
-                           color=group_color.get(group, color), gid=f"group:{group}" if grouped else "group:_samples",
-                           label=str(group) if several and not i and not j else "_samples")
+                dots = ax.scatter(rows_["value"], rows_["level"], s=20, zorder=3, lw=0.5, edgecolors="black",
+                                  color=group_color.get(group, color), gid=f"group:{group}" if grouped else "group:_samples",
+                                  label=str(group) if several and not i and not j else "_samples")
+                dots._column = series.title
         if several and not points:
             for group, ink in group_color.items():
                 ax.plot([], [], color=ink, lw=line_width, label=str(group) if not i else "_none", gid="reference")

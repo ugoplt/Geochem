@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import to_rgba
+from matplotlib.colors import to_hex, to_rgba
 from matplotlib.collections import QuadMesh
 from matplotlib.figure import Figure
 from matplotlib.font_manager import fontManager
@@ -123,6 +123,9 @@ class PlotConfig:
     # per-group overrides: {group_label: {"color","marker","fill","size",
     #                                             "alpha","edgecolor"}}
     group_styles: dict[str, dict] = field(default_factory=dict)
+
+    # points of one column of a profile or a log: {column: {the same}}. It wins over the group
+    column_styles: dict[str, dict] = field(default_factory=dict)
 
     # samples drawn their own way: {group_label: {place in the group: {"color","marker",
     # "fill","size","alpha"}}}; "" as below
@@ -332,6 +335,7 @@ def _apply_markers(ax: Axes, cfg: PlotConfig):
         """Per-group value, else the one for all."""
         label = _group(artist)
         own = cfg.group_styles.get(label, {}) if _is_data_label(label) else {}
+        own = {**own, **cfg.column_styles.get(getattr(artist, "_column", None), {})}
         return own.get(key, default)
 
     # ── Scatter points ──────────────────────────────────────────────────────────
@@ -366,6 +370,9 @@ def _apply_markers(ax: Axes, cfg: PlotConfig):
         alpha = pick(coll, "alpha", cfg.marker_alpha)
         if alpha is not None:
             coll.set_alpha(alpha)
+        if hasattr(coll, "_column"):
+            coll._look = {"color": to_hex(coll._group_color if hasattr(coll, "_group_color") else coll.get_facecolor()[0]), "shape": shape or "o",
+                          "fill": fill or "full", "size": float(coll.get_sizes()[0] / small), "alpha": 1 if alpha is None else alpha}
 
         label = _group(coll)
         for i, style in cfg.point_styles.get(label if _is_data_label(label) else "", {}).items():
@@ -651,7 +658,7 @@ def _merge_overrides(config: PlotConfig, ov: dict[str, Any]):
     }
     direct = {"figsize", "facecolor", "dpi", "marker_size", "marker_shape", "marker_fill",
               "marker_color", "marker_edgecolor", "marker_edgewidth",
-              "marker_alpha", "line_width", "band_color", "group_styles",
+              "marker_alpha", "line_width", "band_color", "group_styles", "column_styles",
               "point_styles", "point_names", "point_names_fontsize"}
 
     for key, val in ov.items():

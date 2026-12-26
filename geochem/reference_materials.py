@@ -171,7 +171,7 @@ MATERIALS = {
             "U": (492, 755),
         }),
     "NIST610": Material(
-        "Verres NIST", "NIST SRM 610", r"(?:nist-?|srm-?)+610",
+        "Verres NIST", "NIST SRM 610", r"(?:n|(?:nist-?|srm-?)+)610",
         {"Jochum et al. (2011)": "10.1111/j.1751-908X.2011.00120.x"},
         {
             "SiO2": 69.7, "Al2O3": 1.95, "CaO": 11.4, "Na2O": 13.4, "Li": 468, "Be": 476, "B": 350,
@@ -185,7 +185,7 @@ MATERIALS = {
             "Pt": 3.12, "Au": 23.6, "Tl": 59.6, "Pb": 426, "Bi": 384, "Th": 457.2, "U": 461.5,
         }),
     "NIST612": Material(
-        "Verres NIST", "NIST SRM 612", r"(?:nist-?|srm-?)+612",
+        "Verres NIST", "NIST SRM 612", r"(?:n|(?:nist-?|srm-?)+)612",
         {"Jochum et al. (2011)": "10.1111/j.1751-908X.2011.00120.x"},
         {
             "SiO2": 72.1, "Al2O3": 2.03, "CaO": 11.9, "Na2O": 13.7, "Li": 40.2, "Be": 37.5,
@@ -200,7 +200,7 @@ MATERIALS = {
             "Tl": 14.9, "Pb": 38.57, "Bi": 30.2, "Th": 37.79, "U": 37.38,
         }),
     "NIST614": Material(
-        "Verres NIST", "NIST SRM 614", r"(?:nist-?|srm-?)+614",
+        "Verres NIST", "NIST SRM 614", r"(?:n|(?:nist-?|srm-?)+)614",
         {"Jochum et al. (2011)": "10.1111/j.1751-908X.2011.00120.x"},
         {
             "SiO2": 72.1, "Al2O3": 2.04, "CaO": 11.9, "Na2O": 13.7, "Li": 1.69, "Be": 0.753,
@@ -215,7 +215,7 @@ MATERIALS = {
             "Au": 0.48, "Tl": 0.273, "Pb": 2.32, "Bi": 0.581, "Th": 0.748, "U": 0.823,
         }),
     "NIST616": Material(
-        "Verres NIST", "NIST SRM 616", r"(?:nist-?|srm-?)+616",
+        "Verres NIST", "NIST SRM 616", r"(?:n|(?:nist-?|srm-?)+)616",
         {"GeoReM, Jochum et al. (2005)": "10.1111/j.1751-908X.2005.tb00904.x"},
         {
             "SiO2": 72.5, "Na2O": 1.37, "Li": 0.895, "Be": 0.028, "B": 0.94, "Mg": 34.7,
@@ -367,7 +367,7 @@ MATERIALS = {
             "Tl": 0.006, "Pb": 0.57, "Bi": 0.0015, "Th": 0.054, "U": 0.084,
         }),
     "GOR128-G": Material(
-        "Verres MPI-DING", "GOR128-G", r"gor-?128-?g",
+        "Verres MPI-DING", "GOR128-G", r"gor-?128-?g?",
         {"GeoReM, Jochum et al. (2005)": "10.1111/j.1751-908X.2005.tb00904.x"},
         {
             "SiO2": 46.1, "TiO2": 0.288, "Al2O3": 9.91, "FeOT": 9.81, "MnO": 0.176, "MgO": 26,
@@ -384,7 +384,7 @@ MATERIALS = {
             "Pb": 0.345, "Bi": 0.0009, "Th": 0.008, "U": 0.0121,
         }),
     "GOR132-G": Material(
-        "Verres MPI-DING", "GOR132-G", r"gor-?132-?g",
+        "Verres MPI-DING", "GOR132-G", r"gor-?132-?g?",
         {"GeoReM, Jochum et al. (2005)": "10.1111/j.1751-908X.2005.tb00904.x"},
         {
             "SiO2": 45.5, "TiO2": 0.306, "Al2O3": 11, "FeOT": 10.1, "MnO": 0.154, "MgO": 22.4,
@@ -417,7 +417,7 @@ MATERIALS = {
             "Pb": 2.07, "Bi": 0.036, "Th": 1.02, "U": 0.548,
         }),
     "ML3B-G": Material(
-        "Verres MPI-DING", "ML3B-G", r"ml-?3b-?g",
+        "Verres MPI-DING", "ML3B-G", r"ml-?3b-?g?",
         {"GeoReM, Jochum et al. (2005)": "10.1111/j.1751-908X.2005.tb00904.x"},
         {
             "SiO2": 51.4, "TiO2": 2.13, "Al2O3": 13.6, "FeOT": 10.9, "MnO": 0.17, "MgO": 6.59,
@@ -433,7 +433,7 @@ MATERIALS = {
             "Re": 0.0007, "Au": 0.065, "Tl": 0.008, "Pb": 1.38, "Bi": 0.006, "Th": 0.548, "U": 0.442,
         }),
     "StHs6/80-G": Material(
-        "Verres MPI-DING", "StHs6/80-G", r"sths-?6-?80-?g",
+        "Verres MPI-DING", "StHs6/80-G", r"sths-?6-?80-?g?",
         {"GeoReM, Jochum et al. (2005)": "10.1111/j.1751-908X.2005.tb00904.x"},
         {
             "SiO2": 63.7, "TiO2": 0.703, "Al2O3": 17.8, "FeOT": 4.37, "MnO": 0.076, "MgO": 1.97,

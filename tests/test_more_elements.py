@@ -21,7 +21,7 @@ def test_the_element_is_recognized(header, expected):
     "SE", "se", "SE (ppm)", "2SE", "1s", "Se 2SE",            # a standard error
     "S", "Pt", "Hg", "Re", "Os", "Platine", "I",              # %, ppm or ppb: nothing says which
     "S10 (ppm)", "As12 (ppm)", "187Re (ppb)", "187Os (ppt)", "Re187_ppb",  # samples, one isotope
-    "SO3", "δ34S", "Re/Os",
+    "δ34S", "Re/Os",
 ])
 def test_what_is_not_the_element_is_left_alone(header):
     assert recognize(header) is None

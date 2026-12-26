@@ -11,7 +11,8 @@ import pandas as pd
 from pathlib import Path
 from dataclasses import dataclass, field, replace
 
-from .aliases import ALIASES, ISOTOPE_RATIOS, recognize, recognize_dataframe, recognize_level
+from . import instruments
+from .aliases import ALIASES, ISOTOPE_RATIOS, oxide_fraction, recognize, recognize_dataframe, recognize_level
 from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, parse_unit, split_unit
 
 # Which canonical names belong to which geochemical group
@@ -44,6 +45,7 @@ class RecognizedDataset:
     lines: list[int | None] = field(default_factory=list)
     across: bool = False                             # the samples were in columns
     row_units: dict[str, str] = field(default_factory=dict)   # units written under the headers
+    without_unit: dict[str, str] = field(default_factory=dict)      # {header: element}, when the file says no unit
 
     @property
     def majors(self) -> list[str]:
@@ -99,9 +101,18 @@ class RecognizedDataset:
         return fixed
 
     def _best(self, found: dict[str, pd.Series]) -> str:
-        """Which column of the same name to use: the one chosen by read_as(), else _best_column()."""
+        """
+        Which column of the same name to use: the one chosen by read_as(), else _best_column().
+        Names go before numbers, and the element measured for itself before its oxide.
+        """
         chosen = {c.raw_name for c in self.columns if c.chosen}
-        return _best_column({raw: v for raw, v in found.items() if raw in chosen} or found)
+        if taken := {raw: v for raw, v in found.items() if raw in chosen}:
+            return _best_column(taken)
+        names = {c.raw_name: c.canonical for c in self.columns}
+        better = {raw: v for raw, v in found.items() if 2 * v.notna().sum() >= len(v) and (
+            not pd.api.types.is_numeric_dtype(v) and _coerce_numeric(v).isna().mean() > 0.5 if names.get(raw) == "Sample"
+            else oxide_fraction(raw, names.get(raw)) == 1)}
+        return _best_column(better or found)
 
     @property
     def water(self) -> bool:
@@ -258,6 +269,9 @@ class RecognizedDataset:
         if column.canonical in LEVELS:
             return _middles(self.df[raw_name], file_comma)
         target = _canonical_unit(column.canonical)
+        fraction = oxide_fraction(raw_name, column.canonical)
+        if fraction != 1:
+            return fraction * _coerce_numeric(self.df[raw_name], unit=column.unit, file_comma=file_comma, target=target)
         if column.unit in AMOUNTS:
             return _coerce_numeric(self.df[raw_name], file_comma=file_comma) * factor(column.unit, target, column.canonical)
         return _coerce_numeric(self.df[raw_name], unit=column.unit, file_comma=file_comma, target=target)
@@ -293,7 +307,10 @@ def _middles(levels: pd.Series, file_comma: str) -> pd.Series:
 
 def _clean_labels(values: pd.Series) -> pd.Series:
     """Tabs, double spaces and full-width brackets would show as squares, or split a group."""
-    return values.map(lambda v: " ".join(v.translate(_FULL_WIDTH).split()) if isinstance(v, str) else v)
+    if pd.api.types.is_numeric_dtype(values):
+        return values
+    return pd.Series([" ".join(v.translate(_FULL_WIDTH).split()) if isinstance(v, str) else v for v in values],
+                     index=values.index, dtype=values.dtype, name=values.name)
 
 
 def _in_legend(groups: pd.Series) -> pd.Series:
@@ -397,6 +414,10 @@ def _coerce_numeric(series: pd.Series, dl_fraction: float = 0.5, *,
     if pd.api.types.is_numeric_dtype(series):
         return series * factor(unit, target)
 
+    plain = pd.to_numeric(series, errors="coerce")
+    if plain.notna().equals(series.notna()):                 # nothing but numbers, as text
+        return plain.astype(float) * factor(unit, target)
+
     roles = _comma_roles(series)
     ambiguous = roles.pop() if len(roles) == 1 else file_comma
 
@@ -437,6 +458,8 @@ def _detect_unit(canonical: str | None, raw: str) -> str:
     expected = _canonical_unit(canonical)
     if expected in ("", "ratio"):
         return expected
+    if oxide_fraction(raw, canonical) != 1:
+        expected = "wt%"
     return split_unit(raw)[1] or expected
 
 
@@ -505,6 +528,10 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     else:
         text = raw.decode("utf-8", errors="replace")
 
+    instruments.refuse_text(text)
+    if (concentrations := instruments.glitter(text)) is not None:
+        return concentrations
+
     # the delimiter whose header is best recognized; at equality, spaces come last
     # because they also cut the names ("Mean Creek 3")
     best = plain = None  # (header, not spaces, delimiter); plain: when no name is recognized
@@ -519,6 +546,9 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
                 continue
         tables[delim] = rows
         candidate = (_find_header(rows), delim != r"\s+", delim)
+        # "sample surface" cut in two is not one more name
+        if delim == r"\s+" and best and best[0][0] >= 3 and 2 * best[0][0] >= candidate[0][0]:
+            continue
         if candidate[0][0] > 0 and (best is None or candidate > best):
             best = candidate
         if candidate[0][1] > 1 and candidate[1] and (plain is None or candidate > plain):
@@ -542,6 +572,7 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     lines = [i for i, row in enumerate(tables[sep], 1)
              if i > 1 - minus_i and (len(row) > 1 or _filled(row))]        # as pandas skips them
     df.index = lines if len(lines) == len(df) else range(-len(df), 0)      # negative: not known
+    df.attrs["above"] = "\n".join("\t".join(_filled(row)) for row in tables[sep][:-minus_i])
     df.attrs["wide"] = [i for i in lines if _filled(tables[sep][i - 1][width:])]
     return df
 
@@ -578,6 +609,7 @@ def _sheet_table(raw: pd.DataFrame) -> pd.DataFrame:
         names.append(f"{name}.{seen[name]}" if seen[name] else name)
     table = raw.set_axis(range(1, len(raw) + 1), axis=0).iloc[i + 1:].dropna(how="all").infer_objects()
     table.columns = names
+    table.attrs["above"] = "\n".join("\t".join(_filled(row)) for row in raw.iloc[:i].values.tolist())
     return table
 
 
@@ -655,6 +687,7 @@ _NOT_SAMPLES = {
     "detectionlimit", "detectionlimits", "limitofdetection", "lowerdetectionlimit",
     "limitededetection", "limitesdedetection", "lod", "loq", "lld", "mdl", "dl", "ldd",
     "analysismethod", "analyticalmethod", "method", "methode", "methodedanalyse",
+    "isotopicmass", "isotope", "isotopes", "massnumber", "noofdata", "numberofdata", "sigma",
     "average", "avg", "mean", "moyenne", "median", "mediane", "min", "minimum", "max", "maximum",
     "stddev", "stdev", "std", "sd", "standarddeviation", "ecarttype", "rsd", "count",
 }
@@ -674,11 +707,19 @@ def _pop_units_row(df: pd.DataFrame, mapping: dict) -> tuple[pd.DataFrame, dict[
         return df, {}, {}
     cells = {raw: df[raw].iloc[0] for raw, canon in mapping.items()
              if _canonical_unit(canon or recognize(f"{raw} (ppm)")) in ("wt%", "ppm")
-             and pd.notna(df[raw].iloc[0])}
+             and pd.notna(df[raw].iloc[0]) and str(df[raw].iloc[0]).strip()}
     units = {raw: parse_unit(v) for raw, v in cells.items()}
     if not units or None in units.values():
         return df, {}, {}
-    every = {raw: unit for raw in mapping if (unit := parse_unit(df[raw].iloc[0]))}
+    # a merged cell, or a lazy one: the unit is written once, over the first of its columns
+    last = None
+    for raw, canon in mapping.items():
+        last = units.get(raw, last)
+        kind = _canonical_unit(canon or recognize(f"{raw} (ppm)"))
+        if last and raw not in units and split_unit(raw)[1] is None and kind == ("wt%" if last == "wt%" else "ppm") \
+                and recognize(raw if canon else f"{raw} (ppm)"):
+            units[raw] = last
+    every = {raw: unit for raw in mapping if (unit := units.get(raw) or parse_unit(df[raw].iloc[0]))}
     every |= {raw: level[1] for raw, canon in mapping.items() if canon in LEVELS
               and (level := recognize_level(f"depth ({df[raw].iloc[0]})"))}
     return df.iloc[1:], units, every
@@ -692,9 +733,15 @@ def _is_percent_of(first: pd.Series, second: pd.Series) -> bool:
 
 def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     """One table: orientation, rows that are not samples, units, meaning of the columns."""
+    above = df.attrs.pop("above", "")
+    df = instruments.join_headers(df)
+    instruments.refuse_table(df, above)
+    if (pivoted := instruments.one_row_per_analysis(df)) is not None:
+        df = pivoted
+    df, notes = instruments.counts(df, above)
     table, upright = df, _maybe_transpose(df)
     df = _clean_frame(_titles_to_column(df) if upright is df else upright)
-    mapping, notes = recognize_dataframe(df), []
+    mapping = recognize_dataframe(df)
 
     names = next((raw for raw, canon in mapping.items() if canon == "Sample"), None)
     first = df.columns[0] if df.shape[1] else None
@@ -708,6 +755,11 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
             df = df[~extra]
 
     df, row_units, every_unit = _pop_units_row(df, mapping)
+    reading = instruments.Reading(df, mapping, row_units, above)
+    df, notes = reading.df, notes + reading.notes
+    row_units |= reading.units
+    every_unit |= reading.units
+    mapping |= dict.fromkeys(reading.out)
     # "49Ti" and "Titanium" need their unit to be understood
     mapping |= {raw: recognize(f"{raw} ({unit})") or mapping[raw] for raw, unit in row_units.items()}
     twice = []
@@ -722,25 +774,39 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
         notes.append("Colonnes données deux fois, en % puis en ppm (celles en ppm sont utilisées) : "
                      + ", ".join(twice))
     masses = [raw for raw, canon in mapping.items() if canon is None
-              and recognize(f"{raw} (ppm)") not in (None, *mapping.values())]
+              and raw not in reading.out and recognize(f"{raw} (ppm)") not in (None, *mapping.values())]
     if len(masses) > 1 or masses and not re.search(r"\d", masses[0]):
         notes.append("Colonnes sans unité, laissées de côté : " + ", ".join(masses)
                      + f". Si ce sont des ppm, écris « {masses[0]} ppm » dans l'en-tête")
     if names is not None and mapping[names] is None and _names_samples(df, names) \
             and len(df) == df[names].notna().sum():
         mapping[names] = "Sample"
+    if "Sample" not in mapping.values() and (written := instruments.column_of_names(df)) is not None:
+        mapping[written] = "Sample"
+    checks = instruments.not_analyses(df, [raw for raw, canon in mapping.items() if canon == "Sample" or raw == first])
+    if checks.any():
+        label = next((raw for raw, canon in mapping.items() if canon == "Sample"), first)
+        gone = list(dict.fromkeys(df.loc[checks, label].astype(str)))
+        notes.append(f"{checks.sum()} lignes de blancs ou d'étalonnage retirées : " + ", ".join(gone[:8]) + ("…" if len(gone) > 8 else ""))
+        df = df[~checks]
     for raw, canon in mapping.items():
         unit = row_units.get(raw) or _detect_unit(canon, raw)
         if canon and factor(unit, _canonical_unit(canon), canon) is None:
             mapping[raw] = None
             notes.append(f"« {raw} » laissée de côté : masse molaire inconnue de l'outil, écris-la en mg/L")
+    df = df.infer_objects()
+    for raw, canon in mapping.items():
+        if canon == "Sample":                             # 12, that a gap in the column turned into 12.0
+            if any(isinstance(v, float) and v.is_integer() for v in df[raw]):
+                df[raw] = pd.Series([int(v) if isinstance(v, float) and v.is_integer() else v for v in df[raw]],
+                                    index=df.index, dtype=object)
     columns = [ColumnInfo(raw_name=raw, canonical=canonical, group=_detect_group(canonical),
                           unit=row_units.get(raw) or (every_unit.get(raw) if canonical in LEVELS else None)
                           or _detect_unit(canonical, raw))
                for raw, canonical in mapping.items()]
     return RecognizedDataset(df=df.reset_index(drop=True), columns=columns, notes=notes,
                              lines=[int(i) if i > 0 else None for i in df.index], across=upright is not table,
-                             row_units=every_unit)
+                             row_units=every_unit, without_unit=reading.elements)
 
 
 def _chemistry(dataset: RecognizedDataset) -> list[str]:
@@ -749,9 +815,10 @@ def _chemistry(dataset: RecognizedDataset) -> list[str]:
 
 def _sample_keys(dataset: RecognizedDataset) -> pd.Series | None:
     """The sample names as text, or None when they cannot identify the rows."""
-    raw = next((c.raw_name for c in dataset.columns if c.canonical == "Sample"), None)
-    if raw is None:
+    found = {c.raw_name: dataset.df[c.raw_name] for c in dataset.columns if c.canonical == "Sample"}
+    if not found:
         return None
+    raw = dataset._best(found)
     keys = dataset.df[raw].map(lambda v: int(v) if isinstance(v, float) and v.is_integer() else v)
     if keys.isna().any() or not keys.astype(str).str.strip().is_unique:
         return None
@@ -764,6 +831,9 @@ def _join(base: RecognizedDataset, other: RecognizedDataset) -> bool:
     if left is None or right is None or 2 * right.isin(left).sum() < min(len(left), len(right)):
         return False
     known = {c.canonical for c in base.columns if c.canonical}
+    again = [name for name in _chemistry(other) if name in known]
+    if 2 * len(again) > len(_chemistry(other)):           # measured twice, another season or another method
+        return False
     added = [c for c in other.columns
              if c.raw_name not in base.df and c.canonical not in known]
     if not added:
@@ -777,6 +847,7 @@ def _join(base: RecognizedDataset, other: RecognizedDataset) -> bool:
     base.lines += [None] * (len(joined) - len(base.lines))
     base.df = joined.reset_index(drop=True)
     base.columns += added
+    base.without_unit |= {c.raw_name: other.without_unit[c.raw_name] for c in added if c.raw_name in other.without_unit}
     base.notes += [note for note in other.notes if note not in base.notes]
     return True
 
@@ -788,18 +859,33 @@ def _load_excel(path: Path, sheet: str | None = None) -> RecognizedDataset:
     """
     # named, because the default engines depend on the pandas version
     engine = "calamine" if path.suffix.lower() == ".xls" else "openpyxl"
-    tables = {}
+    tables, reports, refused = {}, {}, None
     with pd.ExcelFile(path, engine=engine) as xls:
         for name in xls.sheet_names:
             try:
                 raw = pd.read_excel(xls, sheet_name=name, header=None)
             except AttributeError:               # a sheet that is only a chart
                 continue
-            if not raw.empty:
-                tables[name] = _recognize_table(_sheet_table(raw))
+            if raw.empty:
+                continue
+            table = _sheet_table(raw)
+            single = instruments.one_row_per_analysis(table)
+            if single is not None and single.attrs.get(instruments.REPORT):
+                reports[name] = single
+                continue
+            try:
+                tables[name] = _recognize_table(table)
+            except ValueError as e:
+                refused = e
+    if reports:                                  # a sheet for each sample
+        rows = pd.concat([single.assign(Sample=name) for name, single in reports.items()])
+        main, rows.index = next(iter(reports)), range(-len(rows), 0)
+        tables[main] = _recognize_table(rows)
+        if len(reports) > 1:
+            tables[main].notes.insert(0, f"Une feuille par échantillon : {len(reports)} feuilles réunies")
     if not tables:
-        raise ValueError("classeur vide")
-    sheets = [name for name, table in tables.items() if _chemistry(table)]
+        raise refused or ValueError("classeur vide")
+    sheets = [name for name, table in tables.items() if _chemistry(table) or instruments.is_counts(table.df)]
     if sheet is not None and sheet not in sheets:
         raise ValueError(f"pas de chimie dans une feuille « {sheet} ». Feuilles possibles : "
                          + ", ".join(sheets))

@@ -417,7 +417,7 @@ def test_the_page_can_say_who_is_a_point(rocks):
     assert places["panels"] == [["SiO₂ (wt%)", "Na₂O + K₂O (wt%)"]]
     df = rocks.df
     assert rocks.describe()["names"] == list(df["Sample"].astype(str))
-    for x, y, row, panel, vx, vy in places["points"]:
+    for x, y, row, panel, vx, vy, *_ in places["points"]:
         assert vx == pytest.approx(df["SiO2"].iloc[row]) and 0 < x < 1 and 0 < y < 1 and panel == 0
     harker = rocks.show("Harker (oxydes vs SiO₂)", rocks.settings, 80)[1]["panels"]
     used = {p[3] for p in rocks.show("Harker (oxydes vs SiO₂)", rocks.settings, 80)[1]["points"]}
@@ -979,7 +979,7 @@ def test_the_log_takes_what_is_typed():
     assert {"Étage", "Yprésien", "Sand", "Clay", "F", "I", "Hg/TOC (ppb/%)", "Depth (m)"} <= words
     _, places = studio.show(LOG, typed, 60)
     assert places["ignored"] == ["Nb"] and len(places["points"]) == 36
-    x, y, row, panel, value, level = places["points"][0]
+    x, y, row, panel, value, level, column = places["points"][0]
     assert level == pytest.approx(10 + row / 2)
 
 
@@ -1049,7 +1049,7 @@ def test_a_click_on_the_log_finds_its_column_and_its_level():
     places = studio.show(LOG, typed, 60)[1]
     (first, last), top, bottom = log["limits"], log["top"], log["bottom"]
     assert first < last and log["ends"][0] == 10
-    for _, y, _, _, _, level in places["points"]:
+    for _, y, _, _, _, level, _ in places["points"]:
         assert first + (last - first) * (y - top) / (bottom - top) == pytest.approx(level, abs=0.01 * (last - first))
     assert studio.show("Profil en profondeur", studio.settings, 60)[1]["log"] is None
 
@@ -1068,3 +1068,75 @@ def test_the_patterns_of_the_rocks_are_drawn_for_the_list():
     count = len(OPTIONS["facies"]["rocks"])
     picture = Image.open(io.BytesIO(rock_patterns()))
     assert picture.height == count * picture.width * 24 // 40
+
+
+def test_a_column_that_never_changes_does_not_name_the_points():
+    lab = Studio.read("a.csv", b"Type,Zone,Zr ppm,Sr ppm,Rb ppm\nsoil,North,1,2,3\nsoil,South,4,5,6\n")
+    assert lab.describe(lab.settings)["names"][:2] == ["North", "South"]
+
+
+# ── All the points of a column at once ──────────────────────────────────────────
+
+CORE = "Depth (m),Zone,Hg (ppm),TOC (ppm),Zn (ppm)\n" + "".join(f"{i},{'AB'[i // 4]},{10 + i},{5 + 2 * i},{90 - i}\n" for i in range(8))
+
+
+def _dots(lab, name, settings):
+    with lab._figure(name, lab.settings | settings) as (fig, *_):
+        return {(c._column, c.get_gid()): (tuple(np.round(c.get_facecolor()[0], 2)), float(c.get_sizes()[0]), c.get_alpha(), len(c.get_paths()[0].vertices))
+                for ax in fig.axes for c in ax.collections if hasattr(c, "_column")}
+
+
+@pytest.mark.parametrize("name", ["Log stratigraphique", "Profil en profondeur"])
+@pytest.mark.parametrize("group", [None, "Zone"])
+def test_all_the_points_of_a_column_at_once(name, group):
+    lab = table(CORE)
+    before = _dots(lab, name, {"group": group})
+    after = _dots(lab, name, {"group": group, "column_points": {"Hg": {"color": "#ff0000", "size": 100, "alpha": 0.5, "shape": "s"}}})
+    assert before.keys() == after.keys() and {c for c, _ in after} >= {"Hg", "Zn"}
+    for (column, gid), look in after.items():
+        if column == "Hg":
+            assert look[0][:3] == (1, 0, 0) and look[2] == 0.5 and look[3] == 5
+            assert look[1] > 1.5 * before[column, gid][1]
+        else:
+            assert look == before[column, gid]
+
+
+def test_a_point_keeps_its_own_look_in_its_column():
+    lab = table(CORE)
+    with lab._figure("Profil en profondeur", lab.settings | {"column_points": {"Hg": {"color": "#ff0000"}},
+                                                             "points": {"2": {"color": "#00ff00"}}}) as (fig, *_):
+        ax = next(a for a in fig.axes if a.get_label() == "Hg")
+        alone = [c for c in ax.collections if c.get_gid() == "point"]
+        assert len(alone) == 1 and tuple(alone[0].get_facecolor()[0][:3]) == (0, 1, 0)
+
+
+def test_the_page_knows_the_column_of_each_point():
+    lab = table(CORE)
+    for name in ("Log stratigraphique", "Profil en profondeur"):
+        _, places = lab.show(name, lab.settings | {"column_points": {"Hg": {"size": 80, "fill": "open"}}})
+        looks = {c["name"]: c for c in places["columns"]}
+        assert looks["Hg"]["size"] == 80 and looks["Hg"]["fill"] == "open" and looks["Zn"]["fill"] == "full"
+        assert {places["columns"][p[6]]["name"] for p in places["points"]} == set(looks)
+        point = next(p for p in places["points"] if places["columns"][p[6]]["name"] == "Hg" and p[2] == 3)
+        assert point[4] == 13
+    _, places = lab.show("Matrice de nuages", lab.settings)
+    assert places["columns"] == [] and all(len(p) == 6 for p in places["points"])
+
+
+def test_column_looks_that_mean_nothing_are_dropped():
+    lab = table(CORE)
+    given = {"Hg": {"color": "red", "size": 9999, "shape": "o"}, "Zn": {"alpha": 7}, "TOC": 3}
+    assert lab.usable({"column_points": given})["column_points"] == {"Hg": {"shape": "o"}}
+
+
+def test_the_columns_without_a_unit_are_told_to_the_page():
+    lab = table("Sample,SiO2,Al2O3,Si,Al,Zr ppm,Fe,Li7\nA,50,15,6.1,1.9,3,2,4\nB,51,14,6.2,1.8,4,3,5\nC,52,14,6.3,1.7,4,3,5\n")
+    bare = {c["raw"]: c["bare"] for c in lab.columns if "bare" in c}
+    assert bare == {"Fe": "Fe", "Li7": "Li"}                  # not Si and Al: these are cations beside SiO2
+    again, _ = lab.read_as({raw: {"name": name, "unit": "ppb"} for raw, name in bare.items()}, {})
+    assert list(again.df["Fe"]) == [.002, .003, .003] and list(again.df["Li"]) == [.004, .005, .005]
+
+
+def test_units_written_under_the_headers_are_not_asked_again():
+    lab = table("Sample,Zr,Sr,Rb\n,ppm,ppm,ppb\nA,1,2,3\nB,4,5,6\n")
+    assert not any("bare" in c for c in lab.columns)

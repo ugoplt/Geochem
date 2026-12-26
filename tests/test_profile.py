@@ -277,3 +277,15 @@ def test_the_title_in_a_band_keeps_its_style(core):
                     band_color="#FBBA95")
     title = fig.axes[0].title
     assert (title.get_fontsize(), title.get_fontweight(), title.get_color()) == (9, "bold", "#123456")
+
+
+def test_long_numbers_do_not_touch_on_the_scale():
+    df = pd.DataFrame({"Depth": range(8), "Cu": [.020, .021, .022, .023, .024, .025, .026, .027]})
+    fig = depth_profile(df)
+    fig.draw_without_rendering()
+    ax = next(a for a in fig.axes if a.get_label() == "Cu")
+    boxes = sorted((t.get_window_extent() for t in ax.get_xticklabels() if t.get_text()), key=lambda b: b.x0)
+    places = {round(b.y0): [] for b in boxes}
+    for b in boxes:
+        places[round(b.y0)].append(b)
+    assert all(a.x1 < b.x0 for row in places.values() for a, b in zip(row, row[1:]))
