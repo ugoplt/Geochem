@@ -14,8 +14,17 @@ function el(tag, props = {}, ...children) {
   }
   // no line may start with the ":" or the "%" of a French sentence
   const glue = c => typeof c === "string" && /^(P|LI)$/.test(node.tagName) ? c.replace(/ ([:%»])/g, "\u00a0$1") : c;
-  node.append(...children.filter(c => c != null).map(glue));
+  node.append(...children.filter(c => c != null).map(glue).map(c => tag === "option" ? c : raised(c)));
   return node;
+}
+
+/** ²⁰⁶Pb with real superscripts: few fonts have all these digits, and two of them would mix. */
+function raised(text) {
+  if (typeof text !== "string" || !/[⁰¹²³⁴⁵⁶⁷⁸⁹]{2}/.test(text)) return text;
+  const whole = document.createElement("bdi");
+  whole.append(...text.split(/([⁰¹²³⁴⁵⁶⁷⁸⁹]{2,})/).map((part, i) => i % 2
+    ? Object.assign(document.createElement("sup"), { textContent: [...part].map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)).join("") }) : part));
+  return whole;
 }
 
 let toast;

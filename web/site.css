@@ -1,6 +1,7 @@
 @font-face { font-family: Archivo; src: url(archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap }
 :root { --pick: #ffd76a; --rule: #d4d4d4; --line: #767676; --quiet: #595959; --soft: #f4f4f4 }
 * { box-sizing: border-box }
+sup { font-size: .72em; line-height: 0 }
 [hidden] { display: none !important }
 body { margin: 0; font: 400 1rem/1.5 Archivo, sans-serif; color: #000; background: #fff; -webkit-font-smoothing: antialiased }
 button, select, input, textarea { font: inherit; color: inherit }
