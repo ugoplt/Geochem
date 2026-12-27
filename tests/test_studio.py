@@ -260,6 +260,46 @@ def test_a_sheet_without_any_diagram_is_refused(workbook):
         workbook.on_sheet("Plomb")
 
 
+def test_several_files_are_one_table():
+    header = "Sample,Zr ppm,La ppm,Sr ppm\n"
+    runs = Studio.read_together([("run1.csv", (header + "A,100,10,5\nB,110,12,6\n").encode()), ("run2.csv", (header + "C,200,20,7\n").encode())])
+    d = runs.describe()
+    assert d["rows"] == 3 and d["sheets"] == [] and d["settings"]["group"] == "Fichier" and [g["name"] for g in d["groups"]] == ["run1", "run2"]
+    assert [c["raw"] for c in d["columns"]] == ["Sample", "Zr ppm", "La ppm", "Sr ppm"]
+    assert d["origins"] == ["run1.csv", "run1.csv", "run2.csv"] and d["origin"] == "Fichier" and d["lines"] == [2, 3, 2]
+    changed, settings = runs.read_as({"Sr ppm": {"name": "Rb", "unit": "ppm"}}, d["settings"])
+    assert changed.describe(settings)["origins"] == d["origins"] and "Rb" in changed.df
+
+
+def test_files_without_names_are_told_apart():
+    runs = Studio.read_together([(f"r{i}.csv", f"Zr ppm,La ppm\n{100 + i},10\n{120 + i},9\n".encode()) for i in range(2)])
+    assert runs.describe()["names"] == ["r0.csv, ligne 2", "r0.csv, ligne 3", "r1.csv, ligne 2", "r1.csv, ligne 3"]
+
+
+def test_a_single_file_keeps_its_sheets(workbook):
+    alone = Studio.read_together([workbook.source])
+    assert alone.describe()["sheets"] == ["Roches", "Olivine", "Plomb"] and alone.on_sheet("Olivine").describe()["rows"] == 3
+
+
+def test_files_that_cannot_be_read_together():
+    with pytest.raises(ValueError, match="x.csv"):
+        Studio.read_together([("x.csv", b""), ("y.csv", b"hello\n")])
+
+
+def test_the_sheets_together():
+    out = io.BytesIO()
+    with pd.ExcelWriter(out) as writer:
+        for name, first in (("North", 0), ("South", 5)):
+            pd.DataFrame({"Sample": [f"{name}{i}" for i in range(3)], "SiO2": [55 + first + i for i in range(3)], "Na2O": 3.0, "K2O": 2.0}).to_excel(
+                writer, sheet_name=name, index=False)
+    both = Studio.read("t.xlsx", out.getvalue())
+    d = both.describe()
+    assert d["sheet"] == "*" and d["together"] == ["North", "South"] and d["settings"]["group"] == "Feuille" and d["origin"] == "Feuille"
+    north = both.on_sheet("North").describe()
+    assert north["rows"] == 3 and north["origins"] == [] and north["together"] == ["North", "South"]
+    assert both.on_sheet("North").on_sheet("*").describe()["rows"] == 6
+
+
 def test_a_csv_has_no_sheet_to_choose(rocks):
     assert rocks.describe()["sheets"] == []
 

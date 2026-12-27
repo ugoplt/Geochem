@@ -205,6 +205,39 @@ AB2 spot 2,210,41000,1.4,20.60,3.0,0.056,4.0,0.0084,2.0,0.50,53.9,1.1,55.3,2.2,,
 
 
 @pytest.mark.parametrize("excel", [False, True])
+def test_many_lines_about_the_sample_above_the_table(tmp_path, excel):
+    """A form of twenty lines first: place, method, laboratory…"""
+    about = [["Aliquot Name", "X-1"], ["Age", "Archean"], ["Rock Type", "Gneiss"], ["Latitude (WGS84)", 45.1], ["Elevation (m ASL)", 3909],
+             *[[f"Setting {i}", f"value {i}"] for i in range(16)], [None, None]]
+    names = [[None, "U", "Th", "206Pb*", "± 1σ", "207Pb*", "± 1σ", "Best Age", "± 1σ"], ["Analysis ID", "(ppm)", "(ppm)", "238U", "(Ma)", "235U", "(Ma)", "(Ma)", "(Ma)"]]
+    rows = [[f"X-1 Spot {i}", 300 + i, 140 + i, 2812 + i, 33, 2806 + i, 15, 2802 + i, 11] for i in range(5)]
+    width = len(names[0])
+    table = pd.DataFrame([[*row, *[None] * (width - len(row))] for row in [*about, *names, *rows]])
+    if excel:
+        table.to_excel(path := tmp_path / "t.xlsx", header=False, index=False)
+    else:
+        table.to_csv(path := tmp_path / "t.csv", header=False, index=False)
+    df = geochem.load(path).canonical_df()
+    assert list(df["Best age"]) == [2802 + i for i in range(5)] and list(df["U"]) == [300 + i for i in range(5)]
+    assert list(df["Best age" + ERROR]) == [22] * 5
+
+
+def test_the_table_of_squid(tmp_path):
+    """The software of the SHRIMP: units before the names, an age for each correction of the common lead."""
+    pd.DataFrame([
+        ["Spot Name", "%\ncomm\n206", "ppm\nU", "ppm\nTh", "232Th\n/238U", "ppm\nRad\n206Pb", "204corr\n206Pb\n/238U\nAge", "1s\nerr",
+         "207corr\n206Pb\n/238U\nAge", "1s\nerr", "204corr\n207Pb\n/206Pb\nAge", "1s\nerr", "204corr\n208Pb\n/232Th\nAge", "1s\nerr"],
+        ["P-1.1", .01, 420, 116, .28, 31.8, 544.6, 1.5, 545.8, 2.0, 532.6, 8.8, 541, 3.2],
+        ["P-2.1", .02, 300, 90, .31, 20.1, 160.2, 1.1, 160.5, 1.2, 171.6, 9.9, 158, 4.2]]).to_excel(tmp_path / "s.xlsx", header=False, index=False)
+    data = geochem.load(tmp_path / "s.xlsx")
+    df = data.canonical_df()
+    assert list(df["Sample"]) == ["P-1.1", "P-2.1"] and list(df["U"]) == [420, 300] and list(df["Th"]) == [116, 90] and "Pb" not in df
+    assert list(df["206Pb/238U age"]) == [544.6, 160.2] and list(df["206Pb/238U age" + ERROR]) == pytest.approx([3.0, 2.2])
+    assert list(df["207Pb/206Pb age"]) == [532.6, 171.6] and list(df["207Pb/206Pb age" + ERROR]) == pytest.approx([17.6, 19.8])
+    assert any("204corr" in n and "207corr" in n for n in data.notes)
+
+
+@pytest.mark.parametrize("excel", [False, True])
 def test_names_cut_on_two_rows(tmp_path, excel):
     """The layout of the Arizona LaserChron Center, the commonest for detrital zircon."""
     if excel:
@@ -352,3 +385,31 @@ def test_peaks_can_be_named_or_not():
     assert any(t.startswith("32") for t in words(age_spectrum(table())).split("\n"))
     named, bare = age_spectrum(table()), age_spectrum(table(), name_peaks=False)
     assert len(named.axes[0].texts) > len(bare.axes[0].texts)
+
+
+# ── Room for the names ────────────────────────────────────────────────────────
+
+def _struck(fig) -> list[str]:
+    """The words of the panels that a curve, a dashed line or the age of a peak goes through."""
+    fig.canvas.draw()
+    found = []
+    for ax in fig.axes:
+        words = [t for t in ax.texts if t.get_text() and "\n" not in t.get_text() and "kernel" not in t.get_text()]
+        boxes = {t: t.get_window_extent() for t in words}
+        paths = [line.get_path().interpolated(50).transformed(line.get_transform()) for line in ax.lines if line.get_gid() != "axis"]
+        for i, t in enumerate(words):
+            if any(path.intersects_bbox(boxes[t], filled=False) for path in paths) or any(
+                    boxes[t].overlaps(boxes[u]) and not (t.get_text().isdigit() and u.get_text().isdigit()) for u in words[i + 1:]):
+                found.append(t.get_text())
+    return found
+
+
+@pytest.mark.parametrize("groups", [
+    {"A": [(240, 15), (440, 30), (1860, 20)], "B": [(2500, 60), (2690, 20)], "C": [(130, 4), (2520, 70)]},      # room on the right
+    {"A": [(300, 40), (2900, 40)], "B": [(300, 40), (2900, 40)]},                                              # in the middle
+    {"A": [(300, 40), (1500, 10)], "B": [(2900, 40), (1500, 10)]}])                                            # not the same for each
+def test_nothing_goes_through_the_names(groups):
+    rng = np.random.default_rng(1)
+    rows = [(g, age) for g, peaks in groups.items() for center, n in peaks for age in rng.normal(center, 8, n)]
+    df = pd.DataFrame(rows, columns=["Group", "Age"]).assign(**{"Age" + ERROR: 10.0})
+    assert _struck(age_spectrum(df, "Group", youngest="yc2s")) == []

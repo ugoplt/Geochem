@@ -13,11 +13,11 @@ def main():
         prog="geochem-autoplotter",
         description="Auto-generate geochemical diagrams from a spreadsheet."
     )
-    parser.add_argument("file", help="Input CSV or Excel file")
+    parser.add_argument("file", nargs="+", help="CSV or Excel file; several are read as one table")
     parser.add_argument("--group", default=None,
                         help="Column to color by, as named in the spreadsheet (e.g. 'Lithologie')")
     parser.add_argument("--sheet", default=None,
-                        help="Sheet of the workbook to read (default: the richest one)")
+                        help="Sheet of the workbook to read (default: the richest one); '*' for all those with the same columns")
     parser.add_argument("--age", default=None, metavar="MA",
                         help="Draw initial Sr-Nd ratios: one age in Ma, or 'Age' for the ages of the table")
     parser.add_argument("--out", default="figures",
@@ -31,7 +31,9 @@ def main():
     args = parser.parse_args()
 
     try:
-        dataset = geochem.load(args.file, args.sheet)
+        if args.sheet and len(args.file) > 1:
+            raise ValueError("--sheet goes with a single workbook")
+        dataset = geochem.load_together(args.file) if len(args.file) > 1 else geochem.load(args.file[0], args.sheet)
         dataset.resolve_group(args.group)
         age = args.age if args.age in (None, "Age") else float(args.age.replace(",", "."))
     except (OSError, ValueError) as e:

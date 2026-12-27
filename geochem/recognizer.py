@@ -40,9 +40,12 @@ class RecognizedDataset:
     notes: list[str] = field(default_factory=list)   # what load() changed or left out
     sheet: str = ""                                  # sheet of the workbook that was read
     sheets: list[str] = field(default_factory=list)  # every sheet with chemistry in it
+    together: list[str] = field(default_factory=list)       # those that can be read as one table, sheet="*"
     # where each row of df is in the file: its line as a spreadsheet numbers it, None for a
     # sample that only another sheet has; the number of its column when `across`
     lines: list[int | None] = field(default_factory=list)
+    origins: list[str] = field(default_factory=list)         # the sheet or file of each row, when there are several
+    origin_column: str = ""                                  # the column added to say it, to color by
     across: bool = False                             # the samples were in columns
     row_units: dict[str, str] = field(default_factory=dict)   # units written under the headers
     without_unit: dict[str, str] = field(default_factory=dict)      # {header: element}, when the file says no unit
@@ -562,6 +565,9 @@ def _find_header(rows: list) -> tuple[int, int, int]:
         if score >= 3:
             i, row = next((i, r) for i, r in enumerate(rows) if len(_filled(r)) > 1)
             best = max(best, (score, len(_filled(row)), -i))
+    if best[0] < 3:                              # further, under a form about the sample
+        further = max(((_score_columns(_filled(row)), len(_filled(row)), -i) for i, row in enumerate(rows[20:80], 20)), default=best)
+        best = further if further[0] >= 3 else best
     return best
 
 
@@ -1007,11 +1013,21 @@ def _join(base: RecognizedDataset, other: RecognizedDataset) -> bool:
     return True
 
 
+def _only_words(ds: RecognizedDataset) -> bool:
+    """A sheet that explains the columns: "SiO2" is there, with not one number under it."""
+    numbers = [c.raw_name for c in ds.columns if c.canonical and c.canonical not in ("Sample", "Rock_type", "Group")]
+    if any(ds._numbers(raw).notna().any() for raw in numbers):
+        return False
+    return any(re.search(r"[^\W\d_]{4}", str(v)) for raw in numbers for v in ds.df[raw].dropna())       # not "n.d."
+
+
 def _load_excel(path: Path, sheet: str | None = None) -> RecognizedDataset:
     """
     The sheet asked for, else the richest one, completed by the sheets that describe
     the same samples.
     """
+    from . import together
+
     # named, because the default engines depend on the pandas version
     engine = "calamine" if path.suffix.lower() == ".xls" else "openpyxl"
     tables, reports, refused = {}, {}, None
@@ -1040,13 +1056,36 @@ def _load_excel(path: Path, sheet: str | None = None) -> RecognizedDataset:
             tables[main].notes.insert(0, f"Une feuille par échantillon : {len(reports)} feuilles réunies")
     if not tables:
         raise refused or ValueError("classeur vide")
-    sheets = [name for name, table in tables.items() if _chemistry(table) or instruments.is_counts(table.df)]
-    if sheet is not None and sheet not in sheets:
+    tables = {name: table for name, table in tables.items() if not _only_words(table)} or tables
+    sheets = [name for name, table in tables.items() if _chemistry(table) or instruments.is_counts(table.df)
+              or any(c.canonical in (*UPB_AGES, BEST_AGE) for c in table.columns)]
+    if sheet not in (None, together.ALL, *sheets):
         raise ValueError(f"pas de chimie dans une feuille « {sheet} ». Feuilles possibles : "
                          + ", ".join(sheets))
-    main = sheet or max(tables, key=lambda n: sum(c.canonical is not None for c in tables[n].columns))
+    main = sheet if sheet in tables else max(tables, key=lambda n: sum(c.canonical is not None for c in tables[n].columns))
+    richest = max(sheets or tables, key=lambda n: sum(c.canonical is not None for c in tables[n].columns))
+    alike = [name for name in sheets if name == richest or together.alike(tables[richest], tables[name])]
+    samples = [name for name in alike if not together.CHECKS.search(name)]
+    if len(samples) > 1:                         # the standards are not samples
+        alike = samples
+    others = [name for name in sheets if name not in alike and not together.CHECKS.search(name)]
+    if sheet == together.ALL and len(alike) < 2:
+        raise ValueError("pas deux feuilles avec les mêmes colonnes")
+    if sheet == together.ALL or sheet is None and len(alike) > 1 and not others and together.surely({n: tables[n] for n in alike}):
+        order = [*([richest] if richest in alike else []), *alike,
+                 *[name for name in tables if name not in alike and (name not in sheets or not together.alike(tables[richest], tables[name]))]]
+        dataset, below, beside, _ = together.gather({name: tables[name] for name in order}, together.SHEET, sheets)
+        dataset.sheet, dataset.sheets, dataset.together = together.ALL, sheets, alike
+        apart = [name for name in sheets if name not in (*below, *beside)]
+        if beside:
+            dataset.notes.insert(0, "Feuilles réunies par nom d'échantillon : " + ", ".join([*below, *beside]))
+        dataset.notes.insert(0, f"{len(below)} feuilles réunies, elles ont les mêmes colonnes : {', '.join(below)}. "
+                                f"La colonne « {together.SHEET} » dit d'où vient chaque ligne")
+        if apart:
+            dataset.notes.append("Feuilles laissées de côté : " + ", ".join(apart))
+        return dataset
     dataset = tables.pop(main)
-    dataset.sheet, dataset.sheets = main, sheets
+    dataset.sheet, dataset.sheets, dataset.together = main, sheets, alike if len(alike) > 1 else []
     joined = [name for name, table in tables.items() if _join(dataset, table)]
     apart = [name for name in sheets if name not in (main, *joined)]
     if joined:
@@ -1073,17 +1112,21 @@ def _limit_notes(dataset: RecognizedDataset) -> list[str]:
     return notes
 
 
+def _one_line(header) -> str:
+    return re.sub(r"\s*\n\s*(?=/)", "", str(header)).replace("\n", " ")
+
+
 def _isotope_notes(dataset: RecognizedDataset) -> list[str]:
     """Which ratio is used when a table gives the measured and the initial one."""
     notes = []
-    for ratio in sorted({c.canonical for c in dataset.columns if c.group == "isotope"}):
+    for ratio in sorted({c.canonical for c in dataset.columns if c.group == "isotope" or c.canonical in UPB_AGES}):
         found = {c.raw_name: dataset._numbers(c.raw_name)
                  for c in dataset.columns if c.canonical == ratio}
         found = {raw: values for raw, values in found.items() if values.notna().any()}
         if len(found) > 1:
             used = dataset._best(found)
-            notes.append(f"{ratio} : colonne « {used} » utilisée, pas "
-                         + ", ".join(f"« {raw} »" for raw in found if raw != used))
+            notes.append(f"{ratio} : colonne « {_one_line(used)} » utilisée, pas "
+                         + ", ".join(f"« {_one_line(raw)} »" for raw in found if raw != used))
     return notes
 
 
@@ -1091,13 +1134,22 @@ def load(path: str | Path, sheet: str | None = None) -> RecognizedDataset:
     """Load a CSV or Excel file and recognize all geochemical columns.
 
     sheet : sheet of the workbook to read; by default the one with the most
-            recognized columns. `sheets` lists those that hold chemistry.
+            recognized columns, or all of them when they are one table cut in parts (the same
+            columns, other samples). `sheets` lists those that hold chemistry; "*" puts together
+            those of `together`, and `origins` says where each row comes from.
 
     Robust to: wrong/auto delimiters, decimal commas, titles above the table,
     blank or ragged rows, UTF-8 BOM and UTF-16, transposed tables, trailing empty
     columns, rows of detection limits, methods or averages, rows that only name the
     group of the next samples, and Excel files with majors and traces on separate sheets. `notes` says what was changed or left out.
     """
+    dataset = _read(path, sheet)
+    dataset.notes += _isotope_notes(dataset) + _limit_notes(dataset)
+    return dataset
+
+
+def _read(path: str | Path, sheet: str | None = None) -> RecognizedDataset:
+    """load(), without the remarks that depend on the whole table."""
     path = Path(path)
     if path.suffix.lower() in (".xlsx", ".xls"):
         dataset = _load_excel(path, sheet)
@@ -1109,5 +1161,4 @@ def load(path: str | Path, sheet: str | None = None) -> RecognizedDataset:
         if wide := table.attrs.pop("wide", None):
             dataset.notes.append("Cellules laissées de côté, à droite du dernier en-tête, lignes : "
                                  + ", ".join(map(str, wide[:10])) + ("…" if len(wide) > 10 else ""))
-    dataset.notes += _isotope_notes(dataset) + _limit_notes(dataset)
     return dataset

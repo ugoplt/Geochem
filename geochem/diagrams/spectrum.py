@@ -117,9 +117,7 @@ def age_spectrum(df: pd.DataFrame, group_col: str = None, by_group: bool = True,
     if curve == "kde" and bandwidth is None:
         bandwidth = float(np.median([best_bandwidth(ages[ages.index.intersection(rows)]) for _, rows in panels]))
 
-    # the names go where the grains are few
-    side, at = ("right", 0.985) if (ages > (low + high) / 2).mean() < 0.5 else ("left", 0.015)
-    n = len(panels)
+    n, written = len(panels), []
     fig, axes = plt.subplots(n, 1, figsize=figsize or (8, 5 if n == 1 else 1.5 + (1.45 if n <= 8 else 1.1) * n), sharex=True, squeeze=False)
     for ax, (group, rows) in zip(axes[:, 0], panels):
         own = grains.loc[rows]
@@ -149,14 +147,19 @@ def age_spectrum(df: pd.DataFrame, group_col: str = None, by_group: bool = True,
         ax.set_yticks([t for t in marks if 0 <= t <= 1.2 * top])
         dated = int(own["age"].notna().sum())
         said = f"n = {len(here)}" + (f" of {dated}" if dated > len(here) else "")
-        words = {"xycoords": "axes fraction", "textcoords": "offset points", "ha": side, "va": "top", "fontsize": 9, "zorder": 6}
-        ax.annotate(said, (at, 1), xytext=(0, -6 if group is None else -19), **words)
-        if group is not None:
-            ax.annotate(_short(group), (at, 1), xytext=(0, -6), fontweight="bold", **words)
+        words = [] if group is None else [(_short(group), {"fontweight": "bold"})]
+        words.append((said, {}))
+        crossed = [(grid, line)] if curve else [((edges[:-1] + edges[1:]) / 2, counts)]
         if youngest:
-            _bound(ax, own[own["kept"]], youngest, top, -20 if group is None else -33, (at, 1), words,
-                   named, 0.03 * (high - low))
+            more, bound = _bound(ax, own[own["kept"]], youngest, top, named, 0.03 * (high - low))
+            words += more
+            crossed += bound
+        # the age of a peak takes the room of a word, above it
+        crossed += [(age + np.array([-0.025, 0, 0.025]) * (high - low), np.full(3, height + 0.17 * top)) for age, height in named]
+        written.append((ax, words, crossed))
     ax.set_xlim(low, high)
+    first = "right" if (ages > (low + high) / 2).mean() < 0.5 else "left"
+    _write(written, first, fig.get_figheight() * 72 * 0.82 / n)
     ax.set_xlabel("Age (Ma)")
     if n == 1:
         ax.set_ylabel("Number of grains")
@@ -175,17 +178,48 @@ def age_spectrum(df: pd.DataFrame, group_col: str = None, by_group: bool = True,
     return fig
 
 
-def _bound(ax, grains, method, top, below, at, words, named, near):
-    """The maximum depositional age: a dashed line, that stops under the name of a peak, its value under the number of grains."""
+def _write(panels, first: str, tall: float) -> None:
+    """
+    The words of every panel, [(axes, words, what must not go through them)], where nothing crosses
+    them: on one side of all the panels, else of each. tall : of a panel, in points.
+    """
+    def crossed(ax, words, lines, at, side):
+        """How far the lines go up into the words, as a part of the panel."""
+        (low, high), (down, up) = ax.get_xlim(), ax.get_ylim()
+        wide = max(len(text) * look.get("fontsize", 9) for text, look in words) * 0.62 / 480
+        start = low + (at - (wide if side == "right" else 0) - 0.01) * (high - low)
+        end = start + (wide + 0.02) * (high - low)
+        under = 1 - (8 + 13 * len(words)) / tall
+        inside = [y[(x >= start) & (x <= end)] for x, y in lines]
+        highest = max((y.max() for y in inside if len(y)), default=down)
+        return max((highest - down) / (up - down) - under, 0)
+
+    sides = [("right", 0.985), ("left", 0.015)]
+    places = [(at, side) for side, at in (sides if first == "right" else sides[::-1])] + [(at / 100, "left") for at in range(4, 80, 2)]
+    clashes = np.array([[crossed(ax, words, lines, *place) for ax, words, lines in panels] for place in places])
+    together = clashes.max(axis=1)
+    best = [int(together.argmin())] * len(panels) if together.min() == 0 else clashes.argmin(axis=0)
+    for (ax, words, _), place in zip(panels, best):
+        at, side = places[place]
+        for i, (text, look) in enumerate(words):
+            ax.annotate(text, (at, 1), xytext=(0, -6 - 13 * i), xycoords="axes fraction", textcoords="offset points",
+                        ha=side, va="top", zorder=6, **{"fontsize": 9, **look})
+
+
+def _bound(ax, grains, method, top, named, near) -> tuple[list, list]:
+    """
+    The maximum depositional age: a dashed line, that stops under the name of a peak. Its
+    value, for _write(), and where the line goes.
+    """
     found = youngest_age(grains["age"], grains["error"], method)
     if found is None:
-        ax.annotate("no MDA: too few young grains", at, xytext=(0, below), color="0.3", **{**words, "fontsize": 8})
-        return
+        return [("no MDA: too few young grains", {"color": "0.3", "fontsize": 8})], []
     end = min((height for age, height in named if abs(age - found.age) < near), default=1.1 * top)
     ax.plot([found.age] * 2, [0, end], color="black", ls="--", lw=0.9, zorder=6, gid="reference")
-    ax.annotate(f"MDA = {_with_error(found.age, found.error)} Ma", at, xytext=(0, below), **words)
+    words = [(f"MDA = {_with_error(found.age, found.error)} Ma", {})]
     if found.mswd is not None:
-        ax.annotate(f"MSWD = {found.mswd:.2g}, n = {found.n}", at, xytext=(0, below - 13), color="0.3", **{**words, "fontsize": 8})
+        words.append((f"MSWD = {found.mswd:.2g}, n = {found.n}", {"color": "0.3", "fontsize": 8}))
+    return words, [(np.array([found.age]), np.array([end]))]
 
 
 def _dots(ax, own, df, group, group_col, colors, top):

@@ -176,13 +176,17 @@ async function offerResume() {
     } }, "Oublier"));
 }
 
-async function openFile(file) {
-  if (!file) return;
-  if (!/\.(csv|xlsx?|txt|tsv)$/i.test(file.name)) {
-    openError(`« ${file.name} » n’est pas un tableau : il faut un fichier CSV ou Excel.`);
+/** Several files, as those of an instrument, are one table. */
+async function openFiles(chosen) {
+  const files = [...chosen].sort((a, b) => a.name.localeCompare(b.name, "fr", { numeric: true }));
+  if (!files.length) return;
+  const other = files.find(f => !/\.(csv|xlsx?|txt|tsv)$/i.test(f.name));
+  if (other) {
+    openError(`« ${other.name} » n’est pas un tableau : il faut un fichier CSV ou Excel.`);
     return;
   }
-  open({ name: file.name, data: await file.arrayBuffer() }, file.name);
+  const read = await Promise.all(files.map(async f => ({ name: f.name, data: await f.arrayBuffer() })));
+  open({ files: read }, files.length > 1 ? `${files.length} fichiers : ${files.map(f => f.name).join(", ")}` : files[0].name);
 }
 
 // The first page: each example at a glance, a few lines of its table and the figure they give
@@ -210,18 +214,18 @@ $("#try").onclick = $("#see").onclick = () => {
   open({ example: example.id }, EXAMPLES[example.id], undefined, example.diagram);
 };
 $("#choose").onclick = () => $("#file").click();
-$("#file").onchange = e => openFile(e.target.files[0]);
+$("#file").onchange = e => openFiles(e.target.files);
 
-// A file dropped anywhere is opened, also over another table
+// The files dropped anywhere are opened, also over another table
 addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("over"); });
 addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("over"); });
 addEventListener("drop", e => {
   e.preventDefault();
   document.body.classList.remove("over");
-  const file = e.dataTransfer.files[0];
-  if (!file) return;
+  const files = [...e.dataTransfer.files];
+  if (!files.length) return;
   if (!$("#tool").hidden) showHome();
-  openFile(file);
+  openFiles(files);
 });
 
 function showHome() {
@@ -263,7 +267,9 @@ function showTool(diagram) {
 // Another sheet of the workbook is another table, with its own diagrams and settings
 function showSheets() {
   $("#sheet").hidden = info.sheets.length < 2;
-  $("#sheet select").replaceChildren(...info.sheets.map(s => el("option", { value: s }, s)));
+  $("#sheet select").replaceChildren(
+    ...info.together.length ? [el("option", { value: "*" }, info.together.length === info.sheets.length
+      ? `Les ${info.sheets.length} ensemble` : `${info.together.length} ensemble`)] : [], ...info.sheets.map(s => el("option", { value: s }, s)));
   $("#sheet select").value = info.sheet;
 }
 $("#sheet select").onchange = async e => {
@@ -678,10 +684,13 @@ const number = v => v.toLocaleString("fr", { maximumSignificantDigits: 6 });
 const letters = n => (n > 26 ? letters(Math.floor((n - 1) / 26)) : "") + String.fromCharCode(65 + (n - 1) % 26);
 
 /** "ligne 14", or "colonne C" when the samples are in columns. */
-const whereIs = row => info.lines[row] === null ? ""
+const lineOf = row => info.lines[row] === null ? ""
   : info.across ? `colonne ${letters(info.lines[row])}` : `ligne ${info.lines[row]}`;
+/** The same, after its file or its sheet when there are several. */
+const whereIs = row => [info.origins[row], lineOf(row)].filter(Boolean).join(", ");
+const placeOf = row => info.origins.length ? whereIs(row) : capital(whereIs(row));       // the name of a file stays as it is
 const capital = text => text.replace(/^./, c => c.toUpperCase());
-const nameOf = row => (info.names_cols.length ? info.names[row] : capital(whereIs(row))) || "Sans nom";
+const nameOf = row => (info.names_cols.length ? info.names[row] : placeOf(row)) || "Sans nom";
 const fullName = row => nameOf(row) + (info.names_cols.length && whereIs(row) ? ` (${whereIs(row)})` : "");
 
 /** Where the picture really is in its frame, in px from #figure. */
@@ -745,7 +754,7 @@ function showPoint(p) {
   const [x, y, row] = p, box = pictureBox(), tip = $("#tip");
   tip.replaceChildren(...[
     el("b", {}, nameOf(row)),
-    info.names_cols.length && whereIs(row) ? el("span", {}, capital(whereIs(row))) : null,
+    info.names_cols.length && whereIs(row) ? el("span", {}, placeOf(row)) : null,
     info.group_of[row] && info.group_of[row] !== nameOf(row) && el("span", {}, info.group_of[row]),
     ...coordinates(p).map(([label, value]) => el("span", {}, `${label} : ${value}`)),
     el("small", {}, picked.includes(row) ? "Clique pour le lâcher" : "Clique pour voir ses valeurs et le modifier"),
@@ -1919,8 +1928,9 @@ function pointCard() {
       el("div", {}, el("h3", {}, one ? nameOf(rows[0]) : `${rows.length} échantillons`),
         el("button", { className: "link", onclick: () => pick([]) }, "Fermer")),
       one && info.members[rows[0]] ? el("p", {}, `Moyenne de ${info.members[rows[0]].length} mesures : `
-        + `${info.across ? "colonnes" : "lignes"} ${info.members[rows[0]].map(r => info.lines[r] ?? "?").join(", ")}`)
-        : one ? (info.names_cols.length || info.sheet ? el("p", {}, whereInFile(rows[0])) : null) : el("ul", {}, ...rows.map(row => el("li", {}, fullName(row)))),
+        + (info.origins.length ? info.members[rows[0]].map(whereIs).join(" ; ")
+          : `${info.across ? "colonnes" : "lignes"} ${info.members[rows[0]].map(r => info.lines[r] ?? "?").join(", ")}`))
+        : one ? (info.names_cols.length || info.sheet || info.origins.length ? el("p", {}, whereInFile(rows[0])) : null) : el("ul", {}, ...rows.map(row => el("li", {}, fullName(row)))),
       one && info.group_of[rows[0]] && info.group_of[rows[0]] !== nameOf(rows[0]) ? el("p", {}, info.group_of[rows[0]]) : null,
       more, here),
     scopeField(),
@@ -1935,7 +1945,8 @@ function pointCard() {
 }
 
 function whereInFile(row) {
-  const where = whereIs(row);
+  const where = lineOf(row);
+  if (info.origins.length) return `${info.origin} « ${info.origins[row]} »${where && ", " + where}`;
   if (!where) return info.sheet ? `Absent de la feuille « ${info.sheet} »` : "Ligne inconnue";
   return info.sheet ? `Feuille « ${info.sheet} », ${where}` : `${capital(where)} du fichier`;
 }

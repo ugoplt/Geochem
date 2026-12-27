@@ -175,3 +175,13 @@ def test_the_command_line_says_what_was_left_out(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", ["geochem-autoplotter", str(tmp_path / "t.csv"), "--summary"])
     cli.main()
     assert "Detection Limit" in capsys.readouterr().out
+
+
+def test_a_long_table_lying_down_is_not_cut(tmp_path):
+    """Names in the first column, and a second block of them below: the further lines are not a header."""
+    first = [["Spot", *[f"s{i}" for i in range(4)]], *[[name, *[v + i for i in range(4)]] for name, v in
+             (("SiO2", 50), ("Al2O3", 14), ("MgO", 7), ("CaO", 9))], *[[f"Setting {i}", 1, 2, 3, 4] for i in range(18)]]
+    rows = [*first, ["Si", "Al", "Mg", "Zr", "Sample"]]
+    pd.DataFrame(rows).to_excel(tmp_path / "t.xlsx", header=False, index=False)
+    df = geochem.load(tmp_path / "t.xlsx").canonical_df()
+    assert list(df["SiO2"])[:4] == [50, 51, 52, 53]
