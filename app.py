@@ -40,6 +40,7 @@ from geochem.diagrams.stats import _chemistry_cols, group_colors
 from geochem.initial import EARTH_AGE, missing_for_age
 from geochem.markers import symbol_chart
 from geochem.recognizer import DATED, TITLES, UPB_RATIOS
+from geochem.together import FILE, SHEET
 from geochem.reference_materials import MATERIALS, materials_of
 from geochem.style import PALETTES, palette_colors
 from examples import zircon_alaska
@@ -207,8 +208,9 @@ else:
         st.error(f"Impossible de lire le fichier : {e}")
         st.stop()
     if len(dataset.sheets) > 1:
-        sheet = st.sidebar.selectbox("Feuille", dataset.sheets, dataset.sheets.index(dataset.sheet)
-                                     if dataset.sheet in dataset.sheets else 0)
+        choices = [*["*"] * bool(dataset.together), *dataset.sheets]
+        sheet = st.sidebar.selectbox("Feuille", choices, choices.index(dataset.sheet) if dataset.sheet in choices else 0,
+                                     format_func=lambda s: f"{len(dataset.together)} ensemble" if s == "*" else s)
         if sheet != dataset.sheet:
             dataset = _load_dataset(uploaded.getvalue(), uploaded.name, sheet)
     df = dataset.canonical_df(keep=dataset.unknown)   # kept as labels, to color by them
@@ -236,7 +238,7 @@ with st.sidebar:
     st.header("2 · Regroupement")
     group_options = ["(aucun)"] + group_columns(df)
     default_grp, default_category = EXAMPLES.get(example, ("Rock_type", "Majeurs"))
-    default_grp = next((g for g in (default_grp, "Group", TITLES) if g in group_options), "(aucun)")
+    default_grp = next((g for g in (default_grp, "Group", TITLES, SHEET, FILE) if g in group_options), "(aucun)")
     group_col = kept_choice("Colorer par", "group", group_options, default_grp,
                             help=f"Colonnes de {MAX_GROUPS} valeurs distinctes au plus")
     group_col = None if group_col == "(aucun)" else group_col

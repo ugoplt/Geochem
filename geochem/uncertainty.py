@@ -78,11 +78,11 @@ def _parse(header) -> tuple[str, Uncertainty] | None:
     return base, Uncertainty("", int(level[0][0]) if level else None, bool(re.search(r"rsd|rel|%", rest)), unit)
 
 
-def find(dataset) -> dict[str, tuple[str, Uncertainty]]:
-    """{header: (element, how it is given)}: the uncertainties of the columns that canonical_df() takes, one for each."""
+def find(dataset, every_column: bool = False) -> dict[str, tuple[str, Uncertainty]]:
+    """{header: (element, how it is given)}: the uncertainties of the columns that canonical_df() takes, or of all, one for each."""
     from .recognizer import DATED
 
-    used, taken = dataset.used, {}
+    used, taken = {c.raw_name for c in dataset.columns if c.canonical} if every_column else dataset.used, {}
     info = {c.raw_name: c for c in dataset.columns}
     elements = {raw: c.canonical for raw, c in info.items()
                 if raw in used and (c.group not in ("metadata", "unknown") or c.canonical in DATED) and c.canonical not in ("Total", "LOI", "pH", "EC")}

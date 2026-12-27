@@ -1,4 +1,5 @@
 from .recognizer import load, RecognizedDataset, ColumnInfo
+from .together import load_together
 from .style import apply_publication_style, save_figure
 from .customize import (
     customize, PlotConfig, AxisConfig, TitleConfig,

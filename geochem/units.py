@@ -45,7 +45,8 @@ _TOKEN = (r"wt[_\s]?percent|wt[_\s]pct|(?:mg|ug|microg|ng|g)_per_(?:kg|g|t|l)|m[
 _TRAILING = re.compile(rf"(?:[\s_,;-]+({_TOKEN})|(wt\.?\s*%|%|ppm|ppb))(?:_(?:mean|median))?$")
 # "Fe_ppm_m57", of iolite: "57fe_ppm"
 _ISOTOPE_LAST = re.compile(r"^([a-z]{1,2})((?:_[a-z%]+)?)_m(\d{1,3})$")
-_LEADING = re.compile(r"^(wt\.?\s*%|%)\s*(?=\S)")
+# "%Fe", and "ppm U" of SQUID
+_LEADING = re.compile(r"^(?:(wt\.?\s*%|%)\s*|(ppm|ppb|ppt|[mun]g/k?g)\s+)(?=\S)")
 # "ng g⁻¹", "mg.kg-1", "µg·L−1", "mg kg^-1"
 _POWER = re.compile(r"(?<![a-z])([munp]?g|meq|[mu]mol)[\s.·•⋅∙*_]*(kg|g|t|l)\s*\^?\s*[-−–‐‑]\s*1(?!\d)")
 

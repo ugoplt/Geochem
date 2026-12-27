@@ -8,9 +8,10 @@ import studio
 
 current = None
 
-def open_table(example, name, data):
+def open_table(example, files):
     global current
-    current = studio.Studio.example(example) if example else studio.Studio.read(name, data.to_bytes())
+    current = studio.Studio.example(example) if example else \\
+        studio.Studio.read_together([(f.name, f.data.to_bytes()) for f in files])
     return json.dumps(current.describe())
 
 def change_sheet(sheet):
@@ -77,12 +78,13 @@ async function need(name, load) {
 const scipy = () => need("scipy", () => py.loadPackage("scipy", { messageCallback() {} }));
 
 const actions = {
-  async open({ example, name, data }) {
-    if (/\.xls[xm]?$/i.test(name || "")) await need("excel", async () => {
+  // name and data: a work kept before several files could be opened
+  async open({ example, name, data, files = [{ name, data }] }) {
+    if (files.some(f => /\.xls[xm]?$/i.test(f.name || ""))) await need("excel", async () => {
       await py.loadPackage(["micropip", "python-calamine"], { messageCallback() {} });
       await py.pyimport("micropip").install("openpyxl");
     });
-    return JSON.parse(call("open_table")(example, name, data));
+    return JSON.parse(call("open_table")(example, files));
   },
   sheet: ({ sheet }) => JSON.parse(call("change_sheet")(sheet)),
   update: ({ settings }) => JSON.parse(call("update")(settings)),

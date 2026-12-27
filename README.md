@@ -35,6 +35,9 @@ recharger la page ne perd rien, et « Oublier » les efface.
 - **Tableaux publiés lus tels quels** — titres, lignes d'unités, notes de bas de page,
   tableaux couchés, classeurs à plusieurs feuilles (la feuille se choisit). Lecture
   essayée sur 179 tableaux en libre accès (Zenodo, Dryad).
+- **Plusieurs fichiers ou plusieurs feuilles, un seul tableau** : un fichier par séance, une
+  feuille par échantillon, avec les mêmes mesures, sont mis bout à bout, et la couleur dit
+  d'où vient chaque point.
 - **Unités converties** — oxydes en wt%, éléments en ppm, que le tableur soit en
   ppb, ppt, %, mg/kg, g/kg, µg/g ou g/t, aussi avec un exposant (`ng g⁻¹`, `mg kg-1`). L'unité est lue dans l'en-tête, sur la ligne
   d'unités ou dans la cellule. S, I, Hg, Re et les platinoïdes, publiés aussi bien en %
@@ -91,6 +94,10 @@ python main.py data.csv --group Lithologie --out figures/ --fmt pdf png
 # Une feuille précise du classeur
 python main.py classeur.xlsx --sheet "Table S2"
 
+# Toutes celles qui ont les mêmes colonnes, ou plusieurs fichiers : un seul tableau
+python main.py classeur.xlsx --sheet "*" --group Feuille
+python main.py seance1.csv seance2.csv --group Fichier
+
 # Rapports Sr-Nd initiaux : un âge en Ma, ou « Age » pour la colonne du tableau
 python main.py granites.xlsx --age 320
 
@@ -108,6 +115,9 @@ print(ds.summary())                      # rapport de reconnaissance
 
 # Une colonne mal lue ? Dire ce qu'elle contient, et son unité si l'en-tête ne la donne pas
 ds = ds.read_as({"Zirconio": "Zr", "Ba": ("Ba", "wt%"), "Total": None})   # None : pas lue
+
+# Plusieurs fichiers en un seul tableau, d'où vient chaque ligne dans la colonne « Fichier »
+seances = geochem.load_together(["seance1.csv", "seance2.csv"])
 
 # Auto : tous les diagrammes
 geochem.diagrams.auto_plot_all(ds, output_dir="figures", group_col="Lithologie")
@@ -242,7 +252,7 @@ panneau par groupe sur le même axe. Chaque point sous la courbe est un grain.
   | `"mla"` | Maximum de vraisemblance, avec tous les grains (Vermeesch 2021) |
 
 - Tableaux lus : ceux du laboratoire d'Arizona (noms des rapports coupés sur deux lignes, échantillons en titres,
-  « Rejected Analyses » laissées de côté), âges écrits sous le nom du rapport, « 6/8 Age (Ma) », sorties d'iolite.
+  « Rejected Analyses » laissées de côté), âges écrits sous le nom du rapport, « 6/8 Age (Ma) », sorties d'iolite, et de SQUID (SHRIMP) où l'âge existe pour chaque correction du plomb commun : le plus complet est pris, et c'est écrit.
 
 La largeur de bande, les densités et l'âge par maximum de vraisemblance sont testés contre IsoplotR 7.2,
 YC1σ et YC2σ comparés à detritalPy 1.4.16. Aucun code n'en est repris.
@@ -880,6 +890,8 @@ Le **loader** (`geochem.load`) gère automatiquement les fichiers du monde réel
 - **Lignes ajoutées par les labos** : limites de détection, méthodes, moyennes, écarts-types → retirées, elles ne sont pas tracées comme des échantillons
 - **En-tête détecté** : la bonne ligne d'en-tête est trouvée même précédée de texte
 - **Excel multi-feuilles** : majeurs et traces sur deux feuilles → réunis par nom d'échantillon ; une feuille qui porte sur d'autres échantillons n'est pas mélangée
+- **Une feuille par échantillon ou par séance** : mises bout à bout si elles ont les mêmes colonnes et des échantillons différents ; dans le doute (noms répétés, colonnes en plus), la réunion est seulement proposée. Les feuilles d'étalons restent à part
+- **Plusieurs fichiers** : mis bout à bout quand au moins la moitié des mesures sont communes, même avec un autre ordre de colonnes, d'autres en-têtes, unités ou décimales ; côte à côte quand ils portent sur les mêmes échantillons. Une erreur donnée autrement est convertie, ou laissée de côté si son niveau (1σ, 2σ) n'est pas dit. Un fichier donné deux fois compte une fois
 - **Noms des échantillons** : sans colonne reconnue, la première colonne de texte est prise si chaque nom est unique
 - **Encodage** : UTF-8, UTF-16 (« Texte Unicode » d'Excel), accents, indices unicode (`SiO₂`→SiO2), repli latin-1
 - **Fins de ligne** : Unix (`\n`) ou Windows (`\r\n`)

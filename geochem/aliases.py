@@ -374,7 +374,7 @@ _UPB = {("206", "238"): "206Pb/238U", ("207", "235"): "207Pb/235U", ("238", "206
 UPB_AGES = ("206Pb/238U age", "207Pb/235U age", "207Pb/206Pb age")
 BEST_AGE = "Best age"
 _GRAIN_RE = r"(?:pb)?(20[67])(?:pb)?/?(?:u|pb)?(23[58]|206)(?:u|pb)?|([67])/?([586])"
-_GRAIN_AGE_RE = re.compile(rf"(?:final)?(?:apparent)?(?:(?:age|date)s?(?:pb)?(?:{_GRAIN_RE})(?:ma)?|(?:{_GRAIN_RE})(?:(?:age|date)s?(?:mean)?(?:ma)?|ma))$")
+_GRAIN_AGE_RE = re.compile(rf"(?:final)?(?:apparent)?(?:(?:20)?[478]-?corr(?:ected)?)?(?:(?:age|date)s?(?:pb)?(?:{_GRAIN_RE})(?:ma)?|(?:{_GRAIN_RE})(?:(?:age|date)s?(?:mean)?(?:ma)?|ma))$")
 _BEST_AGE_RE = re.compile(r"(?:(?:best|preferred)(?:age|date)|(?:meilleur|bon)[aâ]ge|[aâ]geretenu)s?(?:ma)?$")
 
 

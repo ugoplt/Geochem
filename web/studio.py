@@ -63,6 +63,7 @@ from geochem.reference_materials import MATERIALS, accuracy_table, materials_of
 from geochem.style import palette_colors
 from geochem.highlight import PLACES as ZONE_PLACES, SHAPES as ZONE_SHAPES, frames, highlight
 from geochem.uncertainty import average, error_bars, stem
+from geochem.together import FILE, SHEET
 from geochem.spectrum import YOUNGEST, grain_ages, has_ages
 from geochem.units import UNITS
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, METALS, REFERENCES, indices, metals_of, references_of
@@ -298,7 +299,8 @@ FILTER = ("points", "hide_materials", "impossible", "totals", "total_min", "tota
 
 
 def name_columns(df) -> list:
-    text = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c])]
+    # the sheet or the file of a sample is not its name
+    text = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c]) and c not in (SHEET, FILE)]
     # a column that says the same thing on every line, "Type" or "Method", names nothing
     return sorted(text, key=lambda c: (c != "Sample", df[c].nunique() < 2))
 
@@ -337,12 +339,13 @@ class Studio:
         self.dataset, self.df, self.rows = dataset, df.reset_index(drop=True), list(df.index)
         df = self.df
         self.lines = [dataset.lines[i] if i < len(dataset.lines) else None for i in self.rows]
+        self.origins = [dataset.origins[i] for i in self.rows] if dataset.origins else []     # sheet or file of each row
         self.initial = dataset.initial           # isotope columns already at the age of the rocks
         self.source = None                       # (name, bytes) of a file, to read another sheet
         self.columns = self._columns()
         found = group_columns(df)
         # dated grains carry the name of their sample
-        usual = (group, "Rock_type", "Group", TITLES, *["Sample"] * _comes_back(df))
+        usual = (group, "Rock_type", "Group", TITLES, *["Sample"] * _comes_back(df), SHEET, FILE)
         self.settings = default_settings(df, next((g for g in usual if g in found), None))
         self._cleaned = lru_cache(maxsize=4)(self._clean)
         self._averaged = lru_cache(maxsize=4)(self._average)
@@ -386,14 +389,33 @@ class Studio:
                                  "Ouvre-le dans ton tableur et enregistre-le en .xlsx ou en .csv.") from e
             except Exception as e:
                 raise ValueError(f"Impossible de lire ce fichier : {e}") from e
+        studio = cls._opened(dataset)
+        studio.source = name, data
+        return studio
+
+    @classmethod
+    def read_together(cls, files: list[tuple[str, bytes]]):
+        """Several files, [(name, bytes)], as one table."""
+        if len(files) == 1:
+            return cls.read(*files[0])
+        with tempfile.TemporaryDirectory() as folder:
+            paths = [Path(folder) / f"{i}{Path(name).suffix.lower() or '.csv'}" for i, (name, _) in enumerate(files)]
+            for path, (_, data) in zip(paths, files):
+                path.write_bytes(data)
+            try:
+                dataset = geochem.load_together(paths, [name for name, _ in files])
+            except Exception as e:
+                raise ValueError(f"Impossible de lire ces fichiers : {e}") from e
+        return cls._opened(dataset)
+
+    @classmethod
+    def _opened(cls, dataset):
         numbers = sum(bool(_coerce_numeric(dataset.df[c.raw_name]).notna().any()) for c in dataset.columns)
         if all(c.group in ("metadata", "unknown") for c in dataset.columns) and numbers < 2 \
                 and not any(c.canonical in DATED for c in dataset.columns):
             raise ValueError("Aucune colonne reconnue : il faut une ligne d'en-têtes avec le nom "
                              "des oxydes ou des éléments (SiO2, La, Sr…).")
-        studio = cls(dataset)
-        studio.source = name, data
-        return studio
+        return cls(dataset)
 
     def on_sheet(self, sheet: str):
         """The same workbook, open on another sheet."""
@@ -442,7 +464,7 @@ class Studio:
                  **({"bare": bare[c.raw_name]} if c.raw_name in bare else {}),
                  "changed": c.raw_name in self.changes,
                  "examples": [_written(v) for v in self.dataset.df[c.raw_name].dropna().head(3)]}
-                for c in self.dataset.columns]
+                for c in self.dataset.columns if c.raw_name != self.dataset.origin_column]
 
     def describe(self, settings=None) -> dict:
         """What the page shows around the figure, as plain JSON."""
@@ -461,6 +483,8 @@ class Studio:
             "notes": list(self.dataset.notes),
             "sheet": self.dataset.sheet,
             "sheets": self.dataset.sheets,
+            "together": self.dataset.together,
+            "origins": self.origins, "origin": SHEET if self.dataset.sheets else FILE,
             "diagrams": diagrams,
             "first": next((n for n in [*[SPECTRUM] * self._many_grains(df, settings), *FIRST, *possible] if n in possible), None),
             "group_options": [str(c) for c in group_columns(self.df)],
@@ -697,7 +721,7 @@ class Studio:
         names = self._names(self.settings)
         reasons = {"impossible value": "valeur impossible", "MAD outlier": "très écartée (MAD)",
                    "IQR outlier": "très écartée (IQR)"}
-        flags = [[names[rows[f["row"]]], self.lines[rows[f["row"]]], "Total" if f["column"] == "Σmajors" else str(f["column"]), str(f["value"]),
+        flags = [[names[rows[f["row"]]], self._where(rows[f["row"]]) if self.origins else self.lines[rows[f["row"]]], "Total" if f["column"] == "Σmajors" else str(f["column"]), str(f["value"]),
                   reasons.get(f["reason"], f"total des oxydes hors de {low} à {high} %")]
                  for f in report.flags]
         return df, {"rows": int(report.n_rows_dropped), "cells": int(report.n_cells_nulled),
@@ -922,8 +946,15 @@ class Studio:
         """One name per row of the opened table; the line in the file when no column has names."""
         column = self._names_column(s)
         names = self.df[column] if column else pd.Series(self.lines, index=self.df.index, dtype="Int64")
+        if not column and self.origins:
+            names = pd.Series([self._where(r) for r in range(len(self.df))], index=self.df.index)
         names = names.astype(str).where(names.notna(), "")      # "" for a nameless sample
         return names.map(stem) if s["average"] == "stem" else names
+
+    def _where(self, row) -> str:
+        """'ligne 12', or 'run2.csv, ligne 12' when there are several files."""
+        line = self.lines[row] and f"{'colonne' if self.dataset.across else 'ligne'} {self.lines[row]}"
+        return ", ".join(filter(None, [self.origins[row] if self.origins else None, line]))
 
     def _by_group(self, df, s, values: list) -> dict[str, list]:
         """One value per row of df, as customize() wants them."""
@@ -1206,9 +1237,9 @@ class Studio:
             if self._materials(s).notna().any():
                 z.writestr("materiaux_de_reference.csv", "\ufeff" + "\n".join(map(";".join, self.accuracy(s))))
             if removed := self._removed(s):
-                names, where = self._names(s), "colonne" if self.dataset.across else "ligne"
+                names = self._names(s)
                 z.writestr("analyses_retirees.txt", "\n".join(
-                    f"{names[r]} ({where} {self.lines[r]})" if self.lines[r] else names[r]
+                    f"{names[r]} ({self._where(r)})" if self._where(r) else names[r]
                     for r in removed))
             if self.changes:
                 z.writestr("lecture_corrigee.txt", "\n".join(
