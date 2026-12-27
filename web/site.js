@@ -2517,6 +2517,14 @@ const CURVE_NOTES = {
   none: "L’histogramme seul.",
 };
 
+const YOUNGEST_NOTES = {
+  yc2s: "Moyenne pondérée des plus jeunes grains, trois au moins, qui se recoupent à 2σ. Prudente et très utilisée (Dickinson et Gehrels, 2009).",
+  yc1s: "Moyenne pondérée des plus jeunes grains, deux au moins, qui se recoupent à 1σ. Souvent plus jeune, et plus sensible à une perte de plomb.",
+  ysg: "Un seul grain décide : une perte de plomb ou une analyse ratée suffit à fausser l’âge.",
+  mla: "Tient compte de tous les grains, et ne rajeunit pas quand on en analyse davantage (Vermeesch, 2021). Un grain qui a perdu du plomb le fausse aussi.",
+  none: "",
+};
+
 /** The age kept for each grain, which grains, and how their distribution is drawn. */
 function spectrumField() {
   const about = el("p", { className: "note" });
@@ -2530,6 +2538,12 @@ function spectrumField() {
   const cutoff = el("input", { type: "number", min: 1, max: 4567, step: "any", value: settings.spec_cutoff, oninput: () =>
     cutoff.value !== "" && cutoff.validity.valid && change({ spec_cutoff: +cutoff.value }, 400) });
   const bandwidth = number("Largeur de bande (Ma)", "spec_bandwidth", 0.01, 1000, "La même pour tous les groupes.");
+  const why = el("p", { className: "note" });
+  const tell = () => { why.textContent = YOUNGEST_NOTES[settings.spec_youngest ?? "none"]; why.hidden = !why.textContent; };
+  tell();
+  const youngest = el("div", {}, field("Âge maximal de dépôt", select([["3 grains ou plus, à 2σ (YC2σ)", "yc2s"], ["2 grains ou plus, à 1σ (YC1σ)", "yc1s"],
+    ["Le grain le plus jeune (YSG)", "ysg"], ["Maximum de vraisemblance (MLA)", "mla"], ["Aucun", null]],
+    settings.spec_youngest, v => { change({ spec_youngest: v }); tell(); }), { hint: "Le dépôt n’est pas plus vieux que ses plus jeunes grains. Trait tireté." }), why);
   const kept = el("p", { className: "note" });
   const ages = el("div", {},
     field("²⁰⁷Pb/²⁰⁶Pb à partir de (Ma)", cutoff, { hint: "Avant, l’âge ²⁰⁶Pb/²³⁸U." }),
@@ -2540,8 +2554,9 @@ function spectrumField() {
   sync.push(() => {
     bandwidth.hidden = settings.spec_curve !== "kde";
     const s = info.spec;
-    unsaid.hidden = !s || !s.unsaid || settings.spec_curve !== "pdp";
+    unsaid.hidden = !s || !s.unsaid || settings.spec_curve !== "pdp" && !settings.spec_youngest;
     if (!s) return;
+    youngest.hidden = !s.errors;
     ages.hidden = !s.several;
     kept.textContent = s.kept < s.dated ? `${plural(s.kept, "grain")} sur ${s.dated} : les autres sont trop discordants.` : `${plural(s.kept, "grain")}.`;
   });
@@ -2551,7 +2566,7 @@ function spectrumField() {
       settings.spec_curve, v => { change({ spec_curve: v }); explain(); })), about,
     bandwidth, number("Classes de l’histogramme (Ma)", "spec_bins", 0.01, 1000),
     check("Écrire l’âge des pics", "spec_peaks", undefined, "Les principaux, s’ils réunissent au moins trois grains."),
-    ages, kept, unsaid);
+    youngest, ages, kept, unsaid);
 }
 
 /** Ratios brought back to the age of the rocks. */

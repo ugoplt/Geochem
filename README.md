@@ -231,10 +231,21 @@ panneau par groupe sur le même axe. Chaque point sous la courbe est un grain.
 - `curve="kde"` : densité par noyaux adaptative, la même largeur de bande pour tous les groupes (la médiane des leurs,
   ou `bandwidth`). `"pdp"` : chaque âge étalé par son erreur. L'aire sous la courbe est celle de l'histogramme.
 - Les pics nommés réunissent au moins trois grains.
+- `youngest` : âge maximal de dépôt de chaque panneau, en tireté, erreur analytique à 95 %. Le dépôt n'est pas plus vieux
+  que ses plus jeunes grains. Il faut les erreurs des âges. Les méthodes ne donnent pas le même âge, cite celle que tu prends :
+
+  | `youngest` | Âge |
+  |------------|-----|
+  | `"yc2s"` | Moyenne pondérée des plus jeunes grains, trois au moins, qui se recoupent à 2σ. Le choix de la page |
+  | `"yc1s"` | Des plus jeunes grains, deux au moins, qui se recoupent à 1σ : souvent plus jeune, plus sensible à une perte de plomb |
+  | `"ysg"` | Le grain le plus jeune, seul |
+  | `"mla"` | Maximum de vraisemblance, avec tous les grains (Vermeesch 2021) |
+
 - Tableaux lus : ceux du laboratoire d'Arizona (noms des rapports coupés sur deux lignes, échantillons en titres,
   « Rejected Analyses » laissées de côté), âges écrits sous le nom du rapport, « 6/8 Age (Ma) », sorties d'iolite.
 
-La largeur de bande et les densités sont testées contre IsoplotR 7.2, dont aucun code n'est repris.
+La largeur de bande, les densités et l'âge par maximum de vraisemblance sont testés contre IsoplotR 7.2,
+YC1σ et YC2σ comparés à detritalPy 1.4.16. Aucun code n'en est repris.
 
 ### Sources des limites
 
@@ -252,7 +263,7 @@ La largeur de bande et les densités sont testées contre IsoplotR 7.2, dont auc
 | Sr-Nd | CHUR : Jacobsen & Wasserburg (1980) ; Terre globale : DePaolo & Wasserburg (1976) |
 | Isochrones | York et al. (2004), [doi:10.1119/1.1632486](https://doi.org/10.1119/1.1632486) ; mêmes constantes que les rapports initiaux |
 | Concordia, discordia | Wetherill (1956), Tera & Wasserburg (1972) ; âge concordia de Ludwig (1998) ; λ²³⁸U = 1,55125 × 10⁻¹⁰ et λ²³⁵U = 9,8485 × 10⁻¹⁰ par an (Jaffey et al. 1971) ; ²³⁸U/²³⁵U = 137,818 (Hiess et al. 2012) |
-| Spectres d'âges | Densité par noyaux : Vermeesch (2012), [doi:10.1016/j.chemgeo.2012.04.021](https://doi.org/10.1016/j.chemgeo.2012.04.021) ; largeur de bande : Botev et al. (2010), [doi:10.1214/10-AOS799](https://doi.org/10.1214/10-AOS799) ; adaptation : Abramson (1982) |
+| Spectres d'âges | Densité par noyaux : Vermeesch (2012), [doi:10.1016/j.chemgeo.2012.04.021](https://doi.org/10.1016/j.chemgeo.2012.04.021) ; largeur de bande : Botev et al. (2010), [doi:10.1214/10-AOS799](https://doi.org/10.1214/10-AOS799) ; adaptation : Abramson (1982) ; âge maximal de dépôt : Dickinson & Gehrels (2009), [doi:10.1016/j.epsl.2009.09.013](https://doi.org/10.1016/j.epsl.2009.09.013), et Vermeesch (2021), [doi:10.1016/j.gsf.2020.08.008](https://doi.org/10.1016/j.gsf.2020.08.008) |
 | Rapports initiaux | λ⁸⁷Rb = 1,3972 × 10⁻¹¹ (Villa et al. 2015), λ¹⁴⁷Sm = 6,524 × 10⁻¹² (Villa et al. 2020) ; CHUR : ¹⁴³Nd/¹⁴⁴Nd = 0,512638, ¹⁴⁷Sm/¹⁴⁴Nd = 0,1967 ; ⁸⁷Sr/⁸⁶Sr minimal : Papanastassiou & Wasserburg (1969) |
 | Pb-Pb | NHRL : Hart (1984) |
 | Fertilité | Richards & Kerrich (2007), seuils roche totale |

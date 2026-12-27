@@ -446,8 +446,12 @@ with st.sidebar:
                         for fn in (concordia_wetherill, concordia_tera_wasserburg)}
         if {*DATED[:-1], *UPB_RATIOS} & set(df):
             curves = {"Densité par noyaux (KDE)": "kde", "Densité de probabilité (PDP)": "pdp", "Aucune": None}
+            youngest = {"3 grains ou plus, à 2σ (YC2σ)": "yc2s", "2 grains ou plus, à 1σ (YC1σ)": "yc1s",
+                        "Le grain le plus jeune (YSG)": "ysg", "Maximum de vraisemblance (MLA)": "mla", "Aucun": None}
             options[age_spectrum] = {
                 "curve": curves[st.selectbox("Courbe des spectres d'âges", curves, key="spec_curve")],
+                "youngest": youngest[st.selectbox("Âge maximal de dépôt", youngest, key="spec_youngest",
+                                                  help="D'après les plus jeunes grains. Il faut les erreurs des âges.")],
                 "by_group": st.checkbox("Un spectre d'âges par groupe", True, key="spec_by_group"),
                 "cutoff": st.number_input("Âge ²⁰⁷Pb/²⁰⁶Pb à partir de (Ma)", 1.0, float(EARTH_AGE), 1000.0, key="spec_cutoff", help="Avant, l'âge ²⁰⁶Pb/²³⁸U."),
                 "discordance": st.number_input("Discordance maximale des grains (%)", 0.0, 100.0, 10.0, key="spec_discordance",

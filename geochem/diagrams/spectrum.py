@@ -10,8 +10,9 @@ from matplotlib.ticker import MaxNLocator
 
 from ..concordia import PB6U8, PB7PB6, PB7U5
 from ..recognizer import BEST_AGE
-from ..spectrum import AGE, best_bandwidth, density, grain_ages, peaks
+from ..spectrum import AGE, YOUNGEST, best_bandwidth, density, grain_ages, peaks, youngest_age
 from .concordia import _LONG, _STEPS
+from .isotopes import _with_error
 from .stats import group_colors
 
 _MOST_PANELS = 20
@@ -19,6 +20,9 @@ _BINS = 72                     # at most, so that 3.6 Ga are cut every 50 Ma
 _ROWS = 4                      # of dots under the curve: neighbours do not hide one another
 _ALONE = 3                     # grains, below which a top is not an age component
 _GRAY = "#B9B8B2"
+_YOUNG = {"yc2s": "youngest 3 grains or more that overlap at 2σ", "yc1s": "youngest 2 grains or more that overlap at 1σ",
+          "ysg": "youngest single grain", "mla": "maximum likelihood"}
+assert set(_YOUNG) == set(YOUNGEST)
 
 
 def _short(name) -> str:
@@ -42,7 +46,8 @@ def _grid(ages, errors, low, high, width):
     return grid[np.append(True, np.diff(np.floor((grid - low) / (high - low) * 12000)) > 0)]
 
 
-def _name_peaks(ax, grid, curve, ages, width, span):
+def _name_peaks(ax, grid, curve, ages, width, span) -> list[tuple]:
+    """[(age, height)] of the tops that got their name."""
     named = []
     for age in peaks(grid, curve):
         reach, height = max(2 * width, 0.025 * age), np.interp(age, grid, curve)
@@ -53,11 +58,12 @@ def _name_peaks(ax, grid, curve, ages, width, span):
         named.append((age, height))
         ax.annotate(_written(age), (age, height), xytext=(0, 2), textcoords="offset points",
                     ha="center", va="bottom", fontsize=8, zorder=7)
+    return named
 
 
 def age_spectrum(df: pd.DataFrame, group_col: str = None, by_group: bool = True, curve: str | None = "kde",
                  bandwidth: float | None = None, bin_width: float | None = None, cutoff: float = 1000.0,
-                 discordance: float | None = 10.0, name_peaks: bool = True, figsize=None) -> plt.Figure:
+                 discordance: float | None = 10.0, name_peaks: bool = True, youngest: str | None = None, figsize=None) -> plt.Figure:
     """
     Number of grains of each age. Ages of the table, else from its U-Pb ratios.
 
@@ -70,9 +76,13 @@ def age_spectrum(df: pd.DataFrame, group_col: str = None, by_group: bool = True,
     cutoff : ²⁰⁶Pb/²³⁸U age (Ma) from which the ²⁰⁷Pb/²⁰⁶Pb age is taken
     discordance : in %, beyond which a grain is left out; None keeps all of them
     name_peaks : write the age of the main tops that hold three grains or more
+    youngest : maximum depositional age of each panel, "yc2s", "yc1s", "ysg" or "mla" (see
+            youngest_age()); None, or a table without errors, draws none
     """
     if curve not in ("kde", "pdp", None):
         raise ValueError('curve is "kde", "pdp" or None')
+    if youngest not in (*YOUNGEST, None):
+        raise ValueError(f"youngest is one of {', '.join(YOUNGEST)}, or None")
     df = df.reset_index(drop=True)
     grains = grain_ages(df, cutoff, discordance)
     kept = grains[grains["kept"]]
@@ -81,6 +91,9 @@ def age_spectrum(df: pd.DataFrame, group_col: str = None, by_group: bool = True,
                          else f"All grains are discordant by more than {discordance:g} %")
     if curve == "pdp" and kept["error"].isna().all():
         raise ValueError("A probability density plot needs the errors of the ages")
+
+    if kept["error"].isna().all():
+        youngest = None
 
     grouped = bool(group_col and group_col in df.columns)
     colors = group_colors(df, group_col) if grouped else {}
@@ -127,8 +140,9 @@ def age_spectrum(df: pd.DataFrame, group_col: str = None, by_group: bool = True,
             ax.plot(grid, line, color="black" if group is None else color, lw=1.6 if curve == "kde" else 1.1, zorder=4, **tag)
             top = max(top, line.max())
         _dots(ax, own, df, group, group_col if grouped else None, colors, top)
+        named = []
         if curve and name_peaks:
-            _name_peaks(ax, grid, line, here, bandwidth or float(np.median(errors)), high - low)
+            named = _name_peaks(ax, grid, line, here, bandwidth or float(np.median(errors)), high - low)
         ax.set_ylim(-0.17 * top, 1.22 * top)
         ax.axhline(0, color="black", lw=0.6, zorder=3, gid="reference")
         marks = MaxNLocator(3 if n > 1 else 6, integer=True).tick_values(0, top)
@@ -139,6 +153,9 @@ def age_spectrum(df: pd.DataFrame, group_col: str = None, by_group: bool = True,
         ax.annotate(said, (at, 1), xytext=(0, -6 if group is None else -19), **words)
         if group is not None:
             ax.annotate(_short(group), (at, 1), xytext=(0, -6), fontweight="bold", **words)
+        if youngest:
+            _bound(ax, own[own["kept"]], youngest, top, -20 if group is None else -33, (at, 1), words,
+                   named, 0.03 * (high - low))
     ax.set_xlim(low, high)
     ax.set_xlabel("Age (Ma)")
     if n == 1:
@@ -147,7 +164,7 @@ def age_spectrum(df: pd.DataFrame, group_col: str = None, by_group: bool = True,
         fig.supylabel("Number of grains", fontsize=plt.rcParams["axes.labelsize"])
     if grouped and not by_group:
         ax.legend(frameon=False, loc="upper center", ncols=min(4, len(colors)), fontsize=8, bbox_to_anchor=(0.5, -0.13))
-    method = _method(df, curve, bandwidth, step, cutoff, discordance, hidden)
+    method = _method(df, curve, bandwidth, step, cutoff, discordance, hidden, youngest)
     axes[0, 0]._title_pad = 20 + 11 * method.count("\n")
     axes[0, 0].set_title("U-Pb Age Spectra", pad=axes[0, 0]._title_pad)
     axes[0, 0].annotate(method, (0.5, 1), xytext=(0, 5),
@@ -156,6 +173,19 @@ def age_spectrum(df: pd.DataFrame, group_col: str = None, by_group: bool = True,
     if n > 1:
         fig.subplots_adjust(hspace=0.08)
     return fig
+
+
+def _bound(ax, grains, method, top, below, at, words, named, near):
+    """The maximum depositional age: a dashed line, that stops under the name of a peak, its value under the number of grains."""
+    found = youngest_age(grains["age"], grains["error"], method)
+    if found is None:
+        ax.annotate("no MDA: too few young grains", at, xytext=(0, below), color="0.3", **{**words, "fontsize": 8})
+        return
+    end = min((height for age, height in named if abs(age - found.age) < near), default=1.1 * top)
+    ax.plot([found.age] * 2, [0, end], color="black", ls="--", lw=0.9, zorder=6, gid="reference")
+    ax.annotate(f"MDA = {_with_error(found.age, found.error)} Ma", at, xytext=(0, below), **words)
+    if found.mswd is not None:
+        ax.annotate(f"MSWD = {found.mswd:.2g}, n = {found.n}", at, xytext=(0, below - 13), color="0.3", **{**words, "fontsize": 8})
 
 
 def _dots(ax, own, df, group, group_col, colors, top):
@@ -172,8 +202,8 @@ def _dots(ax, own, df, group, group_col, colors, top):
             ax.scatter(place[rows], height[rows], color=colors[g], label=str(g), **look)
 
 
-def _method(df, curve, bandwidth, step, cutoff, discordance, hidden) -> str:
-    """What was done to the ages, in two lines at most."""
+def _method(df, curve, bandwidth, step, cutoff, discordance, hidden, youngest) -> str:
+    """What was done to the ages, in three lines at most."""
     said = [{"kde": f"adaptive kernel density, bandwidth {bandwidth or 0:.2g} Ma" if (bandwidth or 0) < 10
              else f"adaptive kernel density, bandwidth {bandwidth or 0:.0f} Ma",
              "pdp": "probability density", None: "histogram"}[curve], f"bins of {step:g} Ma"]
@@ -187,4 +217,6 @@ def _method(df, curve, bandwidth, step, cutoff, discordance, hidden) -> str:
     if hidden:
         said.append(f"{hidden} smaller groups not drawn")
     text = "; ".join(said[:2]) + ("\n" + "; ".join(said[2:]) if said[2:] else "")
+    if youngest:
+        text += f"\nDashed: maximum depositional age (MDA), {_YOUNG[youngest]}; error at 95 %"
     return text[0].upper() + text[1:]
