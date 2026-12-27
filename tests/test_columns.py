@@ -26,6 +26,8 @@ def read(tmp_path, text, name="t.csv"):
     ("208Pb/204Pb", "208Pb/204Pb"),
     # epsilon Nd n'est pas un rapport
     ("εNd", "eNd"), ("εNd(t)", "eNd"), ("epsilon Nd", "eNd"),
+    # datation U-Pb
+    ("206Pb/238U", "206Pb/238U"), ("207Pb/235U", "207Pb/235U"), ("238U/206Pb", "238U/206Pb"),
     # fer total et fer dosé séparément
     ("Fe2O3T", "Fe2O3T"), ("Fe2O3(t)", "Fe2O3T"), ("Fe2O3 tot", "Fe2O3T"),
     ("FeOT", "FeOT"), ("FeO*", "FeOT"), ("FeO(T)", "FeOT"), ("FeO tot (wt%)", "FeOT"),
@@ -42,7 +44,7 @@ def test_header_is_recognized(header, expected):
 
 
 @pytest.mark.parametrize("header", [
-    "206Pb/238U", "207Pb/235U", "176Lu/177Hf", "La/Yb", "Sr/Y",
+    "207Pb/206Pb (Ma)", "206Pb/238U age", "176Lu/177Hf", "La/Yb", "Sr/Y",
     "87Sr/86Sr 2SE", "143Nd/144Nd_2s", "Sr_2SE",
     # « fer total » ne dit pas s'il est exprimé en FeO ou en Fe2O3 (11 % d'écart)
     "FeT", "Total iron", "Fer total",

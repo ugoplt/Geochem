@@ -36,7 +36,7 @@ from geochem.diagrams import (
     ree_pattern, ree_normalized, la_yb_yb, eu_anomaly, spider_pm, spider_morb, spider_normalized,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb, sr_nd, pb_pb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
-    rb_sr_isochron, sm_nd_isochron,
+    rb_sr_isochron, sm_nd_isochron, concordia_wetherill, concordia_tera_wasserburg,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
@@ -60,6 +60,7 @@ ALL_DIAGRAMS = {
     "granite_rb_ybta": (granite_rb_ybta, {}), "granite_ta_yb": (granite_ta_yb, {}),
     "sr_nd": (sr_nd, {}), "pb_pb": (pb_pb, {}),
     "rb_sr_isochron": (rb_sr_isochron, {}), "sm_nd_isochron": (sm_nd_isochron, {}),
+    "concordia": (concordia_wetherill, {}), "tera_wasserburg": (concordia_tera_wasserburg, {}),
     "fert_sr_y": (sr_y, {}), "fert_la_yb": (la_yb, {}),
     "fert_crossplot": (fertility_crossplot, {}), "fert_zircon": (zircon_fertility, {}),
     "redox_zircon": (zircon_redox, {}),
@@ -84,7 +85,7 @@ def _is_expected_skip(exc: Exception) -> bool:
     m = str(exc).lower()
     return isinstance(exc, ValueError) and any(k in m for k in (
         "whole-rock diagram", "for granites", "required", "need at least", "not enough", "missing",
-        "no numeric", "above zero", "complete samples",
+        "no numeric", "no analysis with two u-pb ratios", "above zero", "complete samples",
     ))
 
 

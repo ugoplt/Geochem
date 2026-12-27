@@ -87,11 +87,11 @@ const actions = {
   sheet: ({ sheet }) => JSON.parse(call("change_sheet")(sheet)),
   update: ({ settings }) => JSON.parse(call("update")(settings)),
   async draw({ name, settings, fmt, dpi }) {
-    if (name === "Dendrogramme" || name.startsWith("Isochrone")) await scipy();
+    if (/^(Dendrogramme|Isochrone|Datation)/.test(name)) await scipy();
     return bytes(call("draw")(name, settings, fmt, dpi));
   },
   async show({ name, settings, dpi }) {
-    if (name === "Dendrogramme" || name.startsWith("Isochrone")) await scipy();
+    if (/^(Dendrogramme|Isochrone|Datation)/.test(name)) await scipy();
     const found = call("show")(name, settings, dpi);
     const answer = { png: bytes(found.get(0)), places: JSON.parse(found.get(1)) };
     found.destroy();

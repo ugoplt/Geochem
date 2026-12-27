@@ -158,6 +158,7 @@ ALIASES = {
     "207Pb/204Pb": ["pb_ratio2"],
     "208Pb/204Pb": ["pb_ratio3"],
     "87Rb/86Sr": [], "147Sm/144Nd": [],
+    "206Pb/238U": [], "207Pb/235U": [], "238U/206Pb": [], "207Pb/206Pb": [],
     "eNd": [name + time for name in ("end", "εnd", "epsilonnd", "epsilon_nd")
             for time in ("", "(t)", "(i)", "(0)", "_t", "_i", "_0")],
     "eSr": ["esr", "εsr", "epsilon_sr", "epsilonsr"],
@@ -266,10 +267,11 @@ TRACE_OXIDES = {
 
 ISOTOPE_RATIOS = ("87Sr/86Sr", "143Nd/144Nd",
                   "206Pb/204Pb", "207Pb/204Pb", "208Pb/204Pb",
-                  "87Rb/86Sr", "147Sm/144Nd")
+                  "87Rb/86Sr", "147Sm/144Nd",
+                  "206Pb/238U", "207Pb/235U", "238U/206Pb", "207Pb/206Pb")
 
 for _ratio in ISOTOPE_RATIOS:
-    _heavy, _light = re.findall(r"(\d+)([A-Z][a-z])", _ratio)
+    _heavy, _light = re.findall(r"(\d+)([A-Z][a-z]?)", _ratio)
     for _sep in ("/", "_", "-", ""):
         ALIASES[_ratio] += ["".join(_heavy) + _sep + "".join(_light),
                             "".join(_heavy[::-1]) + _sep + "".join(_light[::-1])]
@@ -363,9 +365,16 @@ def _recognize_mass(key: str) -> str | None:
     return symbol
 
 
+# iolite: "Final206_238", "FInal207_206", "Final Pb206/U238 mean". Not "FinalAge206_238"
+_FINAL_RE = re.compile(r"final[\s_]*(?:pb|u)?(\d{3})[/_](?:pb|u)?(\d{3})(?:[\s_]*mean)?$")
+_UPB = {("206", "238"): "206Pb/238U", ("207", "235"): "207Pb/235U", ("238", "206"): "238U/206Pb", ("207", "206"): "207Pb/206Pb"}
+
+
 def _recognize_isotope_ratio(name: str) -> str | None:
-    """Exact spellings only: 206Pb/238U or a ±2s column must not slip through."""
-    key = re.sub(r"[\s()\[\]_]", "", name)
+    """Exact spellings only: an age or a ±2s column must not slip through."""
+    if re.search(r"[\s(\[_]ma[)\]]?$", name):                 # "207Pb/206Pb (Ma)", an age
+        return None
+    key = re.sub(r"[\s()\[\]_*]", "", name)                    # 206Pb*, the radiogenic lead
     for spelling in (key, _FOOTNOTE_RE.sub("", key)):
         hit = _REVERSE.get(spelling) or _REVERSE.get(_RATIO_SUFFIX_RE.sub("", spelling))
         if hit in ISOTOPE_RATIOS:
@@ -402,6 +411,8 @@ def recognize(raw: str) -> str | None:
     name, unit = split_unit(raw)
     if re.match(r"(ec|conductivit[yeé]+)\s*[(\[]?\s*[um]?s[/.\s]*[cm]*m(-1)?[)\]]?$", name):
         return "EC"                                              # "EC (µS/cm)"
+    if final := _FINAL_RE.match(name):
+        return _UPB.get(final.groups())
     if "/" in name:                                              # "Sample/Spot"
         first = _REVERSE.get(name.split("/")[0].strip())
         return "Sample" if first == "Sample" else _recognize_isotope_ratio(name)

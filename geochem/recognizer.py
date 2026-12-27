@@ -159,6 +159,23 @@ class RecognizedDataset:
         for ratio in ISOCHRON_RATIOS:
             raws = [c.raw_name for c in self.columns if c.canonical == ratio]
             found |= {header: (ratio, kind) for kind, header in self._companions(ratio, raws, None, "thousands")[1].items()}
+        return found | {header: (ratio, CORRELATION) for header, ratio in self._upb_correlations().items()}
+
+    def _upb_correlations(self) -> dict[str, str]:
+        """{header: 206Pb/238U for its correlation with 207Pb/235U, or 238U/206Pb for the one with 207Pb/206Pb}."""
+        names = {c.raw_name: c.canonical for c in self.columns}
+        found, before = {}, None
+        for raw in self.df.columns:
+            if names.get(raw) in UPB_RATIOS:
+                before = names[raw]
+            text = re.sub(r"\.\d+$", "", clean_text(raw))
+            if before is None or names.get(raw) or not _UPB_CORRELATION_RE.search(text):
+                continue
+            inverse = _INVERSE_RE.search(text) or not re.search(r"\d", text) and (
+                before == U8PB6 or before == PB7PB6 and U8PB6 in names.values())
+            ratio = U8PB6 if inverse else PB6U8
+            if ratio not in found.values():
+                found[raw] = ratio
         return found
 
     def resolve_group(self, name: str | None) -> str | None:
@@ -224,6 +241,11 @@ class RecognizedDataset:
         for ratio in ISOCHRON_RATIOS:
             if ratio in data:
                 data |= self._companions(ratio, canon_to_raws[ratio], data[ratio], file_comma)[0]
+        if any(ratio in data for ratio in UPB_RATIOS):
+            sigmas = uncertainty.table(self)
+            data |= {ratio + ERROR: 2 * sigmas[ratio].reset_index(drop=True) for ratio in UPB_RATIOS if ratio in sigmas}
+            data |= {ratio + CORRELATION: self._numbers(raw, file_comma).reset_index(drop=True)
+                     for raw, ratio in self._upb_correlations().items()}
 
         # an unused "Ba" in % must not take the place of the Ba in ppm, nor a "MgO"
         # left out by read_as() be drawn as text
@@ -360,11 +382,17 @@ def _best_column(found: dict[str, pd.Series]) -> str:
 # Ratios that make isochrons. canonical_df() adds what goes with them, under these names
 ISOCHRON_RATIOS = ("87Rb/86Sr", "87Sr/86Sr", "147Sm/144Nd", "143Nd/144Nd")
 MEASURED, ERROR, CORRELATION = " measured", " 2σ", " ρ"
-COMPANIONS = {ratio + suffix for ratio in ISOCHRON_RATIOS for suffix in (MEASURED, ERROR, CORRELATION)}
+PB6U8, PB7U5, U8PB6, PB7PB6 = UPB_RATIOS = ("206Pb/238U", "207Pb/235U", "238U/206Pb", "207Pb/206Pb")
+COMPANIONS = {ratio + suffix for ratio in ISOCHRON_RATIOS + UPB_RATIOS for suffix in (MEASURED, ERROR, CORRELATION)}
 
 # "2SE", "±2σ", "87Sr/86Sr 1s". Without 1 or 2, "error" does not say what it is worth
 _ERROR_RE = re.compile(r"(?:^|[\s_(±-])([12])\s?(?:σ|sigma|se|sem|sd|s)(?![a-z])")
 _CORRELATION_RE = re.compile(r"[\s(]*(?:ρ|⍴|rho)\b")
+# "rho", "Err. corr.", "ErrorCorrelation_6_38vs7_35", "207Pb/206Pb v 238U/206Pb err corr"
+_UPB_CORRELATION_RE = re.compile(r"(?:^|[\s_(])(?:ρ|⍴|rho)(?![a-z])|err(?:or|\.)?[\s_.]*corr|corr(?:elation|\.)?[\s_.]*(?:coef|$)")
+_INVERSE_RE = re.compile(r"238\s*u?\s*/\s*(?:pb)?\s*206|u238|38_6")
+# above these, a column named after a ratio holds the age that goes with it
+_LARGEST = {PB7PB6: 1.5, PB6U8: 3}
 
 
 # Tokens meaning "no value" → NaN
@@ -599,9 +627,45 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     lines = [i for i, row in enumerate(tables[sep], 1)
              if i > 1 - minus_i and (len(row) > 1 or _filled(row))]        # as pandas skips them
     df.index = lines if len(lines) == len(df) else range(-len(df), 0)      # negative: not known
+    names = _whole_header(tables[sep], -minus_i)
+    if names is not tables[sep][-minus_i] and len(names) == df.shape[1]:
+        df.columns = [name if name else f"Unnamed: {k}" for k, name in enumerate(names)]
+        df = _unique_names(df)
     df.attrs["above"] = "\n".join("\t".join(_filled(row)) for row in tables[sep][:-minus_i])
     df.attrs["wide"] = [i for i in lines if _filled(tables[sep][i - 1][width:])]
     return df
+
+
+def _whole_header(rows: list, i: int) -> list:
+    """
+    The names of row i. Tables of U-Pb ages have two rows of them: "Th (ppm)" is written above
+    an empty cell, and "207Pb/206Pb" stands under "Isotopic ratios", then under "Ages (Ma)".
+    """
+    row, above = rows[i], rows[i - 1] if i else []
+    if sum(recognize(str(cell)) in UPB_RATIOS for cell in row) < 2 or len(_filled(above)) < 2:
+        return row
+    names, section = [], ""
+    for k, cell in enumerate(row):
+        top = next(iter(_filled(above[k:k + 1])), None)
+        section = top or section
+        if not _filled([cell]):
+            names.append(top if top else cell)
+        elif re.search(r"\b[aâ]ges?\b", clean_text(section)) and recognize(str(cell)) in UPB_RATIOS:
+            names.append(f"{str(cell).strip()} age (Ma)")
+        else:
+            names.append(cell)
+    return names
+
+
+def _ages_named_as_ratios(df: pd.DataFrame, mapping: dict) -> list[str]:
+    """The columns "207Pb/206Pb" that hold 1762 rather than 0.108, and those written with them."""
+    def rank(raw):
+        return (re.findall(r"\.(\d+)$", str(raw)) or ["0"])[0]
+
+    ratios = [raw for raw, canon in mapping.items() if canon in UPB_RATIOS]
+    ages = [raw for raw in ratios if _coerce_numeric(df[raw]).median() > _LARGEST.get(mapping[raw], np.inf)]
+    ranks = {rank(raw) for raw in ages} - {"0"}
+    return [raw for raw in ratios if raw in ages or rank(raw) in ranks]
 
 
 def _maybe_transpose(df: pd.DataFrame) -> pd.DataFrame:
@@ -628,7 +692,7 @@ def _sheet_table(raw: pd.DataFrame) -> pd.DataFrame:
         return raw
     i = -_find_header(raw.values.tolist())[2]
     names, seen = [], {}
-    for k, cell in enumerate(raw.iloc[i]):
+    for k, cell in enumerate(_whole_header(raw.values.tolist(), i)):
         if isinstance(cell, float) and cell.is_integer():
             cell = int(cell)                               # a sample named 12
         name = f"Unnamed: {k}" if pd.isna(cell) else str(cell)
@@ -769,6 +833,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     table, upright = df, _maybe_transpose(df)
     df = _clean_frame(_titles_to_column(df) if upright is df else upright)
     mapping = recognize_dataframe(df)
+    mapping |= dict.fromkeys(_ages_named_as_ratios(df, mapping))
 
     names = next((raw for raw, canon in mapping.items() if canon == "Sample"), None)
     first = df.columns[0] if df.shape[1] else None

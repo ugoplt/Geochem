@@ -400,6 +400,18 @@ def _apply_markers(ax: Axes, cfg: PlotConfig):
         if cfg.error_width is not None:
             bars.set_linewidth(cfg.error_width)
 
+    # ── Error ellipses: the color of their point ────────────────────────────────
+    for ellipses in ax.collections:
+        if (dots := getattr(ellipses, "_ellipses_of", None)) is None:
+            continue
+        apart = getattr(dots, "_apart", {})
+        own = getattr(dots, "_group_color", dots.get_facecolor()[0] if len(dots.get_facecolor()) else "0.3")
+        colors = [apart[i]._color if i in apart else own for i in ellipses._samples]
+        ellipses.set_facecolor([to_rgba(color, 0.2) for color in colors])
+        ellipses.set_edgecolor([to_rgba(color, 1) for color in colors])
+        if cfg.error_width is not None:
+            ellipses.set_linewidth(cfg.error_width)
+
     # ── Boxes, violins, bars: the group color only ──────────────────────────────
     for artist in (*ax.patches, *ax.collections):
         if (isinstance(artist, PathCollection)
