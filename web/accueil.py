@@ -22,13 +22,13 @@ REE = ["La", "Ce", "Pr", "Nd", "Sm", "Eu"]
 # example: (its button, its diagram, columns shown before those the diagram reads, those it reads)
 SHOWN = {
     "grand_canyon": ("Classification des roches", "TAS", ["Sample", "Group"], ["SiO2", "Na2O", "K2O"]),
-    "oman": ("Spectres de terres rares", "Spectre, chondrite (McDonough & Sun)", ["Sample ID", "Lithology"], REE),
+    "oman": ("Spectres de terres rares", "Terres rares, chondrite (McDonough & Sun)", ["Sample ID", "Lithology"], REE),
     "arizona": ("Fertilité d’un magma", "Sr/Y vs Y", ["Sample", "Locality", "SiO2"], ["Sr", "Y"]),
     "arizona_micas": ("Datation par isochrone", "Isochrone Rb-Sr", ["Sample", "Mineral"],
                       ["87Rb/86Sr", "87Rb/86Sr 2SE", "87Sr/86Sr", "87Sr/86Sr 2SE"]),
-    "anshan": ("Datation U-Pb, discordia", "Datation U-Pb : concordia de Wetherill", ["Sample", "Spot"],
+    "anshan": ("Datation U-Pb, discordia", "Concordia U-Pb (Wetherill)", ["Sample", "Spot"],
                ["207Pb/235U", "207Pb/235U 1σ (%)", "206Pb/238U", "206Pb/238U 1σ (%)", "ρ"]),
-    "caucasus": ("Âges de zircons détritiques", "Datation U-Pb : spectre d'âges (zircons détritiques)", ["Sample", "Analysis"],
+    "caucasus": ("Âges de zircons détritiques", "Spectre d'âges U-Pb (zircons détritiques)", ["Sample", "Analysis"],
                  ["206Pb/238U age (Ma)", "206Pb/238U age 2σ (Ma)", "207Pb/206Pb age (Ma)", "207Pb/206Pb age 2σ (Ma)"]),
     "zircons": ("Oxybarométrie sur zircon", "Oxybarométrie et température (zircon)", ["Sample", "Spot_ID"],
                 ["Ti_ppm", "Ce_ppm", "U_ppm"]),

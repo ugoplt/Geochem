@@ -13,7 +13,7 @@ from geochem.concordia import (
 from geochem.diagrams import concordia_tera_wasserburg, concordia_wetherill
 from geochem.recognizer import CORRELATION, ERROR, recognize
 
-WETHERILL, TW = "Datation U-Pb : concordia de Wetherill", "Datation U-Pb : concordia de Tera-Wasserburg"
+WETHERILL, TW = "Concordia U-Pb (Wetherill)", "Concordia U-Pb (Tera-Wasserburg)"
 # 207Pb/235U, 2σ, 206Pb/238U, 2σ, ρ: drawn at random around the line from 2700 to 600 Ma
 DISCORDANT = [(1.4295, .034308, .11886, .0023735, .85), (3.3121, .079228, .18165, .0036415, .85),
               (5.2011, .12415, .24514, .0049094, .85), (7.0393, .16907, .31089, .0061774, .85),

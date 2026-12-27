@@ -79,6 +79,7 @@ body.over::after { content: "Lâche ton tableau ici"; position: fixed; inset: 14
 #list button[aria-current=true] { background: var(--pick); font-weight: 650 }
 #list details { margin: 18px 10px 0; font-size: .95rem }
 #list summary { cursor: pointer; font-weight: 600 }
+#list h3 { font-size: 1em; font-weight: 650; margin: 1.1em 0 0 }
 #list ul { padding: 0; margin: .4em 0; list-style: none }
 #list li { margin: .5em 0; color: var(--quiet); line-height: 1.35 }
 #list li b { color: #000; font-weight: 500; display: block }

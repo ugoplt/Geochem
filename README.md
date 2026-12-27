@@ -74,8 +74,8 @@ streamlit run app.py
 L'application locale offre les diagrammes et les réglages du site, sauf le zoom, le choix d'un
 point sur la figure et la correction des colonnes.
 Upload d'un tableur → reconnaissance des colonnes → aperçu des diagrammes
-disponibles, par catégorie (Majeurs, Terres rares, Multi-éléments, Traces, Granites, Isotopes,
-Magma, Apatite, Coupes et carottes, Environnement, Statistiques). Contrôles de mise en forme dans la barre latérale (titre, police,
+disponibles, par catégorie (Classification des roches, Évolution du magma, Datation,
+Contexte tectonique, Environnement, Statistiques…). Contrôles de mise en forme dans la barre latérale (titre, police,
 axes, marqueurs, légende) appliqués en temps réel. Boutons de téléchargement
 PDF / PNG / SVG / EPS pour chaque figure, ou toutes les figures dans un ZIP. Neuf
 exemples sont intégrés, dont huit jeux de données publiés
@@ -133,20 +133,22 @@ fig = geochem.diagrams.tas(df, group_col="Pluton")
 
 ## Diagrammes disponibles
 
+Les figures sont rangées par la question à laquelle elles répondent. Sur le site, la famille qui
+correspond au tableau ouvert passe en tête.
+
 | Catégorie | Fonctions |
 |-----------|-----------|
-| **Majeurs** | `harker`, `tas`, `afm`, `k2o_sio2`, `shand`, `anorthite_alkali` (MALI) |
-| **REE** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `la_yb_yb`, `eu_anomaly` |
-| **Spider** | `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
-| **Traces** | `nb_y_zr_y`, `zr_ti`, `th_yb_nb_yb`, `la_yb_nb_yb`, `cr_ni`, `zr_nb` |
-| **Granites : contexte tectonique** | `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
-| **Isotopes** | `sr_nd`, `pb_pb`, `rb_sr_isochron`, `sm_nd_isochron`, `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum` |
-| **Magma : fertilité et oxydation** | `sr_y`, `la_yb`, `fertility_crossplot` (roche totale), `zircon_fertility` et `zircon_redox`, l'oxybarométrie (zircon) |
-| **Apatite : origine et composition** | `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
+| **Classification des roches** | `tas`, `k2o_sio2`, `zr_ti` (Zr/TiO₂ vs Nb/Y), `afm`, `shand`, `anorthite_alkali` (MALI) |
+| **Évolution du magma** | `harker`, `cr_ni`, `eu_anomaly` |
+| **Terres rares et multi-éléments** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
+| **Source du magma** | `sr_nd`, `pb_pb`, `la_yb_nb_yb`, `nb_y_zr_y`, `zr_nb`, `la_yb_yb` |
+| **Contexte tectonique** | `th_yb_nb_yb`, et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
+| **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `rb_sr_isochron`, `sm_nd_isochron` |
+| **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot` ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
 | **Coupes et carottes** | `depth_profile`, `strat_log` |
-| **Sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI) |
-| **Eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance` |
-| **Stats** | `boxplot`, `violin`, `histogram`, `density_scatter`, `correlation_heatmap`, `scatter_matrix`, `pca_biplot`, `dendrogram` |
+| **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC) |
+| **Environnement : eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance`, `drinking_water` (UE, OMS) |
+| **Statistiques** | `boxplot`, `violin`, `histogram`, `density_scatter`, `correlation_heatmap`, `scatter_matrix`, `pca_biplot`, `dendrogram` |
 | **Qualité des mesures** | `measured_vs_recommended` (matériaux de référence) |
 
 Les figures **Contexte des granites** placent une analyse parmi quatre contextes : arc
@@ -165,7 +167,7 @@ systèmes porphyriques. ⚠️ Les seuils par défaut (Sr/Y ≥ 20 et La/Yb ≥ 
 l'apatite, aucun seuil n'est tracé, sauf si tu donnes le tien (`threshold=`). Pour le zircon,
 `zircon_fertility` applique les critères de Lu et al. (2016).
 
-Les figures **Stats** explorent la distribution et la structure des données :
+Les figures **Statistiques** explorent la distribution et la structure des données :
 box plots, **violons avec points individuels superposés** (densité dans la
 distribution), histogrammes — ces trois passent en **échelle log automatique**
 quand un élément couvre plusieurs ordres de grandeur (`log="auto"|True|False`) — **densité de points 2D** (hexbin, axes X/Y au choix
@@ -284,7 +286,7 @@ YC1σ et YC2σ comparés à detritalPy 1.4.16. Aucun code n'en est repris.
 
 ### Normaliser à une autre composition
 
-« Spectre, autre normalisation » et « Spider, autre normalisation » divisent les
+« Terres rares, autre normalisation » et « Spider, autre normalisation » divisent les
 analyses par la composition de ton choix : chondrites, manteau, basaltes océaniques,
 croûte, schistes. En Python :
 

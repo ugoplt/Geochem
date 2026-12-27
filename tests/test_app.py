@@ -9,8 +9,8 @@ from streamlit.testing.v1 import AppTest
 import geochem
 
 # figures que permet examples/sample_data.csv (pas de rapports Pb-Pb)
-FIGURES = {"Majeurs": 6, "Terres rares": 5, "Multi-éléments": 3, "Traces": 6, "Isotopes": 3,
-           "Magma : fertilité et oxydation": 3, "Granites : contexte tectonique": 2,
+FIGURES = {"Classification des roches": 6, "Évolution du magma": 3, "Terres rares et multi-éléments": 6,
+           "Source du magma": 5, "Contexte tectonique": 3, "Datation": 2, "Fertilité et gisements": 3,
            "Statistiques": 8}
 
 
@@ -32,7 +32,7 @@ def test_each_category_draws_the_example(app, category, figures):
 
 
 def test_default_colors_match_the_diagrams(app):
-    app.radio[0].set_value("Majeurs").run()
+    app.radio[0].set_value("Classification des roches").run()
     colors = {p.key: p.value for p in app.sidebar.color_picker}
     # ordre alphabétique des groupes, comme dans les figures
     assert colors["s_col_Andesite"] == "#000000"
@@ -46,7 +46,7 @@ def test_app_works_without_groups(app):
 
 
 def test_download_names_survive_the_browser(app):
-    app.radio[0].set_value("Majeurs").run()
+    app.radio[0].set_value("Évolution du magma").run()
     # un indice (₂) dans l'en-tête HTTP, et le fichier s'appelle « download »
     urls = [b.proto.id for b in app.get("download_button")]
     assert any("dl_Harker_oxydes_vs_SiO2_pdf" in u for u in urls)
@@ -57,7 +57,7 @@ def test_zircon_example_opens_on_the_zircon_diagrams():
     app = AppTest.from_file("../app.py", default_timeout=120).run()
     app.sidebar.selectbox(key="example").set_value("Zircons d'Alaska (USGS)").run()
     assert not app.exception
-    assert app.radio[0].value == "Magma : fertilité et oxydation"
+    assert app.radio[0].value == "Fertilité et gisements"
     assert color_by(app).value == "Période"
     drawn = {h.value for h in app.subheader}
     assert {"Fertilité du magma (zircon, Lu et al. 2016)", "Oxybarométrie et température (zircon)"} <= drawn
@@ -73,7 +73,7 @@ def test_published_examples(name, group):
 
 
 def test_unavailable_diagrams_are_listed_once(app):
-    app.radio[0].set_value("Magma : fertilité et oxydation").run()
+    app.radio[0].set_value("Fertilité et gisements").run()
     assert "Fertilité du magma (zircon, Lu et al. 2016)" not in {h.value for h in app.subheader}
     assert any("Fertilité du magma (zircon, Lu et al. 2016)" in c.value for c in app.caption)
 
@@ -190,7 +190,7 @@ def test_initial_ratios_in_the_app():
     assert way.options == ["Tels quels", "À un âge donné"]          # no Age column
     way.set_value("À un âge donné").run()
     app.number_input(key="age_ma").set_value(1750.0).run()
-    app.radio[0].set_value("Isotopes").run()
+    app.radio[0].set_value("Source du magma").run()
     assert not app.exception and "Sr-Nd" in [h.value for h in app.subheader]
 
 
@@ -199,8 +199,8 @@ def test_another_normalization_in_the_app():
     box = app.selectbox(key="norm_ree_normalized")
     assert "NASC, Gromet et al. (1984)" in box.options
     box.set_value("NASC_Gromet1984").run()
-    app.radio[0].set_value("Terres rares").run()
-    assert not app.exception and "Spectre, autre normalisation" in [h.value for h in app.subheader]
+    app.radio[0].set_value("Terres rares et multi-éléments").run()
+    assert not app.exception and "Terres rares, autre normalisation" in [h.value for h in app.subheader]
 
 
 def test_isochrons_in_the_app():
