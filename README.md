@@ -36,7 +36,7 @@ recharger la page ne perd rien, et « Oublier » les efface.
   tableaux couchés, classeurs à plusieurs feuilles (la feuille se choisit). Lecture
   essayée sur 179 tableaux en libre accès (Zenodo, Dryad).
 - **Unités converties** — oxydes en wt%, éléments en ppm, que le tableur soit en
-  ppb, ppt, %, mg/kg, µg/g ou g/t. L'unité est lue dans l'en-tête, sur la ligne
+  ppb, ppt, %, mg/kg, g/kg, µg/g ou g/t, aussi avec un exposant (`ng g⁻¹`, `mg kg-1`). L'unité est lue dans l'en-tête, sur la ligne
   d'unités ou dans la cellule. S, I, Hg, Re et les platinoïdes, publiés aussi bien en %
   qu'en ppm ou en ppb, ne sont lus que si leur unité est écrite ; sinon le rapport de
   lecture le dit, et l'unité se donne sur le site ou avec `read_as()`.
@@ -347,6 +347,16 @@ from geochem.diagrams import depth_profile
 depth_profile(df, group_col="Site", only="Skurusundet (St. 7)", unit="cm",
               elements=["Pb", "Cd", "Cu", "Zn"], marks="12-20 : A\n30 : B")
 ```
+
+`units` choisit l'unité affichée ; les valeurs sont converties. Sans lui, les éléments sont en ppm :
+
+```python
+depth_profile(df, units="mg/kg")                       # tous les éléments
+depth_profile(df, units={"Hg": "ppb", "Fe": "wt%"})    # colonne par colonne
+depth_profile(df, units=dataset.shown_units)           # celles du fichier, écrites comme dans le fichier
+```
+
+Sur la page, le profil garde l'unité du fichier. « Unité des éléments » la change partout, « Chaque colonne » pour une seule.
 
 ### Log stratigraphique
 
@@ -742,8 +752,8 @@ sans cela) :
 geochem.depth_profile(df, areas={"Hg": {"color": "#d7263d", "alpha": 0.4}})
 ```
 
-Sur la page : clique un point, puis « Modifier : Toute la colonne Hg ». Ou bien « Points et aire de chaque colonne » dans
-les réglages.
+Sur la page : clique un point, puis « Modifier : Toute la colonne Hg ». Ou bien « Chaque colonne : unité, points, aire »
+(profil) ou « Points et aire de chaque colonne » (log) dans les réglages.
 
 ## Exports bruts des appareils
 

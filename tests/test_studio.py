@@ -1346,3 +1346,52 @@ def test_every_figure_takes_a_zone(name):
             assert again["frames"] == places["frames"] and again["points"] == places["points"]
             return
     pytest.skip("no example")
+
+
+# ── The units of a profile ──────────────────────────────────────────────────────
+
+IN_PPB = "Depth (m),Hg (ng/g),Zn (mg/kg),SiO2\n" + "".join(f"{i},{40 + i},{90 - i},{50 + i}\n" for i in range(6))
+
+
+def _headers(lab, **chosen):
+    with lab._figure(PROFILE, lab.settings | chosen) as (fig, *_):
+        return {t.get_text() for t in fig.texts if "(" in t.get_text() and "Depth" not in t.get_text()}
+
+
+def test_a_profile_is_in_the_units_of_the_file():
+    lab = table(IN_PPB)
+    assert _headers(lab) == {"Oxides (wt%)", "Elements (ng/g)", "Elements (mg/kg)"}
+    assert _headers(lab, profile_unit="ppm") == {"Oxides (wt%)", "Elements (ppm)"}
+    assert _headers(lab, profile_unit="ppm", column_units={"Hg": "ppb", "SiO2": "ppm"}) == {
+        "Oxides (ppm)", "Elements (ppb)", "Elements (ppm)"}
+
+
+def test_the_page_knows_the_unit_of_each_column():
+    lab = table(IN_PPB)
+    columns = {c["name"]: c.get("unit") for c in lab.show(PROFILE, lab.settings | {"column_units": {"Zn": "ppm"}})[1]["columns"]}
+    assert columns == {"SiO2": "wt%", "Hg": "ng/g", "Zn": "ppm"}
+    assert not any("unit" in c for c in lab.show("Log stratigraphique", lab.settings)[1]["columns"])
+    assert "mg/kg" in lab.describe()["profile_units"] and "mg/L" not in lab.describe()["profile_units"]
+
+
+def test_units_per_liter_are_for_waters():
+    lab = table("Depth (m),Ca (mg/L),Zn (µg/L),HCO3 (mg/L)\n" + "".join(f"{i},{40 + i},{90 - i},{50 + i}\n" for i in range(6)))
+    assert "µg/L" in lab.describe()["profile_units"] and _headers(lab) == {"Elements (mg/L)", "Elements (µg/L)"}
+    rock = table(IN_PPB)
+    assert _headers(rock, profile_unit="mg/L", column_units={"Hg": "µg/L"}) == _headers(rock)
+    assert rock.usable({"profile_unit": "mg/L"})["profile_unit"] == "file" and lab.usable({"profile_unit": "mg/L"})["profile_unit"] == "mg/L"
+
+
+def test_units_that_mean_nothing_are_dropped():
+    lab = table(IN_PPB)
+    s = lab.usable({"profile_unit": "cm", "column_units": {"Hg": "ppb", "Zn": 3, "SiO2": "meters"}})
+    assert s["profile_unit"] == "file" and s["column_units"] == {"Hg": "ppb"}
+    assert lab.usable({"column_units": 3})["column_units"] == {}
+
+
+def test_error_bars_follow_the_unit():
+    lab = table("Depth (m),Hg (ppm),Hg 1s\n" + "".join(f"{i},{0.04 + i / 100},0.01\n" for i in range(6)))
+    def bars(unit):
+        shown = lab.show(PROFILE, lab.settings | {"errors": 2, "profile_unit": unit})[1]
+        return [round(e[0], 6) for e in shown["errors"]]
+    assert bars("ppm") == [.02] * 6 and bars("ppb") == [20] * 6

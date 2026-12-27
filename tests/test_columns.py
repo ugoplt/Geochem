@@ -136,3 +136,14 @@ def test_old_excel_files_are_read(tmp_path):
     df = geochem.load(tmp_path / "ancien.xls").canonical_df()
     assert df["SiO2"].tolist() == [50.5, 61]
     assert df["Cr"].tolist() == [210, 33]
+
+
+@pytest.mark.parametrize("unit, ppm", [
+    ("ng g-1", .02), ("ng g⁻¹", .02), ("ng.g-1", .02), ("ng·g−1", .02), ("µg kg⁻¹", .02), ("pg g-1", 2e-5),
+    ("mg kg-1", 20), ("mg·kg⁻¹", 20), ("µg g–1", 20), ("mg kg^-1", 20), ("g kg-1", 2e4), ("g/kg", 2e4), ("mg g-1", 2e4),
+    ("µg L⁻¹", .02), ("mg.L-1", 20), ("mg l–1", 20)])
+@pytest.mark.parametrize("text", ["Sample,Hg ({}),Zn\nA,20,3\nB,30,4\nC,50,5\n", "Sample,Hg {},Zn\nA,20,3\nB,30,4\nC,50,5\n",
+                                  "Sample,Hg,Zn\n,{},ppm\nA,20,3\nB,30,4\nC,50,5\n"])
+def test_units_written_with_an_exponent(tmp_path, unit, ppm, text):
+    df = read(tmp_path, text.format(unit)).canonical_df()
+    assert len(df) == 3 and df["Hg"].iloc[0] == pytest.approx(ppm)

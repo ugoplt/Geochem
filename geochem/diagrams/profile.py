@@ -13,8 +13,9 @@ from matplotlib.patches import Rectangle
 from matplotlib.ticker import AutoMinorLocator, MaxNLocator
 
 from ..aliases import ALIASES
-from ..recognizer import COMPANIONS, ISOTOPES, LEVELS, MAJOR_OXIDES, _coerce_numeric
+from ..recognizer import COMPANIONS, ISOTOPES, LEVELS, MAJOR_OXIDES, _canonical_unit, _coerce_numeric
 from ..style import PALETTES, shared_legend
+from ..units import factor, parse_unit, written_unit
 from .stats import _chemistry_cols, _pick_elements, group_colors
 
 BAND = "#FBBA95"          # headers
@@ -79,13 +80,26 @@ def _title(name: str) -> str:
     return re.sub(r"\d", lambda d: "₀₁₂₃₄₅₆₇₈₉"[int(d[0])], name) if name in MAJOR_OXIDES else name
 
 
-def _family(name: str) -> str:
-    if name in MAJOR_OXIDES:
-        return "Oxides (wt%)"
+def _shown_in(name: str, units: str | dict | None) -> tuple[str | None, float]:
+    """The unit of a column on the figure, and what to multiply its values by; (None, 1) for what is not a concentration."""
+    own = _canonical_unit(name) if name in ALIASES else ""
+    if own not in ("wt%", "ppm"):
+        return None, 1.0
+    wanted = units.get(name) if isinstance(units, dict) else units if own == "ppm" else None
+    if not wanted:
+        return own, 1.0
+    unit = parse_unit(wanted)
+    times = factor(unit, own, name) if unit else None
+    if times is None:
+        raise ValueError(f"'{wanted}' is not a unit that {name} can be given in")
+    return written_unit(wanted), 1 / times
+
+
+def _family(name: str, unit: str = None) -> str:
+    if unit := unit or _shown_in(name, None)[0]:
+        return f"{'Oxides' if name in MAJOR_OXIDES else 'Elements'} ({unit})"
     if name in ISOTOPES:
         return "Isotopes"
-    if name in ALIASES:
-        return "Elements (ppm)"
     found = _OTHER_RE.match(name)
     kind = "Isotopes" if _DELTA_RE.match(name) else "Minerals" if _MINERAL_RE.search(name) else "Other data"
     return f"{kind} ({found[2]})" if found else kind
@@ -93,7 +107,8 @@ def _family(name: str) -> str:
 
 def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] = None,
                   unit: str = "", only: str = None, marks: str = None, colors: list[str] = None,
-                  band: str = BAND, areas: dict = None, figsize: tuple[float, float] = None) -> plt.Figure:
+                  band: str = BAND, areas: dict = None, units: str | dict[str, str] = None,
+                  figsize: tuple[float, float] = None) -> plt.Figure:
     """
     Groups one above the other are the units of a section, named on its side; groups that
     overlap are several cores, one curve each.
@@ -103,6 +118,8 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
     marks  : events, as read_marks() reads them
     colors : of the columns, one after the other
     areas  : {column: {"color", "alpha"}}, for the area under its curve; not with several cores
+    units  : what the elements are shown in, "ppb" or "mg/kg", or {column: unit}, as the
+             shown_units of a dataset; ppm for the others, and wt% for the oxides
     """
     level = next((c for c in LEVELS if c in df.columns and df[c].notna().any()), None)
     if level is None:
@@ -120,19 +137,22 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
         found = _pick_elements(inside, None, 6) or possible[:6]
     if not found:
         raise ValueError("At least one element is required")
-    families = ["Oxides (wt%)", "Elements (ppm)", "Isotopes", *map(_family, found)]
-    found = sorted(found, key=lambda c: families.index(_family(c)))
-    df = df.assign(**{c: _numbers(df, c) for c in found})
+    shown = {c: _shown_in(c, units) for c in found}
+    family = {c: _family(c, shown[c][0]) for c in found}
+    kinds = [lambda f: f.startswith("Oxides ("), lambda f: f.startswith("Elements ("), lambda f: f == "Isotopes", lambda f: True]
+    families = sorted(dict.fromkeys(family.values()), key=lambda f: next(i for i, kind in enumerate(kinds) if kind(f)))
+    found.sort(key=lambda c: families.index(family[c]))
+    df = df.assign(**{c: _numbers(df, c) * shown[c][1] for c in found})
 
     grouped = group_col is not None and group_col in df.columns
-    units = _units(df, level, group_col) if grouped else []
-    several = grouped and units is None
+    parts = _units(df, level, group_col) if grouped else []
+    several = grouped and parts is None
     low, high = float(levels.min()), float(levels.max())
     events = [(a, b, name) for a, b, name in read_marks(marks)
               if low <= a <= high and (b is None or low <= b <= high)]
 
     # ── Cells, in inches from the left ──
-    widths = [_SIDE] * bool(units) + [_SCALE] + [_COLUMN] * len(found) + [_EVENTS] * bool(events)
+    widths = [_SIDE] * bool(parts) + [_SCALE] + [_COLUMN] * len(found) + [_EVENTS] * bool(events)
     head = _HEADER + _NAMES
     fig = plt.figure(figsize=figsize or (sum(widths), head + _BODY))
     lefts = np.concatenate([[0], np.cumsum(widths)]) / sum(widths)
@@ -150,13 +170,13 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
             written._cell = (x0, bottom, x1, top)
 
     span = (high - low) * 0.075
-    first = bool(units) + 1
-    if units:
+    first = bool(parts) + 1
+    if parts:
         cell(0, 1, body, 1)
     cell(first - 1, first, body, 1, f"{level} ({unit})" if unit else level, rotation=90)
-    for family in dict.fromkeys(map(_family, found)):
-        inside = [i for i, c in enumerate(found) if _family(c) == family]
-        cell(first + inside[0], first + inside[-1] + 1, names, 1, family)
+    for header in families:
+        inside = [i for i, c in enumerate(found) if family[c] == header]
+        cell(first + inside[0], first + inside[-1] + 1, names, 1, header)
     if events:
         cell(len(widths) - 1, len(widths), body, 1)
 
@@ -187,7 +207,7 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
         return body * (value - limits[0]) / (limits[1] - limits[0])
 
     # ── Units of the section ──
-    for top, bottom, name in units or []:
+    for top, bottom, name in parts or []:
         ends = sorted((place(top), place(bottom)))
         ends = [0 if ends[0] < 0.08 * body and _outer(top, bottom, low, high) else ends[0], ends[1]]
         if body - ends[1] < 0.08 * body and _outer(top, bottom, low, high):
@@ -197,7 +217,7 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
     # ── One column per element ──
     group_color = group_colors(df, group_col) if grouped else {}
     colors = colors or PALETTES["Log"]
-    fig._areas = {}
+    fig._areas, fig._units = {}, {c: unit for c, (unit, _) in shown.items() if unit}
     order = np.argsort(levels.to_numpy(float), kind="stable")
     for i, name in enumerate(found):
         cell(first + i, first + i + 1, body, names, _title(name))
@@ -246,7 +266,7 @@ def depth_profile(df: pd.DataFrame, group_col: str = None, elements: list[str] =
                               label=str(group) if len(group_color) > 1 else "_samples",
                               gid=f"group:{group}" if grouped else "group:_samples")
             dots._column = name
-        for _, bottom, _ in (units or [])[:-1]:
+        for _, bottom, _ in (parts or [])[:-1]:
             ax.axhline(bottom, color="black", lw=1, zorder=0.6, gid="reference")
         for j, (a, b, _) in enumerate(events):
             for y in (a, b) if b is not None else (a,):

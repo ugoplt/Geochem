@@ -438,9 +438,11 @@ with st.sidebar:
             core = st.selectbox("Carotte", [None, *cores], key="core",
                                 format_func=lambda c: c or "Toutes ensemble") if len(cores) > 1 else None
             columns = st.multiselect("Colonnes (vide : choix automatique, 10 au plus)", profile_columns(df), key="columns")
+            profile_unit = st.selectbox("Unité des éléments", [None, "ppm", "mg/kg", "µg/g", "ppb", "µg/kg", "ng/g", "wt%"], key="profile_unit",
+                                        format_func=lambda u: u or "Celle du fichier")
             marks = st.text_area("Événements, un par ligne", key="marks", placeholder="2,5 - 3 : Zone 1\n5 : Niveau 2",
                                  help="Une profondeur ou un intervalle, puis son nom.")
-            options[depth_profile] = {"unit": dataset.level_unit, "only": core, "elements": columns,
+            options[depth_profile] = {"unit": dataset.level_unit, "units": profile_unit or dataset.shown_units, "only": core, "elements": columns,
                                       "marks": marks, "band": band_color}
         with st.expander("Log stratigraphique"):
             typed = {key: st.text_area(label, key=key, placeholder=example, help=help) for key, label, example, help in (
