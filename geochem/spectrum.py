@@ -4,8 +4,12 @@ Ages of detrital grains and their distribution.
 One age for each grain: 206Pb/238U when it is young, 207Pb/206Pb when it is old, none when the
 two clocks disagree. Kernel density: Vermeesch (2012), Chemical Geology 312-313, with the
 bandwidth of Botev et al. (2010) made narrower in the peaks as in Abramson (1982).
+Age of the youngest grains, that bounds the deposit: Dickinson & Gehrels (2009), EPSL 288,
+and the maximum likelihood age of Vermeesch (2021), Geoscience Frontiers 12.
 """
 from __future__ import annotations
+
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -153,3 +157,89 @@ def peaks(grid, curve, most: int = 6) -> list[float]:
     tops, _ = find_peaks(np.pad(curve, 1), prominence=0.05 * curve.max())
     tops = sorted(tops - 1, key=lambda i: -curve[i])[:most]
     return [float(grid[i]) for i in tops]
+
+
+# ── The youngest grains ─────────────────────────────────────────────────────────
+
+YOUNGEST = ("yc2s", "yc1s", "ysg", "mla")
+_CLUSTER = {"yc2s": 3, "yc1s": 2}   # grains, at least
+_95 = 1.96
+
+
+class Youngest(NamedTuple):
+    age: float
+    error: float               # at 95 %, of the measurements alone
+    n: int                     # grains it is made of
+    mswd: float | None
+
+
+def youngest_age(ages, errors, method: str = "yc2s") -> Youngest | None:
+    """
+    Maximum depositional age (Ma) of a sediment, from the ages of its grains and their errors at 1σ.
+
+    "yc2s": weighted mean of the youngest three grains or more that overlap at 2σ;
+    "yc1s": of the youngest two or more that overlap at 1σ;
+    "ysg": the youngest single grain; "mla": the maximum likelihood age, of all the grains.
+    None when the grains do not give one. Those without an error are not used.
+    """
+    if method not in YOUNGEST:
+        raise ValueError(f"method is one of {', '.join(YOUNGEST)}")
+    ages, errors = np.asarray(ages, float), np.asarray(errors, float)
+    good = (ages > 0) & (errors > 0) & np.isfinite(ages + errors)
+    ages, errors = ages[good], errors[good]
+    if method == "ysg":
+        if not len(ages):
+            return None
+        i = np.argmin(ages)
+        return Youngest(float(ages[i]), float(_95 * errors[i]), 1, None)
+    if len(ages) < _CLUSTER.get(method, 3):
+        return None
+    if method == "mla":
+        age, error = _minimum_age(np.log(ages), errors / ages)
+        return Youngest(float(np.exp(age)), float(_95 * error * np.exp(age)), len(ages), None)
+
+    reach = errors * (2 if method == "yc2s" else 1)
+    order = np.argsort(ages + reach, kind="stable")              # a vague old grain does not come among the young
+    ages, errors, reach = ages[order], errors[order], reach[order]
+    for first in range(len(ages) - _CLUSTER[method] + 1):
+        apart = ages[first:] - reach[first:] > ages[first] + reach[first]
+        n = int(np.argmax(apart)) if apart.any() else len(apart)
+        if n >= _CLUSTER[method]:
+            here, weights = ages[first:first + n], errors[first:first + n] ** -2.0
+            mean = np.sum(weights * here) / weights.sum()
+            return Youngest(float(mean), float(_95 / np.sqrt(weights.sum())), n,
+                            float(np.sum(weights * (here - mean) ** 2) / (n - 1)))
+    return None
+
+
+def _minimum_age(z, s) -> tuple[float, float]:
+    """
+    The minimum age model with three parameters, on the logarithms of the ages: a share of the
+    grains has the minimum age, the others follow a normal law cut below it. Value and error at 1σ.
+    """
+    from scipy.optimize import minimize
+    from scipy.special import log_expit, log_ndtr
+
+    def misfit(parameters):
+        least, share, spread = parameters
+        spread = np.exp(spread)
+        total = spread ** 2 + s ** 2
+        # between the two laws, the true age of a grain: (z - least) shrunk by its error, never below 0
+        beyond = log_ndtr((z - least) * spread / (s * np.sqrt(total)))
+        young = log_expit(share) - np.log(s) - ((z - least) / s) ** 2 / 2
+        others = log_expit(-share) + np.log(2) + beyond - np.log(total) / 2 - (z - least) ** 2 / total / 2
+        return -np.sum(np.logaddexp(young, others))
+
+    extent = max(np.ptp(z), s.min())
+    starts = [(least, share, np.log(extent / cut)) for least in np.quantile(z, [0, 0.05, 0.15, 0.3]) for share in (-2, 0) for cut in (2, 6)]
+    found = min((minimize(misfit, start, method="Nelder-Mead", options={"maxiter": 4000, "xatol": 1e-7, "fatol": 1e-9})
+                 for start in starts), key=lambda fit: fit.fun).x
+    steps = np.diag([0.05 * s.min(), 0.01, 0.01])
+    curved = np.array([[(misfit(found + a + b) - misfit(found + a - b) - misfit(found - a + b) + misfit(found - a - b))
+                        / (4 * a.max() * b.max()) for b in steps] for a in steps])
+    try:
+        variance = np.linalg.inv(curved)[0, 0] if np.all(np.linalg.eigvalsh(curved) > 0) else 1 / curved[0, 0]
+    except np.linalg.LinAlgError:
+        variance = 1 / curved[0, 0]
+    # grains of one age say nothing of the others: the weighted mean bounds the error from below
+    return found[0], float(np.sqrt(max(variance, 1 / np.sum(s ** -2.0))))

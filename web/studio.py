@@ -63,7 +63,7 @@ from geochem.reference_materials import MATERIALS, accuracy_table, materials_of
 from geochem.style import palette_colors
 from geochem.highlight import PLACES as ZONE_PLACES, SHAPES as ZONE_SHAPES, frames, highlight
 from geochem.uncertainty import average, error_bars, stem
-from geochem.spectrum import grain_ages, has_ages
+from geochem.spectrum import YOUNGEST, grain_ages, has_ages
 from geochem.units import UNITS
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, METALS, REFERENCES, indices, metals_of, references_of
 from geochem.diagrams.granite import MIN_SIO2
@@ -187,7 +187,7 @@ def _rules(df) -> dict:
         "clr": _flag, "age": lambda v: v is None or _within(0, EARTH_AGE)(v), "age_column": _flag,
         "iso_by_group": _flag, "iso_x": _within(0.01, 20), "iso_y": _within(0.0001, 1),
         "upb_fit": _one_of(*FITS), "upb_68": _within(0.01, 50), "upb_76": _within(0.01, 50),
-        "spec_by_group": _flag, "spec_curve": _one_of("kde", "pdp", None), "spec_peaks": _flag,
+        "spec_by_group": _flag, "spec_curve": _one_of("kde", "pdp", None), "spec_peaks": _flag, "spec_youngest": _one_of(*YOUNGEST, None),
         "spec_cutoff": _within(1, EARTH_AGE), "spec_discordance": lambda v: v is None or _within(0.1, 100)(v),
         **dict.fromkeys(("spec_bandwidth", "spec_bins"), lambda v: v is None or _within(0.01, 1000)(v)),
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
@@ -236,7 +236,7 @@ def default_settings(df, group=None) -> dict:
         "norm_ree": "PAAS_McLennan1989", "norm_spider": "CI_Palme2014",
         "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003,
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
-        "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_cutoff": 1000, "spec_discordance": 10,
+        "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
         "curves": "", "layers": "", "beds": "", "facies": "", "ages": "", "log_columns": None, "log_facies_text": "auto", 
@@ -1031,7 +1031,7 @@ class Studio:
             kw |= {"fit": s["upb_fit"], "by_group": s["iso_by_group"], "error_68": s["upb_68"], "error_76": s["upb_76"]}
         if name == SPECTRUM:
             kw |= {k: s[f"spec_{k}"] for k in ("by_group", "curve", "bandwidth", "cutoff", "discordance")}
-            kw |= {"bin_width": s["spec_bins"], "name_peaks": s["spec_peaks"]}
+            kw |= {"bin_width": s["spec_bins"], "name_peaks": s["spec_peaks"], "youngest": s["spec_youngest"]}
         if name == "Densité de points (2D)":
             kw |= {"x": s["density_x"], "y": s["density_y"]}
         return kw

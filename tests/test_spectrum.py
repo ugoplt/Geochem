@@ -8,7 +8,7 @@ import geochem
 from geochem.concordia import PB6U8, PB7PB6, PB7U5, tera_wasserburg, wetherill
 from geochem.diagrams import age_spectrum
 from geochem.recognizer import ERROR, TITLES
-from geochem.spectrum import AGE, best_bandwidth, density, grain_ages, peaks
+from geochem.spectrum import AGE, best_bandwidth, density, grain_ages, peaks, youngest_age
 
 # Invented: 60 grains around 320 Ma, 40 around 560, 30 around 1110, 20 around 1855, 6 around 2700
 AGES = np.array([
@@ -75,6 +75,63 @@ def test_peaks():
     found = peaks(grid, density(AGES, grid, best_bandwidth(AGES)))
     assert [round(a, -1) for a in found[:2]] == [320, 550] and len(found) <= 6
     assert any(1050 < a < 1180 for a in found) and any(1800 < a < 1900 for a in found)
+
+
+# ── The youngest grains ───────────────────────────────────────────────────────
+
+# Invented: age, error at 1σ. Three grains near 172 Ma, a fourth that still overlaps them at 2σ
+YOUNG = np.array([(171.2, 2.1), (172.5, 1.8), (173.1, 2.4), (178.4, 2.0), (185.0, 2.2), (190.3, 2.5), (210.5, 2.6),
+                  (240.1, 3.0), (260.7, 3.1), (301.2, 3.5), (305.5, 3.6), (410.3, 5.0)])
+
+
+def weighted(rows):
+    w = rows[:, 1] ** -2.0
+    mean = np.sum(w * rows[:, 0]) / w.sum()
+    return mean, 1.96 * w.sum() ** -0.5, np.sum(w * (rows[:, 0] - mean) ** 2) / (len(rows) - 1)
+
+
+@pytest.mark.parametrize("method, rows", [("yc1s", YOUNG[:3]), ("yc2s", YOUNG[:4])])
+def test_youngest_cluster(method, rows):
+    found = youngest_age(*YOUNG[::-1].T, method)                # whatever the order of the table
+    assert (found.age, found.error, found.mswd) == pytest.approx(weighted(rows), rel=1e-4) and found.n == len(rows)
+
+
+def test_two_grains_are_enough_at_one_sigma():
+    pair = np.vstack([[(90.0, 1.0), (91.0, 1.0)], YOUNG])
+    assert youngest_age(*pair.T, "yc1s").age == pytest.approx(90.5) and youngest_age(*pair.T, "yc2s").n == 4
+
+
+def test_a_lonely_young_grain_is_not_a_cluster():
+    lonely = np.vstack([(90.0, 1.0), YOUNG])
+    assert youngest_age(*lonely.T, "yc2s").age == pytest.approx(weighted(YOUNG[:4])[0])
+    found = youngest_age(*lonely.T, "ysg")
+    assert found.age == 90 and found.error == pytest.approx(1.96) and found.n == 1 and found.mswd is None
+
+
+def test_an_imprecise_old_grain_does_not_join_the_youngest():
+    vague = np.vstack([YOUNG, (230.0, 40.0)])
+    assert youngest_age(*vague.T, "yc2s").n == 4
+
+
+@pytest.mark.parametrize("ages, errors, age, error", [
+    (AGES, np.round(AGES * 0.012 + 1, 2), 316.178, 1.172), (*YOUNG.T, 172.336, 1.368)])
+def test_maximum_likelihood_age(ages, errors, age, error):
+    """Against IsoplotR 7.2, minimum age model on the logarithms of the ages."""
+    found = youngest_age(ages, errors, "mla")
+    assert found.age == pytest.approx(age, abs=0.02) and found.error == pytest.approx(1.96 * error, rel=0.01)
+
+
+def test_the_likelihood_of_grains_of_one_age():
+    rng = np.random.default_rng(1)
+    found = youngest_age(200 + 2 * rng.standard_normal(40), np.full(40, 2.0), "mla")
+    assert found.age == pytest.approx(200, abs=2) and 0 < found.error < 4
+
+
+def test_no_youngest_age():
+    assert youngest_age([100, 200, 300], [1, 1, 1], "yc2s") is None
+    assert youngest_age([100, 200], [np.nan, np.nan], "ysg") is None and youngest_age([100, 200], [1, 1], "mla") is None
+    with pytest.raises(ValueError, match="ysg"):
+        youngest_age([100], [1], "yc3s")
 
 
 # ── One age for each grain ────────────────────────────────────────────────────
@@ -265,6 +322,30 @@ def test_curves():
         age_spectrum(table(), curve="pdp")
     assert "probability" in words(age_spectrum(table(**{"Best age" + ERROR: AGES * .02}), curve="pdp")).lower()
     assert "bandwidth 25 Ma" in words(age_spectrum(table(), bandwidth=25))
+
+
+def test_the_youngest_age_is_written_in_each_panel():
+    df = pd.DataFrame({"Best age": [*YOUNG[:, 0], *YOUNG[:, 0] + 100], "Best age" + ERROR: [*2 * YOUNG[:, 1]] * 2, "Unit": ["A"] * 12 + ["B"] * 12})
+    fig = age_spectrum(df, group_col="Unit", youngest="yc2s")
+    text = words(fig)
+    age, error, mswd = weighted(YOUNG[:4])
+    assert f"MDA = {age:.1f} ± {error:.1f} Ma" in text and f"MDA = {age + 100:.1f} ± {error:.1f} Ma" in text
+    assert f"MSWD = {mswd:.2g}, n = 4" in text and "2σ" in text and "95 %" in text
+    marks = [line.get_xdata()[0] for ax in fig.axes for line in ax.lines if line.get_linestyle() == "--"]
+    assert marks == pytest.approx([age, age + 100])
+    assert "MDA" not in words(age_spectrum(df, group_col="Unit"))
+    assert "MDA" not in words(age_spectrum(df.drop(columns="Best age" + ERROR), youngest="yc2s"))
+
+
+def test_the_dashed_line_stops_under_the_name_of_a_peak():
+    rng = np.random.default_rng(4)
+    ages = np.concatenate([rng.normal(200, 2, 30), rng.normal(900, 4, 60)])
+    fig = age_spectrum(pd.DataFrame({"Best age": ages, "Best age" + ERROR: 8.0}), youngest="yc2s")
+    fig.canvas.draw()
+    ax = fig.axes[0]
+    line = next(line for line in ax.lines if line.get_linestyle() == "--").get_window_extent()
+    name = min((t for t in ax.texts if t.get_text().isdigit()), key=lambda t: abs(int(t.get_text()) - 200)).get_window_extent()
+    assert name.x0 < line.x0 < name.x1 and line.y1 <= name.y0 + 1
 
 
 def test_peaks_can_be_named_or_not():

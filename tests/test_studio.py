@@ -165,6 +165,10 @@ def said_on(fig):
     return "\n".join(t.get_text() for t in fig.axes[0].texts)
 
 
+def every_word(fig):
+    return "\n".join(t.get_text() for ax in fig.axes for t in ax.texts)
+
+
 def test_concordias_on_the_site():
     zircons = Studio.example("anshan")
     d = zircons.describe()
@@ -1521,6 +1525,18 @@ def test_the_spectra_open_on_detrital_grains():
     row, age = next((p[2], p[4]) for p in places["points"])
     said = dict((k, v) for k, v, _ in grains.sample(row, d["settings"]))
     assert f"{age:.1f}" in (said["206Pb/238U age (Ma)"], said["207Pb/206Pb age (Ma)"])
+
+
+def test_the_maximum_age_of_the_deposit():
+    grains = Studio.example("caucasus")
+    assert grains.settings["spec_youngest"] == "yc2s"
+    said = {}
+    for method in ("yc2s", "yc1s", "ysg", "mla", None):
+        said[method] = re.findall(r"MDA = ([\d.]+) ± ([\d.]+) Ma", every_word(drawn(grains, SPECTRUM, spec_youngest=method)))
+    assert [len(found) for found in said.values()] == [5, 5, 5, 5, 0]
+    assert all(float(one[0]) <= float(more[0]) for one, more in zip(said["ysg"], said["yc2s"]))
+    bare = table("Sample,Age\nA,300\nB,310\nC,500\n")
+    assert "MDA" not in every_word(drawn(bare, SPECTRUM)) and bare.describe()["spec"]["errors"] is False
 
 
 def test_removing_a_grain_and_changing_a_group():
