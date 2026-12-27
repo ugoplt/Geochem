@@ -26,7 +26,7 @@ from stress_test import _load, gen_datasets
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
 import accueil                                                            # noqa: E402
-from studio import CONCORDIAS, EXAMPLES, OPTIONS, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
+from studio import CONCORDIAS, EXAMPLES, OPTIONS, SPECTRUM, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -93,7 +93,7 @@ def test_published_examples(name, rows, group, families):
     d = studio.describe()
     assert d["rows"] == rows and d["settings"]["group"] == group and d["first"] == "TAS"
     assert families <= {x["family"] for x in d["diagrams"] if not x["why"]}
-    assert all(x["why"] is None for x in d["diagrams"] if x["family"] in families and x["name"] not in CONCORDIAS)
+    assert all(x["why"] is None for x in d["diagrams"] if x["family"] in families and x["name"] not in (*CONCORDIAS, SPECTRUM))
     assert studio.why_not("Sr/Y vs (La/Yb)N", studio.settings) is None
     assert studio.draw("TAS", {}, "png", 50).startswith(b"\x89PNG")
 
@@ -188,6 +188,10 @@ def test_errors_of_ages_that_do_not_say_their_level():
     assert dated.describe()["upb_unsaid"] is True
     one, two = (said_on(drawn(dated, WETHERILL, errors_read=n)) for n in (1, 2))
     assert one != two and "Concordia age = 56" in one and "Concordia age = 56" in two
+    for level, found in ((1, one), (2, two)):           # as if the header had said it
+        written = table(text.replace(",±", f",{level}σ"))
+        assert written.describe()["upb_unsaid"] is False
+        assert said_on(drawn(written, WETHERILL)) == found
 
 
 def test_assumed_errors_of_the_ages():
@@ -219,8 +223,8 @@ def test_every_example_is_credited():
     dois = re.findall(r"https://doi.org/(10\.\S+)", credits)
     assert len(dois) == 8 and all(f"https://doi.org/{doi}" in page for doi in dois)
     assert set(accueil.SHOWN) == {
-        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "zircons", "stockholm", "yucatan", "taurus"}
-    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "zircons", "stockholm", "yucatan", "taurus"):
+        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus"}
+    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus"):
         assert name in (ROOT / "web" / "site.js").read_text(encoding="utf-8")
 
 
@@ -1502,3 +1506,47 @@ def test_a_table_with_a_few_granites_among_basalts_is_accepted():
 def test_minerals_and_waters_have_no_granite_diagram(example):
     lab = Studio.example(example)
     assert all(lab.why_not(name, lab.settings) for name in GRANITES)
+
+
+# ── Age spectra ─────────────────────────────────────────────────────────────────
+
+def test_the_spectra_open_on_detrital_grains():
+    grains = Studio.example("caucasus")
+    d = grains.describe()
+    assert d["first"] == SPECTRUM and d["settings"]["group"] == "Sample" and d["spec"]["errors"] and d["spec"]["several"]
+    assert 1000 < d["spec"]["kept"] < d["spec"]["dated"] == 1195
+    _, places = grains.show(SPECTRUM, d["settings"])
+    assert len(places["points"]) == d["spec"]["kept"] and len({p[2] for p in places["points"]}) == d["spec"]["kept"]
+    assert {p[3] for p in places["points"]} == set(range(5))
+    row, age = next((p[2], p[4]) for p in places["points"])
+    said = dict((k, v) for k, v, _ in grains.sample(row, d["settings"]))
+    assert f"{age:.1f}" in (said["206Pb/238U age (Ma)"], said["207Pb/206Pb age (Ma)"])
+
+
+def test_removing_a_grain_and_changing_a_group():
+    grains = Studio.example("caucasus")
+    kept = grains.describe()["spec"]["kept"]
+    point = grains.show(SPECTRUM, grains.settings)[1]["points"][0][2]
+    fewer = {**grains.settings, "points": {str(point): {"removed": True}}, "groups": {"SV1": {"color": "#ff0000"}}}
+    assert len(grains.show(SPECTRUM, fewer)[1]["points"]) == kept - 1
+    svg = grains.draw(SPECTRUM, fewer, "svg").decode()
+    assert "#ff0000" in svg
+
+
+def test_a_simple_list_of_ages():
+    ages = table("Sample,Age (Ma),± (Ma)\n" + "".join(f"{'AB'[i % 2]},{300 + 7 * i},{3 + i / 10}\n" for i in range(40)))
+    d = ages.describe()
+    assert d["first"] == SPECTRUM and d["settings"]["group"] == "Sample" and d["spec"]["unsaid"] and not d["spec"]["several"]
+    assert ages.why_not(SPECTRUM, ages.usable({"spec_curve": "pdp"})) is None
+    one, two = (ages.draw(SPECTRUM, {**ages.settings, "spec_curve": "pdp", "errors_read": n}, "svg") for n in (1, 2))
+    assert one != two
+    bare = table("Sample,Age\nA,300\nB,310\nC,500\n")
+    assert "erreur" in bare.why_not(SPECTRUM, bare.usable({"spec_curve": "pdp"}))
+
+
+def test_no_spectrum_of_the_ages_of_rocks():
+    rocks = table("Sample,SiO2,MgO,Age (Ma)\nA,50,8,300\nB,55,5,310\nC,60,3,320\n")
+    assert "U-Pb" in rocks.why_not(SPECTRUM, rocks.usable({}))
+    all_out = table("Sample,206Pb/238U age,207Pb/206Pb age\nA,1200,1900\nB,1300,2000\n")
+    assert "discordants" in all_out.why_not(SPECTRUM, all_out.usable({}))
+    assert all_out.why_not(SPECTRUM, all_out.usable({"spec_discordance": None})) is None

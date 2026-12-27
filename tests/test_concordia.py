@@ -154,8 +154,8 @@ def test_a_single_concordant_analysis_has_an_age():
     ("207Pb/206Pb", PB7PB6), ("207Pb*/206Pb*", PB7PB6), ("Pb207/Pb206", PB7PB6),
     ("Final Pb206/U238 mean", PB6U8), ("Final206_238", PB6U8), ("Final207_235", PB7U5), ("FInal207_206", PB7PB6),
     ("Final U238/Pb206 mean", U8PB6), ("Final238_206", U8PB6),
-    ("206Pb/238U age", None), ("206Pb/238U age (Ma)", None), ("Final Pb206/U238 age_mean", None),
-    ("FinalAge206_238", None), ("207Pb/206Pb (Ma)", None), ("208Pb/232Th", None), ("206Pb/238U 2s", None),
+    ("206Pb/238U age", "206Pb/238U age"), ("206Pb/238U age (Ma)", "206Pb/238U age"), ("Final Pb206/U238 age_mean", "206Pb/238U age"),
+    ("FinalAge206_238", "206Pb/238U age"), ("207Pb/206Pb (Ma)", "207Pb/206Pb age"), ("208Pb/232Th", None), ("206Pb/238U 2s", None),
     ("206Pb/204Pb", "206Pb/204Pb"), ("207Pb/204Pb", "207Pb/204Pb"),
 ])
 def test_the_ratios_are_recognized(header, name):

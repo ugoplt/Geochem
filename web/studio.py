@@ -56,13 +56,14 @@ from geochem.concordia import concordia_data, usable_points as upb_points
 from geochem.isochron import SYSTEMS, isochron_data, usable_points
 from geochem.markers import symbol_chart
 from geochem.recognizer import (
-    COMPANIONS, ERROR, ISOTOPES, LEVELS, MAJOR_OXIDES, METADATA, PB6U8, PB7PB6, PB7U5, REE, TITLES, TRACES, U8PB6, UPB_RATIOS,
+    COMPANIONS, DATED, ERROR, ISOTOPES, LEVELS, MAJOR_OXIDES, METADATA, PB6U8, PB7PB6, PB7U5, REE, TITLES, TRACES, U8PB6, UPB_RATIOS,
     _canonical_unit, _coerce_numeric,
 )
 from geochem.reference_materials import MATERIALS, accuracy_table, materials_of
 from geochem.style import palette_colors
 from geochem.highlight import PLACES as ZONE_PLACES, SHAPES as ZONE_SHAPES, frames, highlight
 from geochem.uncertainty import average, error_bars, stem
+from geochem.spectrum import grain_ages, has_ages
 from geochem.units import UNITS
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, METALS, REFERENCES, indices, metals_of, references_of
 from geochem.diagrams.granite import MIN_SIO2
@@ -78,13 +79,15 @@ COLOR = re.compile("#[0-9a-fA-F]{6}")
 EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv",
             "oman": "oman_ophiolite.csv", "stockholm": "stockholm_sediments.csv",
             "yucatan": "yucatan_groundwater.csv", "taurus": "taurus_apatite.csv",
-            "arizona_micas": "arizona_micas.csv", "anshan": "anshan_zircons.csv"}
+            "arizona_micas": "arizona_micas.csv", "anshan": "anshan_zircons.csv", "caucasus": "caucasus_detrital.csv"}
 
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
 CONCORDIAS = ("Datation U-Pb : concordia de Wetherill", "Datation U-Pb : concordia de Tera-Wasserburg")
+SPECTRUM = "Datation U-Pb : spectre d'âges (zircons détritiques)"
+MANY = 50                  # grains in a group: their distribution says more than their concordia
 FITS = ("auto", "discordia", "concordia", None)
-FIRST = [CONCORDIAS[0], "Type de gisement (apatite)", "Halogènes F-Cl-OH (apatite)", "TAS", "Oxybarométrie et température (zircon)", "Piper", PROFILE]
+FIRST = [CONCORDIAS[0], "Type de gisement (apatite)", "Halogènes F-Cl-OH (apatite)", "TAS", "Oxybarométrie et température (zircon)", "Piper", PROFILE, SPECTRUM]
 INDICES = {"Facteur d'enrichissement": "EF", "Géoaccumulation (Igeo)": "Igeo", "Contamination (CF, PLI)": "CF"}
 SEDIMENTS = "Seuils écologiques (TEC, PEC)"
 DRINKING = "Eau potable (UE, OMS)"
@@ -184,6 +187,9 @@ def _rules(df) -> dict:
         "clr": _flag, "age": lambda v: v is None or _within(0, EARTH_AGE)(v), "age_column": _flag,
         "iso_by_group": _flag, "iso_x": _within(0.01, 20), "iso_y": _within(0.0001, 1),
         "upb_fit": _one_of(*FITS), "upb_68": _within(0.01, 50), "upb_76": _within(0.01, 50),
+        "spec_by_group": _flag, "spec_curve": _one_of("kde", "pdp", None), "spec_peaks": _flag,
+        "spec_cutoff": _within(1, EARTH_AGE), "spec_discordance": lambda v: v is None or _within(0.1, 100)(v),
+        **dict.fromkeys(("spec_bandwidth", "spec_bins"), lambda v: v is None or _within(0.01, 1000)(v)),
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
         "density_x": _one_of(None, *numeric), "density_y": _one_of(None, *numeric),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
@@ -209,13 +215,19 @@ def _rules(df) -> dict:
     }
 
 
+def _comes_back(df) -> bool:
+    """A few sample names, each on many dated grains."""
+    dated = set(UPB_RATIOS + DATED) & set(df.columns)
+    return bool(dated) and "Sample" in df and df["Sample"].nunique() > 1 and bool(df["Sample"].value_counts().median() >= 10)
+
+
 def default_settings(df, group=None) -> dict:
     crowded = len(df) > CROWDED
-    dated = len(set(UPB_RATIOS) & set(df.columns)) > 1          # the ellipses are what is read, not the points
+    dated = len(set(UPB_RATIOS + DATED[:-1]) & set(df.columns)) > 1          # the ellipses are what is read, not the points
     return {
         "group": group, "palette": "Okabe-Ito", "shape": "varied", "fill": "full",
         "color": "#0072B2", "size": 12 if dated else 25 if crowded else 50, "alpha": 0.75 if crowded else 1.0,
-        "outline": "Noir", "outline_width": 0.8, "groups": {}, "column_points": {}, "column_areas": {}, "column_units": {}, "points": {}, "zones": {},
+        "outline": "Noir", "outline_width": 0.2 if dated and crowded else 0.8, "groups": {}, "column_points": {}, "column_areas": {}, "column_units": {}, "points": {}, "zones": {},
         "names": False, "names_col": None, "named": [], "names_size": 7,
         "titles": {}, "title_size": 12, "title_bold": True, "font": "sans-serif",
         "font_size": 10, "label_size": 11, "tick_size": 9, "grid": False,
@@ -223,7 +235,9 @@ def default_settings(df, group=None) -> dict:
         "elements": [], "clr": False, "age": None, "age_column": False,
         "norm_ree": "PAAS_McLennan1989", "norm_spider": "CI_Palme2014",
         "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003,
-        "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0, "density_x": None, "density_y": None,
+        "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
+        "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_cutoff": 1000, "spec_discordance": 10,
+        "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
         "curves": "", "layers": "", "beds": "", "facies": "", "ages": "", "log_columns": None, "log_facies_text": "auto", 
         "log_facies_width": 1.4, "log_picto_size": 1, "log_language": "en", "log_points": True, "log_colors": None,
@@ -327,8 +341,9 @@ class Studio:
         self.source = None                       # (name, bytes) of a file, to read another sheet
         self.columns = self._columns()
         found = group_columns(df)
-        self.settings = default_settings(
-            df, next((g for g in (group, "Rock_type", "Group", TITLES) if g in found), None))
+        # dated grains carry the name of their sample
+        usual = (group, "Rock_type", "Group", TITLES, *["Sample"] * _comes_back(df))
+        self.settings = default_settings(df, next((g for g in usual if g in found), None))
         self._cleaned = lru_cache(maxsize=4)(self._clean)
         self._averaged = lru_cache(maxsize=4)(self._average)
         self._sigmas = lru_cache(maxsize=2)(lambda unsaid: uncertainty.table(self.dataset, unsaid).reindex(self.rows).reset_index(drop=True))
@@ -348,6 +363,8 @@ class Studio:
             studio = cls(rocks, group="Sample")
             studio.settings["iso_by_group"] = True
             return studio
+        if name == "caucasus":                       # five sandstones
+            return cls(rocks, group="Sample")
         if name == "stockholm":                      # nine cores
             studio = cls(rocks, group="Site")
             studio.settings |= {"core": "Skurusundet (St. 7)", "columns": ["Pb", "Cd", "Cu", "Zn", "Sb", "Mo"],
@@ -370,7 +387,8 @@ class Studio:
             except Exception as e:
                 raise ValueError(f"Impossible de lire ce fichier : {e}") from e
         numbers = sum(bool(_coerce_numeric(dataset.df[c.raw_name]).notna().any()) for c in dataset.columns)
-        if all(c.group in ("metadata", "unknown") for c in dataset.columns) and numbers < 2:
+        if all(c.group in ("metadata", "unknown") for c in dataset.columns) and numbers < 2 \
+                and not any(c.canonical in DATED for c in dataset.columns):
             raise ValueError("Aucune colonne reconnue : il faut une ligne d'en-têtes avec le nom "
                              "des oxydes ou des éléments (SiO2, La, Sr…).")
         studio = cls(dataset)
@@ -444,7 +462,7 @@ class Studio:
             "sheet": self.dataset.sheet,
             "sheets": self.dataset.sheets,
             "diagrams": diagrams,
-            "first": next((n for n in [*FIRST, *possible] if n in possible), None),
+            "first": next((n for n in [*[SPECTRUM] * self._many_grains(df, settings), *FIRST, *possible] if n in possible), None),
             "group_options": [str(c) for c in group_columns(self.df)],
             "groups": self.groups(settings),
             "elements": [c for c in _chemistry_cols(df) if df[c].notna().any()],
@@ -473,6 +491,7 @@ class Studio:
                              for name in possible if name.startswith("Isochrone")}
             | {name: bool(upb_points(concordia_data(self._upb(df, settings)))["given"].all()) for name in possible if name in CONCORDIAS},
             "upb_unsaid": any(how.level is None and ratio in UPB_RATIOS for ratio, how in given.values()),
+            "spec": self._spectrum_info(df, settings) if SPECTRUM in possible else None,
             "settings": settings,
         }
 
@@ -579,12 +598,12 @@ class Studio:
     # ── U-Pb ──
 
     def _upb(self, df, s):
-        """The table with its U-Pb errors at 2σ, those of a header that does not say included."""
+        """The table with its U-Pb errors at 2σ. canonical_df() took those of a header that does not say for 1σ."""
         if s["errors_read"] == 1:
             return df
-        unsaid = [ratio + ERROR for ratio, how in self.dataset.uncertainties.values()
-                  if ratio in UPB_RATIOS and how.level is None and ratio + ERROR in df]
-        return df.assign(**{name: 2 * df[name] for name in unsaid})
+        unsaid = [name + ERROR for name, how in self.dataset.uncertainties.values()
+                  if name in (*UPB_RATIOS, *DATED) and how.level is None and name + ERROR in df]
+        return df.assign(**{name: df[name] / 2 for name in unsaid})
 
     def _why_no_concordia(self, df, s):
         try:
@@ -594,6 +613,34 @@ class Studio:
         if s["group"]:
             points = points[df[s["group"]].notna()]
         return None if len(upb_points(points)) else "Aucune analyse n'a deux rapports U-Pb"
+
+    # ── Age spectra ──
+
+    def _why_no_spectrum(self, df, s):
+        if not has_ages(df) or {"Age"} == {*DATED, *UPB_RATIOS} & set(df) and "SiO2" in df:     # the age of a rock
+            return f"Il manque les âges U-Pb des grains, ou {PB6U8} ou {PB7PB6}"
+        grains = grain_ages(df, s["spec_cutoff"], s["spec_discordance"])
+        if s["group"]:
+            grains = grains[df[s["group"]].notna()]
+        if grains["age"].isna().all():
+            return "Aucun grain n'a d'âge"
+        if not grains["kept"].any():
+            return f"Tous les grains sont discordants de plus de {s['spec_discordance']:g} %"
+        if s["spec_curve"] == "pdp" and grains.loc[grains["kept"], "error"].isna().all():
+            return "La densité de probabilité a besoin de l'erreur de chaque âge"
+        return None
+
+    def _many_grains(self, df, s) -> bool:
+        if not set(UPB_RATIOS + DATED[:-1]) & set(df):
+            return False
+        return bool((df.groupby(s["group"]).size() if s["group"] else pd.Series([len(df)])).median() >= MANY)
+
+    def _spectrum_info(self, df, s) -> dict:
+        """What the settings of the spectra say of this table."""
+        grains = grain_ages(df, s["spec_cutoff"], s["spec_discordance"])
+        return {"dated": int(grains["age"].notna().sum()), "kept": int(grains["kept"].sum()), "errors": bool(grains["error"].notna().any()),
+                "several": bool(grains["discordance"].notna().any()),
+                "unsaid": any(how.level is None and name in (*UPB_RATIOS, *DATED) for name, how in self.dataset.uncertainties.values())}
 
     # ── Table after the quality filter ──
 
@@ -718,6 +765,8 @@ class Studio:
             return self._why_no_isochron(name, df, settings)
         if name in CONCORDIAS:
             return self._why_no_concordia(df, settings)
+        if name == SPECTRUM:
+            return self._why_no_spectrum(df, settings)
         if name in (FERTILITY, REDOX):
             if gone := missing(*NEEDS[name]):
                 return gone
@@ -980,6 +1029,9 @@ class Studio:
                    "initial": self.initial}
         if name in CONCORDIAS:
             kw |= {"fit": s["upb_fit"], "by_group": s["iso_by_group"], "error_68": s["upb_68"], "error_76": s["upb_76"]}
+        if name == SPECTRUM:
+            kw |= {k: s[f"spec_{k}"] for k in ("by_group", "curve", "bandwidth", "cutoff", "discordance")}
+            kw |= {"bin_width": s["spec_bins"], "name_peaks": s["spec_peaks"]}
         if name == "Densité de points (2D)":
             kw |= {"x": s["density_x"], "y": s["density_y"]}
         return kw
@@ -993,11 +1045,11 @@ class Studio:
         kw = self._arguments(name, s)
         if name == LOG:
             kw["names"] = self._written_names(df, rows, s)
-        if name in CONCORDIAS:
+        if name in (*CONCORDIAS, SPECTRUM):
             df = self._upb(df, s)
         fig = DIAGRAMS[name][0](df, group_col=s["group"], **kw)
         try:
-            if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone") and name not in CONCORDIAS:
+            if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone") and name not in (*CONCORDIAS, SPECTRUM):
                 error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),
                            df, errors, s["errors"])
             customize(fig, self._config(name, df, rows, s))

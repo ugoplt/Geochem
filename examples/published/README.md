@@ -38,6 +38,15 @@ sans l'appliquer aux rapports), rapports arrondis à 7 chiffres, erreurs à 4 et
 Licence CC BY 4.0. Changements : feuille SIMS seule, nom et lithologie de l'échantillon répétés sur
 chaque ligne, noms des rapports écrits en entier dans les en-têtes des erreurs et des âges.
 
+## `caucasus_detrital.csv` : 1195 zircons détritiques U-Pb, cinq échantillons du Grand Caucase
+
+> Vasey, D., Garcia, L., Cowgill, E., Trexler, C., Godoladze, T., 2023, Episodic evolution of a
+> protracted convergent margin revealed by detrital zircon geochronology in the Greater Caucasus
+> (Table S1): Zenodo, https://doi.org/10.5281/zenodo.8361464
+
+Licence CC0. Changements : échantillons SV1 à SV5 seuls, analyses rejetées par les auteurs retirées, nom de
+l'échantillon répété sur chaque ligne, en-têtes écrits sur une ligne, colonnes secondaires retirées.
+
 ## `stockholm_sediments.csv` : 201 niveaux de neuf carottes de sédiments côtiers
 
 > Paul, K. M., van Helmond, N. A. G. M., Slomp, C. P., Jilbert, T., 2024, Trace metals in coastal

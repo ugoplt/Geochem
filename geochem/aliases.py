@@ -370,6 +370,25 @@ _FINAL_RE = re.compile(r"final[\s_]*(?:pb|u)?(\d{3})[/_](?:pb|u)?(\d{3})(?:[\s_]
 _UPB = {("206", "238"): "206Pb/238U", ("207", "235"): "207Pb/235U", ("238", "206"): "238U/206Pb", ("207", "206"): "207Pb/206Pb"}
 
 
+# The ages of one grain: "206Pb/238U age (Ma)", "FinalAge206_238", "7/6 age", "207Pb/206Pb (Ma)", "Best age"
+UPB_AGES = ("206Pb/238U age", "207Pb/235U age", "207Pb/206Pb age")
+BEST_AGE = "Best age"
+_GRAIN_RE = r"(?:pb)?(20[67])(?:pb)?/?(?:u|pb)?(23[58]|206)(?:u|pb)?|([67])/?([586])"
+_GRAIN_AGE_RE = re.compile(rf"(?:final)?(?:apparent)?(?:(?:age|date)s?(?:pb)?(?:{_GRAIN_RE})(?:ma)?|(?:{_GRAIN_RE})(?:(?:age|date)s?(?:mean)?(?:ma)?|ma))$")
+_BEST_AGE_RE = re.compile(r"(?:(?:best|preferred)(?:age|date)|(?:meilleur|bon)[aâ]ge|[aâ]geretenu)s?(?:ma)?$")
+
+
+def recognize_grain_age(text: str) -> str | None:
+    key = re.sub(r"[\s()\[\]_*.]", "", text)
+    if _BEST_AGE_RE.match(key):
+        return BEST_AGE
+    if not (found := _GRAIN_AGE_RE.match(key)):
+        return None
+    top, bottom = [g for g in found.groups() if g][:2]
+    return next((age for age in UPB_AGES if age.startswith(f"20{top[-1]}") and age.split("/")[1].startswith(
+        {"5": "235", "8": "238", "6": "206"}[bottom[-1]])), None)
+
+
 def _recognize_isotope_ratio(name: str) -> str | None:
     """Exact spellings only: an age or a ±2s column must not slip through."""
     if re.search(r"[\s(\[_]ma[)\]]?$", name):                 # "207Pb/206Pb (Ma)", an age
@@ -411,6 +430,8 @@ def recognize(raw: str) -> str | None:
     name, unit = split_unit(raw)
     if re.match(r"(ec|conductivit[yeé]+)\s*[(\[]?\s*[um]?s[/.\s]*[cm]*m(-1)?[)\]]?$", name):
         return "EC"                                              # "EC (µS/cm)"
+    if grain := recognize_grain_age(clean_text(raw)):
+        return grain
     if final := _FINAL_RE.match(name):
         return _UPB.get(final.groups())
     if "/" in name:                                              # "Sample/Spot"

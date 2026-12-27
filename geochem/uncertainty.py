@@ -40,7 +40,7 @@ _TOKEN = re.compile(rf"(?<![a-z])(?:{_KIND}|{_LEVEL})|(?<=[a-z\d_]{{2}})error[12
 _WEAK = re.compile(r"(?:^|(?<=[\s_./(\[-]))(?:sd|se|std)(?=[)\]]?$)")            # not the start of a name: "Se" is an element
 _AROUND = r"[\s_./:,()\[\]-]"
 # all that may follow the word itself
-_REST = re.compile(rf"(?:{_AROUND}|{_KIND}|{_LEVEL}|sd|se|std|int|prop(?:agated)?|rel(?:ative)?|abs(?:olute)?|absolue?|analytical|%|of|de)*$")
+_REST = re.compile(rf"(?:{_AROUND}|{_KIND}|{_LEVEL}|sd|se|std|int|prop(?:agated)?|rel(?:ative)?|abs(?:olute)?|absolue?|analytical|%|of|de|ma)*$")
 _VALUE = re.compile(rf"(?:{_AROUND}|\b(?:conc(?:entration)?|mean|average|value|result|moyenne|teneur|de|of|on)\b|_(?:mean|conc|average|value)(?![a-z]))+$")
 
 
@@ -80,14 +80,18 @@ def _parse(header) -> tuple[str, Uncertainty] | None:
 
 def find(dataset) -> dict[str, tuple[str, Uncertainty]]:
     """{header: (element, how it is given)}: the uncertainties of the columns that canonical_df() takes, one for each."""
+    from .recognizer import DATED
+
     used, taken = dataset.used, {}
     info = {c.raw_name: c for c in dataset.columns}
     elements = {raw: c.canonical for raw, c in info.items()
-                if raw in used and c.group not in ("metadata", "unknown") and c.canonical not in ("Total", "LOI", "pH", "EC")}
+                if raw in used and (c.group not in ("metadata", "unknown") or c.canonical in DATED) and c.canonical not in ("Total", "LOI", "pH", "EC")}
     exact, loose = {}, {}
     for raw in elements:
         exact.setdefault(_key(_plain(raw)), raw)
         loose.setdefault(_key(split_unit(_plain(raw))[0]), raw)
+        if elements[raw] in DATED:                              # "age (Ma)", "age 2σ (Ma)"
+            loose.setdefault(re.sub(r"ma$", "", _key(_plain(raw))), raw)
     every = {_key(_plain(raw)) for raw, c in info.items() if c.canonical or c.group == "unknown"}
     of_element = {_OF_OXIDES[name][0]: raw for raw, name in elements.items() if name in _OF_OXIDES}
     before = None
@@ -135,7 +139,7 @@ def table(dataset, unsaid: int = 1) -> pd.DataFrame:
     1σ of each element of canonical_df(reset=False), in the same units and on the rows of
     dataset.df. `unsaid`: how many σ an error is worth when its header does not say.
     """
-    from .recognizer import _coerce_numeric
+    from .recognizer import DATED, _coerce_numeric
 
     out = {}
     for raw, (element, how) in dataset.uncertainties.items():
@@ -145,7 +149,7 @@ def table(dataset, unsaid: int = 1) -> pd.DataFrame:
         error = error / (how.level or unsaid)
         # nothing was measured below a limit: neither the value nor its error means anything
         out[element] = error.where((error > 0) & values.notna() & ~_below(dataset.df[how.of]) & ~_below(dataset.df[raw]))
-        if "/" in element and not (error / values.abs()).median() < 0.05:
+        if "/" in element and element not in DATED and not (error / values.abs()).median() < 0.05:
             del out[element]                                    # "7" for 0.000007
     return pd.DataFrame(out, index=dataset.df.index)
 

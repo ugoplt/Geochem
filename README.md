@@ -130,7 +130,7 @@ fig = geochem.diagrams.tas(df, group_col="Pluton")
 | **Spider** | `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
 | **Traces** | `nb_y_zr_y`, `zr_ti`, `th_yb_nb_yb`, `la_yb_nb_yb`, `cr_ni`, `zr_nb` |
 | **Granites : contexte tectonique** | `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
-| **Isotopes** | `sr_nd`, `pb_pb`, `rb_sr_isochron`, `sm_nd_isochron`, `concordia_wetherill`, `concordia_tera_wasserburg` |
+| **Isotopes** | `sr_nd`, `pb_pb`, `rb_sr_isochron`, `sm_nd_isochron`, `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum` |
 | **Magma : fertilité et oxydation** | `sr_y`, `la_yb`, `fertility_crossplot` (roche totale), `zircon_fertility` et `zircon_redox`, l'oxybarométrie (zircon) |
 | **Apatite : origine et composition** | `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
 | **Coupes et carottes** | `depth_profile`, `strat_log` |
@@ -219,6 +219,23 @@ ellipse à 95 % par analyse et l'âge calculé. `group_col="Sample", by_group=Tr
 
 Les âges, leurs erreurs et le MSWD sont testés contre IsoplotR 7.2, dont aucun code n'est repris.
 
+### Datation U-Pb : spectres d'âges de grains détritiques
+
+`age_spectrum(df, group_col="Sample")` dessine l'histogramme et la courbe de densité des âges, un
+panneau par groupe sur le même axe. Chaque point sous la courbe est un grain.
+
+- Âge d'un grain : ²⁰⁶Pb/²³⁸U sous 1000 Ma, ²⁰⁷Pb/²⁰⁶Pb au-dessus (`cutoff`). Les âges du tableau passent avant
+  ceux calculés depuis les rapports. Une seule colonne « Best age » ou « Age » suffit.
+- Discordance : un grain est écarté au-delà de 10 % entre ²⁰⁶Pb/²³⁸U et ²⁰⁷Pb/²⁰⁶Pb, ou ²⁰⁷Pb/²³⁵U sous
+  `cutoff`. `discordance=None` les garde tous. Le panneau dit combien il en reste (« n = 268 of 286 »).
+- `curve="kde"` : densité par noyaux adaptative, la même largeur de bande pour tous les groupes (la médiane des leurs,
+  ou `bandwidth`). `"pdp"` : chaque âge étalé par son erreur. L'aire sous la courbe est celle de l'histogramme.
+- Les pics nommés réunissent au moins trois grains.
+- Tableaux lus : ceux du laboratoire d'Arizona (noms des rapports coupés sur deux lignes, échantillons en titres,
+  « Rejected Analyses » laissées de côté), âges écrits sous le nom du rapport, « 6/8 Age (Ma) », sorties d'iolite.
+
+La largeur de bande et les densités sont testées contre IsoplotR 7.2, dont aucun code n'est repris.
+
 ### Sources des limites
 
 | Diagramme | Limites et valeurs |
@@ -235,6 +252,7 @@ Les âges, leurs erreurs et le MSWD sont testés contre IsoplotR 7.2, dont aucun
 | Sr-Nd | CHUR : Jacobsen & Wasserburg (1980) ; Terre globale : DePaolo & Wasserburg (1976) |
 | Isochrones | York et al. (2004), [doi:10.1119/1.1632486](https://doi.org/10.1119/1.1632486) ; mêmes constantes que les rapports initiaux |
 | Concordia, discordia | Wetherill (1956), Tera & Wasserburg (1972) ; âge concordia de Ludwig (1998) ; λ²³⁸U = 1,55125 × 10⁻¹⁰ et λ²³⁵U = 9,8485 × 10⁻¹⁰ par an (Jaffey et al. 1971) ; ²³⁸U/²³⁵U = 137,818 (Hiess et al. 2012) |
+| Spectres d'âges | Densité par noyaux : Vermeesch (2012), [doi:10.1016/j.chemgeo.2012.04.021](https://doi.org/10.1016/j.chemgeo.2012.04.021) ; largeur de bande : Botev et al. (2010), [doi:10.1214/10-AOS799](https://doi.org/10.1214/10-AOS799) ; adaptation : Abramson (1982) |
 | Rapports initiaux | λ⁸⁷Rb = 1,3972 × 10⁻¹¹ (Villa et al. 2015), λ¹⁴⁷Sm = 6,524 × 10⁻¹² (Villa et al. 2020) ; CHUR : ¹⁴³Nd/¹⁴⁴Nd = 0,512638, ¹⁴⁷Sm/¹⁴⁴Nd = 0,1967 ; ⁸⁷Sr/⁸⁶Sr minimal : Papanastassiou & Wasserburg (1969) |
 | Pb-Pb | NHRL : Hart (1984) |
 | Fertilité | Richards & Kerrich (2007), seuils roche totale |
@@ -880,7 +898,7 @@ python -m pytest                 # lecture des colonnes, unités, limites, appli
 python tests/stress_test.py      # banc de robustesse, quelques minutes
 ```
 
-Le banc passe **48 tableurs × 59 diagrammes = 2832 exécutions** (en-têtes sales,
+Le banc passe **48 tableurs × 60 diagrammes = 2880 exécutions** (en-têtes sales,
 données trouées, limites de détection, zéros/négatifs, échantillon unique, Excel
 multi-feuilles, préambule, décimale européenne, unités dans les cellules, tableau
 transposé, fichier de 5000 lignes…). Chaque figure est exportée en PDF et en PNG, et
