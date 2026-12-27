@@ -413,7 +413,8 @@ function showList() {
   const wasOpen = $("#list details")?.open, top = $("#list").scrollTop;
   if (others.length) rows.push(el("details", { open: Boolean(wasOpen) },
     el("summary", {}, plural(others.length, "indisponible")),
-    el("ul", {}, ...others.map(d => el("li", {}, el("b", {}, d.name), d.why)))));
+    ...[...new Set(others.map(d => d.family))].flatMap(f => [el("h3", {}, f),
+      el("ul", {}, ...others.filter(d => d.family === f).map(d => el("li", {}, el("b", {}, d.name), d.why)))])));
   // rebuilding would take the focus away while the arrow keys are used
   const key = JSON.stringify(info.diagrams);
   if ($("#list").dataset.key !== key) {
@@ -2042,7 +2043,7 @@ function ownField() {
   }
   if (current === "ACP (biplot)") return check("Log-ratios centrés (clr)", "clr", undefined,
     "Des concentrations somment à 100 % : quand l’une monte, les autres baissent. Les log-ratios évitent ces fausses corrélations.");
-  if (current === "Spectre, autre normalisation") return normField("norm_ree");
+  if (current === "Terres rares, autre normalisation") return normField("norm_ree");
   if (current === "Spider, autre normalisation") return normField("norm_spider");
   if (current === "Matériaux de référence") return accuracyField();
   if (current === "Profil en profondeur") return profileField();
@@ -2051,14 +2052,14 @@ function ownField() {
   if (["Facteur d'enrichissement", "Géoaccumulation (Igeo)", "Contamination (CF, PLI)"].includes(current)) return pollutionField();
   if (current === "Seuils écologiques (TEC, PEC)") return thresholdField();
   if (current === "Eau potable (UE, OMS)") return drinkingField();
-  if (current.startsWith("Datation U-Pb : spectre")) return spectrumField();
+  if (current.startsWith("Spectre d'âges")) return spectrumField();
   if (current in FIGURE_NOTES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]));
   if (current === "Gibbs") return el("div", {}, el("p", { className: "note" },
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
   if (current === "Balance ionique") return el("div", {}, el("p", { className: "note" },
     "Une eau est neutre : si cations et anions diffèrent de plus de 5 %, l’analyse est à revoir, ou un ion n’a pas été mesuré."));
   if (current.startsWith("Isochrone")) return isochronField();
-  if (current.startsWith("Datation U-Pb")) return concordiaField();
+  if (current.startsWith("Concordia")) return concordiaField();
   if (current === "Densité de points (2D)") {
     const axis = [["Automatique", null], ...info.numeric.map(c => [c, c])];
     return el("div", {}, selectField("Axe X", "density_x", axis), selectField("Axe Y", "density_y", axis));
@@ -2131,7 +2132,7 @@ function drinkingField() {
 const FIELD_NOTE = "Chaque ellipse contient environ 95 % des grains d’un groupe de l’article. Un grain hors des ellipses est courant : sur le porphyre de Taurus, 28 des 94 grains de forage tombent dans le champ des porphyres.";
 const GRANITE_NOTE = "Pour des granites, avec plus de 5 % de quartz. Un granite post-collision peut tomber dans plusieurs champs, et la figure montre la source du magma autant que son contexte. ";
 const FIGURE_NOTES = {
-  "Datation U-Pb : spectre d'âges (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
+  "Spectre d'âges U-Pb (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
   "Contexte des granites (Rb, Y + Nb)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
   "Contexte des granites (Nb, Y)": GRANITE_NOTE + "Arc et collision ne sont pas séparés ici. Tirets : limite haute des granites de dorsale anormale.",
   "Contexte des granites (Rb, Yb + Ta)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",

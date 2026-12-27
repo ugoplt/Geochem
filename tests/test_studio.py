@@ -18,7 +18,7 @@ from matplotlib.colors import to_rgb
 
 import geochem
 from geochem.aliases import ALIASES
-from geochem.catalog import DIAGRAMS, FILL_LABELS, SHAPE_LABELS
+from geochem.catalog import DIAGRAMS, FAMILIES, FILL_LABELS, RENAMED, SHAPE_LABELS
 from geochem.diagrams.normalization import CHONDRITE_MCDONOUGH1995
 from geochem.diagrams.standards import REE_STANDARDS, SPIDER_STANDARDS, STANDARDS
 from geochem.markers import FILLS, SHAPES
@@ -70,6 +70,39 @@ def test_the_example_opens_on_a_figure_it_can_draw(rocks, zircons):
     assert "Oxybarométrie" in zircons.describe()["first"] and zircons.settings["group"] == "Période"
 
 
+def _order(studio) -> list[str]:
+    return list(dict.fromkeys(d["family"] for d in studio.describe()["diagrams"]))
+
+
+def test_what_the_table_is_for_comes_first(rocks, zircons):
+    assert _order(rocks) == FAMILIES and _order(rocks)[0] == "Classification des roches"
+    assert _order(zircons)[0] == "Fertilité et gisements" and sorted(_order(zircons)) == sorted(FAMILIES)
+    assert _order(Studio.example("caucasus"))[0] == "Datation"
+    assert _order(Studio.example("yucatan"))[0] == "Environnement : eaux"
+
+
+def test_soil_figures_are_not_for_mineral_grains(rocks, zircons):
+    def soils(studio):
+        return {d["why"] for d in studio.describe()["diagrams"] if d["family"] == "Environnement : sols et sédiments"}
+    for studio in (zircons, *map(Studio.example, ("taurus", "anshan", "caucasus"))):
+        assert soils(studio) == {"Réservé aux sols et aux sédiments"}
+    assert None in soils(rocks) and None in soils(Studio.example("stockholm"))
+
+
+def test_a_family_stays_in_one_piece(rocks):
+    """What asks the same question is together, on the page and in the archive."""
+    families = [d["family"] for d in rocks.describe()["diagrams"]]
+    assert [f for i, f in enumerate(families) if i == 0 or families[i - 1] != f] == FAMILIES
+    of = {name: family for name, (_, family, _) in DIAGRAMS.items()}
+    assert of["Sr-Nd"] == of["Zr vs Nb"] == "Source du magma"
+    assert of["Th/Yb vs Nb/Yb (Pearce)"] == of["Contexte des granites (Nb, Y)"] == "Contexte tectonique"
+    assert of["Isochrone Rb-Sr"] == of["Concordia U-Pb (Wetherill)"] == "Datation"
+
+
+def test_figures_renamed_keep_their_settings():
+    assert set(RENAMED.values()) <= set(DIAGRAMS) and not set(RENAMED) & set(DIAGRAMS)
+
+
 def test_the_reading_is_reported():
     d = table("Analyte Symbol,SiO2,Na2O,K2O,Truc\nDetection Limit,0.01,0.01,0.01,\n"
               "R1,55.1,3.2,<0.01,a\nR2,61.3,3.5,2.1,b\n").describe()
@@ -84,9 +117,9 @@ def test_an_unreadable_file_is_explained(name, text):
 
 
 @pytest.mark.parametrize("name, rows, group, families", [
-    ("grand_canyon", 31, "Group", {"Majeurs", "Terres rares", "Multi-éléments", "Traces", "Isotopes"}),
-    ("arizona", 526, "Rock_type", {"Majeurs", "Traces"}),
-    ("oman", 66, "Rock_type", {"Majeurs", "Terres rares", "Traces"}),
+    ("grand_canyon", 31, "Group", {"Classification des roches", "Évolution du magma", "Terres rares et multi-éléments", "Source du magma"}),
+    ("arizona", 526, "Rock_type", {"Classification des roches"}),
+    ("oman", 66, "Rock_type", {"Classification des roches", "Terres rares et multi-éléments"}),
 ])
 def test_published_examples(name, rows, group, families):
     studio = Studio.example(name)
@@ -421,7 +454,7 @@ def test_all_figures_in_one_zip(rocks):
     seen = []
     data = rocks.archive({**rocks.settings, "formats": ["png"], "dpi": 72}, lambda i, n: seen.append((i, n)))
     names = zipfile.ZipFile(io.BytesIO(data)).namelist()
-    assert len(names) == 40 == len(set(names)) and "Majeurs/TAS.png" in names
+    assert len(names) == 40 == len(set(names)) and "Classification_des_roches/TAS.png" in names
     assert all(n.isascii() for n in names) and seen[-1] == (40, 40)
 
 
@@ -429,11 +462,18 @@ def test_the_symbols_can_be_seen():
     assert symbols().startswith(b"\x89PNG")
 
 
+def test_the_page_loads_scipy_for_the_figures_that_need_it():
+    worker = (Path(accueil.__file__).parent / "worker.js").read_text(encoding="utf-8")
+    named = {rule for rule in re.findall(r"/(\^[^/]+)/\.test\(name\)", worker)}
+    needing = {name for name, (_, family, _) in DIAGRAMS.items() if family == "Datation"} | {"Dendrogramme"}
+    assert len(named) == 1 and {n for n in DIAGRAMS if re.search(*named, n)} == needing
+
+
 def test_scipy_is_only_needed_by_the_dendrogram_and_the_ages(rocks):
     """The page loads scipy (the heaviest package) for these diagrams alone."""
     with patch.dict(sys.modules, {"scipy": None, "scipy.cluster.hierarchy": None}):
         for name in DIAGRAMS:
-            if rocks.why_not(name, rocks.settings) is None and not name.startswith(("Dendrogramme", "Isochrone", "Datation")):
+            if rocks.why_not(name, rocks.settings) is None and name != "Dendrogramme" and DIAGRAMS[name][1] != "Datation":
                 with patch("matplotlib.figure.Figure.savefig"):
                     rocks.draw(name, rocks.settings)
 
@@ -516,7 +556,7 @@ def test_the_page_can_say_who_is_a_point(rocks):
 
 
 def test_the_curves_of_a_spider_can_be_pointed_at(rocks):
-    places = rocks.show("Spectre, chondrite (McDonough & Sun)", rocks.settings, 80)[1]
+    places = rocks.show("Terres rares, chondrite (McDonough & Sun)", rocks.settings, 80)[1]
     elements = places["panels"][0][2]
     assert elements[0] == "La"
     row, x, value = next((p[2], p[4], p[5]) for p in places["points"] if p[2] == 3 and p[4] == 0)
@@ -524,7 +564,7 @@ def test_the_curves_of_a_spider_can_be_pointed_at(rocks):
 
 
 def test_the_normalization_can_be_chosen(rocks):
-    ree, spider = "Spectre, autre normalisation", "Spider, autre normalisation"
+    ree, spider = "Terres rares, autre normalisation", "Spider, autre normalisation"
     for name, key, standard in [(ree, "norm_ree", "NASC_Gromet1984"), (spider, "norm_spider", "OIB_Sun1989")]:
         s = rocks.settings | {key: standard}
         assert rocks.why_not(name, s) is None
@@ -796,7 +836,7 @@ def test_the_materials_can_leave_the_other_figures():
     lab = table(MATERIALS_CSV)
     assert lab.settings["hide_materials"] is False                 # never without being asked
     s = lab.settings | {"hide_materials": True, "group": None}
-    name = "Spectre, chondrite (Boynton)"
+    name = "Terres rares, chondrite (Boynton)"
     assert {p[2] for p in lab.show(name, s, 80)[1]["points"]} == {1, 3, 4}
     assert {p[2] for p in lab.show(COMPARISON, s, 80)[1]["points"]} == {0, 2}
     assert lab.describe(s)["materials"][0]["count"] == 2
@@ -1515,7 +1555,7 @@ def test_each_mineral_or_granite_diagram_says_what_it_is_for():
 
 # ── Granites ────────────────────────────────────────────────────────────────────
 
-GRANITES = [name for name, (_, family, _) in DIAGRAMS.items() if family == "Granites : contexte tectonique"]
+GRANITES = [name for name, (_, family, _) in DIAGRAMS.items() if name.startswith("Contexte des granites")]
 
 
 def test_the_granites_of_arizona_have_their_tectonic_setting():

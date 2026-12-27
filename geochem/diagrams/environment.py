@@ -16,7 +16,9 @@ import numpy as np
 import pandas as pd
 
 from ..iron import total_feo
+from ..recognizer import PB6U8, PB7U5, U8PB6
 from ..style import mark_reference
+from .fertility import _is_zircon, is_apatite
 from .patterns import plot_patterns
 from .water import is_water
 
@@ -106,11 +108,16 @@ def _bottom(df, values: pd.Series, group_col) -> pd.Series:
     return cores.map(deepest).map(values)
 
 
+def not_a_soil(df: pd.DataFrame) -> bool:
+    """Water, or grains of zircon or apatite: a U-Pb ratio is not measured on a soil."""
+    return is_water(df) or _is_zircon(df) or is_apatite(df) or bool({PB6U8, U8PB6, PB7U5} & set(df.columns))
+
+
 def indices(df: pd.DataFrame, index: str, background: str = "UCC_Rudnick2003", reference: str = "Al",
             group_col: str = None, elements=None) -> pd.DataFrame:
     """"EF", "Igeo" or "CF" (with the PLI) of each sample, one column per metal."""
-    if is_water(df):
-        raise ValueError("Soils or sediments are required, not water")
+    if not_a_soil(df):
+        raise ValueError("Soils or sediments are required, not water or grains of a mineral")
     metals = [m for m in metals_of(df, background) if not elements or m in elements]
     if index == "EF":
         metals = [m for m in metals if m != reference]

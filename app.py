@@ -55,17 +55,17 @@ CLR = "Log-ratios centrés (clr)"
 
 
 # Example → (column to color by, category to open)
-EXAMPLES = {"Roches totales": ("Rock_type", "Majeurs"),
-            "Grand Canyon": ("Group", "Majeurs"),
-            "Arizona": ("Rock_type", "Majeurs"),
-            "Ophiolite d'Oman": ("Rock_type", "Majeurs"),
-            "Isochrones d'Arizona": ("Sample", "Isotopes"),
-            "Zircons U-Pb d'Anshan": ("Sample", "Isotopes"),
-            "Zircons détritiques du Caucase": ("Sample", "Isotopes"),
+EXAMPLES = {"Roches totales": ("Rock_type", "Classification des roches"),
+            "Grand Canyon": ("Group", "Classification des roches"),
+            "Arizona": ("Rock_type", "Classification des roches"),
+            "Ophiolite d'Oman": ("Rock_type", "Classification des roches"),
+            "Isochrones d'Arizona": ("Sample", "Datation"),
+            "Zircons U-Pb d'Anshan": ("Sample", "Datation"),
+            "Zircons détritiques du Caucase": ("Sample", "Datation"),
             "Carottes de sédiments": ("Site", "Coupes et carottes"),
             "Eaux du Yucatán": ("Zone", "Environnement : eaux"),
-            "Apatites de Taurus (USGS)": ("Description", "Apatite : origine et composition"),
-            "Zircons d'Alaska (USGS)": ("Période", "Magma : fertilité et oxydation")}
+            "Apatites de Taurus (USGS)": ("Description", "Fertilité et gisements"),
+            "Zircons d'Alaska (USGS)": ("Période", "Fertilité et gisements")}
 
 # Published tables, credited in examples/published/README.md: (file, credit)
 PUBLISHED = {
@@ -237,7 +237,7 @@ with st.expander("🔍 Reconnaissance des colonnes", expanded=False):
 with st.sidebar:
     st.header("2 · Regroupement")
     group_options = ["(aucun)"] + group_columns(df)
-    default_grp, default_category = EXAMPLES.get(example, ("Rock_type", "Majeurs"))
+    default_grp, default_category = EXAMPLES.get(example, ("Rock_type", "Classification des roches"))
     default_grp = next((g for g in (default_grp, "Group", TITLES, SHEET, FILE) if g in group_options), "(aucun)")
     group_col = kept_choice("Colorer par", "group", group_options, default_grp,
                             help=f"Colonnes de {MAX_GROUPS} valeurs distinctes au plus")

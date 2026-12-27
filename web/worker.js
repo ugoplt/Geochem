@@ -76,6 +76,7 @@ async function need(name, load) {
   loaded.add(name);
 }
 const scipy = () => need("scipy", () => py.loadPackage("scipy", { messageCallback() {} }));
+const scipyFor = name => /^(Dendrogramme|Isochrone|Concordia|Spectre d'âges)/.test(name) && scipy();
 
 const actions = {
   // name and data: a work kept before several files could be opened
@@ -89,11 +90,11 @@ const actions = {
   sheet: ({ sheet }) => JSON.parse(call("change_sheet")(sheet)),
   update: ({ settings }) => JSON.parse(call("update")(settings)),
   async draw({ name, settings, fmt, dpi }) {
-    if (/^(Dendrogramme|Isochrone|Datation)/.test(name)) await scipy();
+    await scipyFor(name);
     return bytes(call("draw")(name, settings, fmt, dpi));
   },
   async show({ name, settings, dpi }) {
-    if (/^(Dendrogramme|Isochrone|Datation)/.test(name)) await scipy();
+    await scipyFor(name);
     const found = call("show")(name, settings, dpi);
     const answer = { png: bytes(found.get(0)), places: JSON.parse(found.get(1)) };
     found.destroy();

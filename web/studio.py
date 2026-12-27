@@ -66,7 +66,9 @@ from geochem.uncertainty import average, error_bars, stem
 from geochem.together import FILE, SHEET
 from geochem.spectrum import YOUNGEST, grain_ages, has_ages
 from geochem.units import UNITS
-from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, METALS, REFERENCES, indices, metals_of, references_of
+from geochem.diagrams.environment import (
+    BACKGROUNDS, DEEPEST, METALS, REFERENCES, indices, metals_of, not_a_soil, references_of,
+)
 from geochem.diagrams.granite import MIN_SIO2
 from geochem.diagrams.thresholds import GUIDELINES, SEDIMENT, limited_metals, over_limit
 from geochem.diagrams.water import MAJOR, charge_balance, is_water
@@ -84,8 +86,8 @@ EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv
 
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
-CONCORDIAS = ("Datation U-Pb : concordia de Wetherill", "Datation U-Pb : concordia de Tera-Wasserburg")
-SPECTRUM = "Datation U-Pb : spectre d'âges (zircons détritiques)"
+CONCORDIAS = ("Concordia U-Pb (Wetherill)", "Concordia U-Pb (Tera-Wasserburg)")
+SPECTRUM = "Spectre d'âges U-Pb (zircons détritiques)"
 MANY = 50                  # grains in a group: their distribution says more than their concordia
 FITS = ("auto", "discordia", "concordia", None)
 FIRST = [CONCORDIAS[0], "Type de gisement (apatite)", "Halogènes F-Cl-OH (apatite)", "TAS", "Oxybarométrie et température (zircon)", "Piper", PROFILE, SPECTRUM]
@@ -121,6 +123,9 @@ NEEDS = {
     REDOX: ["Hf", "Ce", "U", "Ti"],
     "Piper": MAJOR, "Schoeller": MAJOR, "Balance ionique": MAJOR, "Gibbs": ["Ca", "Na", "HCO3", "Cl"],
 }
+# Read on whole rocks: a mineral would mislead
+WHOLE_ROCK = ("Nb/Y vs Zr/Y", "Zr/TiO₂ vs Nb/Y", "Th/Yb vs Nb/Yb (Pearce)", "La/Yb vs Nb/Yb", "Cr vs Ni", "Zr vs Nb",
+              "Sr/Y vs Y", "(La/Yb)N vs Y", "Sr/Y vs (La/Yb)N")
 
 
 # ── Settings ────────────────────────────────────────────────────────────────────
@@ -141,7 +146,7 @@ def _text(v):
     return isinstance(v, str)
 
 
-REE_OTHER, SPIDER_OTHER = "Spectre, autre normalisation", "Spider, autre normalisation"
+REE_OTHER, SPIDER_OTHER = "Terres rares, autre normalisation", "Spider, autre normalisation"
 COMPARISON = "Matériaux de référence"
 
 GROUP_RULES = {
@@ -339,6 +344,7 @@ class Studio:
         self.dataset, self.df, self.rows = dataset, df.reset_index(drop=True), list(df.index)
         df = self.df
         self.lines = [dataset.lines[i] if i < len(dataset.lines) else None for i in self.rows]
+        self.main = None                                  # the family of figures that it opens on
         self.origins = [dataset.origins[i] for i in self.rows] if dataset.origins else []     # sheet or file of each row
         self.initial = dataset.initial           # isotope columns already at the age of the rocks
         self.source = None                       # (name, bytes) of a file, to read another sheet
@@ -477,6 +483,10 @@ class Studio:
         diagrams = [{"name": name, "family": family, "why": self.why_not(name, settings)}
                     for name, (_, family, _) in DIAGRAMS.items()]
         possible = [d["name"] for d in diagrams if d["why"] is None]
+        first = next((n for n in [*[SPECTRUM] * self._many_grains(df, settings), *FIRST, *possible] if n in possible), None)
+        # what the table is for on top, and there it stays while the settings change
+        self.main = self.main or first and DIAGRAMS[first][1]
+        diagrams.sort(key=lambda d: d["family"] != self.main)
         return {
             "rows": len(self.df),
             "columns": self.columns,
@@ -486,7 +496,7 @@ class Studio:
             "together": self.dataset.together,
             "origins": self.origins, "origin": SHEET if self.dataset.sheets else FILE,
             "diagrams": diagrams,
-            "first": next((n for n in [*[SPECTRUM] * self._many_grains(df, settings), *FIRST, *possible] if n in possible), None),
+            "first": first,
             "group_options": [str(c) for c in group_columns(self.df)],
             "groups": self.groups(settings),
             "elements": [c for c in _chemistry_cols(df) if df[c].notna().any()],
@@ -750,7 +760,7 @@ class Studio:
         if name in INDICES:
             return self._why_no_index(name, df, settings)
         if name == SEDIMENTS:
-            if is_water(df):
+            if not_a_soil(df):
                 return "Réservé aux sols et aux sédiments"
             return None if set(limited_metals(df)) & set(settings["metals"] or SEDIMENT) else \
                 f"Il faut au moins un de ces métaux : {', '.join(SEDIMENT)}"
@@ -766,7 +776,7 @@ class Studio:
             gone = [c for c in ("Na2O", "K2O", "MgO") if c not in df.columns]
             gone += ["fer total"] if total_feo(df) is None else []
             return "Il manque " + ", ".join(gone) if gone else None
-        if name.startswith("Spectre"):
+        if name.startswith("Terres rares"):
             norm = STANDARDS[settings["norm_ree"]].values if name == REE_OTHER else REE_ORDER
             enough = sum(c in df.columns and c in norm for c in REE_ORDER) >= 3
             return None if enough else "Il faut au moins 3 terres rares"
@@ -804,7 +814,7 @@ class Studio:
             return missing(*GRANITES[name]) or self._why_no_granite(GRANITES[name], df)
         if name in APATITES or name == HALOGENS:
             return self._why_no_apatite(name, with_metals(df))
-        if family in ("Traces", "Magma : fertilité et oxydation"):
+        if name in WHOLE_ROCK:
             mineral = _is_zircon(df) or is_apatite(df) and name not in ("Sr/Y vs Y", "(La/Yb)N vs Y")
             return missing(*NEEDS[name]) or ("Réservé aux roches totales" if mineral else None)
         if family == "Environnement : eaux":
@@ -878,7 +888,7 @@ class Studio:
     def _why_no_index(self, name, df, s):
         """Why no pollution index."""
         kw = self._arguments(name, s)
-        if is_water(df):
+        if not_a_soil(df):
             return "Réservé aux sols et aux sédiments"
         if kw["background"] == DEEPEST and not any(c in df.columns and df[c].notna().any() for c in LEVELS):
             return "Il manque la profondeur, pour prendre le fond de la carotte comme référence"

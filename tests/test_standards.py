@@ -8,7 +8,7 @@ from geochem.diagrams import ree_normalized, spider_normalized
 from geochem.diagrams.normalization import CHONDRITE_MCDONOUGH1995, REE_ORDER, SPIDER_ORDER_PM
 from geochem.diagrams.standards import REE_STANDARDS, SPIDER_STANDARDS, STANDARDS
 
-REE_OTHER, SPIDER_OTHER = "Spectre, autre normalisation", "Spider, autre normalisation"
+REE_OTHER, SPIDER_OTHER = "Terres rares, autre normalisation", "Spider, autre normalisation"
 
 
 def curve(fig):
