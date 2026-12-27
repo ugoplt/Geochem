@@ -2040,13 +2040,13 @@ function ownField() {
   if (["Facteur d'enrichissement", "Géoaccumulation (Igeo)", "Contamination (CF, PLI)"].includes(current)) return pollutionField();
   if (current === "Seuils écologiques (TEC, PEC)") return thresholdField();
   if (current === "Eau potable (UE, OMS)") return drinkingField();
+  if (current.startsWith("Datation U-Pb : spectre")) return spectrumField();
   if (current in FIGURE_NOTES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]));
   if (current === "Gibbs") return el("div", {}, el("p", { className: "note" },
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
   if (current === "Balance ionique") return el("div", {}, el("p", { className: "note" },
     "Une eau est neutre : si cations et anions diffèrent de plus de 5 %, l’analyse est à revoir, ou un ion n’a pas été mesuré."));
   if (current.startsWith("Isochrone")) return isochronField();
-  if (current.startsWith("Datation U-Pb : spectre")) return spectrumField();
   if (current.startsWith("Datation U-Pb")) return concordiaField();
   if (current === "Densité de points (2D)") {
     const axis = [["Automatique", null], ...info.numeric.map(c => [c, c])];
@@ -2120,6 +2120,7 @@ function drinkingField() {
 const FIELD_NOTE = "Chaque ellipse contient environ 95 % des grains d’un groupe de l’article. Un grain hors des ellipses est courant : sur le porphyre de Taurus, 28 des 94 grains de forage tombent dans le champ des porphyres.";
 const GRANITE_NOTE = "Pour des granites, avec plus de 5 % de quartz. Un granite post-collision peut tomber dans plusieurs champs, et la figure montre la source du magma autant que son contexte. ";
 const FIGURE_NOTES = {
+  "Datation U-Pb : spectre d'âges (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
   "Contexte des granites (Rb, Y + Nb)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
   "Contexte des granites (Nb, Y)": GRANITE_NOTE + "Arc et collision ne sont pas séparés ici. Tirets : limite haute des granites de dorsale anormale.",
   "Contexte des granites (Rb, Yb + Ta)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
@@ -2544,7 +2545,7 @@ function spectrumField() {
     ages.hidden = !s.several;
     kept.textContent = s.kept < s.dated ? `${plural(s.kept, "grain")} sur ${s.dated} : les autres sont trop discordants.` : `${plural(s.kept, "grain")}.`;
   });
-  return el("div", {},
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]),
     settings.group ? check("Un spectre par groupe", "spec_by_group", undefined, "Empilés sur le même axe des âges, dans l’ordre du tableau.") : null,
     field("Courbe", select([["Densité par noyaux (KDE)", "kde"], ["Densité de probabilité (PDP)", "pdp"], ["Aucune", null]],
       settings.spec_curve, v => { change({ spec_curve: v }); explain(); })), about,
