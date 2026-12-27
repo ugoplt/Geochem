@@ -26,7 +26,7 @@ from stress_test import _load, gen_datasets
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
 import accueil                                                            # noqa: E402
-from studio import EXAMPLES, OPTIONS, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
+from studio import CONCORDIAS, EXAMPLES, OPTIONS, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -93,7 +93,7 @@ def test_published_examples(name, rows, group, families):
     d = studio.describe()
     assert d["rows"] == rows and d["settings"]["group"] == group and d["first"] == "TAS"
     assert families <= {x["family"] for x in d["diagrams"] if not x["why"]}
-    assert all(x["why"] is None for x in d["diagrams"] if x["family"] in families)
+    assert all(x["why"] is None for x in d["diagrams"] if x["family"] in families and x["name"] not in CONCORDIAS)
     assert studio.why_not("Sr/Y vs (La/Yb)N", studio.settings) is None
     assert studio.draw("TAS", {}, "png", 50).startswith(b"\x89PNG")
 
@@ -158,6 +158,46 @@ def test_isochrons_on_the_site():
     assert wide != drawn(canyon, "Isochrone Rb-Sr", iso_x=1).axes[0].texts[0].get_text()
 
 
+WETHERILL, TERA = CONCORDIAS
+
+
+def said_on(fig):
+    return "\n".join(t.get_text() for t in fig.axes[0].texts)
+
+
+def test_concordias_on_the_site():
+    zircons = Studio.example("anshan")
+    d = zircons.describe()
+    assert d["first"] == WETHERILL and d["errors_given"] == {WETHERILL: True, TERA: True} and d["upb_unsaid"] is False
+    assert d["settings"]["group"] == "Sample" and d["settings"]["iso_by_group"] is True and d["settings"]["size"] == 12
+    for name in (WETHERILL, TERA):
+        said = said_on(drawn(zircons, name))
+        assert "24AS01: 1557 ± 291 and 3815 ± 15 Ma" in said and "24AS06" in said
+        assert "Ma" not in said_on(drawn(zircons, name, upb_fit=None))
+        assert len(zircons.show(name, zircons.settings)[1]["points"]) == 49
+
+
+UPB = "Sample,206Pb/238U{0},207Pb/206Pb{0}\n" + "".join(f"Z{i},{x},{e},{y},{f}\n" for i, (x, e, y, f) in enumerate(
+    [(.0912, .0009, .0589, .0004), (.0915, .0009, .0592, .0004), (.0909, .0009, .0588, .0004)]))
+
+
+def test_errors_of_ages_that_do_not_say_their_level():
+    """« ± » alone: 1σ by default, and the page asks."""
+    text = UPB.replace("206Pb/238U{0},207Pb/206Pb{0}", "206Pb/238U,±,207Pb/206Pb,±")
+    dated = table(text)
+    assert dated.describe()["upb_unsaid"] is True
+    one, two = (said_on(drawn(dated, WETHERILL, errors_read=n)) for n in (1, 2))
+    assert one != two and "Concordia age = 56" in one and "Concordia age = 56" in two
+
+
+def test_assumed_errors_of_the_ages():
+    dated = table("Sample,206Pb/238U,207Pb/206Pb\nA,0.0912,0.0589\nB,0.0915,0.0592\nC,0.0909,0.0588\n")
+    assert dated.describe()["errors_given"] == {WETHERILL: False, TERA: False}
+    assert said_on(drawn(dated, TERA, upb_68=10)) != said_on(drawn(dated, TERA))
+    alone = table("Sample,206Pb/238U,SiO2\nA,0.0912,60\nB,0.0915,61\n")
+    assert "deux rapports U-Pb" in alone.why_not(WETHERILL, alone.usable({}))
+
+
 def test_why_there_is_no_isochron():
     initial = table("Sample,87Rb/86Sr,(87Sr/86Sr)i\nA,1,0.705\nB,2,0.705\nC,3,0.705\n")
     assert "mesuré" in initial.why_not("Isochrone Rb-Sr", initial.usable({}))
@@ -177,10 +217,10 @@ def test_every_example_is_credited():
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     credits = (ROOT / "examples" / "published" / "README.md").read_text(encoding="utf-8")
     dois = re.findall(r"https://doi.org/(10\.\S+)", credits)
-    assert len(dois) == 7 and all(f"https://doi.org/{doi}" in page for doi in dois)
+    assert len(dois) == 8 and all(f"https://doi.org/{doi}" in page for doi in dois)
     assert set(accueil.SHOWN) == {
-        "grand_canyon", "arizona", "oman", "arizona_micas", "zircons", "stockholm", "yucatan", "taurus"}
-    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "zircons", "stockholm", "yucatan", "taurus"):
+        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "zircons", "stockholm", "yucatan", "taurus"}
+    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "zircons", "stockholm", "yucatan", "taurus"):
         assert name in (ROOT / "web" / "site.js").read_text(encoding="utf-8")
 
 
@@ -341,11 +381,11 @@ def test_the_symbols_can_be_seen():
     assert symbols().startswith(b"\x89PNG")
 
 
-def test_scipy_is_only_needed_by_the_dendrogram_and_the_isochrons(rocks):
+def test_scipy_is_only_needed_by_the_dendrogram_and_the_ages(rocks):
     """The page loads scipy (the heaviest package) for these diagrams alone."""
     with patch.dict(sys.modules, {"scipy": None, "scipy.cluster.hierarchy": None}):
         for name in DIAGRAMS:
-            if rocks.why_not(name, rocks.settings) is None and name != "Dendrogramme" and not name.startswith("Isochrone"):
+            if rocks.why_not(name, rocks.settings) is None and not name.startswith(("Dendrogramme", "Isochrone", "Datation")):
                 with patch("matplotlib.figure.Figure.savefig"):
                     rocks.draw(name, rocks.settings)
 

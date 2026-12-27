@@ -29,6 +29,15 @@ Même dépôt que `arizona_granites.csv`, Table S6. Licence CC BY 4.0. Changemen
 standards, âges calculés et colonne du facteur de correction retirés (les âges publiés se retrouvent
 sans l'appliquer aux rapports), rapports arrondis à 7 chiffres, erreurs à 4 et corrélations à 3.
 
+## `anshan_zircons.csv` : 49 analyses U-Pb SIMS, deux gneiss éoarchéens de Chine du Nord
+
+> Wang, Y., Ge, R., Wan, Y., Dong, C., Xie, H., Zhou, D., Liu, Z., 2026, Relatively dry and reducing
+> Eoarchean granitoid magmas derived from dehydration melting of a remnant proto-arc: insights from
+> the Anshan Complex, North China Craton (Table S1): Zenodo, https://doi.org/10.5281/zenodo.24884870
+
+Licence CC BY 4.0. Changements : feuille SIMS seule, nom et lithologie de l'échantillon répétés sur
+chaque ligne, noms des rapports écrits en entier dans les en-têtes des erreurs et des âges.
+
 ## `stockholm_sediments.csv` : 201 niveaux de neuf carottes de sédiments côtiers
 
 > Paul, K. M., van Helmond, N. A. G. M., Slomp, C. P., Jilbert, T., 2024, Trace metals in coastal

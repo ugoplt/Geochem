@@ -26,6 +26,8 @@ class Line:
     intercept_se: float
     mswd: float
     df: int             # degrees of freedom
+    center: float       # x where the line is best known, and the error of y there
+    level_se: float
 
 
 @dataclass
@@ -61,10 +63,11 @@ def york(x, sx, y, sy, r=0.0) -> Line:
     adjusted = x_mean + beta
     center = np.average(adjusted, weights=weight)
     slope_se = np.sum(weight * (adjusted - center) ** 2) ** -0.5
-    intercept_se = (1 / weight.sum() + (center * slope_se) ** 2) ** 0.5
+    level_se = weight.sum() ** -0.5
+    intercept_se = (level_se ** 2 + (center * slope_se) ** 2) ** 0.5
     free = len(x) - 2
     mswd = np.sum(weight * (y - slope * x - intercept) ** 2) / free if free else np.nan
-    return Line(slope, intercept, slope_se, intercept_se, mswd, free)
+    return Line(slope, intercept, slope_se, intercept_se, mswd, free, center, level_se)
 
 
 def isochron_data(df: pd.DataFrame, system: str, initial=(), x_error=1.0, y_error=0.003) -> pd.DataFrame:

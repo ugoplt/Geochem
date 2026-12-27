@@ -25,7 +25,7 @@ from geochem.catalog import (
     OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns,
 )
 from geochem.diagrams import (
-    boxplot, contamination, density_scatter, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
+    boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
     ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
 )
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, metals_of, references_of
@@ -39,7 +39,7 @@ from geochem.customize import customize, PlotConfig
 from geochem.diagrams.stats import _chemistry_cols, group_colors
 from geochem.initial import EARTH_AGE, missing_for_age
 from geochem.markers import symbol_chart
-from geochem.recognizer import TITLES
+from geochem.recognizer import TITLES, UPB_RATIOS
 from geochem.reference_materials import MATERIALS, materials_of
 from geochem.style import PALETTES, palette_colors
 from examples import zircon_alaska
@@ -59,6 +59,7 @@ EXAMPLES = {"Roches totales": ("Rock_type", "Majeurs"),
             "Arizona": ("Rock_type", "Majeurs"),
             "Ophiolite d'Oman": ("Rock_type", "Majeurs"),
             "Isochrones d'Arizona": ("Sample", "Isotopes"),
+            "Zircons U-Pb d'Anshan": ("Sample", "Isotopes"),
             "Carottes de sédiments": ("Site", "Coupes et carottes"),
             "Eaux du Yucatán": ("Zone", "Environnement : eaux"),
             "Apatites de Taurus (USGS)": ("Description", "Apatite : origine et composition"),
@@ -74,6 +75,8 @@ PUBLISHED = {
     "Isochrones d'Arizona": ("arizona_micas.csv", "254 analyses Rb-Sr de 5 roches : Lamont (2024), "
                              "CC BY 4.0, [doi:10.5281/zenodo.13763104]"
                              "(https://doi.org/10.5281/zenodo.13763104)"),
+    "Zircons U-Pb d'Anshan": ("anshan_zircons.csv", "49 analyses U-Pb de 2 gneiss : Wang et al. (2026), "
+                              "CC BY 4.0, [doi:10.5281/zenodo.24884870](https://doi.org/10.5281/zenodo.24884870)"),
     "Carottes de sédiments": ("stockholm_sediments.csv", "9 carottes côtières : Paul et al. (2024), CC BY 4.0, "
                               "[doi:10.5281/zenodo.12759164](https://doi.org/10.5281/zenodo.12759164)"),
     "Eaux du Yucatán": ("yucatan_groundwater.csv", "359 eaux : Narvaez-Montoya et al. (2025), CC BY 4.0, "
@@ -428,6 +431,16 @@ with st.sidebar:
                                       format="%.4f", key="iso_y")
             options |= {fn: {"by_group": by_group, "x_error": x_error, "y_error": y_error,
                              "initial": dataset.initial} for fn in (rb_sr_isochron, sm_nd_isochron)}
+        if len(set(UPB_RATIOS) & set(df)) > 1:
+            fits = {"Automatique": "auto", "Discordia, deux intercepts": "discordia", "Âge concordia": "concordia", "Aucun": None}
+            fit = fits[st.selectbox("Âge U-Pb", fits, key="upb_fit",
+                                    help="Automatique : un âge concordia si les points sont sur la courbe, sinon une discordia si elle est nette.")]
+            by_group = bool(group_col) and st.checkbox("Un âge U-Pb par groupe", example == "Zircons U-Pb d'Anshan", key=f"upb_group_{example}",
+                                                       help="Une discordia n'a de sens que pour des grains de même histoire.")
+            error_68 = st.number_input("Incertitude sur ²⁰⁶Pb/²³⁸U (%, 2σ)", 0.01, 50.0, 2.0, key="upb_68", help="Là où le tableau n'en donne pas.")
+            error_76 = st.number_input("Incertitude sur ²⁰⁷Pb/²⁰⁶Pb (%, 2σ)", 0.01, 50.0, 1.0, key="upb_76")
+            options |= {fn: {"fit": fit, "by_group": by_group, "error_68": error_68, "error_76": error_76}
+                        for fn in (concordia_wetherill, concordia_tera_wasserburg)}
         if elements:
             options |= {fn: {"elements": elements} for fn in (boxplot, violin, histogram)}
         if len(elements) > 1:

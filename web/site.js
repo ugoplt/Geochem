@@ -91,6 +91,7 @@ const EXAMPLES = {
   arizona: "Arizona, porphyres à cuivre (Lamont, 2024)",
   oman: "Ophiolite d’Oman (VanTongeren et al., 2021)",
   arizona_micas: "Isochrones Rb-Sr d’Arizona (Lamont, 2024)",
+  anshan: "Zircons U-Pb d’Anshan, Chine (Wang et al., 2026)",
   taurus: "Apatites du porphyre de Taurus, Alaska (Kelley et al., 2022)",
   zircons: "Zircons d’Alaska (Kreiner & Vazquez, 2022)",
   stockholm: "Carottes de sédiments (Paul et al., 2024)",
@@ -2035,6 +2036,7 @@ function ownField() {
   if (current === "Balance ionique") return el("div", {}, el("p", { className: "note" },
     "Une eau est neutre : si cations et anions diffèrent de plus de 5 %, l’analyse est à revoir, ou un ion n’a pas été mesuré."));
   if (current.startsWith("Isochrone")) return isochronField();
+  if (current.startsWith("Datation U-Pb")) return concordiaField();
   if (current === "Densité de points (2D)") {
     const axis = [["Automatique", null], ...info.numeric.map(c => [c, c])];
     return el("div", {}, selectField("Axe X", "density_x", axis), selectField("Axe Y", "density_y", axis));
@@ -2461,6 +2463,42 @@ function isochronField() {
     given, assumed);
 }
 
+const FIT_NOTES = {
+  auto: "Un âge concordia si les points sont sur la courbe et ne diffèrent que de leurs erreurs, sinon une discordia si elle est nette.",
+  discordia: "La droite ajustée aux points coupe la concordia deux fois. En haut, souvent l’âge du minéral. En bas, un événement qui lui a fait perdre du plomb, ou rien de précis si la perte s’est faite en plusieurs fois.",
+  concordia: "L’âge unique le plus proche de tous les points (Ludwig, 1998). Il n’existe que s’ils sont sur la courbe.",
+  none: "La courbe et les ellipses, sans calcul.",
+};
+
+/** Which age is worked out, for which points, and the errors the table does not give. */
+function concordiaField() {
+  const about = el("p", { className: "note" });
+  const explain = () => { about.textContent = FIT_NOTES[settings.upb_fit ?? "none"]; };
+  explain();
+  const percent = (ratio, key) => {
+    const input = el("input", { type: "number", min: 0.01, max: 50, step: "any", value: settings[key], oninput: () =>
+      input.value !== "" && input.validity.valid && change({ [key]: +input.value }, 400) });
+    return field(`Incertitude sur ${ratio} (%, 2σ)`, input);
+  };
+  const given = el("p", { className: "note" }, "Incertitudes lues dans ton tableau.");
+  const assumed = el("div", {}, percent("²⁰⁶Pb/²³⁸U", "upb_68"), percent("²⁰⁷Pb/²⁰⁶Pb", "upb_76"),
+    el("p", { className: "note" }, "Supposées là où ton tableau n’en donne pas. Les ellipses, les âges et le MSWD en dépendent."));
+  const unsaid = field("Les erreurs du fichier valent", select([["1σ", 1], ["2σ", 2]], settings.errors_read, v => change({ errors_read: v })),
+    { hint: "Leurs en-têtes ne le disent pas. Vérifie dans le logiciel de ton appareil." });
+  sync.push(() => {
+    given.hidden = !info.errors_given[current];
+    assumed.hidden = !given.hidden;
+    unsaid.hidden = !info.upb_unsaid;
+  });
+  return el("div", {},
+    field("Âge calculé", select([["Automatique", "auto"], ["Discordia, deux intercepts", "discordia"], ["Âge concordia", "concordia"], ["Aucun", null]],
+      settings.upb_fit, v => { change({ upb_fit: v }); explain(); })), about,
+    settings.group ? check("Un âge par groupe", "iso_by_group", undefined,
+      "Une discordia n’a de sens que pour des grains de même histoire.") : null,
+    given, assumed, unsaid,
+    el("p", { className: "note" }, "Ellipses et intervalles à 95 %, sans l’erreur des constantes de désintégration. Pour écarter un grain du calcul, clique dessus."));
+}
+
 /** Ratios brought back to the age of the rocks. */
 function ageField() {
   const { value, column, given } = info.initial;
@@ -2565,7 +2603,7 @@ function titleField() {
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
                     "points", "zones", "named", "names_col", "density_x", "density_y", "age", "age_column",
-                    "iso_by_group", "iso_x", "iso_y", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
+                    "iso_by_group", "iso_x", "iso_y", "upb_fit", "upb_68", "upb_76", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {
   const file = el("input", { type: "file", accept: ".json", hidden: true, onchange: async () => {

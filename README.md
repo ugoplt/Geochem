@@ -44,7 +44,7 @@ recharger la page ne perd rien, et « Oublier » les efface.
   distincts ; le fer total mesuré passe avant la somme FeO + Fe2O3.
 - **Format LA-ICP-MS / iolite** — colonnes type `Mg24_ppm_mean`, `Ce140_ppm_mean`
   reconnues (masse isotopique retirée → Mg, Ce). Les colonnes d'incertitude
-  (`_2SE`, `_LOD`), de rapports élémentaires et de datation U-Pb sont écartées. Quand plusieurs colonnes désignent le même élément,
+  (`_2SE`, `_LOD`) et de rapports élémentaires sont écartées. Quand plusieurs colonnes désignent le même élément,
   la plus remplie est conservée.
 - **Tous les diagrammes standards** générés selon les données disponibles.
 - **Style publication** par défaut (300 DPI, PDF vectoriel, palette colorblind-safe).
@@ -130,7 +130,7 @@ fig = geochem.diagrams.tas(df, group_col="Pluton")
 | **Spider** | `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
 | **Traces** | `nb_y_zr_y`, `zr_ti`, `th_yb_nb_yb`, `la_yb_nb_yb`, `cr_ni`, `zr_nb` |
 | **Granites : contexte tectonique** | `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
-| **Isotopes** | `sr_nd`, `pb_pb`, `rb_sr_isochron`, `sm_nd_isochron` |
+| **Isotopes** | `sr_nd`, `pb_pb`, `rb_sr_isochron`, `sm_nd_isochron`, `concordia_wetherill`, `concordia_tera_wasserburg` |
 | **Magma : fertilité et oxydation** | `sr_y`, `la_yb`, `fertility_crossplot` (roche totale), `zircon_fertility` et `zircon_redox`, l'oxybarométrie (zircon) |
 | **Apatite : origine et composition** | `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
 | **Coupes et carottes** | `depth_profile`, `strat_log` |
@@ -200,6 +200,25 @@ des intervalles à 95 %. `group_col="Pluton", by_group=True` trace une isochrone
 Le calcul est testé sur le cas de référence de York et al. (2004), sur les cinq âges publiés de
 [Lamont (2024)](https://doi.org/10.5281/zenodo.13763104) et contre IsoplotR 7.2.
 
+### Datation U-Pb : concordia et discordia
+
+`concordia_wetherill(df)` et `concordia_tera_wasserburg(df)` dessinent la courbe des âges, une
+ellipse à 95 % par analyse et l'âge calculé. `group_col="Sample", by_group=True` donne un âge par groupe.
+
+- Colonnes lues : ²⁰⁶Pb/²³⁸U (ou ²³⁸U/²⁰⁶Pb) avec ²⁰⁷Pb/²³⁵U ou ²⁰⁷Pb/²⁰⁶Pb. Le troisième rapport se
+  déduit des deux autres, donc les deux diagrammes s'ouvrent sur le même tableau.
+- `fit="auto"` : un âge concordia si les points sont sur la courbe et ne diffèrent que de leurs
+  erreurs, sinon une discordia si ses deux intercepts sont nets, sinon rien. `"discordia"`,
+  `"concordia"` ou `None` l'imposent.
+- Sur Tera-Wasserburg, une droite qui ne coupe la courbe qu'une fois donne aussi le ²⁰⁷Pb/²⁰⁶Pb
+  du plomb commun.
+- Incertitudes absolues ou en %, à 1σ ou 2σ, et corrélation `ρ` lues à côté des rapports. Sinon
+  elles sont supposées : 2 % sur ²⁰⁶Pb/²³⁸U et 1 % sur ²⁰⁷Pb/²⁰⁶Pb à 2σ (`error_68`, `error_76`).
+- Points trop dispersés (« excess scatter ») : l'intervalle est élargi de √MSWD. L'erreur des
+  constantes de désintégration n'est pas comptée, et le plomb commun n'est pas corrigé.
+
+Les âges, leurs erreurs et le MSWD sont testés contre IsoplotR 7.2, dont aucun code n'est repris.
+
 ### Sources des limites
 
 | Diagramme | Limites et valeurs |
@@ -215,6 +234,7 @@ Le calcul est testé sur le cas de référence de York et al. (2004), sur les ci
 | Contexte des granites | Pearce et al. (1984), [doi:10.1093/petrology/25.4.956](https://doi.org/10.1093/petrology/25.4.956) : coordonnées des légendes des figures 3 et 4, recoupées avec BIRDS et GeoplotR ; deux coquilles corrigées (0,55 et non 55 ; 200 et non 2000) |
 | Sr-Nd | CHUR : Jacobsen & Wasserburg (1980) ; Terre globale : DePaolo & Wasserburg (1976) |
 | Isochrones | York et al. (2004), [doi:10.1119/1.1632486](https://doi.org/10.1119/1.1632486) ; mêmes constantes que les rapports initiaux |
+| Concordia, discordia | Wetherill (1956), Tera & Wasserburg (1972) ; âge concordia de Ludwig (1998) ; λ²³⁸U = 1,55125 × 10⁻¹⁰ et λ²³⁵U = 9,8485 × 10⁻¹⁰ par an (Jaffey et al. 1971) ; ²³⁸U/²³⁵U = 137,818 (Hiess et al. 2012) |
 | Rapports initiaux | λ⁸⁷Rb = 1,3972 × 10⁻¹¹ (Villa et al. 2015), λ¹⁴⁷Sm = 6,524 × 10⁻¹² (Villa et al. 2020) ; CHUR : ¹⁴³Nd/¹⁴⁴Nd = 0,512638, ¹⁴⁷Sm/¹⁴⁴Nd = 0,1967 ; ⁸⁷Sr/⁸⁶Sr minimal : Papanastassiou & Wasserburg (1969) |
 | Pb-Pb | NHRL : Hart (1984) |
 | Fertilité | Richards & Kerrich (2007), seuils roche totale |
@@ -860,7 +880,7 @@ python -m pytest                 # lecture des colonnes, unités, limites, appli
 python tests/stress_test.py      # banc de robustesse, quelques minutes
 ```
 
-Le banc passe **48 tableurs × 57 diagrammes = 2736 exécutions** (en-têtes sales,
+Le banc passe **48 tableurs × 59 diagrammes = 2832 exécutions** (en-têtes sales,
 données trouées, limites de détection, zéros/négatifs, échantillon unique, Excel
 multi-feuilles, préambule, décimale européenne, unités dans les cellules, tableau
 transposé, fichier de 5000 lignes…). Chaque figure est exportée en PDF et en PNG, et

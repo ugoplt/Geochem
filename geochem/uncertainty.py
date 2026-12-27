@@ -36,7 +36,7 @@ class Uncertainty:
 _LEVEL = r"[12]\s?-?(?:σ|sigma|sd|sem|se|s)(?![a-z])"
 _KIND = (r"%?rsd|err(?:or|eur)?s?(?![a-z])|uncert(?:ainty|ainties)?(?![a-z])|incertitudes?|st(?:andar)?d?[.\s]*dev(?:iation)?\.?"
          r"|ecart[\s-]*type|±|\+/-|σ|sigma")
-_TOKEN = re.compile(rf"(?<![a-z])(?:{_KIND}|{_LEVEL})|(?<=[a-z\d_]{{2}})error[12]s")
+_TOKEN = re.compile(rf"(?<![a-z])(?:{_KIND}|{_LEVEL})|(?<=[a-z\d_]{{2}})error[12]s|(?:(?<=[_\s]int)|(?<=[_\s]prop)){_LEVEL}")
 _WEAK = re.compile(r"(?:^|(?<=[\s_./(\[-]))(?:sd|se|std)(?=[)\]]?$)")            # not the start of a name: "Se" is an element
 _AROUND = r"[\s_./:,()\[\]-]"
 # all that may follow the word itself
@@ -55,11 +55,14 @@ def _key(text: str) -> str:
 
 def _parse(header) -> tuple[str, Uncertainty] | None:
     """What the uncertainty is about, "" for the column before, and how it is given."""
-    text = _plain(header)
+    # "abs err (238/206) (2s)", "% err of 238U/206Pb"
+    text = re.sub(r"\s*[(\[]\d{3}/\d{3}[)\]]", "", re.sub(r"^(?:abs|rel)[a-z.]*\s+(?=err|unc)", "", _plain(header)))
     found = _TOKEN.search(text) or _WEAK.search(text)
     if not found:
         return None
-    base, rest = text[:found.start()], text[found.start():]
+    base, rest = re.sub(r"[\s_](?:int|prop)$", "", text[:found.start()]), text[found.start():]
+    if not base.strip(" %"):                             # "% err": in % of the column before
+        base, rest = "", base + rest
     unit = None
     if inside := re.search(r"[(\[]([^()\[\]]*)[)\]]\s*$", rest):
         if (unit := parse_unit(inside[1])) and inside[1].strip() != "%":
@@ -68,9 +71,9 @@ def _parse(header) -> tuple[str, Uncertainty] | None:
             unit = None
     if not _REST.match(rest):
         first = re.match(rf"(?:{_KIND}|{_LEVEL}|{_AROUND}|%|de|of|on)+", rest)     # "Err Zn"
-        if base.strip(" _-.(") or not first:
+        if base.strip(" _-.(%") or not first:
             return None
-        base, rest = rest[first.end():], first[0]
+        base, rest = re.sub(rf"[\s_]*[(\[]?{_LEVEL}[)\]]?$", "", rest[first.end():]), base + first[0]
     level = re.search(_LEVEL, text)
     return base, Uncertainty("", int(level[0][0]) if level else None, bool(re.search(r"rsd|rel|%", rest)), unit)
 

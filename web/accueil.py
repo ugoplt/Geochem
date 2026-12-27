@@ -4,7 +4,7 @@ lines of the table as it is written, and the figure drawn from it by the tool it
 
     python web/accueil.py            writes web/exemples.js and web/vues/
 
-Run it again when an example, or the look of these eight diagrams, changes.
+Run it again when an example, or the look of these nine diagrams, changes.
 """
 import csv
 import json
@@ -26,6 +26,8 @@ SHOWN = {
     "arizona": ("Fertilité d’un magma", "Sr/Y vs Y", ["Sample", "Locality", "SiO2"], ["Sr", "Y"]),
     "arizona_micas": ("Datation par isochrone", "Isochrone Rb-Sr", ["Sample", "Mineral"],
                       ["87Rb/86Sr", "87Rb/86Sr 2SE", "87Sr/86Sr", "87Sr/86Sr 2SE"]),
+    "anshan": ("Datation U-Pb, discordia", "Datation U-Pb : concordia de Wetherill", ["Sample", "Spot"],
+               ["207Pb/235U", "207Pb/235U 1σ (%)", "206Pb/238U", "206Pb/238U 1σ (%)", "ρ"]),
     "zircons": ("Oxybarométrie sur zircon", "Oxybarométrie et température (zircon)", ["Sample", "Spot_ID"],
                 ["Ti_ppm", "Ce_ppm", "U_ppm"]),
     "taurus": ("Type de gisement d’après l’apatite", "Type de gisement (apatite)", ["Sample", "Description"],

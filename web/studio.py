@@ -52,10 +52,12 @@ from geochem.diagrams.stats import (
 )
 from geochem.diagrams.zircon import delta_fmq, ti_in_zircon
 from geochem.initial import BABI, EARTH_AGE, ND, SR, initial_ratios, missing_for_age
+from geochem.concordia import concordia_data, usable_points as upb_points
 from geochem.isochron import SYSTEMS, isochron_data, usable_points
 from geochem.markers import symbol_chart
 from geochem.recognizer import (
-    COMPANIONS, ERROR, ISOTOPES, LEVELS, MAJOR_OXIDES, METADATA, REE, TITLES, TRACES, _canonical_unit, _coerce_numeric,
+    COMPANIONS, ERROR, ISOTOPES, LEVELS, MAJOR_OXIDES, METADATA, PB6U8, PB7PB6, PB7U5, REE, TITLES, TRACES, U8PB6, UPB_RATIOS,
+    _canonical_unit, _coerce_numeric,
 )
 from geochem.reference_materials import MATERIALS, accuracy_table, materials_of
 from geochem.style import palette_colors
@@ -76,11 +78,13 @@ COLOR = re.compile("#[0-9a-fA-F]{6}")
 EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv",
             "oman": "oman_ophiolite.csv", "stockholm": "stockholm_sediments.csv",
             "yucatan": "yucatan_groundwater.csv", "taurus": "taurus_apatite.csv",
-            "arizona_micas": "arizona_micas.csv"}
+            "arizona_micas": "arizona_micas.csv", "anshan": "anshan_zircons.csv"}
 
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
-FIRST = ["Type de gisement (apatite)", "Halogènes F-Cl-OH (apatite)", "TAS", "Oxybarométrie et température (zircon)", "Piper", PROFILE]
+CONCORDIAS = ("Datation U-Pb : concordia de Wetherill", "Datation U-Pb : concordia de Tera-Wasserburg")
+FITS = ("auto", "discordia", "concordia", None)
+FIRST = [CONCORDIAS[0], "Type de gisement (apatite)", "Halogènes F-Cl-OH (apatite)", "TAS", "Oxybarométrie et température (zircon)", "Piper", PROFILE]
 INDICES = {"Facteur d'enrichissement": "EF", "Géoaccumulation (Igeo)": "Igeo", "Contamination (CF, PLI)": "CF"}
 SEDIMENTS = "Seuils écologiques (TEC, PEC)"
 DRINKING = "Eau potable (UE, OMS)"
@@ -179,6 +183,7 @@ def _rules(df) -> dict:
         "grid": _flag, "legend_loc": _one_of(*LEGEND_PLACES), "legend_size": _within(6, 16),
         "clr": _flag, "age": lambda v: v is None or _within(0, EARTH_AGE)(v), "age_column": _flag,
         "iso_by_group": _flag, "iso_x": _within(0.01, 20), "iso_y": _within(0.0001, 1),
+        "upb_fit": _one_of(*FITS), "upb_68": _within(0.01, 50), "upb_76": _within(0.01, 50),
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
         "density_x": _one_of(None, *numeric), "density_y": _one_of(None, *numeric),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
@@ -206,9 +211,10 @@ def _rules(df) -> dict:
 
 def default_settings(df, group=None) -> dict:
     crowded = len(df) > CROWDED
+    dated = len(set(UPB_RATIOS) & set(df.columns)) > 1          # the ellipses are what is read, not the points
     return {
         "group": group, "palette": "Okabe-Ito", "shape": "varied", "fill": "full",
-        "color": "#0072B2", "size": 25 if crowded else 50, "alpha": 0.75 if crowded else 1.0,
+        "color": "#0072B2", "size": 12 if dated else 25 if crowded else 50, "alpha": 0.75 if crowded else 1.0,
         "outline": "Noir", "outline_width": 0.8, "groups": {}, "column_points": {}, "column_areas": {}, "column_units": {}, "points": {}, "zones": {},
         "names": False, "names_col": None, "named": [], "names_size": 7,
         "titles": {}, "title_size": 12, "title_bold": True, "font": "sans-serif",
@@ -216,7 +222,8 @@ def default_settings(df, group=None) -> dict:
         "legend_loc": "best", "legend_size": 9,
         "elements": [], "clr": False, "age": None, "age_column": False,
         "norm_ree": "PAAS_McLennan1989", "norm_spider": "CI_Palme2014",
-        "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003, "density_x": None, "density_y": None,
+        "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003,
+        "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
         "curves": "", "layers": "", "beds": "", "facies": "", "ages": "", "log_columns": None, "log_facies_text": "auto", 
         "log_facies_width": 1.4, "log_picto_size": 1, "log_language": "en", "log_points": True, "log_colors": None,
@@ -335,6 +342,10 @@ class Studio:
         rocks = geochem.load(ROOT / "examples" / "published" / EXAMPLES[name])
         if name == "arizona_micas":                  # five rocks, each with its own age
             studio = cls(rocks, group="Sample", build=lambda data: data.canonical_df(keep=["Mineral"], reset=False))
+            studio.settings["iso_by_group"] = True
+            return studio
+        if name == "anshan":                         # two rocks, each with its discordia
+            studio = cls(rocks, group="Sample")
             studio.settings["iso_by_group"] = True
             return studio
         if name == "stockholm":                      # nine cores
@@ -459,7 +470,9 @@ class Studio:
                           for key, count in self._materials(settings).value_counts().items()],
             "initial": self._initial(df, settings),
             "errors_given": {name: bool(usable_points(self._points(name, df, settings))["given"].all())
-                             for name in possible if name.startswith("Isochrone")},
+                             for name in possible if name.startswith("Isochrone")}
+            | {name: bool(upb_points(concordia_data(self._upb(df, settings)))["given"].all()) for name in possible if name in CONCORDIAS},
+            "upb_unsaid": any(how.level is None and ratio in UPB_RATIOS for ratio, how in given.values()),
             "settings": settings,
         }
 
@@ -562,6 +575,25 @@ class Studio:
         if any(usable_points(p) is not None for p in sets):
             return None
         return f"Il faut au moins 3 analyses aux {parent} différents" + (" dans un groupe" if by else "")
+
+    # ── U-Pb ──
+
+    def _upb(self, df, s):
+        """The table with its U-Pb errors at 2σ, those of a header that does not say included."""
+        if s["errors_read"] == 1:
+            return df
+        unsaid = [ratio + ERROR for ratio, how in self.dataset.uncertainties.values()
+                  if ratio in UPB_RATIOS and how.level is None and ratio + ERROR in df]
+        return df.assign(**{name: 2 * df[name] for name in unsaid})
+
+    def _why_no_concordia(self, df, s):
+        try:
+            points = concordia_data(self._upb(df, s), s["upb_68"], s["upb_76"])
+        except ValueError:
+            return f"Il faut deux rapports U-Pb : {PB6U8} (ou {U8PB6}) avec {PB7U5} ou {PB7PB6}"
+        if s["group"]:
+            points = points[df[s["group"]].notna()]
+        return None if len(upb_points(points)) else "Aucune analyse n'a deux rapports U-Pb"
 
     # ── Table after the quality filter ──
 
@@ -684,6 +716,8 @@ class Studio:
             return None
         if name.startswith("Isochrone"):
             return self._why_no_isochron(name, df, settings)
+        if name in CONCORDIAS:
+            return self._why_no_concordia(df, settings)
         if name in (FERTILITY, REDOX):
             if gone := missing(*NEEDS[name]):
                 return gone
@@ -944,6 +978,8 @@ class Studio:
         if name.startswith("Isochrone"):
             kw |= {"by_group": s["iso_by_group"], "x_error": s["iso_x"], "y_error": s["iso_y"],
                    "initial": self.initial}
+        if name in CONCORDIAS:
+            kw |= {"fit": s["upb_fit"], "by_group": s["iso_by_group"], "error_68": s["upb_68"], "error_76": s["upb_76"]}
         if name == "Densité de points (2D)":
             kw |= {"x": s["density_x"], "y": s["density_y"]}
         return kw
@@ -957,9 +993,11 @@ class Studio:
         kw = self._arguments(name, s)
         if name == LOG:
             kw["names"] = self._written_names(df, rows, s)
+        if name in CONCORDIAS:
+            df = self._upb(df, s)
         fig = DIAGRAMS[name][0](df, group_col=s["group"], **kw)
         try:
-            if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone"):
+            if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone") and name not in CONCORDIAS:
                 error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),
                            df, errors, s["errors"])
             customize(fig, self._config(name, df, rows, s))
