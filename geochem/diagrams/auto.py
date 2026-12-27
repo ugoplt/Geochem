@@ -12,6 +12,7 @@ from . import (
     ree_pattern, la_yb_yb, eu_anomaly,
     spider_pm, spider_morb,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb,
+    granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
     sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
@@ -96,6 +97,12 @@ def auto_plot_all(dataset: RecognizedDataset,
     _try("la_yb_nb_yb",     la_yb_nb_yb)
     _try("cr_ni",           cr_ni)
     _try("zr_nb",           zr_nb)
+
+    # ── Tectonic setting of granites
+    _try("granite_rb_ynb",  granite_rb_ynb)
+    _try("granite_nb_y",    granite_nb_y)
+    _try("granite_rb_ybta", granite_rb_ybta)
+    _try("granite_ta_yb",   granite_ta_yb)
 
     # ── Isotopes
     _try("sr_nd_isotopes",  sr_nd, age=age, initial=dataset.initial)

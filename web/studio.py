@@ -63,6 +63,7 @@ from geochem.highlight import PLACES as ZONE_PLACES, SHAPES as ZONE_SHAPES, fram
 from geochem.uncertainty import average, error_bars, stem
 from geochem.units import UNITS
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, METALS, REFERENCES, indices, metals_of, references_of
+from geochem.diagrams.granite import MIN_SIO2
 from geochem.diagrams.thresholds import GUIDELINES, SEDIMENT, limited_metals, over_limit
 from geochem.diagrams.water import MAJOR, charge_balance, is_water
 
@@ -87,6 +88,9 @@ APATITES = {"Roche ou gisement (apatite)": ("DP1-1", "DP1-2"), "Type de gisement
             "Porphyre ou skarn (apatite)": ("DP3-1", "DP3-2", "DP3-3")}
 HALOGENS = "Halogènes F-Cl-OH (apatite)"
 FERTILITY, REDOX = "Fertilité du magma (zircon, Lu et al. 2016)", "Oxybarométrie et température (zircon)"
+
+GRANITES = {"Contexte des granites (Rb, Y + Nb)": ["Rb", "Y", "Nb"], "Contexte des granites (Nb, Y)": ["Y", "Nb"],
+            "Contexte des granites (Rb, Yb + Ta)": ["Rb", "Yb", "Ta"], "Contexte des granites (Ta, Yb)": ["Yb", "Ta"]}
 
 NEEDS = {
     "TAS": ["SiO2", "Na2O", "K2O"],
@@ -689,6 +693,8 @@ class Studio:
                                             & ti_in_zircon(df["Ti"], 1.0, 0.7).notna()).any():
                 return "Il faut des grains avec Ce, U et Ti au-dessus de zéro"
             return None
+        if name in GRANITES:
+            return missing(*GRANITES[name]) or self._why_no_granite(GRANITES[name], df)
         if name in APATITES or name == HALOGENS:
             return self._why_no_apatite(name, with_metals(df))
         if family in ("Traces", "Magma : fertilité et oxydation"):
@@ -704,6 +710,16 @@ class Studio:
         if family == "Statistiques":
             return self._why_no_statistics(name, df, settings)
         return missing(*NEEDS[name])
+
+    @staticmethod
+    def _why_no_granite(needed, df):
+        if _is_zircon(df) or is_apatite(df):
+            return "Réservé aux roches totales"
+        if "SiO2" in df.columns and df["SiO2"].max() < MIN_SIO2:
+            return "Réservé aux granites : SiO₂ trop bas"
+        if not (df[needed] > 0).all(axis=1).any():
+            return f"Aucune analyse avec {', '.join(needed[:-1])} et {needed[-1]} au-dessus de zéro"
+        return None
 
     @staticmethod
     def _why_no_apatite(name, df):

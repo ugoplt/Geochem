@@ -71,7 +71,7 @@ streamlit run app.py
 L'application locale offre les diagrammes et les réglages du site, sauf le zoom, le choix d'un
 point sur la figure et la correction des colonnes.
 Upload d'un tableur → reconnaissance des colonnes → aperçu des diagrammes
-disponibles, par catégorie (Majeurs, Terres rares, Multi-éléments, Traces, Isotopes,
+disponibles, par catégorie (Majeurs, Terres rares, Multi-éléments, Traces, Granites, Isotopes,
 Magma, Apatite, Coupes et carottes, Environnement, Statistiques). Contrôles de mise en forme dans la barre latérale (titre, police,
 axes, marqueurs, légende) appliqués en temps réel. Boutons de téléchargement
 PDF / PNG / SVG / EPS pour chaque figure, ou toutes les figures dans un ZIP. Neuf
@@ -129,6 +129,7 @@ fig = geochem.diagrams.tas(df, group_col="Pluton")
 | **REE** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `la_yb_yb`, `eu_anomaly` |
 | **Spider** | `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
 | **Traces** | `nb_y_zr_y`, `zr_ti`, `th_yb_nb_yb`, `la_yb_nb_yb`, `cr_ni`, `zr_nb` |
+| **Granites : contexte tectonique** | `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
 | **Isotopes** | `sr_nd`, `pb_pb`, `rb_sr_isochron`, `sm_nd_isochron` |
 | **Magma : fertilité et oxydation** | `sr_y`, `la_yb`, `fertility_crossplot` (roche totale), `zircon_fertility` et `zircon_redox`, l'oxybarométrie (zircon) |
 | **Apatite : origine et composition** | `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
@@ -137,6 +138,15 @@ fig = geochem.diagrams.tas(df, group_col="Pluton")
 | **Eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance` |
 | **Stats** | `boxplot`, `violin`, `histogram`, `density_scatter`, `correlation_heatmap`, `scatter_matrix`, `pca_biplot`, `dendrogram` |
 | **Qualité des mesures** | `measured_vs_recommended` (matériaux de référence) |
+
+Les figures **Contexte des granites** placent une analyse parmi quatre contextes : arc
+volcanique (VAG), syn-collision (syn-COLG), intraplaque (WPG) et dorsale (ORG), d'après
+Pearce et al. (1984). Elles valent pour des granites (plus de 5 % de quartz) : un tableau dont
+toutes les roches ont moins de 55 % de SiO₂ n'y a pas droit sur le site. Un granite
+post-collision peut tomber dans plusieurs champs. Rb est mobile : pour une roche altérée,
+préfère Nb-Y ou Ta-Yb.
+
+![Granites d'Arizona dans le diagramme Rb vs Y + Nb](docs/granite_rb_ynb.png)
 
 Les figures de fertilité (Sr/Y vs Y, (La/Yb)N vs Y, et leur cross-plot) servent
 à discriminer les magmas hydratés/profonds « adakitiques » fertiles pour les
@@ -202,6 +212,7 @@ Le calcul est testé sur le cas de référence de York et al. (2004), sur les ci
 | Nb/Y-Zr/Y | Ligne ΔNb = 0 de Fitton et al. (1997), basaltes |
 | Zr/TiO₂-Nb/Y | Winchester & Floyd (1977), numérisé par BIRDS |
 | Th/Yb-Nb/Yb | Réseau MORB-OIB de Pearce (2008), numérisé par BIRDS |
+| Contexte des granites | Pearce et al. (1984), [doi:10.1093/petrology/25.4.956](https://doi.org/10.1093/petrology/25.4.956) : coordonnées des légendes des figures 3 et 4, recoupées avec BIRDS et GeoplotR ; deux coquilles corrigées (0,55 et non 55 ; 200 et non 2000) |
 | Sr-Nd | CHUR : Jacobsen & Wasserburg (1980) ; Terre globale : DePaolo & Wasserburg (1976) |
 | Isochrones | York et al. (2004), [doi:10.1119/1.1632486](https://doi.org/10.1119/1.1632486) ; mêmes constantes que les rapports initiaux |
 | Rapports initiaux | λ⁸⁷Rb = 1,3972 × 10⁻¹¹ (Villa et al. 2015), λ¹⁴⁷Sm = 6,524 × 10⁻¹² (Villa et al. 2020) ; CHUR : ¹⁴³Nd/¹⁴⁴Nd = 0,512638, ¹⁴⁷Sm/¹⁴⁴Nd = 0,1967 ; ⁸⁷Sr/⁸⁶Sr minimal : Papanastassiou & Wasserburg (1969) |
@@ -849,7 +860,7 @@ python -m pytest                 # lecture des colonnes, unités, limites, appli
 python tests/stress_test.py      # banc de robustesse, quelques minutes
 ```
 
-Le banc passe **48 tableurs × 53 diagrammes = 2544 exécutions** (en-têtes sales,
+Le banc passe **48 tableurs × 57 diagrammes = 2736 exécutions** (en-têtes sales,
 données trouées, limites de détection, zéros/négatifs, échantillon unique, Excel
 multi-feuilles, préambule, décimale européenne, unités dans les cellules, tableau
 transposé, fichier de 5000 lignes…). Chaque figure est exportée en PDF et en PNG, et
