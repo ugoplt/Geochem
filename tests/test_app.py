@@ -10,7 +10,7 @@ import geochem
 
 # figures que permet examples/sample_data.csv (pas de rapports Pb-Pb)
 FIGURES = {"Majeurs": 6, "Terres rares": 5, "Multi-éléments": 3, "Traces": 6, "Isotopes": 3,
-           "Fertilité": 3, "Statistiques": 8}
+           "Magma : fertilité et oxydation": 3, "Statistiques": 8}
 
 
 @pytest.fixture(scope="module")
@@ -56,10 +56,10 @@ def test_zircon_example_opens_on_the_zircon_diagrams():
     app = AppTest.from_file("../app.py", default_timeout=120).run()
     app.sidebar.selectbox(key="example").set_value("Zircons d'Alaska (USGS)").run()
     assert not app.exception
-    assert app.radio[0].value == "Fertilité"
+    assert app.radio[0].value == "Magma : fertilité et oxydation"
     assert color_by(app).value == "Période"
     drawn = {h.value for h in app.subheader}
-    assert {"Zircon : fertilité (Lu et al. 2016)", "Zircon : oxydation et température"} <= drawn
+    assert {"Fertilité du magma (zircon, Lu et al. 2016)", "Oxybarométrie et température (zircon)"} <= drawn
 
 
 @pytest.mark.parametrize("name, group", [
@@ -72,9 +72,9 @@ def test_published_examples(name, group):
 
 
 def test_unavailable_diagrams_are_listed_once(app):
-    app.radio[0].set_value("Fertilité").run()
-    assert "Zircon : fertilité (Lu et al. 2016)" not in {h.value for h in app.subheader}
-    assert any("Zircon : fertilité (Lu et al. 2016)" in c.value for c in app.caption)
+    app.radio[0].set_value("Magma : fertilité et oxydation").run()
+    assert "Fertilité du magma (zircon, Lu et al. 2016)" not in {h.value for h in app.subheader}
+    assert any("Fertilité du magma (zircon, Lu et al. 2016)" in c.value for c in app.caption)
 
 
 def test_all_figures_in_one_zip():

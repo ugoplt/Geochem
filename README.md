@@ -72,7 +72,7 @@ L'application locale offre les diagrammes et les réglages du site, sauf le zoom
 point sur la figure et la correction des colonnes.
 Upload d'un tableur → reconnaissance des colonnes → aperçu des diagrammes
 disponibles, par catégorie (Majeurs, Terres rares, Multi-éléments, Traces, Isotopes,
-Fertilité, Apatites, Coupes et carottes, Environnement, Statistiques). Contrôles de mise en forme dans la barre latérale (titre, police,
+Magma, Apatite, Coupes et carottes, Environnement, Statistiques). Contrôles de mise en forme dans la barre latérale (titre, police,
 axes, marqueurs, légende) appliqués en temps réel. Boutons de téléchargement
 PDF / PNG / SVG / EPS pour chaque figure, ou toutes les figures dans un ZIP. Neuf
 exemples sont intégrés, dont huit jeux de données publiés
@@ -130,15 +130,15 @@ fig = geochem.diagrams.tas(df, group_col="Pluton")
 | **Spider** | `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
 | **Traces** | `nb_y_zr_y`, `zr_ti`, `th_yb_nb_yb`, `la_yb_nb_yb`, `cr_ni`, `zr_nb` |
 | **Isotopes** | `sr_nd`, `pb_pb`, `rb_sr_isochron`, `sm_nd_isochron` |
-| **Fertilité** | `sr_y`, `la_yb`, `fertility_crossplot` (roche totale), `zircon_fertility`, `zircon_redox` (zircon) |
-| **Apatites** | `apatite_source`, `apatite_deposit`, `apatite_porphyry` (Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
+| **Magma : fertilité et oxydation** | `sr_y`, `la_yb`, `fertility_crossplot` (roche totale), `zircon_fertility` et `zircon_redox`, l'oxybarométrie (zircon) |
+| **Apatite : origine et composition** | `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
 | **Coupes et carottes** | `depth_profile`, `strat_log` |
 | **Sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI) |
 | **Eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance` |
 | **Stats** | `boxplot`, `violin`, `histogram`, `density_scatter`, `correlation_heatmap`, `scatter_matrix`, `pca_biplot`, `dendrogram` |
 | **Qualité des mesures** | `measured_vs_recommended` (matériaux de référence) |
 
-Les figures **Fertilité** (Sr/Y vs Y, (La/Yb)N vs Y, et leur cross-plot) servent
+Les figures de fertilité (Sr/Y vs Y, (La/Yb)N vs Y, et leur cross-plot) servent
 à discriminer les magmas hydratés/profonds « adakitiques » fertiles pour les
 systèmes porphyriques. ⚠️ Les seuils par défaut (Sr/Y ≥ 20 et La/Yb ≥ 20, soit
 (La/Yb)N ≥ 13,6 ; Richards & Kerrich 2007) valent pour la **roche totale** ; pour

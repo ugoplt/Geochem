@@ -22,17 +22,17 @@ REE = ["La", "Ce", "Pr", "Nd", "Sm", "Eu"]
 # example: (its button, its diagram, columns shown before those the diagram reads, those it reads)
 SHOWN = {
     "grand_canyon": ("Classification des roches", "TAS", ["Sample", "Group"], ["SiO2", "Na2O", "K2O"]),
-    "oman": ("Terres rares", "Spectre, chondrite (McDonough & Sun)", ["Sample ID", "Lithology"], REE),
-    "arizona": ("Porphyres à cuivre", "Sr/Y vs Y", ["Sample", "Locality", "SiO2"], ["Sr", "Y"]),
-    "arizona_micas": ("Isochrones", "Isochrone Rb-Sr", ["Sample", "Mineral"],
+    "oman": ("Spectres de terres rares", "Spectre, chondrite (McDonough & Sun)", ["Sample ID", "Lithology"], REE),
+    "arizona": ("Fertilité d’un magma", "Sr/Y vs Y", ["Sample", "Locality", "SiO2"], ["Sr", "Y"]),
+    "arizona_micas": ("Datation par isochrone", "Isochrone Rb-Sr", ["Sample", "Mineral"],
                       ["87Rb/86Sr", "87Rb/86Sr 2SE", "87Sr/86Sr", "87Sr/86Sr 2SE"]),
-    "zircons": ("Zircons", "Zircon : oxydation et température", ["Sample", "Spot_ID"],
+    "zircons": ("Oxybarométrie sur zircon", "Oxybarométrie et température (zircon)", ["Sample", "Spot_ID"],
                 ["Ti_ppm", "Ce_ppm", "U_ppm"]),
-    "taurus": ("Apatites", "Apatite : type de gisement", ["Sample", "Description"],
+    "taurus": ("Type de gisement d’après l’apatite", "Type de gisement (apatite)", ["Sample", "Description"],
                ["Mn (ppm)", "Sr (ppm)", "Y (ppm)", "La (ppm)", "Ce (ppm)"]),
-    "stockholm": ("Carottes de sédiments", "Profil en profondeur", ["Site"],
+    "stockholm": ("Profil le long d’une carotte", "Profil en profondeur", ["Site"],
                   ["Sediment depth (cm)", "Pb (mg/kg)", "Cd (mg/kg)", "Cu (mg/kg)", "Zn (mg/kg)"]),
-    "yucatan": ("Eaux souterraines", "Piper", ["Sample", "Zone", "pH"],
+    "yucatan": ("Classification des eaux", "Piper", ["Sample", "Zone", "pH"],
                 ["Ca (mg/L)", "Mg (mg/L)", "SO4 (mg/L)", "Cl (mg/L)"]),
 }
 LINES = 4

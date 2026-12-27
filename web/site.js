@@ -114,7 +114,7 @@ async function open(request, label, kept, diagram = kept?.diagram) {
     table = { id: kept?.id ?? crypto.randomUUID(), label, request };
     if (kept) await restore(kept);
     settings = info.settings;
-    if (info.first) showTool(diagram);
+    if (info.first) showTool(options.renamed[diagram] || diagram);
     else openError(info.columns.some(c => c.name) ? "Ce tableau est lu, mais aucun diagramme n’est possible : "
       + "il faut au moins deux éléments ou oxydes, avec des valeurs. "
       : "Aucune colonne reconnue. ", el("button", { className: "link", onclick: showReading }, "Indiquer ce que sont les colonnes"));
@@ -2023,7 +2023,7 @@ function ownField() {
   if (["Facteur d'enrichissement", "Géoaccumulation (Igeo)", "Contamination (CF, PLI)"].includes(current)) return pollutionField();
   if (current === "Seuils écologiques (TEC, PEC)") return thresholdField();
   if (current === "Eau potable (UE, OMS)") return drinkingField();
-  if (current in APATITE_NOTES) return el("div", {}, el("p", { className: "note" }, APATITE_NOTES[current]));
+  if (current in MINERAL_NOTES) return el("div", {}, el("p", { className: "note" }, MINERAL_NOTES[current]));
   if (current === "Gibbs") return el("div", {}, el("p", { className: "note" },
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
   if (current === "Balance ionique") return el("div", {}, el("p", { className: "note" },
@@ -2099,11 +2099,13 @@ function drinkingField() {
 }
 
 const FIELD_NOTE = "Chaque ellipse contient environ 95 % des grains d’un groupe de l’article. Un grain hors des ellipses est courant : sur le porphyre de Taurus, 28 des 94 grains de forage tombent dans le champ des porphyres.";
-const APATITE_NOTES = {
-  "Apatite : roche ou gisement": "Les gabbros de dorsale et beaucoup de diorites sans minerai tombent aussi dans le champ des gisements. " + FIELD_NOTE,
-  "Apatite : type de gisement": "Pour des grains qui viennent d’un gisement. Avec Mg et Pb, un deuxième diagramme s’ajoute. " + FIELD_NOTE,
-  "Apatite : porphyres et skarns": "Pour des grains qui viennent d’un porphyre ou d’un skarn. " + FIELD_NOTE,
-  "Apatite : F, Cl, OH": "OH n’est pas mesuré : c’est la place que F et Cl laissent dans le minéral.",
+const MINERAL_NOTES = {
+  "Fertilité du magma (zircon, Lu et al. 2016)": "Le zircon garde la trace d’un magma oxydé et riche en eau, favorable aux porphyres à cuivre. Un magma fertile n’est pas forcément un gisement.",
+  "Oxybarométrie et température (zircon)": "En hauteur, l’oxydation du magma : son écart au tampon FMQ (Loucks et al. 2020, erreur ± 0,6 unité log). En largeur, la température de cristallisation, d’après le titane (Ferry & Watson 2007). À lire par population, pas grain par grain.",
+  "Roche ou gisement (apatite)": "Le grain vient-il d’un gisement, d’une carbonatite ou d’une roche sans minerai ? Les gabbros de dorsale et beaucoup de diorites sans minerai tombent aussi dans le champ des gisements. " + FIELD_NOTE,
+  "Type de gisement (apatite)": "De quel type de gisement vient le grain ? Pour des grains qui viennent d’un gisement. Avec Mg et Pb, un deuxième diagramme s’ajoute. " + FIELD_NOTE,
+  "Porphyre ou skarn (apatite)": "Quel porphyre, ou quel skarn ? Pour des grains qui viennent de l’un des deux. " + FIELD_NOTE,
+  "Halogènes F-Cl-OH (apatite)": "Ce qui remplit le site des halogènes : fluor, chlore ou OH. OH n’est pas mesuré : c’est la place que F et Cl laissent dans le minéral.",
 };
 
 /** The columns of a log: which core, which elements or minerals, which events across. */

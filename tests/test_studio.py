@@ -67,7 +67,7 @@ def test_the_page_gets_plain_json(rocks, zircons):
 
 def test_the_example_opens_on_a_figure_it_can_draw(rocks, zircons):
     assert rocks.describe()["first"] == "TAS" and rocks.settings["group"] == "Rock_type"
-    assert "oxydation" in zircons.describe()["first"] and zircons.settings["group"] == "Période"
+    assert "Oxybarométrie" in zircons.describe()["first"] and zircons.settings["group"] == "Période"
 
 
 def test_the_reading_is_reported():
@@ -921,15 +921,15 @@ TRACES_OF_DP3 = "Mg (ppm),Mn (ppm),Sr (ppm),Y (ppm),Ce (ppm),Eu (ppm),Yb (ppm),P
 def test_the_apatites_open_on_the_type_of_deposit():
     studio = Studio.example("taurus")
     about = studio.describe()
-    assert about["first"] == "Apatite : type de gisement" and studio.settings["group"] == "Description"
+    assert about["first"] == "Type de gisement (apatite)" and studio.settings["group"] == "Description"
     why = {d["name"]: d["why"] for d in about["diagrams"]}
-    assert why["Apatite : roche ou gisement"] is None
-    assert "Mg" in why["Apatite : porphyres et skarns"] and "F, Cl" in why["Apatite : F, Cl, OH"]
+    assert why["Roche ou gisement (apatite)"] is None
+    assert "Mg" in why["Porphyre ou skarn (apatite)"] and "F, Cl" in why["Halogènes F-Cl-OH (apatite)"]
     assert why["Sr/Y vs Y"] is None and "roches totales" in why["Sr/Y vs (La/Yb)N"]
 
 
 def test_rocks_get_no_apatite_diagram(rocks):
-    assert all(rocks.why_not(name, rocks.settings) for name in DIAGRAMS if name.startswith("Apatite"))
+    assert all(rocks.why_not(name, rocks.settings) for name in DIAGRAMS if "apatite" in name)
 
 
 @pytest.mark.parametrize("name, text", [
@@ -942,7 +942,7 @@ def test_rocks_get_no_apatite_diagram(rocks):
 ])
 def test_the_list_agrees_with_the_figures_for_apatites(name, text):
     studio = table(text)
-    for diagram in (d for d in DIAGRAMS if d.startswith("Apatite")):
+    for diagram in (d for d in DIAGRAMS if "apatite" in d):
         why = studio.why_not(diagram, studio.settings)
         try:
             studio.draw(diagram, {}, "png", 40)
@@ -954,14 +954,14 @@ def test_the_list_agrees_with_the_figures_for_apatites(name, text):
 
 def test_an_apatite_point_gives_its_scores():
     studio = Studio.example("taurus")
-    _, places = studio.show("Apatite : type de gisement", {}, 60)
+    _, places = studio.show("Type de gisement (apatite)", {}, 60)
     assert len(places["points"]) > 400
 
 
 def test_apatites_of_the_microprobe_do_not_open_on_the_tas():
     studio = table("Sample,P2O5 (wt%),CaO (wt%),SiO2 (wt%),Na2O (wt%),K2O (wt%),F (wt%),Cl (wt%)\n"
                    "a,41,54,0.2,0.1,0.01,2.1,0.5\nb,41,54,0.3,0.1,0.02,2.9,0.5\n")
-    assert studio.describe()["first"] == "Apatite : F, Cl, OH"
+    assert studio.describe()["first"] == "Halogènes F-Cl-OH (apatite)"
 
 
 # ── Log stratigraphique ───────────────────────────────────────────────────────
@@ -1395,3 +1395,31 @@ def test_error_bars_follow_the_unit():
         shown = lab.show(PROFILE, lab.settings | {"errors": 2, "profile_unit": unit})[1]
         return [round(e[0], 6) for e in shown["errors"]]
     assert bars("ppm") == [.02] * 6 and bars("ppb") == [20] * 6
+
+
+# ── The names of the diagrams ───────────────────────────────────────────────────
+
+def test_a_diagram_is_named_after_what_it_tells():
+    """"Zircon" or "Apatite" alone says what was analysed, not what the figure is for."""
+    for said in (*DIAGRAMS, *(title for title, *_ in accueil.SHOWN.values())):
+        assert not said.lower().startswith(("zircon", "apatite")), said
+    assert "Oxybarométrie et température (zircon)" in DIAGRAMS and accueil.SHOWN["zircons"][0] == "Oxybarométrie sur zircon"
+
+
+def test_what_was_kept_under_a_former_name_is_found_again():
+    lab, zone = Studio.example("taurus"), {"shape": "box", "x": [-2, 0], "y": [0, 2]}
+    s = lab.usable({"titles": {"Apatite : type de gisement": "Taurus"}, "zones": {"Apatite : type de gisement": [zone]}})
+    assert s["titles"] == {"Type de gisement (apatite)": "Taurus"} and s["zones"] == {"Type de gisement (apatite)": [zone]}
+    both = {"Apatite : type de gisement": "Avant", "Type de gisement (apatite)": "Après"}
+    assert lab.usable({"titles": both})["titles"] == {"Type de gisement (apatite)": "Après"}
+
+
+def test_every_former_name_leads_to_a_diagram():
+    assert set(OPTIONS["renamed"].values()) <= set(DIAGRAMS) and not set(OPTIONS["renamed"]) & set(DIAGRAMS)
+
+
+def test_each_mineral_diagram_says_what_it_is_for():
+    page = (ROOT / "web/site.js").read_text(encoding="utf-8")
+    notes = page[page.index("const MINERAL_NOTES"):]
+    notes = notes[:notes.index("\n};")]
+    assert all(f'"{name}":' in notes for name in DIAGRAMS if "zircon" in name or "apatite" in name)

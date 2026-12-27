@@ -30,7 +30,7 @@ from geochem import uncertainty
 from geochem.aliases import ALIASES
 from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FILL_LABELS, MAX_NAMES, OUTLINES, PALETTE_LABELS,
-    SHAPE_LABELS, file_name, group_columns,
+    RENAMED, SHAPE_LABELS, file_name, group_columns,
 )
 from geochem.customize import PlotConfig, all_offsets, customize
 from geochem.diagrams.apatite import deposit_pairs, discriminant, elements_of, halogen_sites, percent_as_ppm, with_metals
@@ -79,13 +79,14 @@ EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv
 
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
-FIRST = ["Apatite : type de gisement", "Apatite : F, Cl, OH", "TAS", "Zircon : oxydation et température", "Piper", PROFILE]
+FIRST = ["Type de gisement (apatite)", "Halogènes F-Cl-OH (apatite)", "TAS", "Oxybarométrie et température (zircon)", "Piper", PROFILE]
 INDICES = {"Facteur d'enrichissement": "EF", "Géoaccumulation (Igeo)": "Igeo", "Contamination (CF, PLI)": "CF"}
 SEDIMENTS = "Seuils écologiques (TEC, PEC)"
 DRINKING = "Eau potable (UE, OMS)"
-APATITES = {"Apatite : roche ou gisement": ("DP1-1", "DP1-2"), "Apatite : type de gisement": ("DP2-1-1", "DP2-1-2"),
-            "Apatite : porphyres et skarns": ("DP3-1", "DP3-2", "DP3-3")}
-HALOGENS = "Apatite : F, Cl, OH"
+APATITES = {"Roche ou gisement (apatite)": ("DP1-1", "DP1-2"), "Type de gisement (apatite)": ("DP2-1-1", "DP2-1-2"),
+            "Porphyre ou skarn (apatite)": ("DP3-1", "DP3-2", "DP3-3")}
+HALOGENS = "Halogènes F-Cl-OH (apatite)"
+FERTILITY, REDOX = "Fertilité du magma (zircon, Lu et al. 2016)", "Oxybarométrie et température (zircon)"
 
 NEEDS = {
     "TAS": ["SiO2", "Na2O", "K2O"],
@@ -104,8 +105,8 @@ NEEDS = {
     "Sr/Y vs Y": ["Sr", "Y"],
     "(La/Yb)N vs Y": ["La", "Yb", "Y"],
     "Sr/Y vs (La/Yb)N": ["Sr", "Y", "La", "Yb"],
-    "Zircon : fertilité (Lu et al. 2016)": ["Hf", "Y", "Ce", "Nd", "Sm", "Eu", "Gd", "Dy", "Yb"],
-    "Zircon : oxydation et température": ["Hf", "Ce", "U", "Ti"],
+    FERTILITY: ["Hf", "Y", "Ce", "Nd", "Sm", "Eu", "Gd", "Dy", "Yb"],
+    REDOX: ["Hf", "Ce", "U", "Ti"],
     "Piper": MAJOR, "Schoeller": MAJOR, "Balance ionique": MAJOR, "Gibbs": ["Ca", "Na", "HCO3", "Cl"],
 }
 
@@ -228,7 +229,10 @@ def default_settings(df, group=None) -> dict:
 
 def clean_settings(given, defaults: dict, df) -> dict:
     """The usable part of `given` (a page or a file sent it), over the defaults."""
-    given = given if isinstance(given, dict) else {}
+    given = dict(given) if isinstance(given, dict) else {}
+    for key in ("titles", "zones"):
+        if isinstance(by_name := given.get(key), dict):
+            given[key] = {RENAMED[k]: v for k, v in by_name.items() if k in RENAMED} | {k: v for k, v in by_name.items() if k not in RENAMED}
     kept = dict(defaults)
     kept |= {k: given[k] for k, usable in _rules(df).items() if k in given and usable(given[k])}
     for key, known in (("elements", _chemistry_cols(df)), ("columns", profile_columns(df)), ("metals", METALS), ("formats", EXPORT_FORMATS)):
@@ -676,18 +680,18 @@ class Studio:
             return None
         if name.startswith("Isochrone"):
             return self._why_no_isochron(name, df, settings)
-        if name.startswith("Zircon"):
+        if name in (FERTILITY, REDOX):
             if gone := missing(*NEEDS[name]):
                 return gone
             if not _is_zircon(df):
                 return "Réservé aux zircons"
-            if "oxydation" in name and not (delta_fmq(df).notna()
+            if name == REDOX and not (delta_fmq(df).notna()
                                             & ti_in_zircon(df["Ti"], 1.0, 0.7).notna()).any():
                 return "Il faut des grains avec Ce, U et Ti au-dessus de zéro"
             return None
         if name in APATITES or name == HALOGENS:
             return self._why_no_apatite(name, with_metals(df))
-        if family in ("Traces", "Fertilité"):
+        if family in ("Traces", "Magma : fertilité et oxydation"):
             mineral = _is_zircon(df) or is_apatite(df) and name not in ("Sr/Y vs Y", "(La/Yb)N vs Y")
             return missing(*NEEDS[name]) or ("Réservé aux roches totales" if mineral else None)
         if family == "Environnement : eaux":
@@ -712,7 +716,7 @@ class Studio:
             if halogen_sites(df)["OH"].isna().all():
                 return "Il faut F et Cl dans la même analyse"
             return "F et Cl semblent en % mais sont lus en ppm : change leur unité dans les colonnes" if percent_as_ppm(df) else None
-        pairs = {"Apatite : roche ou gisement": [("DP1-1", "DP1-2")], "Apatite : type de gisement": deposit_pairs(df)}.get(
+        pairs = {"Roche ou gisement (apatite)": [("DP1-1", "DP1-2")], "Type de gisement (apatite)": deposit_pairs(df)}.get(
             name, [("DP3-1", "DP3-2"), ("DP3-1", "DP3-3")])
         drawn = any((discriminant(df, x).notna() & discriminant(df, y).notna()).any() for x, y in pairs)
         return None if drawn else "Il faut une analyse où tous ces éléments sont au-dessus de zéro : " + ", ".join(needed)
@@ -1161,7 +1165,7 @@ OPTIONS = {
     "standards": {"norm_ree": _standard_choices(REE_STANDARDS), "norm_spider": _standard_choices(SPIDER_STANDARDS)},
     "guidelines": [[key, g.label, g.source] for key, g in GUIDELINES.items()],
     "backgrounds": [[key, b.label, b.source] for key, b in BACKGROUNDS.items()],
-    "names": _name_choices(), "units": list(UNITS),
+    "names": _name_choices(), "units": list(UNITS), "renamed": RENAMED,
     "palettes": [[label, name, [matplotlib.colors.to_hex(c) for c in palette_colors(name, 6)]]
                  for name, label in PALETTE_LABELS.items()],
     "shapes": [[label, code] for label, code in SHAPE_LABELS.items()],

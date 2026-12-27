@@ -168,7 +168,7 @@ def _discrimination(df, pairs, title, group_col, figsize):
         _scatter_by_group(ax, df, scores[x], scores[y], group_col)
         if ax.get_legend():
             ax.get_legend().remove()
-        ax.set_xlabel(x); ax.set_ylabel(y)
+        ax.set_xlabel(f"Discriminant function {x}"); ax.set_ylabel(f"Discriminant function {y}")
     fig.suptitle(title)
     fig.tight_layout()
     shared_legend(fig)
@@ -185,7 +185,7 @@ def apatite_source(df, group_col=None, figsize=None) -> plt.Figure:
     Apatite of ore deposits, of carbonatites or of unmineralized rocks (figure 7a of Mao
     et al. 2016). Mid-ocean ridge gabbros and many diorites also fall in the ore field.
     """
-    return _discrimination(df, [("DP1-1", "DP1-2")], "Apatite source (Mao et al. 2016)", group_col, figsize)
+    return _discrimination(df, [("DP1-1", "DP1-2")], "Rock or ore deposit, from apatite (Mao et al. 2016)", group_col, figsize)
 
 
 def deposit_pairs(df) -> list:
@@ -201,13 +201,13 @@ def apatite_deposit(df, group_col=None, figsize=None) -> plt.Figure:
     Type of deposit (figures 8a and 8c of Mao et al. 2016), for grains that come from one.
     Porphyries and skarns overlap: apatite_porphyry() tells them apart better.
     """
-    return _discrimination(df, deposit_pairs(df), "Apatite, type of deposit (Mao et al. 2016)", group_col, figsize)
+    return _discrimination(df, deposit_pairs(df), "Type of ore deposit, from apatite (Mao et al. 2016)", group_col, figsize)
 
 
 def apatite_porphyry(df, group_col=None, figsize=None) -> plt.Figure:
     """Porphyries and skarns (figures 10a and 10b of Mao et al. 2016), for grains that come from one."""
     return _discrimination(df, [("DP3-1", "DP3-2"), ("DP3-1", "DP3-3")],
-                           "Apatite of porphyries and skarns (Mao et al. 2016)", group_col, figsize)
+                           "Porphyry or skarn, from apatite (Mao et al. 2016)", group_col, figsize)
 
 
 # ── F, Cl, OH ────────────────────────────────────────────────────────────────────
