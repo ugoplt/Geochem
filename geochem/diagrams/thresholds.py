@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from ..style import mark_reference
-from .environment import METALS, _ppm
+from .environment import METALS, _ppm, not_a_soil
 from .patterns import plot_patterns
 from .water import LABELS as _IONS, is_water
 
@@ -64,8 +64,8 @@ def limited_metals(df: pd.DataFrame) -> list[str]:
 
 def sediment_quality(df: pd.DataFrame, group_col: str = None, elements=None) -> plt.Figure:
     """Each metal between its threshold and its probable effect concentration."""
-    if is_water(df):
-        raise ValueError("Sediments are required, not water")
+    if not_a_soil(df):
+        raise ValueError("Sediments are required, not water or grains of a mineral")
     metals = [m for m in limited_metals(df) if not elements or m in elements]
     if not metals:
         raise ValueError(f"At least one of {', '.join(SEDIMENT)} is required")

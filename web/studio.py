@@ -66,7 +66,9 @@ from geochem.uncertainty import average, error_bars, stem
 from geochem.together import FILE, SHEET
 from geochem.spectrum import YOUNGEST, grain_ages, has_ages
 from geochem.units import UNITS
-from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, METALS, REFERENCES, indices, metals_of, references_of
+from geochem.diagrams.environment import (
+    BACKGROUNDS, DEEPEST, METALS, REFERENCES, indices, metals_of, not_a_soil, references_of,
+)
 from geochem.diagrams.granite import MIN_SIO2
 from geochem.diagrams.thresholds import GUIDELINES, SEDIMENT, limited_metals, over_limit
 from geochem.diagrams.water import MAJOR, charge_balance, is_water
@@ -217,11 +219,6 @@ def _rules(df) -> dict:
         "average": _one_of(None, "name", "stem"),
         "threshold": _within(1.5, 6), "per_group": _flag, "drop": _flag, "hide_materials": _flag,
     }
-
-
-def _not_a_soil(df) -> bool:
-    """Water, or grains of a mineral: a U-Pb ratio is measured on nothing else."""
-    return is_water(df) or _is_zircon(df) or is_apatite(df) or bool({PB6U8, U8PB6, PB7U5} & set(df.columns))
 
 
 def _comes_back(df) -> bool:
@@ -763,7 +760,7 @@ class Studio:
         if name in INDICES:
             return self._why_no_index(name, df, settings)
         if name == SEDIMENTS:
-            if _not_a_soil(df):
+            if not_a_soil(df):
                 return "Réservé aux sols et aux sédiments"
             return None if set(limited_metals(df)) & set(settings["metals"] or SEDIMENT) else \
                 f"Il faut au moins un de ces métaux : {', '.join(SEDIMENT)}"
@@ -891,7 +888,7 @@ class Studio:
     def _why_no_index(self, name, df, s):
         """Why no pollution index."""
         kw = self._arguments(name, s)
-        if _not_a_soil(df):
+        if not_a_soil(df):
             return "Réservé aux sols et aux sédiments"
         if kw["background"] == DEEPEST and not any(c in df.columns and df[c].notna().any() for c in LEVELS):
             return "Il manque la profondeur, pour prendre le fond de la carotte comme référence"
