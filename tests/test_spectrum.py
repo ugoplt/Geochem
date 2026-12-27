@@ -204,6 +204,24 @@ AB2 spot 2,210,41000,1.4,20.60,3.0,0.056,4.0,0.0084,2.0,0.50,53.9,1.1,55.3,2.2,,
 """
 
 
+@pytest.mark.parametrize("excel", [False, True])
+def test_many_lines_about_the_sample_above_the_table(tmp_path, excel):
+    """A form of twenty lines first: place, method, laboratory…"""
+    about = [["Aliquot Name", "X-1"], ["Age", "Archean"], ["Rock Type", "Gneiss"], ["Latitude (WGS84)", 45.1], ["Elevation (m ASL)", 3909],
+             *[[f"Setting {i}", f"value {i}"] for i in range(16)], [None, None]]
+    names = [[None, "U", "Th", "206Pb*", "± 1σ", "207Pb*", "± 1σ", "Best Age", "± 1σ"], ["Analysis ID", "(ppm)", "(ppm)", "238U", "(Ma)", "235U", "(Ma)", "(Ma)", "(Ma)"]]
+    rows = [[f"X-1 Spot {i}", 300 + i, 140 + i, 2812 + i, 33, 2806 + i, 15, 2802 + i, 11] for i in range(5)]
+    width = len(names[0])
+    table = pd.DataFrame([[*row, *[None] * (width - len(row))] for row in [*about, *names, *rows]])
+    if excel:
+        table.to_excel(path := tmp_path / "t.xlsx", header=False, index=False)
+    else:
+        table.to_csv(path := tmp_path / "t.csv", header=False, index=False)
+    df = geochem.load(path).canonical_df()
+    assert list(df["Best age"]) == [2802 + i for i in range(5)] and list(df["U"]) == [300 + i for i in range(5)]
+    assert list(df["Best age" + ERROR]) == [22] * 5
+
+
 def test_the_table_of_squid(tmp_path):
     """The software of the SHRIMP: units before the names, an age for each correction of the common lead."""
     pd.DataFrame([

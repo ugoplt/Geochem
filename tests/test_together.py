@@ -66,6 +66,24 @@ def test_the_sheet_of_standards_stays_out(book):
     assert any("Standard-data" in n and "côté" in n for n in data.notes)
 
 
+@pytest.mark.parametrize("name", ["Marked as altered", "Rejected analyses", "Exclus", "Outliers"])
+def test_what_the_author_set_apart_stays_apart(book, name):
+    data = book(**{"Primary": NORTH, name: SOUTH})
+    assert data.sheet != "*" and data.together == ["Primary", name]
+
+
+def test_a_sheet_that_explains_the_columns_is_not_data(book):
+    data = book(Definitions=[["Sample", "SiO2", "MgO", "Zr", "Sr"], ["Unique identifier", "Silica", "Magnesia", "By XRF", "By XRF"], ["Text", *["Number"] * 4]],
+                Data=NORTH)
+    assert data.sheet == "Data" and data.sheets == ["Data"] and len(data.df) == 2
+
+
+def test_a_sheet_without_chemistry_beside_them(book):
+    data = book(Places=[["Sample", "Latitude", "Longitude"], ["N1", 45.1, 3.2], ["S1", 44.1, 3.9]], North=NORTH, South=SOUTH)
+    assert data.sheet == "*" and len(data.df) == 5
+    assert data.canonical_df().set_index("Sample").loc["S1", "Latitude"] == 44.1
+
+
 def test_analyses_only_numbered_are_not_the_same(book):
     data = book(DYZ_1=[["Spot", "Best age (Ma)", "±"], *[[i, 300 + i, 3] for i in range(4)]],
                 DYZ_2=[["Spot", "Best age (Ma)", "±"], *[[i, 900 + i, 9] for i in range(4)]])

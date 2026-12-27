@@ -21,7 +21,9 @@ from .units import factor
 ALL = "*"                              # asked for as a sheet: those with the same columns, together
 SHEET, FILE = "Feuille", "Fichier"     # the column that says where each row comes from
 _METERS = {"m": 1.0, "cm": 0.01, "mm": 0.001, "km": 1000.0}
-CHECKS = re.compile(r"standard|\bstd|r[eé]f[eé]rence|blank|blanc|[eé]talon|plotdat|\bqc\b", re.I)
+# standards, and what the author set apart
+CHECKS = re.compile(r"standard|\bstd|r[eé]f[eé]rence|blank|blanc|[eé]talon|plotdat|\bqc\b|"
+                     r"alter(ed|ation)|alt[eé]r[eé]|reject|rejet|exclu|discard|outlier|discordant|[eé]cart[eé]", re.I)
 
 
 # ── What goes with what ─────────────────────────────────────────────────────────
@@ -236,7 +238,8 @@ def gather(tables: dict[str, RecognizedDataset], column: str,
         if family is None:
             families.append(family := {})
         family[name] = table
-    families = [{name: family[name] for name in order if name in family} for family in families]
+    order = [*order, *tables]
+    families = [{name: family[name] for name in sorted(family, key=order.index)} for family in families]
     main, *others = families
     data, beside, apart = stack(main, column), [], []
     for family in others:

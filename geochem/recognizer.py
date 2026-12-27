@@ -556,7 +556,9 @@ def _find_header(rows: list) -> tuple[int, int, int]:
     header is the first row with several cells (a title has only one).
     """
     best = (0, 0, 0)
-    for i, row in enumerate(rows[:20]):
+    for i, row in enumerate(rows[:80]):
+        if i >= 20 and best[0] >= 3:             # further only under a form about the sample
+            break
         cells = _filled(row)
         best = max(best, (_score_columns(cells), len(cells), -i))
     if best[0] < 3:
@@ -1010,6 +1012,12 @@ def _join(base: RecognizedDataset, other: RecognizedDataset) -> bool:
     return True
 
 
+def _only_words(ds: RecognizedDataset) -> bool:
+    """A sheet that explains the columns: "SiO2" is there, with not one number under it."""
+    numbers = [c.raw_name for c in ds.columns if c.canonical and c.canonical not in ("Sample", "Rock_type", "Group")]
+    return bool(numbers) and not any(ds._numbers(raw).notna().any() for raw in numbers)
+
+
 def _load_excel(path: Path, sheet: str | None = None) -> RecognizedDataset:
     """
     The sheet asked for, else the richest one, completed by the sheets that describe
@@ -1045,6 +1053,7 @@ def _load_excel(path: Path, sheet: str | None = None) -> RecognizedDataset:
             tables[main].notes.insert(0, f"Une feuille par échantillon : {len(reports)} feuilles réunies")
     if not tables:
         raise refused or ValueError("classeur vide")
+    tables = {name: table for name, table in tables.items() if not _only_words(table)} or tables
     sheets = [name for name, table in tables.items() if _chemistry(table) or instruments.is_counts(table.df)
               or any(c.canonical in (*UPB_AGES, BEST_AGE) for c in table.columns)]
     if sheet not in (None, together.ALL, *sheets):
