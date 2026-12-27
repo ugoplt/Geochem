@@ -15,8 +15,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from ..aliases import PB6U8, PB7U5, U8PB6
 from ..iron import total_feo
+from ..recognizer import PB6U8, PB7U5, U8PB6
 from ..style import mark_reference
 from .fertility import _is_zircon, is_apatite
 from .patterns import plot_patterns
