@@ -61,8 +61,8 @@ EXAMPLES = {"Roches totales": ("Rock_type", "Majeurs"),
             "Isochrones d'Arizona": ("Sample", "Isotopes"),
             "Carottes de sédiments": ("Site", "Coupes et carottes"),
             "Eaux du Yucatán": ("Zone", "Environnement : eaux"),
-            "Apatites de Taurus (USGS)": ("Description", "Apatites"),
-            "Zircons d'Alaska (USGS)": ("Période", "Fertilité")}
+            "Apatites de Taurus (USGS)": ("Description", "Apatite : origine et composition"),
+            "Zircons d'Alaska (USGS)": ("Période", "Magma : fertilité et oxydation")}
 
 # Published tables, credited in examples/published/README.md: (file, credit)
 PUBLISHED = {

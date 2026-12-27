@@ -46,15 +46,15 @@ DIAGRAMS = {
     "Pb-Pb":                                     (pb_pb, "Isotopes", {}),
     "Isochrone Rb-Sr":                           (rb_sr_isochron, "Isotopes", {}),
     "Isochrone Sm-Nd":                           (sm_nd_isochron, "Isotopes", {}),
-    "Sr/Y vs Y":                                 (sr_y, "Fertilité", {}),
-    "(La/Yb)N vs Y":                             (la_yb, "Fertilité", {}),
-    "Sr/Y vs (La/Yb)N":                          (fertility_crossplot, "Fertilité", {}),
-    "Zircon : fertilité (Lu et al. 2016)":       (zircon_fertility, "Fertilité", {}),
-    "Zircon : oxydation et température":         (zircon_redox, "Fertilité", {}),
-    "Apatite : roche ou gisement":               (apatite_source, "Apatites", {}),
-    "Apatite : type de gisement":                (apatite_deposit, "Apatites", {}),
-    "Apatite : porphyres et skarns":             (apatite_porphyry, "Apatites", {}),
-    "Apatite : F, Cl, OH":                       (apatite_halogens, "Apatites", {}),
+    "Sr/Y vs Y":                                 (sr_y, "Magma : fertilité et oxydation", {}),
+    "(La/Yb)N vs Y":                             (la_yb, "Magma : fertilité et oxydation", {}),
+    "Sr/Y vs (La/Yb)N":                          (fertility_crossplot, "Magma : fertilité et oxydation", {}),
+    "Fertilité du magma (zircon, Lu et al. 2016)":(zircon_fertility, "Magma : fertilité et oxydation", {}),
+    "Oxybarométrie et température (zircon)":   (zircon_redox, "Magma : fertilité et oxydation", {}),
+    "Roche ou gisement (apatite)":             (apatite_source, "Apatite : origine et composition", {}),
+    "Type de gisement (apatite)":              (apatite_deposit, "Apatite : origine et composition", {}),
+    "Porphyre ou skarn (apatite)":             (apatite_porphyry, "Apatite : origine et composition", {}),
+    "Halogènes F-Cl-OH (apatite)":             (apatite_halogens, "Apatite : origine et composition", {}),
     "Profil en profondeur":                      (depth_profile, "Coupes et carottes", {}),
     "Log stratigraphique":                       (strat_log, "Coupes et carottes", {}),
     "Facteur d'enrichissement":                  (enrichment_factor, "Environnement : sols et sédiments", {}),
@@ -75,6 +75,16 @@ DIAGRAMS = {
     "Dendrogramme":                              (dendrogram, "Statistiques", {}),
     "Densité de points (2D)":                    (density_scatter, "Statistiques", {}),
     "Matériaux de référence":                    (measured_vs_recommended, "Qualité des mesures", {}),
+}
+
+# Names that settings already saved may still hold
+RENAMED = {
+    "Zircon : fertilité (Lu et al. 2016)": "Fertilité du magma (zircon, Lu et al. 2016)",
+    "Zircon : oxydation et température": "Oxybarométrie et température (zircon)",
+    "Apatite : roche ou gisement": "Roche ou gisement (apatite)",
+    "Apatite : type de gisement": "Type de gisement (apatite)",
+    "Apatite : porphyres et skarns": "Porphyre ou skarn (apatite)",
+    "Apatite : F, Cl, OH": "Halogènes F-Cl-OH (apatite)",
 }
 
 FAMILIES = list(dict.fromkeys(family for _, family, _ in DIAGRAMS.values()))
