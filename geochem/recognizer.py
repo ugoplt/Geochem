@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 
 from . import instruments, uncertainty
 from .aliases import ALIASES, ISOTOPE_RATIOS, oxide_fraction, recognize, recognize_dataframe, recognize_level
-from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, parse_unit, split_unit
+from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, parse_unit, split_unit, unit_in, written_unit
 
 # Which canonical names belong to which geochemical group
 MAJOR_OXIDES = {"SiO2","TiO2","Al2O3","Fe2O3","FeO","Fe2O3T","FeOT","MnO","MgO","CaO","Na2O","K2O","P2O5","Cr2O3","NiO","LOI","Total"}
@@ -46,6 +46,7 @@ class RecognizedDataset:
     across: bool = False                             # the samples were in columns
     row_units: dict[str, str] = field(default_factory=dict)   # units written under the headers
     without_unit: dict[str, str] = field(default_factory=dict)      # {header: element}, when the file says no unit
+    spelled: dict[str, str] = field(default_factory=dict)     # row_units as the file writes them: "mg/kg" for "ppm"
 
     @property
     def majors(self) -> list[str]:
@@ -127,6 +128,16 @@ class RecognizedDataset:
             if columns:
                 return columns[self._best({raw: self._numbers(raw) for raw in columns})].unit
         return ""
+
+    @property
+    def shown_units(self) -> dict[str, str]:
+        """{name: unit} of the concentrations of canonical_df(), as the file writes it: "mg/kg", where the table is in ppm."""
+        used, found = self.used, {}
+        for c in self.columns:
+            if c.raw_name in used and _canonical_unit(c.canonical) in ("wt%", "ppm") and oxide_fraction(c.raw_name, c.canonical) == 1:
+                spelled = self.spelled.get(c.raw_name) or unit_in(c.raw_name)
+                found[c.canonical] = spelled if spelled and parse_unit(spelled) == c.unit else c.unit
+        return found
 
     @property
     def used(self) -> set[str]:
@@ -770,7 +781,9 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
                          + ", ".join(df.loc[extra, names].astype(str)))
             df = df[~extra]
 
+    under = df.iloc[0] if len(df) else {}
     df, row_units, every_unit = _pop_units_row(df, mapping)
+    spelled = {raw: unit for raw in every_unit if (unit := written_unit(under[raw]))}
     reading = instruments.Reading(df, mapping, row_units, above)
     df, notes = reading.df, notes + reading.notes
     row_units |= reading.units
@@ -822,7 +835,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
                for raw, canonical in mapping.items()]
     return RecognizedDataset(df=df.reset_index(drop=True), columns=columns, notes=notes,
                              lines=[int(i) if i > 0 else None for i in df.index], across=upright is not table,
-                             row_units=every_unit, without_unit=reading.elements)
+                             row_units=every_unit, without_unit=reading.elements, spelled=spelled)
 
 
 def _chemistry(dataset: RecognizedDataset) -> list[str]:
@@ -864,6 +877,7 @@ def _join(base: RecognizedDataset, other: RecognizedDataset) -> bool:
     base.df = joined.reset_index(drop=True)
     base.columns += added
     base.without_unit |= {c.raw_name: other.without_unit[c.raw_name] for c in added if c.raw_name in other.without_unit}
+    base.spelled |= {c.raw_name: other.spelled[c.raw_name] for c in added if c.raw_name in other.spelled}
     base.notes += [note for note in other.notes if note not in base.notes]
     return True
 

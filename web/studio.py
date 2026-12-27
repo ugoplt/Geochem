@@ -152,6 +152,8 @@ ZONE_RULES = {
 }
 
 # Centimeters
+# What a profile can show its concentrations in, in the order of the list
+PROFILE_UNITS = ("ppm", "mg/kg", "µg/g", "ppb", "µg/kg", "ng/g", "ppt", "wt%", "g/kg", "mg/L", "µg/L", "ng/L")
 LOG_SIZES = {"log_height": (5, 60), "log_curve_width": (1.5, 12), "log_bed_width": (1, 8), "log_layer_width": (0.5, 5),
              "log_facies_width": (0.5, 6)}
 
@@ -176,6 +178,7 @@ def _rules(df) -> dict:
         "density_x": _one_of(None, *numeric), "density_y": _one_of(None, *numeric),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
+        "profile_unit": _one_of("file", *PROFILE_UNITS),
         **dict.fromkeys(("curves", "layers", "beds", "facies", "ages"), lambda v: _text(v) and len(v) <= 6000),
         "log_facies_text": _one_of("auto", "code", "name"), "log_picto_size": _within(0.5, 3),
         "log_language": _one_of("en", "fr"),
@@ -201,7 +204,7 @@ def default_settings(df, group=None) -> dict:
     return {
         "group": group, "palette": "Okabe-Ito", "shape": "varied", "fill": "full",
         "color": "#0072B2", "size": 25 if crowded else 50, "alpha": 0.75 if crowded else 1.0,
-        "outline": "Noir", "outline_width": 0.8, "groups": {}, "column_points": {}, "column_areas": {}, "points": {}, "zones": {},
+        "outline": "Noir", "outline_width": 0.8, "groups": {}, "column_points": {}, "column_areas": {}, "column_units": {}, "points": {}, "zones": {},
         "names": False, "names_col": None, "named": [], "names_size": 7,
         "titles": {}, "title_size": 12, "title_bold": True, "font": "sans-serif",
         "font_size": 10, "label_size": 11, "tick_size": 9, "grid": False,
@@ -209,7 +212,7 @@ def default_settings(df, group=None) -> dict:
         "elements": [], "clr": False, "age": None, "age_column": False,
         "norm_ree": "PAAS_McLennan1989", "norm_spider": "CI_Palme2014",
         "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003, "density_x": None, "density_y": None,
-        "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log",
+        "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
         "curves": "", "layers": "", "beds": "", "facies": "", "ages": "", "log_columns": None, "log_facies_text": "auto", 
         "log_facies_width": 1.4, "log_picto_size": 1, "log_language": "en", "log_points": True, "log_colors": None,
         "log_key": "", "log_key_place": "bottom", "log_window": "", "log_scale": "", "log_step": None,
@@ -238,6 +241,8 @@ def clean_settings(given, defaults: dict, df) -> dict:
     for key, rules in (("column_points", GROUP_RULES), ("column_areas", AREA_RULES)):
         if isinstance(columns := given.get(key), dict):
             kept[key] = _styles({c: s for c, s in columns.items() if len(str(c)) <= 200}, rules)
+    if isinstance(units := given.get("column_units"), dict):
+        kept["column_units"] = {c: u for c, u in units.items() if len(str(c)) <= 200 and u in PROFILE_UNITS}
     if isinstance(zones := given.get("zones"), dict):
         kept["zones"] = {k: found for k, v in zones.items() if k in DIAGRAMS and isinstance(v, list) and (found := _zones(v))}
     if isinstance(points := given.get("points"), dict):
@@ -426,6 +431,7 @@ class Studio:
             "elements": [c for c in _chemistry_cols(df) if df[c].notna().any()],
             "numeric": _numeric_cols(df),
             "columns_of_profile": profile_columns(df), "level_range": self._level_range(), "level_unit": self.dataset.level_unit or "",
+            "profile_units": self._profile_units,
             "metals": metals_of(df, settings["background"]), "references": references_of(df),
             "limited": limited_metals(df),
             "levels": any(c in df.columns and df[c].notna().any() for c in LEVELS),
@@ -502,6 +508,8 @@ class Studio:
             s["age"] = None
         if missing_for_age(self.df, "Age", self.initial):
             s["age_column"] = False
+        if s["profile_unit"] not in self._profile_units:
+            s["profile_unit"] = "file"
         return s
 
     # ── Initial isotope ratios ──
@@ -709,6 +717,17 @@ class Studio:
         drawn = any((discriminant(df, x).notna() & discriminant(df, y).notna()).any() for x, y in pairs)
         return None if drawn else "Il faut une analyse où tous ces éléments sont au-dessus de zéro : " + ", ".join(needed)
 
+    @property
+    def _profile_units(self) -> list[str]:
+        """What a concentration can be shown in: per liter only in a water."""
+        return [u for u in PROFILE_UNITS if self.dataset.water or not u.endswith("/L")]
+
+    def _units(self, s) -> dict[str, str]:
+        """The unit of each column of a profile: its own, else the one of all the elements, else the one of the file."""
+        given, possible = self.dataset.shown_units, self._profile_units
+        every = {c: s["profile_unit"] for c in self.df if _canonical_unit(c) == "ppm"} if s["profile_unit"] in possible else {}
+        return given | every | {c: u for c, u in s["column_units"].items() if u in possible}
+
     def _core(self, s) -> str | None:
         """The one core to draw, when the points are colored by core."""
         return s["core"] if s["group"] and s["core"] in set(self.df[s["group"]].dropna().astype(str)) else None
@@ -871,7 +890,7 @@ class Studio:
         if name == "ACP (biplot)":
             kw["transform"] = "clr" if s["clr"] else "none"
         if name == PROFILE:
-            kw |= {"unit": self.dataset.level_unit, "only": self._core(s), "marks": s["marks"], "band": s["band_color"], "areas": s["column_areas"],
+            kw |= {"unit": self.dataset.level_unit, "units": self._units(s), "only": self._core(s), "marks": s["marks"], "band": s["band_color"], "areas": s["column_areas"],
                    "elements": s["columns"], "colors": palette_colors(s["column_colors"], MAX_COLUMNS)}
         if name == LOG:
             kw |= {"unit": self.dataset.level_unit, "only": self._core(s), "points": s["log_points"], "areas": s["column_areas"],
@@ -1009,6 +1028,9 @@ class Studio:
         corners = [ax.get_position().p0 for ax in fig.axes]
         panels, points, errors = [], [], []
         columns = [{"name": name, "area": area} for name, area in getattr(fig, "_areas", {}).items()]
+        for column in columns:
+            if unit := getattr(fig, "_units", {}).get(column["name"]):
+                column["unit"] = unit
         known = [c["name"] for c in columns]
 
         def written(ax, side):

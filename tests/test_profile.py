@@ -289,3 +289,83 @@ def test_long_numbers_do_not_touch_on_the_scale():
     for b in boxes:
         places[round(b.y0)].append(b)
     assert all(a.x1 < b.x0 for row in places.values() for a, b in zip(row, row[1:]))
+
+
+# ── Units of the columns ──
+
+def drawn_values(fig, element):
+    dots, = [c for c in panel(fig, element).collections if isinstance(c, PathCollection)]
+    return dots.get_offsets()[:, 0].tolist()
+
+
+def test_elements_are_in_ppm_unless_told(core):
+    fig = depth_profile(core, elements=["Pb", "Zn", "SiO2"])
+    assert {"Oxides (wt%)", "Elements (ppm)"} <= set(texts(fig)) and fig._units == {"SiO2": "wt%", "Pb": "ppm", "Zn": "ppm"}
+
+
+@pytest.mark.parametrize("unit, times", [
+    ("ppb", 1000), ("µg/kg", 1000), ("mg/kg", 1), ("µg/g", 1), ("ug/g", 1), ("wt%", 1e-4), ("ppt", 1e6), ("mg/L", 1)])
+def test_one_unit_for_every_element(core, unit, times):
+    fig = depth_profile(core, elements=["Pb", "Zn", "SiO2", "eNd"], units=unit)
+    assert f"Elements ({unit.replace('ug', 'µg')})" in texts(fig)
+    assert {"Oxides (wt%)", "Isotopes"} <= set(texts(fig))              # these keep theirs
+    assert drawn_values(fig, "Pb") == pytest.approx(list(core["Pb"] * times))
+    assert drawn_values(fig, "SiO2") == pytest.approx(list(core["SiO2"]))
+    low, high = panel(fig, "Pb").get_xlim()
+    assert low < min(drawn_values(fig, "Pb")) and max(drawn_values(fig, "Pb")) < high
+
+
+def test_columns_of_the_same_unit_are_side_by_side(core):
+    df = core.assign(Hg=core["Pb"] / 1000, Cu=core["Zn"], MnO=0.1 + core["Depth"] / 100)
+    fig = depth_profile(df, elements=["Hg", "Pb", "Cu", "MnO", "SiO2"], units={"Hg": "ppb", "MnO": "ppm"})
+    names = [ax.get_label() for ax in fig.axes if ax.get_label() not in ("scale", "events")]
+    headers = [t for t in texts(fig) if t.startswith(("Oxides", "Elements"))]
+    assert sorted(headers) == ["Elements (ppb)", "Elements (ppm)", "Oxides (ppm)", "Oxides (wt%)"]
+    assert set(names[:2]) == {"MnO", "SiO2"} and names[2:] in (["Hg", "Pb", "Cu"], ["Pb", "Cu", "Hg"], ["Hg", "Cu", "Pb"], ["Cu", "Pb", "Hg"])
+    assert drawn_values(fig, "MnO") == pytest.approx(list(df["MnO"] * 1e4))
+
+
+def test_the_area_and_the_curves_of_cores_are_in_the_unit(core):
+    fig = depth_profile(core, elements=["Pb"], units="ppb")
+    area, = [c for c in panel(fig, "Pb").collections if not isinstance(c, PathCollection)]
+    assert area.get_paths()[0].vertices[:, 0].max() == pytest.approx(core["Pb"].max() * 1000)
+    both = pd.concat([core.assign(Core="A"), core.assign(Core="B")])
+    fig = depth_profile(both, group_col="Core", elements=["Pb"], units="ppb")
+    curves = [li for li in panel(fig, "Pb").lines if li.get_label() == "_curve"]
+    assert len(curves) == 2 and max(curves[0].get_xdata()) == pytest.approx(core["Pb"].max() * 1000)
+
+
+def test_other_columns_keep_their_unit(core):
+    df = core.assign(**{"Illite (%)": core["Pb"] / 10})
+    fig = depth_profile(df, elements=["Pb", "Illite (%)"], units={"Illite (%)": "ppb", "Pb": "ppb", "Absent": "ppm"})
+    assert {"Minerals (%)", "Elements (ppb)"} <= set(texts(fig))
+    assert drawn_values(fig, "Illite (%)") == pytest.approx(list(df["Illite (%)"]))
+
+
+@pytest.mark.parametrize("units", ["cm", {"Pb": "meters"}, "meq/L"])
+def test_a_unit_that_is_none_is_said(core, units):
+    with pytest.raises(ValueError, match="unit"):
+        depth_profile(core, elements=["Pb"], units=units)
+
+
+@pytest.mark.parametrize("header, row, unit", [
+    ("Pb (mg/kg)", "", "mg/kg"), ("Pb [µg/g]", "", "µg/g"), ("Pb (ug/g)", "", "µg/g"), ("Pb_mg_per_kg", "", "mg/kg"),
+    ("Pb ppb", "", "ppb"), ("Pb (ng g-1)", "", "ng/g"), ("Pb (mg·kg⁻¹)", "", "mg/kg"), ("Pb [g kg−1]", "", "g/kg"), ("Pb", "", "ppm"), ("Pb (%)", "", "wt%"), ("Pb (µg/L)", "", "µg/L"),
+    ("Pb", ",mg/kg\n", "mg/kg"), ("Pb", ",ppb\n", "ppb"), ("Pb", ",µg g⁻¹\n", "µg/g"), ("PbO (%)", "", None)])
+def test_the_unit_of_the_file_as_it_writes_it(tmp_path, header, row, unit):
+    data = write(tmp_path, f"Depth (cm),{header}\n{row}1.5,20\n2.5,30\n3.5,50\n")
+    assert data.shown_units.get("Pb") == unit
+
+
+def test_the_unit_of_a_column_read_otherwise(tmp_path):
+    data = write(tmp_path, "Depth (cm),Pb (mg/kg),Zn,SiO2\n1.5,20,1,50\n2.5,30,2,51\n3.5,50,3,52\n")
+    assert data.shown_units == {"Pb": "mg/kg", "Zn": "ppm", "SiO2": "wt%"}
+    assert data.read_as({"Pb (mg/kg)": ("Pb", "ppb"), "Zn": ("Zn", "ppb")}).shown_units == {"Pb": "ppb", "Zn": "ppb", "SiO2": "wt%"}
+
+
+def test_the_values_of_the_file_are_found_again(tmp_path):
+    data = write(tmp_path, "Depth (cm),Hg (ng/g),Fe (%),Ca (mmol/L)\n1,20,2,1\n2,30,2.5,2\n3,50,3,3\n")
+    fig = depth_profile(data.canonical_df(), elements=["Hg", "Fe", "Ca"], units=data.shown_units)
+    assert drawn_values(fig, "Hg") == pytest.approx([20, 30, 50]) and drawn_values(fig, "Fe") == pytest.approx([2, 2.5, 3])
+    assert drawn_values(fig, "Ca") == pytest.approx([1, 2, 3])
+    assert {"Elements (ng/g)", "Elements (wt%)", "Elements (mmol/L)"} <= set(texts(fig))

@@ -1791,20 +1791,34 @@ function areaFields(name) {
   return [field(drawn.line ? "Couleur de la courbe" : "Couleur de l’aire sous la courbe", color), opacity];
 }
 
+const UNIT_NAMES = { "wt%": "%", ppt: "ppt (ng/kg)" };
+const profileUnits = first => [first, ...info.profile_units.map(u => [UNIT_NAMES[u] || u, u])];
+
+/** The unit of a column of a profile, when it is a concentration. */
+function unitField(name) {
+  if (!places?.columns.find(c => c.name === name)?.unit) return [];
+  return [field("Son unité", select(profileUnits(["Comme les autres", null]), settings.column_units[name] || null, v => {
+    const { [name]: gone, ...column_units } = settings.column_units;
+    change({ column_units: v ? { ...column_units, [name]: v } : column_units });
+  }))];
+}
+
 /** Everything a column has of its own, on a profile or a log. */
 const columnFields = name => {
   const look = lookOfColumn(name);
-  return [...(look.shape ? [el("div", { className: "label" }, "Ses points"), ...lookFields(look, patch => changeColumn(name, patch))] : []),
+  return [...unitField(name),
+    ...(look.shape ? [el("div", { className: "label" }, "Ses points"), ...lookFields(look, patch => changeColumn(name, patch))] : []),
     ...areaFields(name), el("div", { className: "field" }, resetColumn(name))];
 };
 
 function resetColumn(name) {
   const button = el("button", { className: "link", onclick: () => {
-    const { [name]: points, ...column_points } = settings.column_points, { [name]: area, ...column_areas } = settings.column_areas;
-    change({ column_points, column_areas });
+    const { [name]: points, ...column_points } = settings.column_points, { [name]: area, ...column_areas } = settings.column_areas,
+      { [name]: unit, ...column_units } = settings.column_units;
+    change({ column_points, column_areas, column_units });
     stale = true;                     // its look is only known once the figure is drawn again
   } }, "Comme au départ");
-  const show = () => { button.hidden = !(name in settings.column_points || name in settings.column_areas); };
+  const show = () => { button.hidden = !(name in settings.column_points || name in settings.column_areas || name in settings.column_units); };
   sync.push(show);
   show();
   return button;
@@ -1817,7 +1831,7 @@ function columnPointsField() {
   const show = () => {
     const names = (places?.columns || []).map(c => c.name);
     if (!names.includes(lookedColumn)) lookedColumn = names[0];
-    const key = JSON.stringify([current, names, lookedColumn, places?.columns.map(c => [!c.shape, !c.area])]);
+    const key = JSON.stringify([current, names, lookedColumn, places?.columns.map(c => [!c.shape, !c.area, !c.unit])]);
     if (key === shown) return;
     shown = key;
     box.hidden = !names.length;
@@ -2102,7 +2116,9 @@ function profileField() {
     el("div", { className: "field" }, el("div", { className: "label" }, "Colonnes"), columns,
       el("p", {}, "Aucune choisie : choix automatique. 10 au plus.")),
     field("Événements", marks, { hint: "Un par ligne : une profondeur ou un intervalle, puis son nom." }),
-    paletteSelect("Couleurs des colonnes", "column_colors"), fold("Points et aire de chaque colonne", columnPointsField()));
+    selectField("Unité des éléments", "profile_unit", profileUnits(["Celle du fichier", "file"]), {},
+      { hint: "Les valeurs sont converties. Les oxydes ne changent pas." }),
+    paletteSelect("Couleurs des colonnes", "column_colors"), fold("Chaque colonne : unité, points, aire", columnPointsField()));
 }
 
 const coreField = () => info.groups.length > 1
