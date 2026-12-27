@@ -210,6 +210,8 @@ def _apply_title(ax: Axes, cfg: TitleConfig):
         if cfg.loc is not None and cfg.loc != "center":
             ax.set_title("", loc="center")
         text = cfg.text if cfg.text is not None else ax.get_title(loc=cfg.loc or "center")
+        if "pad" not in kw and hasattr(ax, "_title_pad"):                     # something is written under it
+            kw["pad"] = ax._title_pad
         ax.set_title(text, **kw)
 
 

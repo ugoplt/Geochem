@@ -101,6 +101,7 @@ const EXAMPLES = {
   oman: "Ophiolite d’Oman (VanTongeren et al., 2021)",
   arizona_micas: "Isochrones Rb-Sr d’Arizona (Lamont, 2024)",
   anshan: "Zircons U-Pb d’Anshan, Chine (Wang et al., 2026)",
+  caucasus: "Zircons détritiques du Grand Caucase (Vasey et al., 2023)",
   taurus: "Apatites du porphyre de Taurus, Alaska (Kelley et al., 2022)",
   zircons: "Zircons d’Alaska (Kreiner & Vazquez, 2022)",
   stockholm: "Carottes de sédiments (Paul et al., 2024)",
@@ -2039,6 +2040,7 @@ function ownField() {
   if (["Facteur d'enrichissement", "Géoaccumulation (Igeo)", "Contamination (CF, PLI)"].includes(current)) return pollutionField();
   if (current === "Seuils écologiques (TEC, PEC)") return thresholdField();
   if (current === "Eau potable (UE, OMS)") return drinkingField();
+  if (current.startsWith("Datation U-Pb : spectre")) return spectrumField();
   if (current in FIGURE_NOTES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]));
   if (current === "Gibbs") return el("div", {}, el("p", { className: "note" },
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
@@ -2118,6 +2120,7 @@ function drinkingField() {
 const FIELD_NOTE = "Chaque ellipse contient environ 95 % des grains d’un groupe de l’article. Un grain hors des ellipses est courant : sur le porphyre de Taurus, 28 des 94 grains de forage tombent dans le champ des porphyres.";
 const GRANITE_NOTE = "Pour des granites, avec plus de 5 % de quartz. Un granite post-collision peut tomber dans plusieurs champs, et la figure montre la source du magma autant que son contexte. ";
 const FIGURE_NOTES = {
+  "Datation U-Pb : spectre d'âges (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
   "Contexte des granites (Rb, Y + Nb)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
   "Contexte des granites (Nb, Y)": GRANITE_NOTE + "Arc et collision ne sont pas séparés ici. Tirets : limite haute des granites de dorsale anormale.",
   "Contexte des granites (Rb, Yb + Ta)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
@@ -2508,6 +2511,49 @@ function concordiaField() {
     el("p", { className: "note" }, "Ellipses et intervalles à 95 %, sans l’erreur des constantes de désintégration. Pour écarter un grain du calcul, clique dessus."));
 }
 
+const CURVE_NOTES = {
+  kde: "Un noyau par grain, plus étroit là où ils sont nombreux. Recommandée par Vermeesch (2012).",
+  pdp: "Chaque âge étalé par sa seule erreur : les grains les plus précis font les pics les plus hauts.",
+  none: "L’histogramme seul.",
+};
+
+/** The age kept for each grain, which grains, and how their distribution is drawn. */
+function spectrumField() {
+  const about = el("p", { className: "note" });
+  const explain = () => { about.textContent = CURVE_NOTES[settings.spec_curve ?? "none"]; };
+  explain();
+  const number = (label, key, min, max, hint) => {
+    const input = el("input", { type: "number", min, max, step: "any", placeholder: "Automatique", value: settings[key] ?? "", oninput: () =>
+      input.validity.valid && change({ [key]: input.value === "" ? null : +input.value }, 400) });
+    return field(label, input, hint ? { hint } : {});
+  };
+  const cutoff = el("input", { type: "number", min: 1, max: 4567, step: "any", value: settings.spec_cutoff, oninput: () =>
+    cutoff.value !== "" && cutoff.validity.valid && change({ spec_cutoff: +cutoff.value }, 400) });
+  const bandwidth = number("Largeur de bande (Ma)", "spec_bandwidth", 0.01, 1000, "La même pour tous les groupes.");
+  const kept = el("p", { className: "note" });
+  const ages = el("div", {},
+    field("²⁰⁷Pb/²⁰⁶Pb à partir de (Ma)", cutoff, { hint: "Avant, l’âge ²⁰⁶Pb/²³⁸U." }),
+    number("Discordance maximale (%)", "spec_discordance", 0.1, 100, "Vide : aucun grain écarté."));
+  ages.querySelectorAll("input")[1].placeholder = "Aucune";
+  const unsaid = field("Les erreurs du fichier valent", select([["1σ", 1], ["2σ", 2]], settings.errors_read, v => change({ errors_read: v })),
+    { hint: "Leurs en-têtes ne le disent pas. Vérifie dans le logiciel de ton appareil." });
+  sync.push(() => {
+    bandwidth.hidden = settings.spec_curve !== "kde";
+    const s = info.spec;
+    unsaid.hidden = !s || !s.unsaid || settings.spec_curve !== "pdp";
+    if (!s) return;
+    ages.hidden = !s.several;
+    kept.textContent = s.kept < s.dated ? `${plural(s.kept, "grain")} sur ${s.dated} : les autres sont trop discordants.` : `${plural(s.kept, "grain")}.`;
+  });
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]),
+    settings.group ? check("Un spectre par groupe", "spec_by_group", undefined, "Empilés sur le même axe des âges, dans l’ordre du tableau.") : null,
+    field("Courbe", select([["Densité par noyaux (KDE)", "kde"], ["Densité de probabilité (PDP)", "pdp"], ["Aucune", null]],
+      settings.spec_curve, v => { change({ spec_curve: v }); explain(); })), about,
+    bandwidth, number("Classes de l’histogramme (Ma)", "spec_bins", 0.01, 1000),
+    check("Écrire l’âge des pics", "spec_peaks", undefined, "Les principaux, s’ils réunissent au moins trois grains."),
+    ages, kept, unsaid);
+}
+
 /** Ratios brought back to the age of the rocks. */
 function ageField() {
   const { value, column, given } = info.initial;
@@ -2612,7 +2658,7 @@ function titleField() {
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
                     "points", "zones", "named", "names_col", "density_x", "density_y", "age", "age_column",
-                    "iso_by_group", "iso_x", "iso_y", "upb_fit", "upb_68", "upb_76", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
+                    "iso_by_group", "iso_x", "iso_y", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {
   const file = el("input", { type: "file", accept: ".json", hidden: true, onchange: async () => {

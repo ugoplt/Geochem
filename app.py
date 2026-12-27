@@ -25,7 +25,7 @@ from geochem.catalog import (
     OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns,
 )
 from geochem.diagrams import (
-    boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
+    age_spectrum, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
     ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
 )
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, metals_of, references_of
@@ -39,7 +39,7 @@ from geochem.customize import customize, PlotConfig
 from geochem.diagrams.stats import _chemistry_cols, group_colors
 from geochem.initial import EARTH_AGE, missing_for_age
 from geochem.markers import symbol_chart
-from geochem.recognizer import TITLES, UPB_RATIOS
+from geochem.recognizer import DATED, TITLES, UPB_RATIOS
 from geochem.reference_materials import MATERIALS, materials_of
 from geochem.style import PALETTES, palette_colors
 from examples import zircon_alaska
@@ -60,6 +60,7 @@ EXAMPLES = {"Roches totales": ("Rock_type", "Majeurs"),
             "Ophiolite d'Oman": ("Rock_type", "Majeurs"),
             "Isochrones d'Arizona": ("Sample", "Isotopes"),
             "Zircons U-Pb d'Anshan": ("Sample", "Isotopes"),
+            "Zircons détritiques du Caucase": ("Sample", "Isotopes"),
             "Carottes de sédiments": ("Site", "Coupes et carottes"),
             "Eaux du Yucatán": ("Zone", "Environnement : eaux"),
             "Apatites de Taurus (USGS)": ("Description", "Apatite : origine et composition"),
@@ -77,6 +78,8 @@ PUBLISHED = {
                              "(https://doi.org/10.5281/zenodo.13763104)"),
     "Zircons U-Pb d'Anshan": ("anshan_zircons.csv", "49 analyses U-Pb de 2 gneiss : Wang et al. (2026), "
                               "CC BY 4.0, [doi:10.5281/zenodo.24884870](https://doi.org/10.5281/zenodo.24884870)"),
+    "Zircons détritiques du Caucase": ("caucasus_detrital.csv", "5 échantillons : Vasey et al. (2023), CC0, "
+                                       "[doi:10.5281/zenodo.8361464](https://doi.org/10.5281/zenodo.8361464)"),
     "Carottes de sédiments": ("stockholm_sediments.csv", "9 carottes côtières : Paul et al. (2024), CC BY 4.0, "
                               "[doi:10.5281/zenodo.12759164](https://doi.org/10.5281/zenodo.12759164)"),
     "Eaux du Yucatán": ("yucatan_groundwater.csv", "359 eaux : Narvaez-Montoya et al. (2025), CC BY 4.0, "
@@ -441,6 +444,14 @@ with st.sidebar:
             error_76 = st.number_input("Incertitude sur ²⁰⁷Pb/²⁰⁶Pb (%, 2σ)", 0.01, 50.0, 1.0, key="upb_76")
             options |= {fn: {"fit": fit, "by_group": by_group, "error_68": error_68, "error_76": error_76}
                         for fn in (concordia_wetherill, concordia_tera_wasserburg)}
+        if {*DATED[:-1], *UPB_RATIOS} & set(df):
+            curves = {"Densité par noyaux (KDE)": "kde", "Densité de probabilité (PDP)": "pdp", "Aucune": None}
+            options[age_spectrum] = {
+                "curve": curves[st.selectbox("Courbe des spectres d'âges", curves, key="spec_curve")],
+                "by_group": st.checkbox("Un spectre d'âges par groupe", True, key="spec_by_group"),
+                "cutoff": st.number_input("Âge ²⁰⁷Pb/²⁰⁶Pb à partir de (Ma)", 1.0, float(EARTH_AGE), 1000.0, key="spec_cutoff", help="Avant, l'âge ²⁰⁶Pb/²³⁸U."),
+                "discordance": st.number_input("Discordance maximale des grains (%)", 0.0, 100.0, 10.0, key="spec_discordance",
+                                               help="0 : aucun grain écarté.") or None}
         if elements:
             options |= {fn: {"elements": elements} for fn in (boxplot, violin, histogram)}
         if len(elements) > 1:

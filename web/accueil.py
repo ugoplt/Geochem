@@ -28,6 +28,8 @@ SHOWN = {
                       ["87Rb/86Sr", "87Rb/86Sr 2SE", "87Sr/86Sr", "87Sr/86Sr 2SE"]),
     "anshan": ("Datation U-Pb, discordia", "Datation U-Pb : concordia de Wetherill", ["Sample", "Spot"],
                ["207Pb/235U", "207Pb/235U 1σ (%)", "206Pb/238U", "206Pb/238U 1σ (%)", "ρ"]),
+    "caucasus": ("Âges de zircons détritiques", "Datation U-Pb : spectre d'âges (zircons détritiques)", ["Sample", "Analysis"],
+                 ["206Pb/238U age (Ma)", "206Pb/238U age 2σ (Ma)", "207Pb/206Pb age (Ma)", "207Pb/206Pb age 2σ (Ma)"]),
     "zircons": ("Oxybarométrie sur zircon", "Oxybarométrie et température (zircon)", ["Sample", "Spot_ID"],
                 ["Ti_ppm", "Ce_ppm", "U_ppm"]),
     "taurus": ("Type de gisement d’après l’apatite", "Type de gisement (apatite)", ["Sample", "Description"],

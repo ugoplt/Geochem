@@ -11,7 +11,7 @@ from geochem.diagrams import zircon_fertility
 @pytest.mark.parametrize("header, expected", [
     ("Age_Ma", "Age"), ("Age (Ma)", "Age"), ("Age", "Age"),
     ("Date", None), ("Timestamp", None), ("Age_2sigma", None), ("Age_Method", None),
-    ("206Pb/238U age", None),
+    ("206Pb/238U age", "206Pb/238U age"),
     ("La_median_ppm", "La"), ("Mg24_ppm_mean", "Mg"), ("Ta_ppm_median", "Ta"),
     ("La_max_ppm", None), ("La_min_ppm", None),
     ("B_ppm", "B"), ("F_ppm", "F"), ("Cl (wt%)", "Cl"),

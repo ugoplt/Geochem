@@ -12,7 +12,7 @@ from pathlib import Path
 from dataclasses import dataclass, field, replace
 
 from . import instruments, uncertainty
-from .aliases import ALIASES, ISOTOPE_RATIOS, oxide_fraction, recognize, recognize_dataframe, recognize_level
+from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, oxide_fraction, recognize, recognize_dataframe, recognize_level
 from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, parse_unit, split_unit, unit_in, written_unit
 
 # Which canonical names belong to which geochemical group
@@ -20,7 +20,7 @@ MAJOR_OXIDES = {"SiO2","TiO2","Al2O3","Fe2O3","FeO","Fe2O3T","FeOT","MnO","MgO",
 REE = {"La","Ce","Pr","Nd","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu"}
 ISOTOPES = {*ISOTOPE_RATIOS, "eNd", "eSr"}
 LEVELS = ("Depth", "Height")
-METADATA = {"Sample","Latitude","Longitude","Altitude","Rock_type","Age", "pH", "EC", *LEVELS}
+METADATA = {"Sample","Latitude","Longitude","Altitude","Rock_type","Age", BEST_AGE, *UPB_AGES, "pH", "EC", *LEVELS}
 TRACES = set(ALIASES.keys()) - MAJOR_OXIDES - REE - ISOTOPES - METADATA
 
 
@@ -241,9 +241,9 @@ class RecognizedDataset:
         for ratio in ISOCHRON_RATIOS:
             if ratio in data:
                 data |= self._companions(ratio, canon_to_raws[ratio], data[ratio], file_comma)[0]
-        if any(ratio in data for ratio in UPB_RATIOS):
+        if any(name in data for name in (*UPB_RATIOS, *DATED)):
             sigmas = uncertainty.table(self)
-            data |= {ratio + ERROR: 2 * sigmas[ratio].reset_index(drop=True) for ratio in UPB_RATIOS if ratio in sigmas}
+            data |= {name + ERROR: 2 * sigmas[name].reset_index(drop=True) for name in (*UPB_RATIOS, *DATED) if name in sigmas}
             data |= {ratio + CORRELATION: self._numbers(raw, file_comma).reset_index(drop=True)
                      for raw, ratio in self._upb_correlations().items()}
 
@@ -384,6 +384,8 @@ ISOCHRON_RATIOS = ("87Rb/86Sr", "87Sr/86Sr", "147Sm/144Nd", "143Nd/144Nd")
 MEASURED, ERROR, CORRELATION = " measured", " 2σ", " ρ"
 PB6U8, PB7U5, U8PB6, PB7PB6 = UPB_RATIOS = ("206Pb/238U", "207Pb/235U", "238U/206Pb", "207Pb/206Pb")
 COMPANIONS = {ratio + suffix for ratio in ISOCHRON_RATIOS + UPB_RATIOS for suffix in (MEASURED, ERROR, CORRELATION)}
+DATED = (*UPB_AGES, BEST_AGE, "Age")
+COMPANIONS |= {age + ERROR for age in DATED}
 
 # "2SE", "±2σ", "87Sr/86Sr 1s". Without 1 or 2, "error" does not say what it is worth
 _ERROR_RE = re.compile(r"(?:^|[\s_(±-])([12])\s?(?:σ|sigma|se|sem|sd|s)(?![a-z])")
@@ -392,7 +394,7 @@ _CORRELATION_RE = re.compile(r"[\s(]*(?:ρ|⍴|rho)\b")
 _UPB_CORRELATION_RE = re.compile(r"(?:^|[\s_(])(?:ρ|⍴|rho)(?![a-z])|err(?:or|\.)?[\s_.]*corr|corr(?:elation|\.)?[\s_.]*(?:coef|$)")
 _INVERSE_RE = re.compile(r"238\s*u?\s*/\s*(?:pb)?\s*206|u238|38_6")
 # above these, a column named after a ratio holds the age that goes with it
-_LARGEST = {PB7PB6: 1.5, PB6U8: 3}
+_LARGEST = {PB7PB6: 1.5, PB6U8: 3, PB7U5: 200}
 
 
 # Tokens meaning "no value" → NaN
@@ -590,7 +592,7 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     # the delimiter whose header is best recognized; at equality, spaces come last
     # because they also cut the names ("Mean Creek 3")
     best = plain = None  # (header, not spaces, delimiter); plain: when no name is recognized
-    tables = {}
+    tables, emptied = {}, {}
     for delim in (",", ";", "\t", "|", r"\s+"):
         if delim == r"\s+":
             rows = [re.split(delim, line.strip()) for line in text.splitlines()]
@@ -599,11 +601,18 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
                 rows = list(_csv.reader(io.StringIO(text), delimiter=delim))
             except _csv.Error:
                 continue
+        rows, emptied[delim] = _join_split_names(rows)
         tables[delim] = rows
         candidate = (_find_header(rows), delim != r"\s+", delim)
         # "sample surface" cut in two is not one more name
         if delim == r"\s+" and best and best[0][0] >= 3 and 2 * best[0][0] >= candidate[0][0]:
             continue
+        # nor does a header with spaces make columns that the rows below do not have
+        if delim == r"\s+" and best:
+            start = -candidate[0][2]
+            below = [len(row) for row in rows[start + 1:start + 20] if _filled(row)]
+            if below and np.median(below) < len(rows[start]) / 2:
+                continue
         if candidate[0][0] > 0 and (best is None or candidate > best):
             best = candidate
         if candidate[0][1] > 1 and candidate[1] and (plain is None or candidate > plain):
@@ -631,9 +640,45 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     if names is not tables[sep][-minus_i] and len(names) == df.shape[1]:
         df.columns = [name if name else f"Unnamed: {k}" for k, name in enumerate(names)]
         df = _unique_names(df)
+    if emptied[sep] is not None:
+        df = df.set_axis([name or f"Unnamed: {k}" for k, name in enumerate(names)], axis=1).pipe(_unique_names).iloc[1:]
     df.attrs["above"] = "\n".join("\t".join(_filled(row)) for row in tables[sep][:-minus_i])
     df.attrs["wide"] = [i for i in lines if _filled(tables[sep][i - 1][width:])]
     return df
+
+
+_LEAD_RE, _UNDER_RE = re.compile(r"20[67]pb\*?$"), re.compile(r"(?:23[58]u|20[467]pb)\*?$")
+
+
+def _join_split_names(rows: list) -> tuple[list, int | None]:
+    """
+    (rows, the emptied one). The Arizona LaserChron Center, and the many papers it dated, write
+    "206Pb*" above "238U*" and "±2s" above "(%)": one name again. The same ratio comes twice,
+    its value then its age, told apart by the "(%)" or "(Ma)" of the error that follows.
+    """
+    def text(row, k):
+        return clean_text(row[k]) if k < len(row) and _filled([row[k]]) else ""
+
+    for i in range(min(len(rows) - 1, 20)):
+        top, under = rows[i], rows[i + 1]
+        width = range(len(top))
+        cut = [k for k in width if _LEAD_RE.match(text(top, k)) and _UNDER_RE.match(text(under, k))]
+        if len(cut) < 2:
+            continue
+        names = []
+        for k in width:
+            above, below = (str(row[k]).strip() if text(row, k) else "" for row in (top, under))
+            if k not in cut:
+                names.append(f"{above} {below}".strip() or None)
+            elif text(under, k).startswith("204"):               # as measured, before any correction
+                names.append(f"{above}/{below} raw")
+            elif "ma" in text(under, k + 1):
+                pair = [cell.strip("*") for cell in (above, below)]
+                names.append("/".join(sorted(pair, reverse=True) if "U" not in below else pair) + " age (Ma)")
+            else:
+                names.append(f"{above.strip('*')}/{below.strip('*')}")
+        return [*rows[:i], names, [None] * len(under), *rows[i + 2:]], i + 1
+    return rows, None
 
 
 def _whole_header(rows: list, i: int) -> list:
@@ -657,7 +702,7 @@ def _whole_header(rows: list, i: int) -> list:
     return names
 
 
-def _ages_named_as_ratios(df: pd.DataFrame, mapping: dict) -> list[str]:
+def _ages_named_as_ratios(df: pd.DataFrame, mapping: dict) -> dict[str, str | None]:
     """The columns "207Pb/206Pb" that hold 1762 rather than 0.108, and those written with them."""
     def rank(raw):
         return (re.findall(r"\.(\d+)$", str(raw)) or ["0"])[0]
@@ -665,7 +710,8 @@ def _ages_named_as_ratios(df: pd.DataFrame, mapping: dict) -> list[str]:
     ratios = [raw for raw, canon in mapping.items() if canon in UPB_RATIOS]
     ages = [raw for raw in ratios if _coerce_numeric(df[raw]).median() > _LARGEST.get(mapping[raw], np.inf)]
     ranks = {rank(raw) for raw in ages} - {"0"}
-    return [raw for raw in ratios if raw in ages or rank(raw) in ranks]
+    return {raw: f"{mapping[raw]} age" if f"{mapping[raw]} age" in UPB_AGES else None
+            for raw in ratios if raw in ages or rank(raw) in ranks}
 
 
 def _maybe_transpose(df: pd.DataFrame) -> pd.DataFrame:
@@ -677,7 +723,7 @@ def _maybe_transpose(df: pd.DataFrame) -> pd.DataFrame:
     if n_col_rec >= 3 or df.shape[1] < 2:
         return df
     first = df.iloc[:, 0].astype(str)
-    n_row_rec = sum(1 for v in first if recognize(v) is not None)
+    n_row_rec = len({recognize(v) for v in first} - {None})      # "B" on twenty rows is a sample
     if n_row_rec >= 3 and n_row_rec > n_col_rec:
         t = df.set_index(df.columns[0]).T
         if not any(recognize(c) == "Sample" for c in t.columns):
@@ -690,9 +736,13 @@ def _sheet_table(raw: pd.DataFrame) -> pd.DataFrame:
     """The table of a sheet read without header: titles above it are left out."""
     if raw.empty:
         return raw
-    i = -_find_header(raw.values.tolist())[2]
+    rows, emptied = _join_split_names(raw.values.tolist())
+    if emptied is not None:
+        raw = raw.astype(object)
+        raw.iloc[emptied] = None
+    i = -_find_header(rows)[2]
     names, seen = [], {}
-    for k, cell in enumerate(_whole_header(raw.values.tolist(), i)):
+    for k, cell in enumerate(_whole_header(rows, i)):
         if isinstance(cell, float) and cell.is_integer():
             cell = int(cell)                               # a sample named 12
         name = f"Unnamed: {k}" if pd.isna(cell) else str(cell)
@@ -721,6 +771,7 @@ def _unique_names(df: pd.DataFrame) -> pd.DataFrame:
 
 
 TITLES = "Titre de section"
+_REFUSED_RE = re.compile(r"^(?:rejected|discarded|excluded)\b|\b(?:rejected|discarded)$", re.I)
 _FULL_WIDTH = {code: code - 0xFEE0 for code in range(0xFF01, 0xFF5F)}
 
 
@@ -745,7 +796,13 @@ def _titles_to_column(df: pd.DataFrame) -> pd.DataFrame:
                      and shape(t) not in samples for t in titles]]
     if titles.nunique() < 2:
         return df
+    refused = titles.str.contains(_REFUSED_RE)
     column = titles.reindex(df.index).ffill()
+    if refused.any():                       # by the authors, under the samples they keep
+        out = column.str.contains(_REFUSED_RE, na=False) & ~lonely & (df.notna().sum(axis=1) > 0)
+        df = df[~out]
+        column, lonely = titles[~refused].reindex(df.index).ffill(), lonely[df.index]
+        df.attrs["refused"] = int(out.sum())
     rows = df[~lonely & (df.notna().sum(axis=1) > 0)].index
     if column[rows].nunique() < 2:
         return df
@@ -831,9 +888,12 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
         df = pivoted
     df, notes = instruments.counts(df, above)
     table, upright = df, _maybe_transpose(df)
-    df = _clean_frame(_titles_to_column(df) if upright is df else upright)
+    df = _titles_to_column(df) if upright is df else upright
+    if refused := df.attrs.pop("refused", 0):
+        notes.append(f"{refused} analyse{'s' * (refused > 1)} sous un titre « Rejected », rejetée{'s' * (refused > 1)} par les auteurs : laissée{'s' * (refused > 1)} de côté")
+    df = _clean_frame(df)
     mapping = recognize_dataframe(df)
-    mapping |= dict.fromkeys(_ages_named_as_ratios(df, mapping))
+    mapping |= _ages_named_as_ratios(df, mapping)
 
     names = next((raw for raw, canon in mapping.items() if canon == "Sample"), None)
     first = df.columns[0] if df.shape[1] else None
