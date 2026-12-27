@@ -25,6 +25,8 @@ def test_figures_are_written_in_english(name):
         df = geochem.load("examples/sample_data.csv").canonical_df()
     if name == "pb_pb":               # pas de Pb dans l'exemple
         df = df.assign(**{"206Pb/204Pb": 18.5, "207Pb/204Pb": 15.6, "208Pb/204Pb": 38.5})
+    if name in ("granite_rb_ybta", "granite_ta_yb"):         # nor Ta
+        df = df.assign(Ta=df["Nb"] / 14)
     if name in ("depth_profile", "strat_log"):
         df = df.assign(Depth=range(len(df)))
     if name in ("piper", "schoeller", "gibbs", "ionic_balance", "drinking_water"):

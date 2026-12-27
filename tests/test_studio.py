@@ -333,8 +333,8 @@ def test_all_figures_in_one_zip(rocks):
     seen = []
     data = rocks.archive({**rocks.settings, "formats": ["png"], "dpi": 72}, lambda i, n: seen.append((i, n)))
     names = zipfile.ZipFile(io.BytesIO(data)).namelist()
-    assert len(names) == 38 == len(set(names)) and "Majeurs/TAS.png" in names
-    assert all(n.isascii() for n in names) and seen[-1] == (38, 38)
+    assert len(names) == 40 == len(set(names)) and "Majeurs/TAS.png" in names
+    assert all(n.isascii() for n in names) and seen[-1] == (40, 40)
 
 
 def test_the_symbols_can_be_seen():
@@ -1418,8 +1418,47 @@ def test_every_former_name_leads_to_a_diagram():
     assert set(OPTIONS["renamed"].values()) <= set(DIAGRAMS) and not set(OPTIONS["renamed"]) & set(DIAGRAMS)
 
 
-def test_each_mineral_diagram_says_what_it_is_for():
+def test_each_mineral_or_granite_diagram_says_what_it_is_for():
     page = (ROOT / "web/site.js").read_text(encoding="utf-8")
-    notes = page[page.index("const MINERAL_NOTES"):]
+    notes = page[page.index("const FIGURE_NOTES"):]
     notes = notes[:notes.index("\n};")]
-    assert all(f'"{name}":' in notes for name in DIAGRAMS if "zircon" in name or "apatite" in name)
+    assert all(f'"{name}":' in notes for name in DIAGRAMS if "zircon" in name or "apatite" in name or "granite" in name)
+
+
+# ── Granites ────────────────────────────────────────────────────────────────────
+
+GRANITES = [name for name, (_, family, _) in DIAGRAMS.items() if family == "Granites : contexte tectonique"]
+
+
+def test_the_granites_of_arizona_have_their_tectonic_setting():
+    lab = Studio.example("arizona")
+    assert len(GRANITES) == 4
+    drawn = [name for name in GRANITES if lab.why_not(name, lab.settings) is None]
+    assert "Contexte des granites (Rb, Y + Nb)" in drawn
+    for name in drawn:
+        svg, places = lab.show(name, lab.settings, 60)
+        assert svg and places["points"]
+
+
+@pytest.mark.parametrize("row, why", [
+    ("70,60,15,6,1.5,0.5", [None] * 4),
+    ("56,60,15,6,1.5,0.5", [None] * 4),
+    ("49,60,15,6,1.5,0.5", ["Réservé aux granites : SiO₂ trop bas"] * 4),
+    (",60,15,6,1.5,0.5", [None] * 4),
+    ("70,60,15,6,,", [None, None, "Il manque Yb, Ta", "Il manque Yb, Ta"]),
+    ("70,60,15,0,1.5,0.5", ["Aucune analyse avec Rb, Y et Nb au-dessus de zéro", "Aucune analyse avec Y et Nb au-dessus de zéro", None, None]),
+])
+def test_the_setting_of_a_granite_needs_a_granite_and_its_elements(row, why):
+    lab = table(f"Sample,SiO2 (wt%),Rb (ppm),Y (ppm),Nb (ppm),Yb (ppm),Ta (ppm)\na,{row}\nb,{row}\n")
+    assert [lab.why_not(name, lab.settings) for name in GRANITES] == why
+
+
+def test_a_table_with_a_few_granites_among_basalts_is_accepted():
+    lab = table("Sample,SiO2 (wt%),Rb (ppm),Y (ppm),Nb (ppm)\na,49,5,20,3\nb,50,6,21,3\nc,72,150,30,12\n")
+    assert lab.why_not("Contexte des granites (Rb, Y + Nb)", lab.settings) is None
+
+
+@pytest.mark.parametrize("example", ["taurus", "zircons", "yucatan"])
+def test_minerals_and_waters_have_no_granite_diagram(example):
+    lab = Studio.example(example)
+    assert all(lab.why_not(name, lab.settings) for name in GRANITES)

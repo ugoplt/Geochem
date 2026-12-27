@@ -10,7 +10,8 @@ import geochem
 
 # figures que permet examples/sample_data.csv (pas de rapports Pb-Pb)
 FIGURES = {"Majeurs": 6, "Terres rares": 5, "Multi-éléments": 3, "Traces": 6, "Isotopes": 3,
-           "Magma : fertilité et oxydation": 3, "Statistiques": 8}
+           "Magma : fertilité et oxydation": 3, "Granites : contexte tectonique": 2,
+           "Statistiques": 8}
 
 
 @pytest.fixture(scope="module")
@@ -84,7 +85,7 @@ def test_all_figures_in_one_zip():
     [z] = [b for b in app.get("download_button") if "ZIP" in b.proto.label]
     assert z.proto.url and not z.proto.deferred_file_id
     # les roches totales donnent tout sauf les figures du zircon
-    assert any("38 figures" in s.value for s in app.success)
+    assert any("40 figures" in s.value for s in app.success)
 
 
 def widget(app, kind, label):

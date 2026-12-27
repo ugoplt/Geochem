@@ -374,6 +374,12 @@ function afterReading() {
 
 // ── List of diagrams ─────────────────────────────────────────────────────────
 
+/** A long name goes to the next line at its brackets, not in the middle of them. */
+function lines(name) {
+  const at = name.lastIndexOf(" (") + 1;
+  return at ? [name.slice(0, at), el("span", {}, name.slice(at))] : [name];
+}
+
 function showList() {
   const possible = info.diagrams.filter(d => !d.why), others = info.diagrams.filter(d => d.why);
   const rows = [], groups = [];
@@ -384,7 +390,7 @@ function showList() {
       rows.push(el("h2", {}, f));
       groups.push(el("optgroup", { label: f }));
     }
-    rows.push(el("button", { "data-name": name, onclick: () => choose(name) }, name));
+    rows.push(el("button", { "data-name": name, onclick: () => choose(name) }, ...lines(name)));
     groups.at(-1).append(el("option", { value: name }, name));
   }
   const wasOpen = $("#list details")?.open, top = $("#list").scrollTop;
@@ -2023,7 +2029,7 @@ function ownField() {
   if (["Facteur d'enrichissement", "Géoaccumulation (Igeo)", "Contamination (CF, PLI)"].includes(current)) return pollutionField();
   if (current === "Seuils écologiques (TEC, PEC)") return thresholdField();
   if (current === "Eau potable (UE, OMS)") return drinkingField();
-  if (current in MINERAL_NOTES) return el("div", {}, el("p", { className: "note" }, MINERAL_NOTES[current]));
+  if (current in FIGURE_NOTES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]));
   if (current === "Gibbs") return el("div", {}, el("p", { className: "note" },
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
   if (current === "Balance ionique") return el("div", {}, el("p", { className: "note" },
@@ -2099,7 +2105,12 @@ function drinkingField() {
 }
 
 const FIELD_NOTE = "Chaque ellipse contient environ 95 % des grains d’un groupe de l’article. Un grain hors des ellipses est courant : sur le porphyre de Taurus, 28 des 94 grains de forage tombent dans le champ des porphyres.";
-const MINERAL_NOTES = {
+const GRANITE_NOTE = "Pour des granites, avec plus de 5 % de quartz. Un granite post-collision peut tomber dans plusieurs champs, et la figure montre la source du magma autant que son contexte. ";
+const FIGURE_NOTES = {
+  "Contexte des granites (Rb, Y + Nb)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
+  "Contexte des granites (Nb, Y)": GRANITE_NOTE + "Arc et collision ne sont pas séparés ici. Tirets : limite haute des granites de dorsale anormale.",
+  "Contexte des granites (Rb, Yb + Ta)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
+  "Contexte des granites (Ta, Yb)": GRANITE_NOTE + "Sans élément mobile, et avec les quatre contextes. Tirets : limite haute des granites de dorsale anormale.",
   "Fertilité du magma (zircon, Lu et al. 2016)": "Le zircon garde la trace d’un magma oxydé et riche en eau, favorable aux porphyres à cuivre. Un magma fertile n’est pas forcément un gisement.",
   "Oxybarométrie et température (zircon)": "En hauteur, l’oxydation du magma : son écart au tampon FMQ (Loucks et al. 2020, erreur ± 0,6 unité log). En largeur, la température de cristallisation, d’après le titane (Ferry & Watson 2007). À lire par population, pas grain par grain.",
   "Roche ou gisement (apatite)": "Le grain vient-il d’un gisement, d’une carbonatite ou d’une roche sans minerai ? Les gabbros de dorsale et beaucoup de diorites sans minerai tombent aussi dans le champ des gisements. " + FIELD_NOTE,

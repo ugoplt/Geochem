@@ -35,6 +35,7 @@ from geochem.diagrams import (
     harker, tas, afm, k2o_sio2, anorthite_alkali, shand,
     ree_pattern, ree_normalized, la_yb_yb, eu_anomaly, spider_pm, spider_morb, spider_normalized,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb, sr_nd, pb_pb,
+    granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
     rb_sr_isochron, sm_nd_isochron,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
@@ -55,6 +56,8 @@ ALL_DIAGRAMS = {
     "nb_y_zr_y": (nb_y_zr_y, {}), "zr_ti": (zr_ti, {}),
     "th_yb_nb_yb": (th_yb_nb_yb, {}), "la_yb_nb_yb": (la_yb_nb_yb, {}),
     "cr_ni": (cr_ni, {}), "zr_nb": (zr_nb, {}),
+    "granite_rb_ynb": (granite_rb_ynb, {}), "granite_nb_y": (granite_nb_y, {}),
+    "granite_rb_ybta": (granite_rb_ybta, {}), "granite_ta_yb": (granite_ta_yb, {}),
     "sr_nd": (sr_nd, {}), "pb_pb": (pb_pb, {}),
     "rb_sr_isochron": (rb_sr_isochron, {}), "sm_nd_isochron": (sm_nd_isochron, {}),
     "fert_sr_y": (sr_y, {}), "fert_la_yb": (la_yb, {}),
@@ -80,8 +83,8 @@ ALL_DIAGRAMS = {
 def _is_expected_skip(exc: Exception) -> bool:
     m = str(exc).lower()
     return isinstance(exc, ValueError) and any(k in m for k in (
-        "whole-rock diagram", "required", "need at least", "not enough", "missing",
-        "no numeric", "complete samples",
+        "whole-rock diagram", "for granites", "required", "need at least", "not enough", "missing",
+        "no numeric", "above zero", "complete samples",
     ))
 
 
