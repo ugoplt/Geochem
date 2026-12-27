@@ -579,12 +579,12 @@ class Studio:
     # ── U-Pb ──
 
     def _upb(self, df, s):
-        """The table with its U-Pb errors at 2σ, those of a header that does not say included."""
+        """The table with its U-Pb errors at 2σ. canonical_df() took those of a header that does not say for 1σ."""
         if s["errors_read"] == 1:
             return df
         unsaid = [ratio + ERROR for ratio, how in self.dataset.uncertainties.values()
                   if ratio in UPB_RATIOS and how.level is None and ratio + ERROR in df]
-        return df.assign(**{name: 2 * df[name] for name in unsaid})
+        return df.assign(**{name: df[name] / 2 for name in unsaid})
 
     def _why_no_concordia(self, df, s):
         try:

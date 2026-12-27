@@ -188,6 +188,10 @@ def test_errors_of_ages_that_do_not_say_their_level():
     assert dated.describe()["upb_unsaid"] is True
     one, two = (said_on(drawn(dated, WETHERILL, errors_read=n)) for n in (1, 2))
     assert one != two and "Concordia age = 56" in one and "Concordia age = 56" in two
+    for level, found in ((1, one), (2, two)):           # as if the header had said it
+        written = table(text.replace(",±", f",{level}σ"))
+        assert written.describe()["upb_unsaid"] is False
+        assert said_on(drawn(written, WETHERILL)) == found
 
 
 def test_assumed_errors_of_the_ages():
