@@ -556,9 +556,7 @@ def _find_header(rows: list) -> tuple[int, int, int]:
     header is the first row with several cells (a title has only one).
     """
     best = (0, 0, 0)
-    for i, row in enumerate(rows[:80]):
-        if i >= 20 and best[0] >= 3:             # further only under a form about the sample
-            break
+    for i, row in enumerate(rows[:20]):
         cells = _filled(row)
         best = max(best, (_score_columns(cells), len(cells), -i))
     if best[0] < 3:
@@ -567,6 +565,9 @@ def _find_header(rows: list) -> tuple[int, int, int]:
         if score >= 3:
             i, row = next((i, r) for i, r in enumerate(rows) if len(_filled(r)) > 1)
             best = max(best, (score, len(_filled(row)), -i))
+    if best[0] < 3:                              # further, under a form about the sample
+        further = max(((_score_columns(_filled(row)), len(_filled(row)), -i) for i, row in enumerate(rows[20:80], 20)), default=best)
+        best = further if further[0] >= 3 else best
     return best
 
 
