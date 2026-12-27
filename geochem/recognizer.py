@@ -1016,7 +1016,9 @@ def _join(base: RecognizedDataset, other: RecognizedDataset) -> bool:
 def _only_words(ds: RecognizedDataset) -> bool:
     """A sheet that explains the columns: "SiO2" is there, with not one number under it."""
     numbers = [c.raw_name for c in ds.columns if c.canonical and c.canonical not in ("Sample", "Rock_type", "Group")]
-    return bool(numbers) and not any(ds._numbers(raw).notna().any() for raw in numbers)
+    if any(ds._numbers(raw).notna().any() for raw in numbers):
+        return False
+    return any(re.search(r"[^\W\d_]{4}", str(v)) for raw in numbers for v in ds.df[raw].dropna())       # not "n.d."
 
 
 def _load_excel(path: Path, sheet: str | None = None) -> RecognizedDataset:
