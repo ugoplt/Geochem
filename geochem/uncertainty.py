@@ -21,7 +21,7 @@ from matplotlib.collections import LineCollection, PathCollection
 
 from .aliases import recognize
 from .instruments import _OF_OXIDES
-from .units import clean_text, parse_unit, split_unit
+from .units import clean_text, is_content, parse_unit, split_unit
 
 
 # ── The columns that give them ──────────────────────────────────────────────────
@@ -38,11 +38,11 @@ _LEVEL = r"[12]\s?-?(?:σ|sigma|sig|sd|sem|se|s)(?![a-z])"
 _KIND = (r"%?rsd|err(?:or|eur)?s?(?![a-z])|uncert(?:ainty|ainties)?(?![a-z])|unc(?![a-z])|incertitudes?|st(?:andar)?d?[.\s]*dev(?:iation)?\.?"
          r"|ecart[\s-]*type|±|\+/-|σ|sigma")
 _TOKEN = re.compile(rf"(?<![a-z])(?:{_KIND}|{_LEVEL})|(?<=[a-z\d_]{{2}})error[12]s|(?<=age)unc(?![a-z])|(?:(?<=[_\s]int)|(?<=[_\s]prop)){_LEVEL}")
-_WEAK = re.compile(r"(?:^|(?<=[\s_./(\[-]))(?:sd|se|std)(?=[)\]]?$)")            # not the start of a name: "Se" is an element
+_WEAK = re.compile(r"(?:^|(?<=[\s_./(\[-]))(?:sd|se|std)(?=[)\]]?(?:\s*[(\[][^()\[\]]*[)\]])?$)")            # not the start of a name: "Se" is an element
 _AROUND = r"[\s_./:,()\[\]-]"
 # all that may follow the word itself
 _REST = re.compile(rf"(?:{_AROUND}|{_KIND}|{_LEVEL}|sd|se|std|int|prop(?:agated)?|rel(?:ative)?|abs(?:olute)?|absolue?|analytical|%|perc(?:ent)?|of|de|ma)*$")
-_VALUE = re.compile(rf"(?:{_AROUND}|\b(?:conc(?:entration)?|mean|average|value|result|ratio|moyenne|teneur|de|of|on)\b|_(?:mean|conc|average|value|ratio)(?![a-z]))+$")
+_VALUE = re.compile(rf"(?:{_AROUND}|\b(?:conc(?:entration)?|mean|median|average|avg|value|result|ratio|moyenne|teneur|de|of|on)\b|_(?:mean|median|conc|average|avg|value|ratio)(?![a-z]))+$")
 
 
 @lru_cache(maxsize=20000)
@@ -61,6 +61,9 @@ def _parse(header) -> tuple[str, Uncertainty] | None:
     # "abs err (238/206) (2s)", "% err of 238U/206Pb"
     text = re.sub(r"\s*[(\[]\d{3}/\d{3}[)\]]", "", re.sub(r"^(?:abs|rel)[a-z.]*\s+(?=err|unc)", "", _plain(header)))
     text = re.sub(r"(?<=\d{3})((?:_[12]s)?)_pct_err$", r"\1 err %", text)              # "4corr_206_238_1s_pct_err"
+    text = re.sub(r"[\s_]+(abs|rel)[a-z.]*[\s_]+(err\w*|unc\w*|std?)(?![a-z])", r" \2 \1", text)      # "Zr abs. error"
+    if (ahead := re.match(r"(sd|se|std)[\s_]+(.+)$", text)) and is_content(ahead[2]):     # "SD Zr (ppm)"
+        text = f"{ahead[2]} {ahead[1]}"
     found = _TOKEN.search(text) or _WEAK.search(text)
     if not found:
         return None

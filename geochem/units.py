@@ -27,7 +27,8 @@ UNITS = (*TO_PPM, *AMOUNTS)
 
 # Spellings, once lowercased, with spaces and dots removed and "µ" written "u"
 _SPELLINGS = {
-    "wt%": ("wt%", "%wt", "wt", "%", "pct", "wtpct", "wt_percent", "wt_pct", "wtpercent", "weight%", "mass%", "weightpercent", "masspercent", "%m/m", "g/100g", "percent"),
+    "wt%": ("wt%", "%wt", "wt", "%", "pct", "wtpct", "wt_percent", "wt_pct", "wtpercent", "weight%", "mass%", "weightpercent", "masspercent", "%m/m", "g/100g", "percent",
+            "ox%", "oxide%", "oxidepercent", "oxidepercents", "elementalpercent", "elementalpercents", "wt%oxide", "wt%ox", "m/m%", "%w/w", "%masse", "%massique", "%pds", "%poids"),
     "g/kg": ("g/kg", "mg/g", "g_per_kg", "mg_per_g"),
     "ppm": ("ppm", "mg/kg", "ug/g", "g/t", "mg_per_kg", "ug_per_g", "g_per_t"),
     "ppb": ("ppb", "ng/g", "ug/kg", "mg/t", "ug_per_kg", "microg_per_kg", "ng_per_g"),
@@ -39,10 +40,10 @@ _SPELLINGS = {
 _UNIT_OF = {s: unit for unit, spellings in _SPELLINGS.items() for s in spellings}
 
 _BRACKETED = re.compile(r"\s*[(\[]([^()\[\]]*)[)\]]")
-_TOKEN = (r"(?:wt|weight|mass)[_\s]?percent|percent|wt[_\s]?pct|(?:mg|ug|microg|ng|g)_per_(?:kg|g|t|l)|[mun]gl(?!-)|m[kc]g/l|wt\.?\s*%|%\s*wt|wt|%|pct|ppm|ppb|ppt|"
+_TOKEN = (r"mass\s*%|ox(?:ide)?\s*%|(?:oxide|elemental)\s+percents?|wt\.?\s*%\s*ox(?:ide)?|m/m\s*%|%\s*(?:masse|massique|pds|poids|m/m|w/w)|(?:wt|weight|mass)[_\s]?percent|percent|wt[_\s]?pct|(?:mg|ug|microg|ng|g)_per_(?:kg|g|t|l)|[mun]gl(?!-)|m[kc]g/l|wt\.?\s*%|%\s*wt|wt|%|pct|ppm|ppb|ppt|"
           r"g/100\s*g|(?:g|mg|ug|ng|meq|mmol|umol)(?:/l|[\s.]l-1)|g/kg|mg/g|mg/kg|ug/kg|ng/kg|ug/g|ng/g|pg/g|mg/t|g/t")
 # after a separator ("Sr_ppm", "Mg24_ppm_mean"), or glued for unambiguous ones ("SiO2%")
-_TRAILING = re.compile(rf"(?:[\s_,;-]+({_TOKEN})|(wt\.?\s*%|%|ppm|ppb))(?:_(?:mean|median))?$")
+_TRAILING = re.compile(rf"(?:[\s_,;-]+({_TOKEN})|(wt\.?\s*%|%|ppm|ppb))(?:[\s_](?:mean|median|avg|average|moy(?:enne)?))?$")
 # "SiO2_%_ME_XRF26", "Dy_ppm_MS61L_REE": the code of the method, as ALS writes it
 _LAB_METHOD = re.compile(r"([\s_](?:%|pct|ppm|ppb|ppt))[\s_]+(?:[a-z]{1,4}[\s_-]+)?(?:\d?(?:xrf|icp|ms|aa|gra|vol|og|acd|ir)\d+[a-z]{0,3}|ogree|p?xrf|icp[-_]?(?:ms|oes|aes)?|inaa)(?:_ree)?$")
 # "Al_by_fusion", "Na by multi-acid": how the sample was dissolved or measured
@@ -52,6 +53,21 @@ _BY_METHOD = re.compile(r"(?<=[a-z\d)])[\s_]+by[\s_]+(?:(?:lithium|sodium|na2o2)
 _ISOTOPE_LAST = re.compile(r"^([a-z]{1,2})((?:_[a-z%]+)?)_m(\d{1,3})$")
 # "%Fe", "Weight% SiO2" of CAMECA, "Wt: SiO2", and "ppm U" of SQUID
 _LEADING = re.compile(r"^(?:(wt\.?\s*%|(?:weight|mass)[\s_]*(?:%|percent)|%|wt(?=[\s_:]+(?:[a-z]{1,2}\d?o\d?|loi)\b))[\s_:]*|(ppm|ppb|ppt|[mun]g/k?g)\s+)(?=\S)")
+_ELEMENTS = ("ac ag al ar as au b ba be bi br c ca cd ce cl co cr cs cu dy er eu f fe ga gd ge h he hf hg ho i in ir k kr la li lu mg mn mo n na nb nd ne ni o os p pa pb "
+             "pd pr pt ra rb re rh rn ru s sb sc se si sm sn sr ta tb te th ti tl tm u v w xe y yb zn zr").split()
+# "zr", "fe2o3t", "zr90", "90 -> 90 zr [ no gas ]", "zr (343.823 nm)": one content, and nothing else
+_CONTENT = re.compile(rf"(?:\d{{1,3}}\s*(?:->\s*\d{{1,3}}\s*)?)?(?:{'|'.join(_ELEMENTS)})(?:\d?o\d?(?:\(?t(?:ot(?:al)?)?\)?)?)?(?:\s*-?\s*\d{{2,3}})?"
+                      r"(?:\s*[\[(][^\[\]()]*[\])])*(?:\s*\d{3}[.,]\d{2,4}(?:\s*nm)?)?(?:\s*[\[({][^\[\](){}]*[\])}])*")
+_AVERAGE = r"(?:conc(?:entrations?)?|average|avg|mean|median|moy(?:enne)?|m[eé]diane?|teneurs?|values?|valeurs?)\.?"
+# "zr conc. mean", "zn_icp", "mg, filtered"
+_SAID_AFTER = re.compile(rf"(?:[\s_]+(?:{_AVERAGE}|icp(?:[-_]?(?:ms|oes|aes))?|p?xrf|epma|edx|eds)|,\s*(?:un)?filtr?er?ed)+$")
+# "mean zr", "concentration of zr", "teneur moyenne en zr", "m_zr" beside a unit
+_SAID_BEFORE = re.compile(rf"(?:{_AVERAGE}[\s_]+)+(?:(?:of|en|de|in)\s+)?")
+# "w%(si)", "ox%(si)" of a CAMECA
+_OF = re.compile(r"(w|ox)\s*%\s*\(([a-z]{1,2})\)$")
+_OXIDE_OF = {"si": "sio2", "ti": "tio2", "zr": "zro2", "al": "al2o3", "cr": "cr2o3", "v": "v2o3", "fe": "feo", "mn": "mno", "mg": "mgo", "ca": "cao", "ni": "nio", "zn": "zno",
+             "co": "coo", "ba": "bao", "sr": "sro", "na": "na2o", "k": "k2o", "p": "p2o5", "nb": "nb2o5", "ta": "ta2o5", "la": "la2o3", "ce": "ce2o3", "nd": "nd2o3", "y": "y2o3",
+             "th": "tho2", "u": "uo2"}
 # "ng g⁻¹", "mg.kg-1", "µg·L−1", "mg kg^-1"
 _POWER = re.compile(r"(?<![a-z])([munp]?g|meq|[mu]mol)[\s.·•⋅∙*_]*(kg|g|t|l)\s*\^?\s*[-−–‐‑]\s*1(?!\d)")
 
@@ -100,7 +116,7 @@ def written_unit(text) -> str | None:
 
 def unit_in(header) -> str | None:
     """The unit of a header, as written_unit() writes it: 'Hg (ng/g)' → 'ng/g', where split_unit() says 'ppb'."""
-    return written_unit(_split(_ISOTOPE_LAST.sub(r"\3\1\2", clean_text(header)))[1] or "")
+    return written_unit(_split(_spelled(header))[1] or "")
 
 
 # "Alkalinity (mg/L as CaCO3)", "Alk (as HCO3) mg/L"
@@ -110,6 +126,30 @@ _BASIS = re.compile(r"(?:[\s_(]+as)?[\s_(]+(hco3|caco3)(?![a-z0-9])")
 # "NO3-N (mg/L)", "Nitrate (mg/L as N)", "SO4-S": the mass of the nitrogen, or of the sulfur, alone
 _ION_NAME = re.compile(r"(?:nitrate|nitrite|ammonium|ammonia|sul(?:f|ph)ate)s?|no[23]|nh[34]|so4")
 _AS_ELEMENT = re.compile(r"[\s_]as[\s_]+([ns])(?![a-z0-9])|^(?:[-\s_](?=n)|-)([ns])(?![a-z0-9])")
+
+
+def _content(name: str, unit: str | None) -> str:
+    """'zr conc. mean', 'mean zr' → 'zr'. The name as it is when what is left is not a content."""
+    if _CONTENT.fullmatch(name):
+        return name
+    bare = re.sub(r"\s*\|\s*([a-z0-9]+)(?=\s|$)", r" (\1)", name)            # "90zr | ked concentration"
+    bare = _SAID_BEFORE.sub("", _SAID_AFTER.sub("", bare), count=1) if not _CONTENT.fullmatch(bare) else bare
+    if unit and bare.startswith("m_"):
+        bare = bare[2:]
+    return bare if _CONTENT.fullmatch(bare) else name
+
+
+def is_content(name: str) -> bool:
+    """True for 'zr', 'zr (ppm)' and 'mean sio2', False for 'rock' or 'zr/hf'."""
+    return bool(_CONTENT.fullmatch(split_unit(name)[0]))
+
+
+def _spelled(header) -> str:
+    """The mass before the symbol, the oxide of 'Ox%(Si)' by its name."""
+    text = _ISOTOPE_LAST.sub(r"\3\1\2", clean_text(header))
+    if of := _OF.match(text):
+        return f"{of[2] if of[1] == 'w' else _OXIDE_OF.get(of[2], text)} (wt%)"
+    return text
 
 
 def split_unit(header) -> tuple[str, str | None]:
@@ -124,8 +164,8 @@ def split_unit(header) -> tuple[str, str | None]:
         if basis := _AS_ELEMENT.search(rest):
             name, unit = _split(ion[0] + rest[:basis.start()] + rest[basis.end():])
             return f"{name} as {basis[1] or basis[2]}", parse_unit(unit or "")
-    name, unit = _split(_ISOTOPE_LAST.sub(r"\3\1\2", clean_text(header)))
-    return _ISOTOPE_LAST.sub(r"\3\1\2", name), parse_unit(unit or "")
+    name, unit = _split(_spelled(header))
+    return _content(_ISOTOPE_LAST.sub(r"\3\1\2", name), unit), parse_unit(unit or "")
 
 
 def names_a_method(header) -> bool:
