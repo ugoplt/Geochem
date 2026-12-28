@@ -1222,12 +1222,13 @@ def _read(path: str | Path, sheet: str | None = None) -> RecognizedDataset:
     return _marks_of_databases(dataset)
 
 
-_MISSING = (-999, -9999, -99999, -999.25, -999999)
+# -9999, -8888 and -7777 of the USGS: no data, not measured, not reported
+_MISSING = (-999, -999.25, -99999, -999999, *(-1111 * k for k in range(1, 10)))
 
 
 def _marks_of_databases(dataset: RecognizedDataset) -> RecognizedDataset:
     """
-    -9999 for what is missing, and "-0.1" for "<0.1", as geological surveys write them.
+    "-9999" for what is missing, and "-0.1" for "<0.1", as geological surveys write them.
 
     Small negative values are also what a probe or a laser gives around zero. They are all
     different then, where the same limits come back.
@@ -1252,7 +1253,7 @@ def _marks_of_databases(dataset: RecognizedDataset) -> RecognizedDataset:
     notes = list(dataset.notes)
     if empty:
         written = sorted({f"{v:g}" for raw, cells in empty.items() for v in numbers[raw][cells]})
-        notes.append(f"Cases vidées, {' et '.join(written)} y marque une valeur absente")
+        notes.append(f"Cases vidées : {' et '.join(written)} y marque une valeur absente")
     if below:
         shown = f"{next(iter(below.values())).dropna().iloc[0]:g}"
         notes.append(f"{count} teneurs négatives lues comme des limites de détection : {shown} pour « <{shown[1:]} »")
