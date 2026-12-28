@@ -26,6 +26,7 @@ from PIL import Image
 MM = 1 / 25.4
 FORMATS = ("pdf", "png", "svg")
 _SHARP = 200                                             # dpi
+_LONGER = 0.02                                           # what a text may gain with another number of pixels
 # mm: one column of a journal, one and a half, two
 WIDTHS = {"1 colonne (90 mm)": 90, "1,5 colonne (140 mm)": 140, "2 colonnes (190 mm)": 190}
 
@@ -69,9 +70,11 @@ def _texts(fig):
     return [t for t in fig.findobj(Text) if t.get_visible() and t.get_text().strip()]
 
 
-def _drawn(fig) -> list[Bbox]:
-    """Where the texts, the axes and the legends are, in inches."""
-    drawn = [t.get_window_extent() for t in _texts(fig)]
+def _drawn(fig, around) -> list[Bbox]:
+    """Where the texts, the axes and the legends are, in inches. A tick past the end of its axis has a text that is not drawn."""
+    edge = Bbox(np.asarray(around) * fig.dpi).padded(1)
+    drawn = [Bbox.from_extents(b.x0 - _LONGER * b.width, b.y0 - _LONGER * b.height, b.x1 + _LONGER * b.width, b.y1 + _LONGER * b.height)
+             for b in (t.get_window_extent() for t in _texts(fig)) if edge.contains(b.x0, b.y0) and edge.contains(b.x1, b.y1)]
     drawn += [ax.get_window_extent() for ax in fig.axes if ax.get_visible() and ax.axison]
     drawn += [legend.get_window_extent() for legend in [*fig.legends, *(ax.get_legend() for ax in fig.axes)] if legend]
     return [Bbox(np.asarray(b) / fig.dpi) for b in drawn]
@@ -107,8 +110,9 @@ def draw_plate(figures, fmt: str = "pdf", columns: int = 2, width: float = 190, 
     for fig in figures:
         before, fig.dpi = fig.dpi, _SHARP                    # a text is narrower with few pixels
         fig.draw_without_rendering()
-        boxes.append(fig.get_tightbbox().padded(0.04))
-        inside.append(_drawn(fig))
+        around = fig.get_tightbbox()
+        inside.append(_drawn(fig, around))
+        boxes.append(Bbox.union([around, *inside[-1]]).padded(0.04))
         fig.dpi = before
     wide, high_letter = width * MM, 1.25 * letter_size / 72
     names = [LETTERS[letters](i) if letters else "" for i in range(len(figures))]

@@ -271,10 +271,18 @@ def histogram(df, group_col=None, elements=None, bins=15, log="auto",
 
 # ── Point-density scatter (hexbin) ───────────────────────────────────────────────
 
+# Two elements that say something together, when there is no SiO2
+_PAIRS = (("Cu", "Zn"), ("Cr", "Ni"), ("Th", "U"), ("Sr", "Y"), ("Zr", "Hf"), ("Rb", "Sr"))
+
+
 def _auto_xy(df, x, y):
     """Pick a sensible (x, y) pair if not provided."""
-    cols = _numeric_cols(df)
-    cols = [c for c in cols if df[c].notna().sum() > 2]
+    cols = [c for c in _numeric_cols(df) if df[c].notna().sum() > 2]
+    if len(chemistry := [c for c in cols if c not in _NOT_CHEMISTRY]) > 1:
+        cols = [c for c in cols if c in chemistry or c in (x, y)]
+    if x is None and y is None and "SiO2" not in cols and not df.attrs.get("water"):
+        if pair := next((pair for pair in _PAIRS if set(pair) <= set(cols)), None):
+            return pair
     if x is None or x not in cols:
         x = "SiO2" if "SiO2" in cols else (cols[0] if cols else None)
     if y is None or y not in cols or y == x:
@@ -352,7 +360,8 @@ def correlation_heatmap(df, group_col=None, method="pearson", figsize=None) -> p
 def scatter_matrix(df, group_col=None, elements=None, max_n=5, figsize=None) -> plt.Figure:
     """
     Pairwise scatter matrix of a few elements, colored by group. An element that
-    spans more than 2 orders of magnitude gets log axes.
+    spans more than 2 orders of magnitude gets log axes. Above the diagonal, Pearson's r
+    of the pair on the same axes, and the number of analyses that have both.
     """
     cols = _pick_elements(df, elements, max_n=max_n)
     if len(cols) < 2:
@@ -383,6 +392,15 @@ def scatter_matrix(df, group_col=None, elements=None, max_n=5, figsize=None) -> 
             if i == j:
                 v = df[cols[i]].dropna().to_numpy(float)
                 ax.hist(v, bins=np.geomspace(v.min(), v.max(), 13) if wide[i] else 12, color="0.6")
+            elif j > i:
+                both = df[[cols[i], cols[j]]].dropna().to_numpy(float).T
+                both = [np.log10(v) if log else v for v, log in zip(both, (wide[i], wide[j]))]
+                enough = len(both[0]) > 2 and min(np.ptp(v) for v in both) > 0
+                r = np.corrcoef(*both)[0, 1] if enough else np.nan
+                ax.text(0.5, 0.55, f"{r:.2f}".replace("-", "−") if enough else "–", transform=ax.transAxes, ha="center", va="center",
+                        fontsize=11 + 5 * abs(np.nan_to_num(r)))
+                name = "r (log)" if wide[i] and wide[j] else f"r (log {cols[i] if wide[i] else cols[j]})" if wide[i] or wide[j] else "r"
+                ax.text(0.5, 0.28, f"{name}, n = {len(both[0])}", transform=ax.transAxes, ha="center", va="center", fontsize=6, color="0.35")
             else:
                 if groups:
                     for g, c in groups.items():

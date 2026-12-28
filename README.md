@@ -205,7 +205,8 @@ box plots, **violons avec points individuels superposés** (densité dans la
 distribution), histogrammes — ces trois passent en **échelle log automatique**
 quand un élément couvre plusieurs ordres de grandeur (`log="auto"|True|False`) — **densité de points 2D** (hexbin, axes X/Y au choix
 dans l'appli — idéal pour les gros jeux où les points se chevauchent), matrice de
-corrélation (Pearson), matrice de nuages, **ACP biplot** (PC1/PC2 + loadings des
+corrélation (Pearson), matrice de nuages (sous la diagonale ; au-dessus, le r de Pearson et
+le nombre d'analyses), **ACP biplot** (PC1/PC2 + loadings des
 variables) et **dendrogramme** (classification hiérarchique de Ward).
 
 `boxplot`, `violin`, `histogram` et `scatter_matrix` prennent les éléments de ton choix
@@ -918,7 +919,8 @@ Sur la page : bouton « Surligner », puis glisser sur la figure (rectangle, ova
 ### Barres d'erreur et mesures répétées
 
 Les colonnes d'erreur écrites à côté des éléments sont lues : `Zn Err`, `Zn.Error`, `Mg Error1s`, `Sr88_ppm_2SE`,
-`Si(Error%)`, `RSD`, `±`, et le bloc « 1 sigma error » de GLITTER. `errors()` les donne à 1σ, dans les unités et sur les
+`Si(Error%)`, `RSD`, `±`, et le bloc « 1 sigma error » de GLITTER. Deux colonnes pour une valeur
+(`Age_Unc_Minus`, `Age_Unc_Plus`) donnent leur moyenne. `errors()` les donne à 1σ, dans les unités et sur les
 lignes de `canonical_df()` :
 
 ```python

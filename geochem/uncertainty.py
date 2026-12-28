@@ -11,7 +11,7 @@ mean of the analyses of a same sample.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
 import numpy as np
@@ -33,6 +33,7 @@ class Uncertainty:
     level: int | None              # 1 or 2 σ, None when the header does not say
     relative: bool = False         # in % of the value
     unit: str | None = None        # when it has its own
+    beside: str | None = None      # header of the error on the other side: one below the value, one above
 
 
 _LEVEL = r"[12]\s?-?(?:σ|sigma|sig|sd|sem|se|s)(?![a-z])"
@@ -40,6 +41,7 @@ _KIND = (r"%?rsd|err(?:or|eur)?s?(?![a-z])|uncert(?:ainty|ainties)?(?![a-z])|unc
          r"|ecart[\s-]*type|±|\+/-|σ|sigma")
 _TOKEN = re.compile(rf"(?<![a-z])(?:{_KIND}|{_LEVEL})|(?<=[a-z\d_]{{2}})error[12]s|(?<=age)unc(?![a-z])|(?:(?<=[_\s]int)|(?<=[_\s]prop)){_LEVEL}")
 _WEAK = re.compile(r"(?:^|(?<=[\s_./(\[-]))(?:sd|se|std)(?=[)\]]?(?:\s*[(\[][^()\[\]]*[)\]])?$)")            # not the start of a name: "Se" is an element
+_SIDE = re.compile(r"(?:[\s_.(]*(?:minus|moins|plus|lower|upper)|[\s_(]+[+-])\)?$")
 _AROUND = r"[\s_./:,()\[\]-]"
 # all that may follow the word itself
 _REST = re.compile(rf"(?:{_AROUND}|{_KIND}|{_LEVEL}|sd|se|std|int|prop(?:agated)?|rel(?:ative)?|abs(?:olute)?|absolue?|analytical|%|perc(?:ent)?|of|de|ma)*$")
@@ -61,6 +63,7 @@ def _parse(header) -> tuple[str, Uncertainty] | None:
     """What the uncertainty is about, "" for the column before, and how it is given."""
     # "abs err (238/206) (2s)", "% err of 238U/206Pb"
     text = re.sub(r"\s*[(\[]\d{3}/\d{3}[)\]]", "", re.sub(r"^(?:abs|rel)[a-z.]*\s+(?=err|unc)", "", _plain(header)))
+    text = re.sub(r"(?<=unc)(?=abs$)", " ", _SIDE.sub("", text))                        # "Unc_Minus", "Hf176Hf177UncAbs"
     text = re.sub(r"(?<=\d{3})((?:_[12]s)?)_pct_err$", r"\1 err %", text)              # "4corr_206_238_1s_pct_err"
     text = re.sub(r"[\s_]+(abs|rel)[a-z.]*[\s_]+(err\w*|unc\w*|std?)(?![a-z])", r" \2 \1", text)      # "Zr abs. error"
     if (ahead := re.match(r"(sd|se|std)[\s_]+(.+)$", text)) and is_content(ahead[2]):     # "SD Zr (ppm)"
@@ -139,6 +142,8 @@ def find(dataset, every_column: bool = False) -> dict[str, tuple[str, Uncertaint
         better = "prop" in _plain(raw)                          # beside the internal error alone
         if of not in taken or better and "prop" not in _plain(taken[of][0]):
             taken[of] = raw, Uncertainty(of, how.level, how.relative, how.unit)
+        elif taken[of][1].beside is None and _SIDE.sub("", _plain(raw)) == _SIDE.sub("", _plain(taken[of][0])) and _plain(raw) != _plain(taken[of][0]):
+            taken[of] = taken[of][0], replace(taken[of][1], beside=raw)
     order = {raw: i for i, raw in enumerate(dataset.df.columns)}
     return {raw: (elements[of], how) for of, (raw, how) in sorted(taken.items(), key=lambda kv: order[kv[1][0]])}
 
@@ -160,8 +165,14 @@ def table(dataset, unsaid: int = 1, calculated: bool = True) -> pd.DataFrame:
     out, share = {}, {}
     for raw, (element, how) in dataset.uncertainties.items():
         values = dataset._numbers(how.of)
-        error = (_coerce_numeric(dataset.df[raw]) * values.abs() / 100 if how.relative
-                 else dataset._numbers(how.of, of=raw, unit=how.unit))
+
+        def read(column):
+            return (_coerce_numeric(dataset.df[column]) * values.abs() / 100 if how.relative
+                    else dataset._numbers(how.of, of=column, unit=how.unit))
+
+        error = read(raw)
+        if how.beside:                         # the bars are as long on both sides
+            error = pd.concat([error.abs(), read(how.beside).abs()], axis=1).mean(axis=1)
         error = error / (how.level or unsaid)
         # nothing was measured below a limit: neither the value nor its error means anything
         out[element] = error.where((error > 0) & values.notna() & ~_below(dataset.df[how.of]) & ~_below(dataset.df[raw]))

@@ -2206,7 +2206,8 @@ function ownField() {
     const six = current === "Matrice de nuages" ? " Au moins 2, et 6 au plus." : "";
     return el("div", { className: "field" }, el("div", { className: "label" }, "Éléments"),
       tags(info.elements, settings.elements, (v, on) => change({ elements: toggled(settings.elements, v, on) }, 300)),
-      el("p", {}, "Aucun choisi : choix automatique." + six));
+      el("p", {}, "Aucun choisi : choix automatique." + six),
+      six ? el("p", {}, "Au-dessus de la diagonale : r de Pearson et nombre d’analyses où les deux éléments sont mesurés. Sur des axes log, r est celui des logarithmes.") : null);
   }
   if (current === "ACP (biplot)") return check("Log-ratios centrés (clr)", "clr", undefined,
     "Des concentrations somment à 100 % : quand l’une monte, les autres baissent. Les log-ratios évitent ces fausses corrélations.");

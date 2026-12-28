@@ -670,7 +670,8 @@ class Studio:
             for header, (ratio, kind) in self.dataset.companions.items()}
         for header, (element, how) in self.dataset.uncertainties.items():
             said = [f"{how.level}σ"] * bool(how.level) + ["en % de la valeur"] * how.relative
-            beside.setdefault(header, f"Erreur de {element}" + (f" ({', '.join(said)})" if said else ""))
+            for one in filter(None, (header, how.beside)):
+                beside.setdefault(one, f"Erreur de {element}" + (f" ({', '.join(said)})" if said else ""))
         for header, kind in grain_columns(self.dataset.df).items():
             beside.setdefault(header, {"gravel": "Graviers", "sand": "Sable", "silt": "Silt", "clay": "Argile"}[kind])
         if has_grain_sizes(self.dataset.df):
