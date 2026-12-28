@@ -86,13 +86,14 @@ def test_the_counter_of_glitter_stays_when_it_is_not_one(read):
     assert list(df["Sample"])[:2] == ["001N612", "KL2"]
 
 
-def test_a_signal_against_time_is_refused(read):
+def test_a_signal_against_time_is_no_table_of_results(read):
     text = ("blank:04/30/2019 09:02:11 AM;\nSoftware:Name=Qtegra;Version=2.8;\nConfiguration:Machine=iCAP Q;\n"
             "Time,23Na,27Al,29Si,57Fe,88Sr,208Pb,\n"
             ",dwell time=0.005;xcal factor=64374.8,dwell time=0.005;xcal factor=64622.7,dwell time=0.005,dwell time=0.01,dwell time=0.01,dwell time=0.01\n"
             + "".join(f"{0.5 * i:.3f},{400000 + i},{8600 + i},{690000 + i},{3200 + i},{40 + i},{10 + i},\n" for i in range(8)))
-    with pytest.raises(ValueError, match="coups par seconde"):
-        read(text)
+    data = read(text)
+    assert "coups par seconde" in data.notes[0] and not any(c.canonical for c in data.columns)
+    assert list(data.df.columns)[:2] == ["Time", "23Na (cps)"] and len(data.df) == 8          # without the dwell times
 
 
 @pytest.mark.parametrize("header, name, unit", [
@@ -101,6 +102,8 @@ def test_a_signal_against_time_is_refused(read):
     ("Al 396.153 (mg/L)", "Al", "mg/L"), ("Al 396.152 {85} (Axial)", "Al", None), ("Zn 213.857", "Zn", None),
     ("Zn_icp_ppm", "Zn", "ppm"), ("Pb_pxrf_ppm", "Pb", "ppm"), ("Cu_wt_pct", "Cu", "wt%"), ("Pb_mass", "Pb", "wt%"),
     ("Fe_mg_per_kg", "Fe", "ppm"), ("Cu_ug_per_g", "Cu", "ppm"), ("Mg, filtered µg/L", "Mg", "µg/L"),
+    ("As [75] ug/L", "As", "µg/L"), ("Pb [208] (µg/L)", "Pb", "µg/L"), ("Cr[52] ppb", "Cr", "ppb"),
+    ("Wt: SiO2", "SiO2", "wt%"), ("wt%: Na2O", "Na2O", "wt%"), ("Wt SiO2", "SiO2", "wt%"), ("wt_Fe2O3", "Fe2O3", "wt%"),
     ("Al Concentration", "Al", None), ("Fe Conc.", "Fe", None), ("As mkg/L", "As", "µg/L"),
 ])
 def test_headers_of_the_software(header, name, unit):
@@ -423,3 +426,8 @@ def test_marks_of_what_is_missing_are_not_neodymium_and_sodium(tmp_path):
     assert len(table) == 6 and "Nd" not in table and "Na" not in table
     assert table["FeO"].tolist() == [38.3] * 6 and table["SiO2"].dropna().tolist() == [50.1] * 3
     assert table["CaO"].dropna().tolist() == [0.7] * 3                     # not its detection limit
+
+
+@pytest.mark.parametrize("header", ["As [75]", "Pb [206]", "As [12]", "Wt sample", "wt: total sample", "Sample [12]", "Wt (g)"])
+def test_headers_that_only_look_like_them(header):
+    assert recognize(header) in (None, "Sample") and split_unit(header)[1] is None

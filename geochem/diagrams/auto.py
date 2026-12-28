@@ -11,7 +11,7 @@ from ..grain_size import size_columns
 from ..texture import grain_columns
 from . import (
     feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides,
-    a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, xy, ternary, harker, tas, afm, k2o_sio2, anorthite_alkali, shand,
+    a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, xy, ternary, harker, tas, afm, k2o_sio2, anorthite_alkali, shand,
     ree_pattern, la_yb_yb, eu_anomaly,
     spider_pm, spider_morb,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb,
@@ -76,7 +76,7 @@ def auto_plot_all(dataset: RecognizedDataset,
     # ── Major elements
     _try("free_axes",       xy)
     _try("free_triangle",   ternary)
-    for fn in (miyashiro, fe_number, jensen, norm_basalt, norm_minerals, ti_v, alteration_box, a_cn_k, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides):
+    for fn in (miyashiro, fe_number, jensen, norm_basalt, norm_minerals, ti_v, alteration_box, a_cn_k, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides):
         _try(fn.__name__, fn)
     _try("harker",          harker)
     _try("tas",             tas)

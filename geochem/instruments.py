@@ -14,6 +14,7 @@ import unicodedata
 import numpy as np
 import pandas as pd
 
+from . import laser
 from .aliases import ALIASES, OXIDES, oxide_fraction, recognize
 from .units import TO_PPM, clean_text, parse_unit, split_unit
 
@@ -56,12 +57,15 @@ def refuse_table(df: pd.DataFrame, above: str) -> None:
     title = _MOLES_RE.search(above)
     if title and sum(_element(c) is not None for c in df.columns) > 1:
         raise ValueError(f"ce tableau est en « {title[0].strip()} », pas en teneurs : ouvre celui en mass %")
-    if len(df.columns) and re.match(r"(?:time|temps|elapsed\s*time)\b", clean_text(df.columns[0])):
-        time = _values(df.iloc[:, 0]).dropna()
-        if len(time) > 4 and time.is_monotonic_increasing and time.is_unique \
-                and sum(_element(c) is not None and split_unit(c)[1] is None for c in df.columns) > 2:
-            raise ValueError("c'est le signal brut du laser, en coups par seconde au cours du temps. Il faut d'abord le "
-                             "réduire (iolite, LADR, GLITTER…), puis ouvrir ici le tableau des teneurs")
+
+
+def raw_signal(df: pd.DataFrame) -> pd.DataFrame | None:
+    """The signal of a laser before its reduction, "Al27" as "Al27 (cps)"; None for any other table."""
+    if not laser.is_signal(df, _values):
+        return None
+    df = df[_values(df.iloc[:, 0]).notna()]
+    isotopes = [c for c in df.columns if laser.isotope(c)]
+    return df[[df.columns[0], *isotopes]].assign(**{c: _values(df[c]) for c in (df.columns[0], *isotopes)}).rename(columns={c: f"{c}{laser.CPS}" for c in isotopes})
 
 
 # ── Layouts ─────────────────────────────────────────────────────────────────────

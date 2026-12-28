@@ -28,7 +28,7 @@ from stress_test import _load, gen_datasets
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
 import accueil                                                            # noqa: E402
-from studio import CONCORDIAS, EXAMPLES, LOOKS, MINERALS, OPTIONS, RECOGNIZED, ROCK_PLACES, HAFNIUM, SPECTRUM, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
+from studio import CONCORDIAS, EXAMPLES, LOOKS, MINERALS, OPTIONS, RECOGNIZED, ROCK_PLACES, SIGNAL as studio_signal, HAFNIUM, SPECTRUM, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -2077,3 +2077,39 @@ def test_the_picture_of_the_page_is_the_one_of_the_file(name):
     high, wide = np.minimum(shown.shape, saved.shape)[:2] - 2
     assert min(np.abs(shown[a:a + high, b:b + wide] - saved[c:c + high, d:d + wide]).mean()
                for a in range(2) for b in range(2) for c in range(2) for d in range(2)) < 3
+
+
+def _signal(seed=0, sweeps=140, start=60):
+    """A raw laser file, with invented counts."""
+    draw = np.random.default_rng(seed)
+    isotopes = {"Al27 -> 27": 1e7, "Ca43 -> 62": 3e4, "Rb85 -> 85": 2e6, "Lu175 -> 175": 1, "Sr88": 0}
+    rows = [[0.5 * (i + 1), *(int(draw.poisson(level if i >= start else 20)) if level else int(i == 70) for level in isotopes.values())] for i in range(sweeps)]
+    return ("run\nIntensity Vs Time,CPS\nTime [Sec]," + ",".join(isotopes) + "\n" + "\n".join(",".join(map(str, r)) for r in rows)).encode()
+
+
+def test_the_raw_signal_of_a_laser_opens_on_its_figure():
+    opened = Studio.read("GRT-1.csv", _signal())
+    seen = opened.describe()
+    assert seen["first"] == studio_signal and "signal brut" in seen["notes"][0]
+    assert seen["isotopes"] == [f"{c} (cps)" for c in ("Al27 -> 27", "Ca43 -> 62", "Rb85 -> 85", "Lu175 -> 175", "Sr88")]
+    assert opened.usable({**opened.settings, "columns": ["Sr88 (cps)"]})["columns"] == ["Sr88 (cps)"]
+    assert not [d["name"] for d in seen["diagrams"] if d["why"] is None and d["family"].startswith(("Roches", "Isotopes"))]
+    chosen = {**opened.settings, "columns": ["Rb85 -> 85 (cps)"], "signal_parts": False}
+    assert opened.show(studio_signal, opened.settings)[0] != opened.show(studio_signal, chosen)[0]
+    assert Studio.example("oman").why_not(studio_signal, Studio.example("oman").settings).startswith("Il faut le signal brut")
+
+
+def test_several_signals_are_shown_side_by_side():
+    opened = Studio.read_together([(f"GRT-{i}.csv", _signal(i)) for i in range(4)])
+    assert opened.describe()["first"] == studio_signal
+    assert len(opened.show(studio_signal, {**opened.settings, "group": None})[1]["frames"]) == 4
+
+
+def test_each_isotope_keeps_its_color_and_the_legend_hides_nothing():
+    opened = Studio.read("GRT-1.csv", _signal())
+    with opened._figure(studio_signal, opened.settings) as (fig, *_):
+        lines = fig.axes[0].lines
+        assert len({line.get_color() for line in lines}) == len(lines) == 5
+        fig.canvas.draw()
+        assert fig.axes[0].get_legend().get_window_extent().x0 >= fig.axes[0].bbox.x1
+    assert opened.show(studio_signal, opened.settings)[0] != opened.show(studio_signal, {**opened.settings, "palette": "Tol bright"})[0]

@@ -15,6 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import recognizer as r, uncertainty
+from .laser import channels
 from .recognizer import DATED, LEVELS, ColumnInfo, RecognizedDataset
 from .units import factor
 
@@ -29,7 +30,7 @@ CHECKS = re.compile(r"standard|\bstd|r[eé]f[eé]rence|blank|blanc|[eé]talon|pl
 # ── What goes with what ─────────────────────────────────────────────────────────
 
 def _measured(data: RecognizedDataset) -> set[str]:
-    return {c.canonical for c in data.columns if c.canonical in DATED or c.group not in ("metadata", "unknown")}
+    return {c.canonical for c in data.columns if c.canonical in DATED or c.group not in ("metadata", "unknown")} | set(channels(data.df))
 
 
 def alike(a: RecognizedDataset, b: RecognizedDataset) -> bool:

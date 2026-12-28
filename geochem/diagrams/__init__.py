@@ -10,6 +10,7 @@ from .spectrum import age_spectrum
 from .weighted_mean import weighted_mean_age
 from .hafnium import hf_age
 from .texture import folk_texture, usda_texture
+from .laser import laser_signal
 from .map import sample_map
 from .grain_size import grain_curves, grain_cumulative, grain_sorting
 from .fertility import sr_y, la_yb, fertility_crossplot, zircon_fertility

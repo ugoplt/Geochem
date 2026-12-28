@@ -41,6 +41,8 @@ def test_figures_are_written_in_english(name):
         df = df.assign(Sand=60.0, Silt=30.0, Clay=10.0)
     if name == "weighted_mean_age":
         df = df.assign(**{"206Pb/238U age": 560.0, "206Pb/238U age 2σ": 8.0})
+    if name == "laser_signal":
+        df = df.assign(Time=[float(i) for i in range(len(df))], **{f"{c} (cps)": [10.0] * (len(df) // 2) + [1e5] * (len(df) - len(df) // 2) for c in ("Al27", "Si29", "Ca43")})
     if name == "sample_map":
         df = df.assign(Latitude=[44 + i / 10 for i in range(len(df))], Longitude=3.0)
     if name.startswith("grain_"):
@@ -80,3 +82,8 @@ def test_no_author_name_on_the_page():
     page = Path("web/index.html").read_text(encoding="utf-8")
     author = re.search(r"family-names: (\S+)", Path("CITATION.cff").read_text(encoding="utf-8")).group(1)
     assert author not in page
+
+
+def test_the_home_page_says_how_many_figures_there_are():
+    from geochem.catalog import DIAGRAMS
+    assert f"{len(DIAGRAMS)} figures" in Path("web/index.html").read_text(encoding="utf-8")
