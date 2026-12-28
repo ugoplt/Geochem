@@ -25,7 +25,7 @@ from geochem.catalog import (
     OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns,
 )
 from geochem.diagrams import (
-    age_spectrum, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
+    age_spectrum, weighted_mean_age, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
     re_os_isochron, lu_hf_isochron, ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
 )
 from geochem.diagrams.free import default_axes, default_corners
@@ -463,6 +463,8 @@ with st.sidebar:
                 "cutoff": st.number_input("Âge ²⁰⁷Pb/²⁰⁶Pb à partir de (Ma)", 1.0, float(EARTH_AGE), 1000.0, key="spec_cutoff", help="Avant, l'âge ²⁰⁶Pb/²³⁸U."),
                 "discordance": st.number_input("Discordance maximale des grains (%)", 0.0, 100.0, 10.0, key="spec_discordance",
                                                help="0 : aucun grain écarté.") or None}
+            options[weighted_mean_age] = {"reject": st.checkbox("Écarter les âges aberrants de la moyenne pondérée", True, key="mean_reject", help="Critère de Chauvenet."),
+                                          **{k: options[age_spectrum][k] for k in ("cutoff", "discordance")}}
         if {"Al2O3", "CaO", "Na2O", "K2O"} <= set(df):
             options[a_cn_k] = {"carbonates": st.checkbox("Sédiment avec carbonates (CIA)", key="cia_carbonates",
                                                          help="Limite CaO à Na2O (McLennan 1993), pour ne pas compter le calcium de la calcite.")}

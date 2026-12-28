@@ -399,7 +399,7 @@ def _apply_markers(ax: Axes, cfg: PlotConfig):
         if not isinstance(coll, PathCollection) or coll.get_gid() == "reference":
             continue
         size = pick(coll, "size", cfg.marker_size)
-        small = _SMALL if (coll.get_gid() or "").startswith("group:") else 1
+        small = _SMALL if (coll.get_gid() or "").startswith("group:") and not getattr(coll, "_own_axes", False) else 1
         if size is not None:
             coll.set_sizes([size * small])
 

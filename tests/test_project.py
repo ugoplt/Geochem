@@ -39,6 +39,8 @@ def test_figures_are_written_in_english(name):
         df = df.assign(**{"176Hf/177Hf": 0.2827, "176Lu/177Hf": 0.001, "Age": 100.0})
     if name in ("folk_texture", "usda_texture"):
         df = df.assign(Sand=60.0, Silt=30.0, Clay=10.0)
+    if name == "weighted_mean_age":
+        df = df.assign(**{"206Pb/238U age": 560.0, "206Pb/238U age 2σ": 8.0})
     if name == "sample_map":
         df = df.assign(Latitude=[44 + i / 10 for i in range(len(df))], Longitude=3.0)
     if name.startswith("grain_"):

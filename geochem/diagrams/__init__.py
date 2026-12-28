@@ -7,6 +7,7 @@ from .granite import granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_y
 from .isotopes import sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, sr_nd_mantle_array
 from .concordia import concordia_wetherill, concordia_tera_wasserburg
 from .spectrum import age_spectrum
+from .weighted_mean import weighted_mean_age
 from .hafnium import hf_age
 from .texture import folk_texture, usda_texture
 from .map import sample_map

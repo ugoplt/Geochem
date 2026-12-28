@@ -1975,3 +1975,44 @@ def test_the_map_is_colored_by_group_or_by_an_element():
 def test_a_table_of_places_opens_on_the_map():
     d = table("Sample,Lat,Long\na,44.1,3.0\nb,44.3,3.4\nc,44.2,3.2\n").describe()
     assert d["first"] == "Carte des \u00e9chantillons"
+
+
+RE_OS = "Sample,Molybdenite_ReOs_Date,Molybdenite_ReOs_Date_Unc,Re ppm\n" + "".join(
+    f"{site}_{i},{age + i / 10},0.5,{100 + i}\n" for site, age in (("BC", 38), ("HE", 28)) for i in range(1, 6)) + "HE_6,90,0.5,3\n"
+
+
+def test_dates_of_molybdenites_open_on_their_weighted_mean():
+    name, stems = "\u00c2ge moyen pond\u00e9r\u00e9", "Nom sans son num\u00e9ro"
+    dates = table(RE_OS)
+    d = dates.describe()
+    assert d["first"] == name and dates.settings["group"] == stems and stems in d["group_options"] and stems not in d["names_cols"]
+    assert [g["name"] for g in d["groups"]] == ["BC", "HE"]
+    assert "U-Pb" in dates.why_not("Spectre d'\u00e2ges U-Pb (zircons d\u00e9tritiques)", dates.usable({}))
+    panels, points = (dates.show(name, dates.settings, 80)[1][k] for k in ("panels", "points"))
+    assert len(panels) == 2 and sorted(p[2] for p in points if p[2] != 10) == list(range(10))
+    alone = dates.show(name, {**dates.settings, "group": None}, 80)[1]
+    assert len(alone["panels"]) == 1 and {p[2] for p in alone["points"]} == set(range(10))
+    for other in ({"mean_reject": False}, {"mean_order": "table"}, {"group": None}, {"errors_read": 2}):
+        assert dates.draw(name, {**dates.settings, **other}, "png", 60)
+
+
+def test_names_without_their_number_are_offered_when_they_gather():
+    def groups(names):
+        return table("Sample,SiO2 wt%\n" + "".join(f"{n},{50 + i}\n" for i, n in enumerate(names))).describe()["group_options"]
+    stems = "Nom sans son num\u00e9ro"
+    assert stems in groups([f"{s}-{i}" for s in "XYZ" for i in range(4)])
+    assert stems not in groups([f"AB-{i}" for i in range(9)])                       # a single sample
+    assert stems not in groups([f"S{i}" for i in range(9)])                         # numbers of samples
+    assert stems not in groups(["basalt", "andesite", "rhyolite"])
+
+
+def test_too_many_samples_leave_those_without_a_date_together():
+    rows = "".join(f"shale {i}_{k},,,{k + 1}\n" for i in range(40) for k in range(3))
+    dates = table(RE_OS + rows)
+    found = {g["name"] for g in dates.describe()["groups"]}
+    assert found == {"BC", "HE", "Autres"}
+
+
+def test_rocks_without_errors_have_no_weighted_mean():
+    rocks = table("Sample,Age (Ma),SiO2 wt%\na,10,50\nb,12,60\n")
+    assert "erreur" in rocks.why_not("\u00c2ge moyen pond\u00e9r\u00e9", rocks.usable({}))

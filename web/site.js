@@ -2087,7 +2087,7 @@ function besidesLog(node) {
 }
 
 // Figures that draw no sample one by one, and among them those that no group changes
-const MAP = "Carte des échantillons";
+const MAP = "Carte des échantillons", WEIGHTED = "Âge moyen pondéré";
 const WITHOUT_POINTS = ["Minéraux normatifs (CIPW)", "Boîtes à moustaches", "Histogrammes", "Matrice de corrélation", "Densité de points (2D)", "Dendrogramme"];
 const WITHOUT_GROUPS = ["Matrice de corrélation", "Densité de points (2D)"];
 const OWN_COLORS = ["Minéraux normatifs (CIPW)", "Dendrogramme"];
@@ -2119,6 +2119,7 @@ function ownField() {
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
   if (current === "Balance ionique") return el("div", {}, el("p", { className: "note" },
     "Une eau est neutre : si cations et anions diffèrent de plus de 5 %, l’analyse est à revoir, ou un ion n’a pas été mesuré."));
+  if (current === WEIGHTED) return meanField();
   if (current.startsWith("Isochrone")) return isochronField();
   if (current.startsWith("Concordia")) return concordiaField();
   if (current === "Altération météorique (A-CN-K, CIA)") return el("div", {}, el("p", { className: "note" },
@@ -2719,6 +2720,27 @@ const YOUNGEST_NOTES = {
 };
 
 /** The age kept for each grain, which grains, and how their distribution is drawn. */
+/** The weighted mean: which ages it is made of. */
+function meanField() {
+  const cutoff = el("input", { type: "number", min: 1, max: 4567, step: "any", value: settings.spec_cutoff, oninput: () =>
+    cutoff.value !== "" && cutoff.validity.valid && change({ spec_cutoff: +cutoff.value }, 400) });
+  const most = el("input", { type: "number", min: 0.1, max: 100, step: "any", placeholder: "Aucune", value: settings.spec_discordance ?? "", oninput: () =>
+    most.validity.valid && change({ spec_discordance: most.value === "" ? null : +most.value }, 400) });
+  const ages = el("div", {}, field("²⁰⁷Pb/²⁰⁶Pb à partir de (Ma)", cutoff, { hint: "Avant, l’âge ²⁰⁶Pb/²³⁸U." }),
+    field("Discordance maximale (%)", most, { hint: "Vide : aucun grain écarté." }));
+  const unsaid = field("Les erreurs du fichier valent", select([["1σ", 1], ["2σ", 2]], settings.errors_read, v => change({ errors_read: v })),
+    { hint: "Leurs en-têtes ne le disent pas. Vérifie dans le logiciel de ton appareil." });
+  sync.push(() => {
+    ages.hidden = !info.spec?.several;
+    unsaid.hidden = !info.spec?.unsaid;
+  });
+  return el("div", {}, el("p", { className: "note" }, "Un âge précis compte plus qu’un âge vague. MSWD vers 1 : les écarts s’expliquent par les erreurs. "
+      + "Bien plus haut (excess scatter), les grains n’ont pas tous le même âge, et la moyenne ne veut plus dire grand-chose."),
+    check("Écarter les âges aberrants", "mean_reject", undefined, "Critère de Chauvenet. Une croix marque ceux qui ne comptent pas."),
+    selectField("Ordre des points", "mean_order", [["Du plus jeune au plus vieux", "age"], ["Celui du tableau", "table"]], {},
+      { hint: "L’ordre du tableau montre une dérive pendant la séance." }), ages, unsaid);
+}
+
 function spectrumField() {
   const about = el("p", { className: "note" });
   const explain = () => { about.textContent = CURVE_NOTES[settings.spec_curve ?? "none"]; };
@@ -2865,7 +2887,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "map_color", "map_scale", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "map_color", "map_scale", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "iso_re", "iso_os", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {

@@ -144,7 +144,7 @@ correspond au tableau ouvert passe en tête.
 | **Terres rares et multi-éléments** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
 | **Source du magma** | `sr_nd`, `pb_pb`, `hf_age`, `la_yb_nb_yb`, `nb_y_zr_y`, `zr_nb`, `la_yb_yb` |
 | **Contexte tectonique** | `th_yb_nb_yb`, `ti_v` (basaltes, Shervais 1982), et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
-| **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `rb_sr_isochron`, `sm_nd_isochron`, `lu_hf_isochron`, `re_os_isochron` |
+| **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `weighted_mean_age`, `rb_sr_isochron`, `sm_nd_isochron`, `lu_hf_isochron`, `re_os_isochron` |
 | **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
 | **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica`, `white_mica`, `sulfides` |
 | **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès), `folk_texture` (sable, silt, argile), `grain_curves`, `grain_cumulative`, `grain_sorting` (granulométrie) |
@@ -488,6 +488,18 @@ Les colonnes sont reconnues en français et en anglais (`Sand (%)`, `Percent_Sil
 `Limons fins`…), en %, en g/kg ou en parts de 1. Les graviers sont mis de côté et le reste est
 ramené à 100 %. Une ligne dont la somme est loin de 100 % n'est pas tracée. Les deux noms sont
 aussi dans le tableau à télécharger.
+
+### Âge moyen pondéré
+
+`weighted_mean_age(df, group_col="Sample")` dessine chaque âge avec son erreur à 2σ et la bande de
+leur moyenne pondérée à 95 %, un cadre par groupe. Quand les âges se dispersent plus que leurs
+erreurs ne le permettent (moins de 5 % de chances), l'erreur est multipliée par la racine du MSWD et
+la figure écrit `excess scatter`. Les âges aberrants sont écartés par le critère de Chauvenet et
+marqués d'une croix ; `reject=False` les garde tous. `order="table"` montre une dérive de l'appareil.
+
+L'erreur est celle des mesures seules : ajoute celles de l'étalon et de la constante de
+désintégration avant de comparer deux méthodes. Les âges peuvent venir de l'U-Pb, ou d'une colonne
+`Re-Os age`, `40Ar/39Ar age`, `K-Ar age`, `(U-Th)/He age`.
 
 ### Carte des échantillons
 

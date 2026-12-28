@@ -12,7 +12,7 @@ from pathlib import Path
 from dataclasses import dataclass, field, replace
 
 from . import instruments, uncertainty
-from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, oxide_fraction, recognize, recognize_dataframe, recognize_level
+from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, other_than_u_pb, oxide_fraction, recognize, recognize_dataframe, recognize_level
 from .places import degrees
 from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, of_something_else, parse_unit, split_unit, unit_in, written_unit
 
@@ -299,6 +299,8 @@ class RecognizedDataset:
             out = out.dropna(axis=0, how="all", subset=numeric_cols)
         if self.water:
             out.attrs["water"] = True              # once in ppm, nothing else tells it from a rock
+        if any(c.canonical == BEST_AGE and c.raw_name in self.df and other_than_u_pb(c.raw_name) for c in self.columns):
+            out.attrs["other_dates"] = True        # Re-Os, Ar-Ar…: not the grains of a sediment dated by U-Pb
         return out.reset_index(drop=True) if reset else out
 
     def _companions(self, ratio, raws, used, file_comma) -> tuple[dict[str, pd.Series], dict[str, str]]:

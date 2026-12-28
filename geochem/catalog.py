@@ -19,7 +19,7 @@ from .diagrams import (
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
     measured_vs_recommended, depth_profile, strat_log, xy, ternary,
     feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides,
-    a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
+    a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
 
@@ -71,6 +71,7 @@ DIAGRAMS = {
     "Concordia U-Pb (Wetherill)":                  (concordia_wetherill, "Datation", {}),
     "Concordia U-Pb (Tera-Wasserburg)":            (concordia_tera_wasserburg, "Datation", {}),
     "Spectre d'âges U-Pb (zircons détritiques)":   (age_spectrum, "Datation", {}),
+    "Âge moyen pondéré":                           (weighted_mean_age, "Datation", {}),
     "Isochrone Rb-Sr":                             (rb_sr_isochron, "Datation", {}),
     "Isochrone Sm-Nd":                             (sm_nd_isochron, "Datation", {}),
     "Isochrone Lu-Hf":                             (lu_hf_isochron, "Datation", {}),
