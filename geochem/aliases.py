@@ -390,9 +390,19 @@ _GRAIN_AGE_RE = re.compile(rf"(?:final)?(?:apparent)?(?:(?:pb)?(?:20)?[478](?:pb
 _BEST_AGE_RE = re.compile(r"(?:(?:best|preferred|assigned)(?:shrimp)?(?:age|date)|(?:meilleur|bon)[aâ]ge|[aâ]geretenu)s?(?:ma)?$")
 
 
+# "Re-Os age (Ma)", "Molybdenite_ReOs_Date", "40Ar/39Ar age", "(U-Th)/He age". The model age of Sm-Nd is not that of a mineral
+_METHOD_AGE_RE = re.compile(r"(?:molybdenite)?(?:(?:187)?re[-/]?(?:187)?os(?:model)?|(?:40)?ar[-/]?(?:39)?ar(?:plateau)?|k-?ar|u(?:-?th)?-?pb|u-?th/?-?he|aft|zft)(?:age|date)s?(?:ma)?$")
+
+
+def other_than_u_pb(header) -> bool:
+    """Whether an age column is of another method than U-Pb."""
+    key = re.sub(r"[\s()\[\]_*.]", "", clean_text(header))
+    return bool(_METHOD_AGE_RE.match(key)) and not re.match(r"u(?:-?th)?-?pb", key)
+
+
 def recognize_grain_age(text: str) -> str | None:
     key = re.sub(r"[\s()\[\]_*.]", "", text)
-    if _BEST_AGE_RE.match(key):
+    if _BEST_AGE_RE.match(key) or _METHOD_AGE_RE.match(key):
         return BEST_AGE
     if not (found := _GRAIN_AGE_RE.match(key)):
         return None

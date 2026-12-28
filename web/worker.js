@@ -85,7 +85,7 @@ async function need(name, load) {
   loaded.add(name);
 }
 const scipy = () => need("scipy", () => py.loadPackage("scipy", { messageCallback() {} }));
-const scipyFor = name => /^(Dendrogramme|Isochrone|Concordia|Spectre d'âges)/.test(name) && scipy();
+const scipyFor = name => /^(Dendrogramme|Isochrone|Concordia|Spectre d'âges|Âge moyen)/.test(name) && scipy();
 
 const actions = {
   // name and data: a work kept before several files could be opened

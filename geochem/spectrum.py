@@ -212,6 +212,47 @@ def youngest_age(ages, errors, method: str = "yc2s") -> Youngest | None:
     return None
 
 
+# ── Their mean ──────────────────────────────────────────────────────────────────
+
+class Mean(NamedTuple):
+    age: float
+    error: float               # half of the 95 % interval, of the measurements alone
+    mswd: float
+    scattered: bool            # the ages leave the mean by more than their errors
+    n: int
+    kept: np.ndarray           # which of the ages it is made of
+
+
+def weighted_mean(ages, errors, reject: bool = True) -> Mean | None:
+    """
+    Mean of the ages, each with the weight 1/σ². errors: at 1σ; ages without one do not count.
+
+    When the scatter is larger than the errors allow (less than 5 % chance), the error grows with
+    the square root of the MSWD. reject: leave out by the criterion of Chauvenet, an age so far
+    from the median that less than half of such an age is expected in the set. The distance is in
+    errors, and in units of the median distance when that one is larger. None below two ages.
+    """
+    from scipy.stats import chi2, norm, t                        # 10 MB that a browser only loads for this
+
+    ages, errors = np.asarray(ages, float), np.asarray(errors, float)
+    kept = (ages > 0) & (errors > 0) & np.isfinite(ages + errors)
+    if kept.sum() < 2:
+        return None
+    if reject and kept.sum() > 2:
+        far = np.abs(ages - np.median(ages[kept])) / errors
+        usual = max(1.0, 1.4826 * np.median(far[kept]))
+        kept &= kept.sum() * 2 * norm.sf(far / usual) >= 0.5
+    here, weights = ages[kept], errors[kept] ** -2.0
+    n = len(here)
+    if n < 2:
+        return None
+    mean = np.sum(weights * here) / weights.sum()
+    mswd = float(np.sum(weights * (here - mean) ** 2) / (n - 1))
+    scattered = bool(chi2.sf(mswd * (n - 1), n - 1) < 0.05)
+    width = t.ppf(0.975, n - 1) * mswd ** 0.5 if scattered else norm.ppf(0.975)
+    return Mean(float(mean), float(width / weights.sum() ** 0.5), mswd, scattered, n, kept)
+
+
 def _minimum_age(z, s) -> tuple[float, float]:
     """
     The minimum age model with three parameters, on the logarithms of the ages: a share of the

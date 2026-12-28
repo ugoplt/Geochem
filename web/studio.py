@@ -30,7 +30,7 @@ import geochem
 from geochem import uncertainty
 from geochem.aliases import ALIASES
 from geochem.catalog import (
-    CROWDED, DIAGRAMS, EXPORT_FORMATS, FILL_LABELS, MAX_NAMES, OUTLINES, PALETTE_LABELS,
+    CROWDED, DIAGRAMS, EXPORT_FORMATS, FILL_LABELS, MAX_GROUPS, MAX_NAMES, OUTLINES, PALETTE_LABELS,
     RENAMED, SHAPE_LABELS, file_name, group_columns,
 )
 from geochem.customize import PlotConfig, all_offsets, customize
@@ -103,6 +103,8 @@ EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
 MAP = "Carte des échantillons"
+WEIGHTED = "Âge moyen pondéré"
+STEMS = "Nom sans son numéro"
 GRAINS = ("Courbes granulométriques", "Granulométrie cumulée", "Taille et tri des grains (Folk et Ward)")
 CONCORDIAS = ("Concordia U-Pb (Wetherill)", "Concordia U-Pb (Tera-Wasserburg)")
 HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)"
@@ -291,6 +293,7 @@ def _rules(df) -> dict:
         **dict.fromkeys(("spec_bandwidth", "spec_bins"), lambda v: v is None or _within(0.01, 1000)(v)),
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
         **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y", "map_color"), lambda v: v is None or _readable(v, df)),
+        "mean_reject": _flag, "mean_order": _one_of("age", "table"),
         "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "map_scale": _one_of(None, "linear", "log"),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
@@ -348,7 +351,7 @@ def default_settings(df, group=None) -> dict:
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
         "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "map_color": None, "map_scale": None,
-        "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "tri_top": None, "tri_left": None, "tri_right": None,
+        "mean_reject": True, "mean_order": "age", "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
         "curves": "", "layers": "", "beds": "", "facies": "", "ages": "", "log_columns": None, "log_facies_text": "auto", 
@@ -409,9 +412,30 @@ FILTER = ("points", "hide_materials", "impossible", "totals", "total_min", "tota
           "group", "names_col", "average", "errors_read")
 
 
+OTHERS = "Autres"
+
+
+def _stems(df) -> pd.Series | None:
+    """
+    'BC_1', 'BC_2' → 'BC': the sample of each spot, when two samples at least have three spots. None
+    otherwise. With too many samples to color, those without a date are together.
+    """
+    if "Sample" not in df or pd.api.types.is_numeric_dtype(df["Sample"]):
+        return None
+    names = df["Sample"].dropna().astype(str)
+    found = names.map(stem)
+    dates = [c for c in DATED if c in df]
+    if found.nunique() > MAX_GROUPS and dates:
+        found = found.where(df.loc[found.index, dates].notna().any(axis=1), OTHERS)
+    several = found[names != found].drop(found.index[found == OTHERS], errors="ignore").value_counts()
+    if (several >= 3).sum() < 2 or not found.nunique() <= min(0.5 * names.nunique(), MAX_GROUPS):
+        return None
+    return found.reindex(df.index)
+
+
 def name_columns(df) -> list:
     # the sheet or the file of a sample is not its name
-    text = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c]) and c not in (SHEET, FILE, RECOGNIZED)]
+    text = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c]) and c not in (SHEET, FILE, RECOGNIZED, STEMS)]
     # a column that says the same thing on every line, "Type" or "Method", names nothing
     return sorted(text, key=lambda c: (c != "Sample", df[c].nunique() < 2))
 
@@ -451,6 +475,9 @@ class Studio:
         df = self.build(dataset) if df is None else df
         if mostly_minerals(df) and not _mineral_columns(df):
             df = df.assign(**{RECOGNIZED: mineral_of(df)})
+        stems = _stems(df)
+        if stems is not None:
+            df = df.assign(**{STEMS: stems})
         self.automatic, self.changes, self.group = dataset, {}, group
         self.dataset, self.df, self.rows = dataset, df.reset_index(drop=True), list(df.index)
         df = self.df
@@ -462,7 +489,8 @@ class Studio:
         self.columns = self._columns()
         found = group_columns(df)
         # dated grains carry the name of their sample
-        usual = (group, "Rock_type", "Group", TITLES, *["Sample"] * (_comes_back(df) or has_grain_sizes(df)), SHEET, FILE)
+        usual = (group, "Rock_type", "Group", TITLES, *["Sample"] * (_comes_back(df) or has_grain_sizes(df)),
+                 *[STEMS] * (has_ages(df) and any(name + ERROR in df for name in DATED)), SHEET, FILE)
         self.settings = default_settings(df, next((g for g in usual if g in found), None))
         self._cleaned = lru_cache(maxsize=4)(self._clean)
         self._averaged = lru_cache(maxsize=4)(self._average)
@@ -611,7 +639,7 @@ class Studio:
         diagrams = [{"name": name, "family": family, "why": self.why_not(name, settings)}
                     for name, (_, family, _) in DIAGRAMS.items()]
         possible = [d["name"] for d in diagrams if d["why"] is None]
-        first = next((n for n in [HAFNIUM, *[SPECTRUM] * self._many_grains(df, settings), *self._mineral_figures(df), *FIRST, *["Terres rares, chondrite (McDonough & Sun)", "Boîtes à moustaches"] * bool(is_mineral(df)), *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
+        first = next((n for n in [HAFNIUM, *[WEIGHTED] * bool(df.attrs.get("other_dates")), *[SPECTRUM] * self._many_grains(df, settings), *self._mineral_figures(df), *FIRST, *["Terres rares, chondrite (McDonough & Sun)", "Boîtes à moustaches"] * bool(is_mineral(df)), *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
         # what the table is for on top, and there it stays while the settings change
         self.main = self.main or first and DIAGRAMS[first][1]
         diagrams.sort(key=lambda d: d["family"] != self.main)
@@ -654,7 +682,7 @@ class Studio:
                              for name in possible if name.startswith("Isochrone")}
             | {name: bool(upb_points(concordia_data(self._upb(df, settings)))["given"].all()) for name in possible if name in CONCORDIAS},
             "upb_unsaid": any(how.level is None and ratio in UPB_RATIOS for ratio, how in given.values()),
-            "spec": self._spectrum_info(df, settings) if SPECTRUM in possible else None,
+            "spec": self._spectrum_info(df, settings) if {SPECTRUM, WEIGHTED} & set(possible) else None,
             "settings": settings,
         }
 
@@ -698,7 +726,7 @@ class Studio:
         """Header, then one line per analysis kept: where it is, its name, its group, what is calculated from it."""
         s, df, rows, found = self._calculated(settings)
         # the mineral recognized is among what is calculated
-        names, group = self._names(s), s["group"] if s["group"] not in (self._names_column(s), RECOGNIZED) else None
+        names, group = self._names(s), s["group"] if s["group"] not in (self._names_column(s), RECOGNIZED, STEMS) else None
 
         def written(value):
             return "" if pd.isna(value) else value if isinstance(value, str) else np.format_float_positional(
@@ -845,6 +873,8 @@ class Studio:
     # ── Age spectra ──
 
     def _why_no_spectrum(self, df, s):
+        if df.attrs.get("other_dates"):
+            return "Réservé aux âges U-Pb"
         if not has_ages(df) or {"Age"} == {*DATED, *UPB_RATIOS} & set(df) and "SiO2" in df:     # the age of a rock
             return f"Il manque les âges U-Pb des grains, ou {PB6U8} ou {PB7PB6}"
         grains = grain_ages(df, s["spec_cutoff"], s["spec_discordance"])
@@ -858,7 +888,23 @@ class Studio:
             return "La densité de probabilité a besoin de l'erreur de chaque âge"
         return None
 
+    def _why_no_mean(self, df, s):
+        if not has_ages(df):
+            return "Il manque des âges avec leurs erreurs"
+        grains = grain_ages(df, s["spec_cutoff"], s["spec_discordance"])
+        if grains["age"].isna().all():
+            return "Aucune analyse n'a d'âge"
+        if grains["error"].isna().all():
+            return "Il manque l'erreur de chaque âge"
+        grains = grains[grains["kept"] & grains["error"].notna()]
+        if s["group"]:
+            most = df.loc[grains.index, s["group"]].value_counts()
+            return None if len(most) and most.iloc[0] >= 2 else "Aucun groupe n'a deux âges avec leurs erreurs"
+        return None if len(grains) >= 2 else "Il faut au moins deux âges avec leurs erreurs"
+
     def _many_grains(self, df, s) -> bool:
+        if df.attrs.get("other_dates"):
+            return False
         if not set(UPB_RATIOS + DATED[:-1]) & set(df):
             return False
         return bool((df.groupby(s["group"]).size() if s["group"] else pd.Series([len(df)])).median() >= MANY)
@@ -1027,6 +1073,8 @@ class Studio:
             return self._why_no_hafnium(df)
         if name == SPECTRUM:
             return self._why_no_spectrum(df, settings)
+        if name == WEIGHTED:
+            return self._why_no_mean(df, settings)
         if name in (FERTILITY, REDOX):
             if gone := missing(*NEEDS[name]):
                 return gone
@@ -1346,6 +1394,8 @@ class Studio:
             kw |= {"fit": s["upb_fit"], "by_group": s["iso_by_group"], "error_68": s["upb_68"], "error_76": s["upb_76"]}
         if name == HAFNIUM:
             kw |= {"initial": self.initial, "crust_lines": s["hf_crust"]}
+        if name == WEIGHTED:
+            kw |= {"reject": s["mean_reject"], "order": s["mean_order"], "cutoff": s["spec_cutoff"], "discordance": s["spec_discordance"]}
         if name == SPECTRUM:
             kw |= {k: s[f"spec_{k}"] for k in ("by_group", "curve", "bandwidth", "cutoff", "discordance")}
             kw |= {"bin_width": s["spec_bins"], "name_peaks": s["spec_peaks"], "youngest": s["spec_youngest"]}
@@ -1374,14 +1424,14 @@ class Studio:
         kw = self._arguments(name, s)
         if name == LOG:
             kw["names"] = self._written_names(df, rows, s)
-        if name in (*CONCORDIAS, SPECTRUM):
+        if name in (*CONCORDIAS, SPECTRUM, WEIGHTED):
             df = self._upb(df, s)
         try:
             fig = DIAGRAMS[name][0](df, group_col=s["group"], **kw)
         except FormulaError as e:
             raise ValueError(_in_french(e)) from e
         try:
-            if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone") and name not in (*CONCORDIAS, SPECTRUM, MAP):
+            if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone") and name not in (*CONCORDIAS, SPECTRUM, MAP, WEIGHTED):
                 error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),
                            df, errors, s["errors"])
             customize(fig, self._config(name, df, rows, s))

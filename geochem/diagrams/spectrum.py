@@ -83,6 +83,8 @@ def age_spectrum(df: pd.DataFrame, group_col: str = None, by_group: bool = True,
         raise ValueError('curve is "kde", "pdp" or None')
     if youngest not in (*YOUNGEST, None):
         raise ValueError(f"youngest is one of {', '.join(YOUNGEST)}, or None")
+    if df.attrs.get("other_dates"):
+        raise ValueError("U-Pb ages are required")
     df = df.reset_index(drop=True)
     grains = grain_ages(df, cutoff, discordance)
     kept = grains[grains["kept"]]
