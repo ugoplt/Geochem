@@ -19,7 +19,7 @@ from .diagrams import (
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
     measured_vs_recommended, depth_profile, strat_log, xy, ternary,
     feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides,
-    a_cn_k, alteration_box, herron, pettijohn, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
+    a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
 
@@ -101,10 +101,12 @@ DIAGRAMS = {
     "Altération météorique (A-CN-K, CIA)":         (a_cn_k, "Altération et roches sédimentaires", {}),
     "Grès et argilites (Herron)":                  (herron, "Altération et roches sédimentaires", {}),
     "Grès (Pettijohn)":                            (pettijohn, "Altération et roches sédimentaires", {}),
+    "Texture des sédiments (Folk)":                (folk_texture, "Altération et roches sédimentaires", {}),
 
     "Profil en profondeur":                        (depth_profile, "Coupes et carottes", {}),
     "Log stratigraphique":                         (strat_log, "Coupes et carottes", {}),
 
+    "Texture des sols (USDA)":                     (usda_texture, "Environnement : sols et sédiments", {}),
     "Facteur d'enrichissement":                    (enrichment_factor, "Environnement : sols et sédiments", {}),
     "Géoaccumulation (Igeo)":                      (geoaccumulation, "Environnement : sols et sédiments", {}),
     "Contamination (CF, PLI)":                     (contamination, "Environnement : sols et sédiments", {}),

@@ -147,9 +147,9 @@ correspond au tableau ouvert passe en tête.
 | **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `rb_sr_isochron`, `sm_nd_isochron`, `lu_hf_isochron`, `re_os_isochron` |
 | **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
 | **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica`, `white_mica`, `sulfides` |
-| **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès) |
+| **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès), `folk_texture` (sable, silt, argile) |
 | **Coupes et carottes** | `depth_profile`, `strat_log` |
-| **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC) |
+| **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC), `usda_texture` (sable, limon, argile) |
 | **Environnement : eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance`, `drinking_water` (UE, OMS) |
 | **Statistiques** | `boxplot`, `violin`, `histogram`, `density_scatter`, `correlation_heatmap`, `scatter_matrix`, `pca_biplot`, `dendrogram` |
 | **Qualité des mesures** | `measured_vs_recommended` (matériaux de référence) |
@@ -459,6 +459,16 @@ Pour l'UE, plomb (10 µg/L) et chrome (50 µg/L) sont les limites en vigueur ; e
 tard le 12 janvier 2036. Na, Cl, SO₄, NH₄, Al, Fe et Mn y sont des indicateurs, marqués d'une étoile, pas des
 limites de santé. ⚠️ Une eau sous toutes ces limites n'est pas forcément potable : bactéries, pesticides et
 solvants ne sont pas vus ici. L'azote des nitrates (`NO3-N`) n'est pas lu comme du nitrate.
+
+### Texture : sable, silt, argile
+
+`folk_texture` nomme les sédiments selon Folk (1954) : 90, 50 et 10 % de sable, puis un rapport
+silt/argile de 2:1 ou 1:2. `usda_texture` nomme les sols selon les douze classes de l'USDA.
+
+Les colonnes sont reconnues en français et en anglais (`Sand (%)`, `Percent_Silt`, `% argile`,
+`Limons fins`…), en %, en g/kg ou en parts de 1. Les graviers sont mis de côté et le reste est
+ramené à 100 %. Une ligne dont la somme est loin de 100 % n'est pas tracée. Les deux noms sont
+aussi dans le tableau à télécharger.
 
 ### Le long d'une coupe ou d'une carotte
 

@@ -8,6 +8,7 @@ from .isotopes import sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochr
 from .concordia import concordia_wetherill, concordia_tera_wasserburg
 from .spectrum import age_spectrum
 from .hafnium import hf_age
+from .texture import folk_texture, usda_texture
 from .fertility import sr_y, la_yb, fertility_crossplot, zircon_fertility
 from .zircon import zircon_redox
 from .apatite import apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens

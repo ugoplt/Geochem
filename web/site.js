@@ -2282,6 +2282,8 @@ const FIGURE_NOTES = {
   "Micas noirs (phlogopite, annite)": "Le côté droit est riche en fer, le haut en aluminium. Tout le fer est compté ensemble. Les micas blancs sont laissés de côté.",
   "Micas blancs (phengite, paragonite)": "Plus Si augmente, plus le mica tend vers la céladonite (phengite). Un point sous la ligne contient du fer ferrique à la place de l’aluminium. Na/(Na + K) donne la part de paragonite.",
   "Sulfures (Cu-Fe-S)": "En atomes. Les cercles vides sont les formules idéales. Les sulfures d’autres métaux (sphalérite, galène, arsénopyrite…) sont laissés de côté.",
+  "Texture des sédiments (Folk)": "Sable, silt et argile, ramenés à 100 % sans les graviers. Le nom de chaque échantillon est dans le tableau à télécharger.",
+  "Texture des sols (USDA)": "Les douze classes américaines, avec la limite sable-silt à 50 µm. Sable, limon et argile sont ramenés à 100 % sans les cailloux.",
   "Grès (Pettijohn)": "Fait pour des grès. Une roche magmatique y tombe aussi quelque part, sans que ce nom ait un sens.",
   [HAFNIUM]: "L’hafnium des zircons dit d’où venait leur magma. Près de la ligne du manteau, il vient d’en sortir. Sous zéro (CHUR), une vieille croûte a refondu, et les lignes grises donnent l’époque où elle avait quitté le manteau.",
   "Spectre d'âges U-Pb (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",

@@ -1920,3 +1920,16 @@ def test_isochrons_of_garnets_and_of_shales():
 def test_no_isochron_of_zircons():
     grains = Studio.read("z.csv", b"Sample,Age (Ma),176Lu/177Hf,176Hf/177Hf\na,500,0.0005,0.2820\nb,510,0.001,0.2824\nc,520,0.002,0.2828\n")
     assert "zircon" in grains.why_not("Isochrone Lu-Hf", grains.usable({}))
+
+
+def test_texture_of_sediments_and_of_soils():
+    grains = Studio.read("g.csv", b"Sample,Site,Sable (%),Limon (%),Argile (%)\na,x,60,30,10\nb,x,20,50,30\nc,y,5,90,5\n")
+    d = grains.describe()
+    assert d["first"] == "Texture des s\u00e9diments (Folk)" and "Texture des sols (USDA)" in [f["name"] for f in d["diagrams"] if not f["why"]]
+    assert "Sediment" in drawn(grains, d["first"]).axes[0].get_title()
+    head, *rows = grains.calculated(grains.settings)
+    assert any("Folk" in str(h) for h in head)
+    assert [c.get("beside") for c in d["columns"]] == [None, None, "Sable", "Silt", "Argile"]
+    other = Studio.read("g.csv", b"Sample,Sand,Silt,Clay,Zr ppm\na,1,2,3,100\nb,2,3,4,120\n")
+    assert "100 %" in other.why_not("Texture des sols (USDA)", other.usable({}))
+    assert "argile" in (rocks := Studio.example("grand_canyon")).why_not("Texture des sols (USDA)", rocks.usable({}))

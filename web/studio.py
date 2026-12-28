@@ -56,6 +56,7 @@ from geochem.diagrams.zircon import delta_fmq, ti_in_zircon
 from geochem.hafnium import hafnium, has_hafnium
 from geochem.initial import BABI, EARTH_AGE, ND, SR, initial_ratios, missing_for_age
 from geochem.concordia import concordia_data, usable_points as upb_points
+from geochem.texture import grain_columns, grain_shares
 from geochem.isochron import SYSTEMS, isochron_data, usable_points
 from geochem.markers import symbol_chart
 from geochem.recognizer import (
@@ -572,6 +573,8 @@ class Studio:
         for header, (element, how) in self.dataset.uncertainties.items():
             said = [f"{how.level}σ"] * bool(how.level) + ["en % de la valeur"] * how.relative
             beside.setdefault(header, f"Erreur de {element}" + (f" ({', '.join(said)})" if said else ""))
+        for header, kind in grain_columns(self.dataset.df).items():
+            beside.setdefault(header, {"gravel": "Graviers", "sand": "Sable", "silt": "Silt", "clay": "Argile"}[kind])
         bare, fills = self.dataset.without_unit, self.dataset.fillers
         return [{"raw": str(c.raw_name), "name": c.canonical, "unit": c.unit or "", "used": c.raw_name in used or c.raw_name in beside,
                  **({"beside": beside[c.raw_name]} if c.raw_name in beside else {}),
@@ -978,6 +981,14 @@ class Studio:
                 return "Il manque " + ", ".join(gone)
             if self._age(settings) is not None and not self._initial(df, settings)["report"]["done"]:
                 return "Aucune analyse n'a l'âge et les teneurs qu'il faut aux rapports initiaux"
+            return None
+        if name.startswith("Texture"):
+            try:
+                grain_shares(df)
+            except ValueError as e:
+                if DIAGRAMS[name][1] == "Environnement : sols et sédiments" and not_a_soil(df):
+                    return "Réservé aux sols et aux sédiments"
+                return "Il faut les colonnes sable, silt et argile" if "required" in str(e) else "Sable, silt et argile ne font 100 % dans aucune analyse"
             return None
         if name.startswith("Isochrone"):
             return self._why_no_isochron(name, df, settings)
