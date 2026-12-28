@@ -982,8 +982,8 @@ GLITTER. Essayé sur 13 fichiers réels, des dépôts publics [KJ.jl](https://gi
 Refusés, avec la marche à suivre : le rapport
 complet de la microsonde, et ses tableaux en mole %, atom %, K-ratio ou cations.
 
-Tout ce que l'outil a déduit ou retiré est écrit à la lecture. Sur la page, « Voir » permet de corriger, et de donner
-une unité d'un coup à toutes les colonnes qui n'en ont pas.
+Tout ce que l'outil a déduit ou retiré est écrit à la lecture. Sur la page, « Voir » permet de corriger. Quand le fichier
+ne dit pas l'unité de ses éléments (`As [75]`, `Cd`), la page la demande, et un clic la donne à toutes ces colonnes.
 
 Fichiers qui ont servi à ces essais, tous en accès libre sur Zenodo (numéro de dépôt) : 11452155 (Vanta), 17183951 (Niton),
 15471723 et 23919092 (Bruker), 21415547 et 17414107 (scanners), 6349264 (microsonde JEOL), 7516492 et 4593408 (microsonde et ablation laser),

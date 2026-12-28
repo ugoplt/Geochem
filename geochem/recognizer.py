@@ -51,6 +51,7 @@ class RecognizedDataset:
     across: bool = False                             # the samples were in columns
     row_units: dict[str, str] = field(default_factory=dict)   # units written under the headers
     without_unit: dict[str, str] = field(default_factory=dict)      # {header: element}, when the file says no unit
+    aside: list[str] = field(default_factory=list)            # those of them that are not read, said in the notes
     spelled: dict[str, str] = field(default_factory=dict)     # row_units as the file writes them: "mg/kg" for "ppm"
     _converted: dict = field(default_factory=dict, init=False, repr=False, compare=False)    # by _values()
 
@@ -104,7 +105,9 @@ class RecognizedDataset:
                                       chosen=name is not None)
         fixed = replace(self, columns=list(columns.values()))
         stale = _isotope_notes(self) + _limit_notes(self)
-        fixed.notes = [n for n in self.notes if n not in stale] + _isotope_notes(fixed) + _limit_notes(fixed)
+        fixed.aside = [raw for raw in self.aside if raw not in changes]
+        said = {_aside_note(self.aside): _aside_note(fixed.aside)} if self.aside else {}
+        fixed.notes = [said.get(n, n) for n in self.notes if n not in stale and said.get(n, n)] + _isotope_notes(fixed) + _limit_notes(fixed)
         return fixed
 
     def _best(self, found: dict[str, pd.Series]) -> str:
@@ -1041,8 +1044,9 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     masses = [raw for raw, canon in mapping.items() if canon is None
               and raw not in (*reading.out, *apart) and recognize(f"{raw} (ppm)") not in (None, *mapping.values())]
     if len(masses) > 1 or masses and not re.search(r"\d", masses[0]):
-        notes.append("Colonnes sans unité, laissées de côté : " + ", ".join(masses)
-                     + f". Si ce sont des ppm, écris « {masses[0]} ppm » dans l'en-tête")
+        notes.append(_aside_note(masses))
+    else:
+        masses = []
     if names is not None and mapping[names] is None and _names_samples(df, names) \
             and not df[names].dropna().astype(str).str.fullmatch(r"\s*\d+\s*/\s*\d+\s*\.?\s*").all() \
             and len(df) == df[names].notna().sum():
@@ -1053,7 +1057,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     if checks.any():
         label = next((raw for raw, canon in mapping.items() if canon == "Sample"), first)
         gone = list(dict.fromkeys(df.loc[checks, label].astype(str)))
-        notes.append(f"{checks.sum()} lignes de blancs ou d'étalonnage retirées : " + ", ".join(gone[:8]) + ("…" if len(gone) > 8 else ""))
+        notes.append(("1 ligne de blanc ou d'étalonnage retirée : " if checks.sum() == 1 else f"{checks.sum()} lignes de blancs ou d'étalonnage retirées : ") + ", ".join(gone[:8]) + ("…" if len(gone) > 8 else ""))
         df = df[~checks]
     for raw, canon in mapping.items():
         unit = row_units.get(raw) or _detect_unit(canon, raw)
@@ -1073,7 +1077,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
                for raw, canonical in mapping.items()]
     return RecognizedDataset(df=df.reset_index(drop=True), columns=columns, notes=notes,
                              lines=[int(i) if i > 0 else None for i in df.index], across=upright is not table,
-                             row_units=every_unit, without_unit=reading.elements, spelled=spelled)
+                             row_units=every_unit, without_unit=reading.elements, spelled=spelled, aside=masses)
 
 
 def _chemistry(dataset: RecognizedDataset) -> list[str]:
@@ -1201,6 +1205,11 @@ def _load_excel(path: Path, sheet: str | None = None) -> RecognizedDataset:
         dataset.notes.append(f"Feuille « {main} » lue. Laissées de côté (autres échantillons, noms "
                              "répétés ou mêmes colonnes) : " + ", ".join(apart))
     return dataset
+
+
+def _aside_note(columns: list[str]) -> str:
+    return "Colonnes sans unité, laissées de côté : " + ", ".join(columns) \
+        + f". Si ce sont des ppm, écris « {columns[0]} ppm » dans l'en-tête" if columns else ""
 
 
 def _limit_notes(dataset: RecognizedDataset) -> list[str]:

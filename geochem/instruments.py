@@ -402,7 +402,9 @@ def _scaled(cell, k: float):
 
 _CHECK_RE = re.compile(
     r"(?:procedural|process|method|total|cal|calibration|instrument|reagent|acid|field)?(?:blank|blk|blanc)s?(?:chimie|chimique)?\d*"
-    r"|(?:rinse|rincage|wash|lavage)\d*|[ci]c[vb]\d*|(?:cal|calib|calibration)?(?:std|standard|etalon)s?\d+")
+    r"|(?:rinse|rincage|wash|lavage)\d*|[ci]c[vb]\d*|(?:cal|calib|calibration)?(?:std|standard|etalon)s?\d+|(?:std|standard)check\d*|check(?:std|standard)\d*")
+# "page 1 blank", "Lab_Blank_2". Not "blanc", which places are called
+_BLANK_RE = re.compile(r".*[\s_-]blank[\s_-]*\d*", re.I)
 _TYPES = {"calstd", "calblk", "calibration", "blank", "blk", "rinse", "std", "standard", "ccv", "ccb", "icv", "icb", "qc", "bkgnd"}
 
 
@@ -410,7 +412,7 @@ def not_analyses(df: pd.DataFrame, names: list[str]) -> pd.Series:
     """True for the blanks, the rinses, the calibration and its checks, by their name or their type."""
     out = pd.Series(False, index=df.index)
     for c in names:
-        out |= df[c].map(lambda v: isinstance(v, str) and _CHECK_RE.fullmatch(_plain(v)) is not None).astype(bool)
+        out |= df[c].map(lambda v: isinstance(v, str) and (_CHECK_RE.fullmatch(_plain(v)) or _BLANK_RE.fullmatch(v.strip())) is not None).astype(bool)
     for c in df.columns:
         if _plain(c) in ("type", "sampletype"):
             out |= df[c].map(lambda v: isinstance(v, str) and _plain(v) in _TYPES).astype(bool)
