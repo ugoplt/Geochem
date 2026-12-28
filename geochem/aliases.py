@@ -445,7 +445,7 @@ _ELEMENT_OF = {word: re.match("[A-Z][a-z]?", canonical)[0]
                for word, canonical in (*_REVERSE.items(), *_ION_WORDS.items(), *_ELEMENT_WORDS.items())
                if len(word) > 2 and word.isalpha() and (canonical in OXIDES or canonical in IONS or re.fullmatch("[A-Z][a-z]?", canonical))}
 # "Lat_WGS84", "Longitude (NAD83)"
-_PLACE_RE = re.compile(r"(lat|long?)(?:itude)?\.?[\s_(]*(?:(?:wgs|nad)[\s_]?\d{2}|dd|deg(?:rees)?|decimal[\s_]?degrees?)?\)?$")
+_PLACE_RE = re.compile(r"(lat|long?)(?:itude)?\.?[\s_(\[]*(?:(?:wgs|nad)[\s_]?\d{2}|dd|°?\s*[nsewo]?|deg(?:rees)?|decimal[\s_]?degrees?)?[)\]]?$")
 # "Arsenic, water, filtered", the way the USGS writes it
 _IN_WATER_RE = re.compile(r",\s*water(?:,\s*(?:un)?filtered)?$")
 

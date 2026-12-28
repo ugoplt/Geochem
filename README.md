@@ -148,6 +148,7 @@ correspond au tableau ouvert passe en tête.
 | **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
 | **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica`, `white_mica`, `sulfides` |
 | **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès), `folk_texture` (sable, silt, argile), `grain_curves`, `grain_cumulative`, `grain_sorting` (granulométrie) |
+| **Carte** | `sample_map` (latitude et longitude, ou mètres d'une grille), couleur par groupe ou par teneur |
 | **Coupes et carottes** | `depth_profile`, `strat_log` |
 | **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC), `usda_texture` (sable, limon, argile) |
 | **Environnement : eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance`, `drinking_water` (UE, OMS) |
@@ -487,6 +488,16 @@ Les colonnes sont reconnues en français et en anglais (`Sand (%)`, `Percent_Sil
 `Limons fins`…), en %, en g/kg ou en parts de 1. Les graviers sont mis de côté et le reste est
 ramené à 100 %. Une ligne dont la somme est loin de 100 % n'est pas tracée. Les deux noms sont
 aussi dans le tableau à télécharger.
+
+### Carte des échantillons
+
+`sample_map(df, group_col="Site")` place les échantillons d'après leur latitude et leur longitude, en
+degrés décimaux ou écrites `48°44'56"N`, ou d'après les mètres d'une grille (`Easting`, `Northing`).
+`color="Cu"` ou `color="Ni/Cu"` remplace les groupes par une échelle de couleurs, en log quand les
+valeurs s'étalent. `scale="linear"` ou `"log"` impose l'échelle.
+
+Les côtes et les frontières viennent de [Natural Earth](https://www.naturalearthdata.com) (domaine
+public, 1:50 000 000). Elles sont tracées quand la carte fait au moins un degré.
 
 ### Le long d'une coupe ou d'une carotte
 
