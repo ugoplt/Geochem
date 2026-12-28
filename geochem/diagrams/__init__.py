@@ -4,7 +4,7 @@ from .spider import spider_pm, spider_morb, spider_normalized
 from .reference import measured_vs_recommended
 from .trace import nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb
 from .granite import granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb
-from .isotopes import sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, sr_nd_mantle_array
+from .isotopes import sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, sr_nd_mantle_array
 from .concordia import concordia_wetherill, concordia_tera_wasserburg
 from .spectrum import age_spectrum
 from .hafnium import hf_age

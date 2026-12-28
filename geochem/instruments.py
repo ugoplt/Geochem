@@ -415,7 +415,9 @@ def not_analyses(df: pd.DataFrame, names: list[str]) -> pd.Series:
 
 # where the software writes what the user typed, the best first
 _NAMES = ("samplename", "sampleid", "comment", "comments", "commentaire", "commentaires", "label", "object", "objet",
-          "spot", "spotname", "refusuario", "userref", "analysis", "analyse", "analysisname", "point", "filename", "sourcefile", "datasetpoint")
+          "spot", "spotname", "refusuario", "userref", "analysis", "analyse", "analysisname", "point", "filename", "sourcefile", "datasetpoint", "location")
+# a number, better than nothing
+_NUMBERS = ("readingno", "readingnumber", "reading", "fileno")
 
 
 def column_of_names(df: pd.DataFrame) -> str | None:
@@ -426,4 +428,6 @@ def column_of_names(df: pd.DataFrame) -> str | None:
         if plain in _NAMES and len(texts) >= 0.8 * len(df) and len(texts) > 1 \
                 and _values(texts).isna().mean() > 0.5 and 5 * texts.nunique() >= len(texts):
             found.setdefault(plain, c)
-    return next((found[name] for name in _NAMES if name in found), None)
+        elif plain in _NUMBERS and len(texts) == len(df) == texts.nunique():
+            found.setdefault(plain, c)
+    return next((found[name] for name in (*_NAMES, *_NUMBERS) if name in found), None)

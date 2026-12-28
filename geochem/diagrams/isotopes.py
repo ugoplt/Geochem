@@ -3,6 +3,8 @@ Isotope diagrams.
 """
 from __future__ import annotations
 import numpy as np
+import re
+
 import matplotlib.pyplot as plt
 import pandas as pd
 
@@ -128,6 +130,11 @@ def _with_error(value, error) -> str:
     return f"{value:.{digits}f} ± {error:.{digits}f}"
 
 
+def _isotopes(ratio: str) -> str:
+    """'87Sr/86Sr' → '$^{87}$Sr/$^{86}$Sr'."""
+    return re.sub(r"(\d+)", r"$^{\1}$", ratio)
+
+
 def _describe(found, daughter, name=None) -> str:
     age = "no age, negative slope" if np.isnan(found.age) else _with_error(found.age, found.age_error) + " Ma"
     if found.age > 4567:
@@ -140,13 +147,12 @@ def _describe(found, daughter, name=None) -> str:
     lines = [f"Age = {age}" if not np.isnan(found.age) else age.capitalize(),
              f"({daughter})$_i$ = {_with_error(found.initial, found.initial_error)}"]
     if found.epsilon is not None:
-        lines.append(f"εNd(t) = {found.epsilon:.1f}")
+        lines.append(f"ε{'Hf' if 'Hf' in daughter else 'Nd'}(t) = {found.epsilon:.1f}")
     return "\n".join([*lines, f"{scatter}, n = {found.n}"])
 
 
 def _isochron(df, system, group_col, by_group, x_error, y_error, initial, figsize):
-    parent, daughter = ("$^{87}$Rb/$^{86}$Sr", "$^{87}$Sr/$^{86}$Sr") if system == "Rb-Sr" else \
-                       ("$^{147}$Sm/$^{144}$Nd", "$^{143}$Nd/$^{144}$Nd")
+    parent, daughter = map(_isotopes, SYSTEMS[system][:2])
     data = isochron_data(df, system, initial, x_error, y_error)
     data.loc[data[["x", "y"]].isna().any(axis=1), ["x", "y"]] = np.nan
     grouped = bool(group_col) and group_col in df.columns
@@ -219,3 +225,17 @@ def sr_nd_mantle_array(df: pd.DataFrame, group_col: str = None,
                        figsize=(8, 6)) -> plt.Figure:
     """Same figure as sr_nd(); kept so that existing scripts go on working."""
     return sr_nd(df, group_col=group_col, figsize=figsize)
+
+
+def lu_hf_isochron(df: pd.DataFrame, group_col: str = None, by_group: bool = False,
+                   x_error: float = 1.0, y_error: float = 0.003, initial=(),
+                   figsize=(8, 6)) -> plt.Figure:
+    """Lu-Hf isochron of garnets, phosphates and whole rocks, with εHf(t). Same arguments as rb_sr_isochron()."""
+    return _isochron(df, "Lu-Hf", group_col, by_group, x_error, y_error, initial, figsize)
+
+
+def re_os_isochron(df: pd.DataFrame, group_col: str = None, by_group: bool = False,
+                   x_error: float = 1.0, y_error: float = 1.0, initial=(),
+                   figsize=(8, 6)) -> plt.Figure:
+    """Re-Os isochron of black shales and sulfides. Same arguments as rb_sr_isochron()."""
+    return _isochron(df, "Re-Os", group_col, by_group, x_error, y_error, initial, figsize)

@@ -144,7 +144,7 @@ correspond au tableau ouvert passe en tête.
 | **Terres rares et multi-éléments** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
 | **Source du magma** | `sr_nd`, `pb_pb`, `hf_age`, `la_yb_nb_yb`, `nb_y_zr_y`, `zr_nb`, `la_yb_yb` |
 | **Contexte tectonique** | `th_yb_nb_yb`, `ti_v` (basaltes, Shervais 1982), et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
-| **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `rb_sr_isochron`, `sm_nd_isochron` |
+| **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `rb_sr_isochron`, `sm_nd_isochron`, `lu_hf_isochron`, `re_os_isochron` |
 | **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
 | **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica`, `white_mica`, `sulfides` |
 | **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès) |
@@ -227,9 +227,10 @@ Le calcul est testé sur deux tableaux publiés, de 152 et 2807 Ma
 et comparé à [IsoplotR](https://github.com/pvermees/IsoplotR) 7.2 (Vermeesch 2018), qui utilise
 les mêmes constantes de désintégration. Aucun code n'en est repris.
 
-### Isochrones Rb-Sr et Sm-Nd
+### Isochrones Rb-Sr, Sm-Nd, Lu-Hf et Re-Os
 
-`rb_sr_isochron(df)` et `sm_nd_isochron(df)` donnent l'âge, le rapport initial et le MSWD, avec
+`rb_sr_isochron(df)`, `sm_nd_isochron(df)`, `lu_hf_isochron(df)` (grenats, phosphates, roches) et
+`re_os_isochron(df)` (schistes noirs, sulfures) donnent l'âge, le rapport initial et le MSWD, avec
 des intervalles à 95 %. `group_col="Pluton", by_group=True` trace une isochrone par groupe.
 
 - Régression de York et al. (2004), qui tient compte des erreurs sur les deux axes.
@@ -238,6 +239,10 @@ des intervalles à 95 %. `group_col="Pluton", by_group=True` trace une isochrone
   `y_error`. L'âge et le MSWD en dépendent.
 - Si les points se dispersent plus que leurs incertitudes (« excess scatter », test du χ² à 5 %),
   l'intervalle est élargi de √MSWD. L'erreur sur la constante de désintégration n'est pas comptée.
+- Re-Os : ¹⁸⁷Re/¹⁸⁸Os est demandé, les teneurs en Re et Os ne suffisent pas ; 1 % supposé sur les deux
+  rapports sans incertitude ; λ = 1,666 × 10⁻¹¹ an⁻¹ (Smoliar et al., 1996, valeur prise dans des sources
+  secondaires).
+- Lu-Hf : refusé quand ¹⁷⁶Lu/¹⁷⁷Hf reste sous 0,01, celui des zircons.
 - Une droite peut aussi être un mélange : le calcul ne fait pas la différence.
 
 Le calcul est testé sur le cas de référence de York et al. (2004), sur les cinq âges publiés de
@@ -441,7 +446,8 @@ pas pu être vérifié par ses auteurs, faute d'échantillons.
 ![Diagramme de Piper des eaux souterraines du Yucatán](docs/piper.png)
 
 **Eaux.** Les ions se lisent en `mg/L`, `µg/L`, `ng/L`, `meq/L`, `mmol/L` ou `µmol/L`, sous toutes leurs
-écritures (`HCO3-`, `SO₄²⁻`, `Calcium (Ca2+)`, `Chlorures`). Dans le tableau, une eau est en mg/L, compté
+écritures (`HCO3-`, `SO₄²⁻`, `Calcium (Ca2+)`, `Chlorures`, `milligrams per liter`). Les nitrates donnés en
+azote (`NO3-N`, `mg/L as N`) et l'alcalinité (`mg/L as CaCO3`) sont convertis. Dans le tableau, une eau est en mg/L, compté
 comme des ppm. La géométrie du Piper est recalculée depuis sa définition. Gibbs (1970) n'a pas donné
 d'équation pour les limites de ses trois domaines : ils sont nommés, pas tracés. Le bilan ionique
 retrouve celui publié pour 1647 eaux du Yucatán, à 0,002 % près en médiane.

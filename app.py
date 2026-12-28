@@ -26,7 +26,7 @@ from geochem.catalog import (
 )
 from geochem.diagrams import (
     age_spectrum, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
-    ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
+    re_os_isochron, lu_hf_isochron, ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
 )
 from geochem.diagrams.free import default_axes, default_corners
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, metals_of, references_of
@@ -429,17 +429,18 @@ with st.sidebar:
             if age == 0:
                 age = st.number_input("Âge (Ma)", 0.0, float(EARTH_AGE), 0.0, key="age_ma") or None
             options[sr_nd] = {"age": age, "initial": dataset.initial}
-        if {"87Rb/86Sr", "147Sm/144Nd"} & set(df) or {"Rb", "Sr", "87Sr/86Sr"} <= set(df):
+        if {"87Rb/86Sr", "147Sm/144Nd", "176Lu/177Hf"} & set(df) or {"Rb", "Sr", "87Sr/86Sr"} <= set(df):
             by_group = bool(group_col) and st.checkbox(
                 "Une isochrone par groupe", example == "Isochrones d'Arizona",
                 key=f"iso_group_{example}",
                 help="Une isochrone n'a de sens que pour des roches ou minéraux formés ensemble.")
-            x_error = st.number_input("Incertitude sur ⁸⁷Rb/⁸⁶Sr et ¹⁴⁷Sm/¹⁴⁴Nd (%, 2σ)", 0.01, 20.0, 1.0,
+            x_error = st.number_input("Incertitude sur ⁸⁷Rb/⁸⁶Sr, ¹⁴⁷Sm/¹⁴⁴Nd et ¹⁷⁶Lu/¹⁷⁷Hf (%, 2σ)", 0.01, 20.0, 1.0,
                                       key="iso_x", help="Là où le tableau n'en donne pas.")
-            y_error = st.number_input("Incertitude sur ⁸⁷Sr/⁸⁶Sr et ¹⁴³Nd/¹⁴⁴Nd (%, 2σ)", 0.0001, 1.0, 0.003,
+            y_error = st.number_input("Incertitude sur ⁸⁷Sr/⁸⁶Sr, ¹⁴³Nd/¹⁴⁴Nd et ¹⁷⁶Hf/¹⁷⁷Hf (%, 2σ)", 0.0001, 1.0, 0.003,
                                       format="%.4f", key="iso_y")
             options |= {fn: {"by_group": by_group, "x_error": x_error, "y_error": y_error,
-                             "initial": dataset.initial} for fn in (rb_sr_isochron, sm_nd_isochron)}
+                             "initial": dataset.initial} for fn in (rb_sr_isochron, sm_nd_isochron, lu_hf_isochron)}
+        options[re_os_isochron] = {"initial": dataset.initial}
         if len(set(UPB_RATIOS) & set(df)) > 1:
             fits = {"Automatique": "auto", "Discordia, deux intercepts": "discordia", "Âge concordia": "concordia", "Aucun": None}
             fit = fits[st.selectbox("Âge U-Pb", fits, key="upb_fit",

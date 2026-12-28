@@ -1,5 +1,5 @@
 """
-Rb-Sr and Sm-Nd isochrons: age and initial ratio of rocks or minerals formed together.
+Rb-Sr, Sm-Nd, Lu-Hf and Re-Os isochrons: age and initial ratio of rocks or minerals formed together.
 """
 from __future__ import annotations
 
@@ -8,14 +8,22 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from .initial import LAMBDA_147SM, LAMBDA_87RB, ND, RB_SR, SM_ND, SR, epsilon_nd, rb_sr, sm_nd
-from .recognizer import CORRELATION, ERROR, MEASURED
+from .initial import (
+    LAMBDA_147SM, LAMBDA_176LU, LAMBDA_187RE, LAMBDA_87RB, ND, RB_SR, SM_ND, SR, epsilon_hf, epsilon_nd, lu_hf, rb_sr, sm_nd,
+)
+from .recognizer import CORRELATION, ERROR, HF, LU_HF, MEASURED
 
-# parent/daughter ratio, daughter ratio, decay constant, 87Rb/86Sr or 147Sm/144Nd from the concentrations
+# parent/daughter ratio, daughter ratio, decay constant, parent/daughter from the concentrations: that of Os
+# depends too much on its isotopes
 SYSTEMS = {
     "Rb-Sr": (RB_SR, SR, LAMBDA_87RB, ("Rb", "Sr"), lambda df, y: rb_sr(df["Rb"], df["Sr"], y)),
     "Sm-Nd": (SM_ND, ND, LAMBDA_147SM, ("Sm", "Nd"), lambda df, y: sm_nd(df["Sm"], df["Nd"])),
+    "Lu-Hf": (LU_HF, HF, LAMBDA_176LU, ("Lu", "Hf"), lambda df, y: lu_hf(df["Lu"], df["Hf"])),
+    "Re-Os": ("187Re/188Os", "187Os/188Os", LAMBDA_187RE, (), None),
 }
+EPSILON = {"Sm-Nd": epsilon_nd, "Lu-Hf": epsilon_hf}
+# Below, nothing grew since: a zircon is dated by its U and its Pb
+ZIRCON_LU_HF = 0.01
 
 
 @dataclass
@@ -86,10 +94,12 @@ def isochron_data(df: pd.DataFrame, system: str, initial=(), x_error=1.0, y_erro
         measured = daughter
     y = df[measured]
     x = df[parent] if parent in df else pd.Series(np.nan, index=df.index)
-    if set(elements) <= set(df):
+    if elements and set(elements) <= set(df):
         x = x.fillna(from_elements(df, y))
     elif parent not in df:
-        raise ValueError(f"{parent}, or {' and '.join(elements)}, is required")
+        raise ValueError(" or ".join([parent, *[" and ".join(elements)] * bool(elements)]) + " is required")
+    if system == "Lu-Hf" and x.notna().any() and x.max() < ZIRCON_LU_HF:
+        raise ValueError("too little Lu for an isochron: zircons are dated by U-Pb")
 
     def error(ratio, values, assumed):
         given = df[ratio + ERROR] if ratio + ERROR in df else pd.Series(np.nan, index=df.index)
@@ -130,4 +140,4 @@ def fit_isochron(data: pd.DataFrame, system: str) -> Isochron | None:
         n=len(points), age=age, age_error=width * line.slope_se / (1 + line.slope) / decay,
         initial=line.intercept, initial_error=width * line.intercept_se,
         mswd=line.mswd, scattered=scattered, line=line,
-        epsilon=epsilon_nd(line.intercept, age) if system == "Sm-Nd" and age == age else None)
+        epsilon=EPSILON[system](line.intercept, age) if system in EPSILON and age == age else None)

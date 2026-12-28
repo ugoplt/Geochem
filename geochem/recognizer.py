@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 
 from . import instruments, uncertainty
 from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, oxide_fraction, recognize, recognize_dataframe, recognize_level
-from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, parse_unit, split_unit, unit_in, written_unit
+from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, of_something_else, parse_unit, split_unit, unit_in, written_unit
 
 # Which canonical names belong to which geochemical group
 MAJOR_OXIDES = {"SiO2","TiO2","Al2O3","Fe2O3","FeO","Fe2O3T","FeOT","MnO","MgO","CaO","Na2O","K2O","P2O5","Cr2O3","NiO","LOI","Total"}
@@ -199,7 +199,7 @@ class RecognizedDataset:
     def initial(self) -> set[str]:
         """Isotope columns of canonical_df() that already are at the age of the rock."""
         found = set()
-        for ratio in {c.canonical for c in self.columns} & {"87Sr/86Sr", "143Nd/144Nd", "eNd", HF, "eHf"}:
+        for ratio in {c.canonical for c in self.columns} & {"87Sr/86Sr", "143Nd/144Nd", "eNd", HF, "eHf", "187Os/188Os"}:
             columns = {c.raw_name: self._numbers(c.raw_name) for c in self.columns if c.canonical == ratio}
             if _INITIAL_RE.search(clean_text(self._best(columns))):
                 found.add(ratio)
@@ -274,7 +274,7 @@ class RecognizedDataset:
             if canon == "Rock_type":
                 data[canon] = _in_legend(data[canon])
 
-        for ratio in (*ISOCHRON_RATIOS, HF):
+        for ratio in ISOCHRON_RATIOS:
             if ratio in data:
                 data |= self._companions(ratio, canon_to_raws[ratio], data[ratio], file_comma)[0]
         if any(name in data for name in (*UPB_RATIOS, *DATED)):
@@ -325,7 +325,7 @@ class RecognizedDataset:
         if "%" in header:
             error *= values.abs() / 100
         # "7" for 0.000007: the header does not always say it
-        if (error / values).abs().median() < (1 if ratio in ("87Rb/86Sr", "147Sm/144Nd") else 0.05):
+        if (error / values).abs().median() < (0.05 if ratio in ("87Sr/86Sr", "143Nd/144Nd", HF) else 1):
             out[ratio + ERROR], headers[ERROR] = error, header
             header, found = beside(header, _CORRELATION_RE)
             if found:
@@ -425,10 +425,10 @@ def _best_column(found: dict[str, pd.Series]) -> str:
 
 
 # Ratios that make isochrons. canonical_df() adds what goes with them, under these names
-ISOCHRON_RATIOS = ("87Rb/86Sr", "87Sr/86Sr", "147Sm/144Nd", "143Nd/144Nd")
+ISOCHRON_RATIOS = ("87Rb/86Sr", "87Sr/86Sr", "147Sm/144Nd", "143Nd/144Nd", LU_HF, HF, "187Re/188Os", "187Os/188Os")
 MEASURED, ERROR, CORRELATION = " measured", " 2σ", " ρ"
 PB6U8, PB7U5, U8PB6, PB7PB6 = UPB_RATIOS = ("206Pb/238U", "207Pb/235U", "238U/206Pb", "207Pb/206Pb")
-COMPANIONS = {ratio + suffix for ratio in (*ISOCHRON_RATIOS, HF, *UPB_RATIOS) for suffix in (MEASURED, ERROR, CORRELATION)}
+COMPANIONS = {ratio + suffix for ratio in (*ISOCHRON_RATIOS, *UPB_RATIOS) for suffix in (MEASURED, ERROR, CORRELATION)}
 DATED = (*UPB_AGES, BEST_AGE, "Age")
 COMPANIONS |= {age + ERROR for age in DATED}
 
@@ -614,7 +614,7 @@ def _find_header(rows: list) -> tuple[int, int, int]:
     if best[0] < 3:
         firsts = [row[0] for row in rows[:200] if len(row) > 1 and _filled(row[:1])]
         score = _score_columns(firsts)
-        if score >= 3:
+        if score >= 3 and any({recognize(f"{c}"), recognize(f"{c} (ppm)")} - {None, *METADATA} for c in firsts):   # not a form about one sample
             i, row = next((i, r) for i, r in enumerate(rows) if len(_filled(r)) > 1)
             best = max(best, (score, len(_filled(row)), -i))
     if best[0] < 3:                              # further, under a form about the sample
@@ -927,16 +927,20 @@ def _pop_units_row(df: pd.DataFrame, mapping: dict) -> tuple[pd.DataFrame, dict[
         return df, {}, {}
     cells = {raw: df[raw].iloc[0] for raw, canon in mapping.items()
              if _canonical_unit(canon or recognize(f"{raw} (ppm)")) in ("wt%", "ppm")
-             and pd.notna(df[raw].iloc[0]) and str(df[raw].iloc[0]).strip()}
+             and pd.notna(df[raw].iloc[0]) and str(df[raw].iloc[0]).strip() and f"({df[raw].iloc[0]})" not in str(raw)}
     units = {raw: parse_unit(v) for raw, v in cells.items()}
+    other = [raw for raw, v in cells.items() if units[raw] is None and of_something_else(v)]
+    for raw in other:
+        del units[raw]
     if not units or None in units.values():
         return df, {}, {}
+    mapping |= dict.fromkeys(other)
     # a merged cell, or a lazy one: the unit is written once, over the first of its columns
     last = None
     for raw, canon in mapping.items():
         last = units.get(raw, last)
         kind = _canonical_unit(canon or recognize(f"{raw} (ppm)"))
-        if last and raw not in units and split_unit(raw)[1] is None and kind == ("wt%" if last == "wt%" else "ppm") \
+        if last and raw not in units and raw not in other and split_unit(raw)[1] is None and kind == ("wt%" if last == "wt%" else "ppm") \
                 and recognize(raw if canon else f"{raw} (ppm)"):
             units[raw] = last
     every = {raw: unit for raw in mapping if (unit := units.get(raw) or parse_unit(df[raw].iloc[0]))}
@@ -962,6 +966,9 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     """One table: orientation, rows that are not samples, units, meaning of the columns."""
     above = df.attrs.pop("above", "")
     df = instruments.join_headers(df)
+    if len(df):                                              # the header alone does not say what "Alkalinity" is
+        df = df.rename(columns={c: f"{c} ({cell})" for c, cell in df.iloc[0].items() if isinstance(cell, str) and " as " in cell
+                                and of_something_else(cell) | clean_text(c).startswith("alk") and recognize(f"{c} ({cell})")})
     instruments.refuse_table(df, above)
     if (pivoted := instruments.one_row_per_analysis(df)) is not None:
         df = pivoted
@@ -985,8 +992,10 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
                          + ", ".join(df.loc[extra, names].astype(str)))
             df = df[~extra]
 
-    under = df.iloc[0] if len(df) else {}
+    under, before = df.iloc[0] if len(df) else {}, dict(mapping)
     df, row_units, every_unit = _pop_units_row(df, mapping)
+    apart = [raw for raw, canon in before.items() if canon and mapping[raw] is None]
+    notes += [f"« {raw} » laissée de côté : donnée en « {under[raw]} », et non en {before[raw]}" for raw in apart]
     spelled = {raw: unit for raw in every_unit if (unit := written_unit(under[raw]))}
     reading = instruments.Reading(df, mapping, row_units, above)
     df, notes = reading.df, notes + reading.notes
@@ -1007,7 +1016,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
         notes.append("Colonnes données deux fois, en % puis en ppm (celles en ppm sont utilisées) : "
                      + ", ".join(twice))
     masses = [raw for raw, canon in mapping.items() if canon is None
-              and raw not in reading.out and recognize(f"{raw} (ppm)") not in (None, *mapping.values())]
+              and raw not in (*reading.out, *apart) and recognize(f"{raw} (ppm)") not in (None, *mapping.values())]
     if len(masses) > 1 or masses and not re.search(r"\d", masses[0]):
         notes.append("Colonnes sans unité, laissées de côté : " + ", ".join(masses)
                      + f". Si ce sont des ppm, écris « {masses[0]} ppm » dans l'en-tête")

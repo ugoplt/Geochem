@@ -13,24 +13,13 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .initial import EARTH_AGE, growth
+from .initial import EARTH_AGE, LAMBDA_176LU, chondrites, epsilon_hf, growth
 from .quality import PLAUSIBLE_RANGES
 from .recognizer import BEST_AGE, ERROR, HF, LU_HF, MEASURED
 from .spectrum import grain_ages, has_ages
 
-LAMBDA_176LU = 1.867e-11                                    # per year
-CHUR_HF, CHUR_LU = 0.282785, 0.0336
 MANTLE_HF, MANTLE_LU = 0.28325, 0.0384
 CRUST_LU = 0.015
-
-
-def chondrites(age):
-    return CHUR_HF - CHUR_LU * growth(LAMBDA_176LU, age)
-
-
-def epsilon_hf(ratio, age=0):
-    """Deviation of an initial 176Hf/177Hf from the chondrites of the same age (Ma), in parts per 10,000."""
-    return (ratio / chondrites(age) - 1) * 1e4
 
 
 def mantle(age):

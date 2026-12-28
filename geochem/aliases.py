@@ -6,7 +6,7 @@ import re
 from difflib import get_close_matches
 from functools import lru_cache
 
-from .units import clean_text, split_unit
+from .units import IONS, clean_text, split_unit
 
 # Canonical name → list of known aliases (lowercase, no spaces, no units)
 ALIASES = {
@@ -163,7 +163,7 @@ ALIASES = {
     "eNd": [name + time for name in ("end", "εnd", "epsilonnd", "epsilon_nd")
             for time in ("", "(t)", "(i)", "(0)", "_t", "_i", "_0")],
     "eSr": ["esr", "εsr", "epsilon_sr", "epsilonsr"],
-    "176Hf/177Hf": [], "176Lu/177Hf": [],
+    "176Hf/177Hf": [], "176Lu/177Hf": [], "187Re/188Os": [], "187Os/188Os": [],
     "eHf": [name + time for name in ("ehf", "εhf", "epsilonhf", "epsilon_hf")
             for time in ("", "(t)", "(i)", "(0)", "_t", "_i", "_0")],
 
@@ -271,7 +271,7 @@ TRACE_OXIDES = {
 
 ISOTOPE_RATIOS = ("87Sr/86Sr", "143Nd/144Nd",
                   "206Pb/204Pb", "207Pb/204Pb", "208Pb/204Pb",
-                  "87Rb/86Sr", "147Sm/144Nd", "176Hf/177Hf", "176Lu/177Hf",
+                  "87Rb/86Sr", "147Sm/144Nd", "176Hf/177Hf", "176Lu/177Hf", "187Re/188Os", "187Os/188Os",
                   "206Pb/238U", "207Pb/235U", "238U/206Pb", "207Pb/206Pb")
 
 for _ratio in ISOTOPE_RATIOS:
@@ -341,8 +341,16 @@ _LINE_RE = re.compile(r"^([a-z]{1,2})\s*\d{3}[.,]\d{2,4}(?:\s*nm)?(?:\s*\{[^}]*\
 _METHOD_RE = re.compile(r"(?:[_\s]+(?:icp(?:[-_]?(?:ms|oes|aes))?|p?xrf|epma|edx|eds|concentration|conc\.?)|,\s*(?:un)?filtr?er?ed)$")
 
 
+_AS_ELEMENT = {ion: (f" as {element}", IONS[ion][0] / mass) for ion, element, mass in
+               (("NO3", "n", 14.007), ("NO2", "n", 14.007), ("NH4", "n", 14.007), ("SO4", "s", 32.06))}
+
+
 def oxide_fraction(raw: str, canonical: str | None) -> float:
     """What to multiply a column by to have the element: 0.8957 for "BaO", 1 for "Ba"."""
+    if canonical == "HCO3" and split_unit(raw)[0] == "alkalinity as caco3":
+        return 2 * 61.016 / 100.086
+    if canonical in _AS_ELEMENT and split_unit(raw)[0].endswith(_AS_ELEMENT[canonical][0]):
+        return _AS_ELEMENT[canonical][1]
     element, fraction = TRACE_OXIDES.get(normalize(raw), (None, 1.0))
     return fraction if element == canonical else 1.0
 
@@ -431,6 +439,28 @@ def _recognize_ion(name: str, unit: str | None) -> str | None:
     return None
 
 
+# "Calcium (Ca)", "Flouride (F)": the symbol, when the word is the name of this very element
+_NAMED_RE = re.compile(r"([^\W\d_]{3,}(?:[\s_-][^\W\d_]+){0,2})\s*[(\[]\s*([a-z][a-z0-9]{0,4})\s*[)\]]$")
+_ELEMENT_OF = {word: re.match("[A-Z][a-z]?", canonical)[0]
+               for word, canonical in (*_REVERSE.items(), *_ION_WORDS.items(), *_ELEMENT_WORDS.items())
+               if len(word) > 2 and word.isalpha() and (canonical in OXIDES or canonical in IONS or re.fullmatch("[A-Z][a-z]?", canonical))}
+# "Lat_WGS84", "Longitude (NAD83)"
+_PLACE_RE = re.compile(r"(lat|long?)(?:itude)?\.?[\s_(]*(?:(?:wgs|nad)[\s_]?\d{2}|dd|deg(?:rees)?|decimal[\s_]?degrees?)?\)?$")
+# "Arsenic, water, filtered", the way the USGS writes it
+_IN_WATER_RE = re.compile(r",\s*water(?:,\s*(?:un)?filtered)?$")
+
+
+def _named_symbol(name: str) -> str | None:
+    """'calcium (ca)' → 'Ca'. Not 'temperature (k)'."""
+    found = _NAMED_RE.match(name)
+    canonical = _REVERSE.get(found[2]) if found else None
+    if canonical is None or canonical in _WORDS:
+        return None
+    element = re.match("[A-Z][a-z]?", canonical)[0]
+    spelled = [_ELEMENT_OF[close] for word in re.split(r"[\s_-]", found[1]) for close in get_close_matches(word, _ELEMENT_OF, n=1, cutoff=0.82)]
+    return canonical if element in spelled else None
+
+
 @lru_cache(maxsize=20000)                                        # the same names come back with each delimiter tried
 def recognize(raw: str) -> str | None:
     """
@@ -439,6 +469,17 @@ def recognize(raw: str) -> str | None:
     LA-ICP-MS pattern → typing errors in plain words.
     """
     name, unit = split_unit(raw)
+    if name.startswith("alkalinity as "):
+        return "HCO3"
+    if name.endswith((" as n", " as s")):
+        ion = re.sub(r"^(nh3|ammonia)(?= as)", "nh4", name)[:-5]
+        found = _named_symbol(ion) or _recognize_ion(ion, unit or "mg/L") or _REVERSE.get(ion)
+        return found if _AS_ELEMENT.get(found, (None,))[0] == name[-5:] else None
+    name = _IN_WATER_RE.sub("", name)
+    if place := _PLACE_RE.match(name):
+        return "Latitude" if place[1] == "lat" else "Longitude"
+    if named := _named_symbol(name):
+        return named if unit or named not in NEEDS_UNIT else None
     if unit and unit.endswith("/L"):                             # "As_T", "Alk_HCO3"
         name = re.sub(r"^alk(?:alinity)?[\s_]+(?=hco3)|[\s_]+t(?:ot(?:al)?)?$", "", name)
     if re.match(r"(ec|(?:[flc]|(?:sp(?:ec(?:ific)?)?|field|lab)[\s_.]*)?cond\.?(?:uctance)?|conductivit[yeé]+)[\s_]*[(\[]?\s*[um]?s[/.\s]*[cm]*m(-1)?[)\]]?$", name):

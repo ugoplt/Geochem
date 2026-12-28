@@ -28,7 +28,7 @@ def write(tmp_path, text):
     ("Na+ (meq/L)", "Na"), ("Potassium (K+)", "K"), ("Mg_mg/L", "Mg"), ("Arsenic (µg/L)", "As"), ("Pb (ug/L)", "Pb"),
     ("TDS (mg/L)", "TDS"), ("TDS", "TDS"), ("pH", "pH"), ("pH_field", "pH"), ("Conductivity (µS/cm)", "EC"), ("EC (uS/cm)", "EC"),
     # not the ion, or not only it
-    ("NO3-N (mg/L)", None), ("Nitrate as N (mg/L)", None), ("CA Mix (meq/L)", None), ("Carbonate (%)", None),
+    ("NO3-N (mg/L)", "NO3"), ("Nitrate as N (mg/L)", "NO3"), ("CA Mix (meq/L)", None), ("Carbonate (%)", None),
     ("Alkalinity (mg/L)", None), ("Na+K", None), ("SO2", None), ("Cl/Br", None), ("pH error", None)])
 def test_ions_are_recognized(header, name):
     assert recognize(header) == name

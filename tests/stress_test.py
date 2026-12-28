@@ -36,7 +36,7 @@ from geochem.diagrams import (
     ree_pattern, ree_normalized, la_yb_yb, eu_anomaly, spider_pm, spider_morb, spider_normalized,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb, sr_nd, pb_pb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
-    rb_sr_isochron, sm_nd_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age,
+    rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
@@ -61,7 +61,7 @@ ALL_DIAGRAMS = {
     "granite_rb_ynb": (granite_rb_ynb, {}), "granite_nb_y": (granite_nb_y, {}),
     "granite_rb_ybta": (granite_rb_ybta, {}), "granite_ta_yb": (granite_ta_yb, {}),
     "sr_nd": (sr_nd, {}), "pb_pb": (pb_pb, {}),
-    "rb_sr_isochron": (rb_sr_isochron, {}), "sm_nd_isochron": (sm_nd_isochron, {}),
+    "rb_sr_isochron": (rb_sr_isochron, {}), "sm_nd_isochron": (sm_nd_isochron, {}), "lu_hf_isochron": (lu_hf_isochron, {}), "re_os_isochron": (re_os_isochron, {}),
     "concordia": (concordia_wetherill, {}), "tera_wasserburg": (concordia_tera_wasserburg, {}), "age_spectrum": (age_spectrum, {}), "hf_age": (hf_age, {}),
     "fert_sr_y": (sr_y, {}), "fert_la_yb": (la_yb, {}),
     "fert_crossplot": (fertility_crossplot, {}), "fert_zircon": (zircon_fertility, {}),
@@ -88,7 +88,7 @@ def _is_expected_skip(exc: Exception) -> bool:
     m = str(exc).lower()
     return isinstance(exc, ValueError) and any(k in m for k in (
         "whole-rock diagram", "for granites", "required", "need at least", "not enough", "missing",
-        "no numeric", "no analyses of", "no ca-mg-fe pyroxene", "no calcic amphibole", "no analysis with two u-pb ratios", "above zero", "complete samples",
+        "no numeric", "no analyses of", "no ca-mg-fe pyroxene", "no calcic amphibole", "no analysis with two u-pb ratios", "above zero", "complete samples", "too little lu",
     ))
 
 
@@ -295,6 +295,13 @@ def gen_datasets():
         "Grain": [f"z{i}" for i in range(24)], "Unit": ["Sand", "Granite"] * 12, "Age (Ma)": [None, *np.geomspace(5, 3600, 23)],
         "176Hf/177Hf": [0.2825, 0, None, *np.linspace(0.2832, 0.2805, 21)], "2s": 0.00004, "176Lu/177Hf": [0.001] * 20 + [None] * 4,
         "Hf (ppm)": 9000.0}), {"group": "Unit"}))
+
+    # Garnets and black shales: a hole, a point far below the others, a negative ratio
+    x = np.array([0.01, 0.5, 1.1, 1.8, 2.6, 0.9, -1, 1.5])
+    ds.append(("55_lu_hf_re_os", pd.DataFrame({
+        "Sample": [f"g{i}" for i in range(8)], "Unit": ["A", "B"] * 4, "176Lu/177Hf": x, "2SE": 0.004,
+        "176Hf/177Hf": [*(0.2824 + 0.008 * x[:5]), None, 0.2824, 0.2825], "2SE ": 0.00001,
+        "187Re/188Os": 300 * x, "±2σ": 2.0, "187Os/188Os": 0.6 + x, "±2σ ": 0.01, "rho": 0.4}), {"group": "Unit"}))
 
     # Two cores with their depths, some of them missing, and minerals
     df = _base_frame(n=24)
