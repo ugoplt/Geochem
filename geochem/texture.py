@@ -11,6 +11,7 @@ import re
 import numpy as np
 import pandas as pd
 
+from .grain_size import distribution
 from .units import clean_text
 
 _KINDS = {"sand": r"sands?|sables?", "silt": r"silts?|limons?", "clay": r"clays?|argiles?", "gravel": r"gravels?|graviers?"}
@@ -39,14 +40,26 @@ def grain_columns(df) -> dict:
     return {c: kind for kind, names in found.items() for c in names} if {"sand", "silt", "clay"} <= set(found) else {}
 
 
-def grain_shares(df: pd.DataFrame) -> tuple[pd.Series, pd.Series, pd.Series]:
+# Upper limits of clay, silt and sand in µm, for what is read from a distribution of sizes
+SEDIMENT, SOIL = (1000 / 2 ** 8, 62.5, 2000), (2, 50, 2000)
+
+
+def grain_shares(df: pd.DataFrame, limits=SEDIMENT) -> tuple[pd.Series, pd.Series, pd.Series]:
     """
     Sand, silt and clay in % of their sum, on the rows of df, whatever they are written in (%, g/kg, shares
-    of 1). Gravel is left out. A row that does not add up to a whole is NaN. ValueError without any.
+    of 1), or read from a distribution of sizes. Gravel is left out. A row that does not add up to a whole is NaN. ValueError without any.
     """
     from .recognizer import _coerce_numeric
 
     columns = _columns(df)
+    if not {"sand", "silt", "clay"} <= set(columns):
+        try:
+            found = pd.DataFrame(distribution(df).between(*limits), index=df.index, columns=["clay", "silt", "sand", "gravel"])
+        except ValueError:                             # what is missing is said below
+            pass
+        else:
+            shares = 100 * found.div(found[["sand", "silt", "clay"]].sum(axis=1).where(lambda whole: whole > 0), axis=0)
+            return shares["sand"], shares["silt"], shares["clay"]
     if missing := [kind for kind in ("sand", "silt", "clay") if kind not in columns]:
         raise ValueError(f"The columns {', '.join(missing)} are required")
     found = {kind: sum(_coerce_numeric(df[c]) for c in names) for kind, names in columns.items()}

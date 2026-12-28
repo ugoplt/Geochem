@@ -19,7 +19,7 @@ from .diagrams import (
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
     measured_vs_recommended, depth_profile, strat_log, xy, ternary,
     feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides,
-    a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
+    a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
 
@@ -101,6 +101,9 @@ DIAGRAMS = {
     "Altération météorique (A-CN-K, CIA)":         (a_cn_k, "Altération et roches sédimentaires", {}),
     "Grès et argilites (Herron)":                  (herron, "Altération et roches sédimentaires", {}),
     "Grès (Pettijohn)":                            (pettijohn, "Altération et roches sédimentaires", {}),
+    "Courbes granulométriques":                    (grain_curves, "Altération et roches sédimentaires", {}),
+    "Granulométrie cumulée":                       (grain_cumulative, "Altération et roches sédimentaires", {}),
+    "Taille et tri des grains (Folk et Ward)":     (grain_sorting, "Altération et roches sédimentaires", {}),
     "Texture des sédiments (Folk)":                (folk_texture, "Altération et roches sédimentaires", {}),
 
     "Profil en profondeur":                        (depth_profile, "Coupes et carottes", {}),

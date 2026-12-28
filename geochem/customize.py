@@ -362,6 +362,10 @@ def _point_apart(ax: Axes, group, i: int, style: dict, cfg: PlotConfig, looks: d
     group.set_offsets(np.ma.array(group._all_offsets, mask=hidden))
 
 
+# Beyond this many places along a curve, their markers would hide it
+_MARKED = 40
+
+
 def _curve_apart(ax: Axes, line, i: int, style: dict):
     """One of the curves that a group draws as a single line, broken between two samples."""
     x, y = (np.asarray(v, float) for v in line.get_data())
@@ -373,8 +377,9 @@ def _curve_apart(ax: Axes, line, i: int, style: dict):
     size = style.get("size", 25) ** 0.5
     shape = "o" if style.get("marker") is None else style["marker"]
     inside, edge, width = marker_colors(color, shape, style.get("fill") or "full", color, None)
+    places = curve.stop - curve.start
     ax.plot(x[curve], y[curve], color=color, lw=2.2, alpha=style.get("alpha"), zorder=6, gid="point",
-            label="_point", marker=marker_path(shape, style.get("fill") or "full"), ms=size, mfc=inside,
+            label="_point", marker=marker_path(shape, style.get("fill") or "full") if places <= _MARKED else "", ms=size, mfc=inside,
             mec=edge, **({} if width is None else {"mew": width}), scalex=False, scaley=False)
 
 

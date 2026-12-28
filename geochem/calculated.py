@@ -10,10 +10,11 @@ from .diagrams.major import TAS_FIELDS
 from .diagrams.sediments import cia
 from .diagrams.zircon import delta_fmq, ti_in_zircon
 from .formula import FormulaError, read
+from .grain_size import grain_statistics
 from .hafnium import hafnium
 from .minerals import described
 from .norm import cipw
-from .texture import folk_name, grain_shares, usda_name
+from .texture import SOIL, folk_name, grain_shares, usda_name
 
 # {column: formula}, see formula.py
 ROCK = {"Mg#": "Mg#", "Fe*": "FeOT/(FeOT + MgO)", "Na2O + K2O": "Na2O + K2O", "A/CNK": "A/CNK", "A/NK": "A/NK", "CIA": "CIA", "AI": "AI", "CCPI": "CCPI"}
@@ -71,9 +72,13 @@ def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = Fals
     else:
         found |= {"εHf(t)": grains["value"], "Hf TDM (Ma)": grains["tdm"], "Hf TDM2 (Ma)": grains["tdm2"]}
     try:
+        found |= grain_statistics(df)
+    except ValueError:                                     # no classes of sizes
+        pass
+    try:
         grains = grain_shares(df)
     except ValueError:                                     # no sand, silt and clay
         pass
     else:
-        found |= {"Texture (Folk)": folk_name(*grains), "Texture (USDA)": usda_name(*grains)}
+        found |= {"Texture (Folk)": folk_name(*grains), "Texture (USDA)": usda_name(*grain_shares(df, SOIL))}
     return pd.DataFrame(found, index=df.index).dropna(axis=1, how="all")

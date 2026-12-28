@@ -56,6 +56,7 @@ from geochem.diagrams.zircon import delta_fmq, ti_in_zircon
 from geochem.hafnium import hafnium, has_hafnium
 from geochem.initial import BABI, EARTH_AGE, ND, SR, initial_ratios, missing_for_age
 from geochem.concordia import concordia_data, usable_points as upb_points
+from geochem.grain_size import distribution, has_grain_sizes, size_columns
 from geochem.texture import grain_columns, grain_shares
 from geochem.isochron import SYSTEMS, isochron_data, usable_points
 from geochem.markers import symbol_chart
@@ -100,6 +101,7 @@ EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv
 
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
+GRAINS = ("Courbes granulométriques", "Granulométrie cumulée", "Taille et tri des grains (Folk et Ward)")
 CONCORDIAS = ("Concordia U-Pb (Wetherill)", "Concordia U-Pb (Tera-Wasserburg)")
 HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)"
 SPECTRUM = "Spectre d'âges U-Pb (zircons détritiques)"
@@ -458,7 +460,7 @@ class Studio:
         self.columns = self._columns()
         found = group_columns(df)
         # dated grains carry the name of their sample
-        usual = (group, "Rock_type", "Group", TITLES, *["Sample"] * _comes_back(df), SHEET, FILE)
+        usual = (group, "Rock_type", "Group", TITLES, *["Sample"] * (_comes_back(df) or has_grain_sizes(df)), SHEET, FILE)
         self.settings = default_settings(df, next((g for g in usual if g in found), None))
         self._cleaned = lru_cache(maxsize=4)(self._clean)
         self._averaged = lru_cache(maxsize=4)(self._average)
@@ -575,6 +577,9 @@ class Studio:
             beside.setdefault(header, f"Erreur de {element}" + (f" ({', '.join(said)})" if said else ""))
         for header, kind in grain_columns(self.dataset.df).items():
             beside.setdefault(header, {"gravel": "Graviers", "sand": "Sable", "silt": "Silt", "clay": "Argile"}[kind])
+        if has_grain_sizes(self.dataset.df):
+            for header in size_columns(self.dataset.df):
+                beside.setdefault(header, "Taille de grains")
         bare, fills = self.dataset.without_unit, self.dataset.fillers
         return [{"raw": str(c.raw_name), "name": c.canonical, "unit": c.unit or "", "used": c.raw_name in used or c.raw_name in beside,
                  **({"beside": beside[c.raw_name]} if c.raw_name in beside else {}),
@@ -982,6 +987,14 @@ class Studio:
             if self._age(settings) is not None and not self._initial(df, settings)["report"]["done"]:
                 return "Aucune analyse n'a l'âge et les teneurs qu'il faut aux rapports initiaux"
             return None
+        if name in GRAINS:
+            try:
+                spread = distribution(df)
+            except ValueError as e:
+                return "Il faut une colonne par taille de grains (63 µm, 4 phi…), 5 au moins" if "required" in str(e) else \
+                    "Les tailles de grains ne font 100 % dans aucune analyse"
+            return "Il manque les grains les plus fins ou les plus gros" if name == GRAINS[2] \
+                and np.isnan(spread.percentiles(5, 95)).any(axis=1).all() else None
         if name.startswith("Texture"):
             try:
                 grain_shares(df)
@@ -1484,8 +1497,8 @@ class Studio:
                 who = groups.get(gid.removeprefix("group:") if s["group"] else "", ())
                 if ends.sum() == len(who):
                     add(ax, places[~ends], np.repeat(who, (~ends).sum() // max(len(who), 1)))
-                    ticks = [plain_label(t.get_text()) for t in ax.get_xticklabels()]
-            panels.append([written(ax, "x"), written(ax, "y"), *([ticks] if ticks else [])]
+                    ticks = [] if ax.get_xscale() == "log" else [plain_label(t.get_text()) for t in ax.get_xticklabels()]
+            panels.append([written(ax, "x"), written(ax, "y"), *([ticks] if ticks is not None else [])]
                           if ax.axison else None)
         return panels, points, columns, errors if any(map(any, errors)) else None
 

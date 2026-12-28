@@ -771,7 +771,7 @@ function markPoints() {
   const box = pictureBox(), wanted = new Set(picked);
   if (pointed) wanted.add(pointed[2]);
   $("#marks").replaceChildren(...places.points.filter(p => wanted.has(p[2])).map(([x, y, row, panel]) => {
-    const curve = places.panels[panel]?.[2] ? " curve" : "";
+    const along = places.panels[panel]?.[2], curve = along ? (along.length ? " curve" : " curve fine") : "";   // fine: a place every few pixels
     const ring = el("i", { className: (picked.includes(row) ? "picked" : "") + curve });
     ring.style.left = `${box.left + x * box.width}px`;
     ring.style.top = `${box.top + y * box.height}px`;
@@ -791,7 +791,7 @@ function coordinates(p) {
   const [, , , panel, x, y] = p, [ex, ey] = places.errors?.[places.points.indexOf(p)] || [];
   const about = (value, error) => number(value) + (error ? ` ± ${number(Number(error.toPrecision(2)))}` : "");
   const [across, up, elements] = places.panels[panel] || [];
-  if (elements) return [[`${elements[x]} normalisé`, number(y)]];
+  if (elements?.length) return [[`${elements[x]} normalisé`, number(y)]];
   return [[across, about(x, ex)], [up, about(y, ey)]].filter(([label]) => label);
 }
 
@@ -2282,6 +2282,9 @@ const FIGURE_NOTES = {
   "Micas noirs (phlogopite, annite)": "Le côté droit est riche en fer, le haut en aluminium. Tout le fer est compté ensemble. Les micas blancs sont laissés de côté.",
   "Micas blancs (phengite, paragonite)": "Plus Si augmente, plus le mica tend vers la céladonite (phengite). Un point sous la ligne contient du fer ferrique à la place de l’aluminium. Na/(Na + K) donne la part de paragonite.",
   "Sulfures (Cu-Fe-S)": "En atomes. Les cercles vides sont les formules idéales. Les sulfures d’autres métaux (sphalérite, galène, arsénopyrite…) sont laissés de côté.",
+  "Courbes granulométriques": "En % par φ, pour comparer des classes de largeurs différentes. Trait épais : médiane du groupe. Une taille seule dans son en-tête (0.297) est le milieu d’une classe, comme les lasers l’écrivent. Avec son unité (63 µm, 4 phi), c’est sa limite basse, ce que garde un tamis.",
+  "Granulométrie cumulée": "Part des grains plus fins que chaque taille. D10, D50 et D90 sont dans le tableau à télécharger.",
+  "Taille et tri des grains (Folk et Ward)": "Plus bas, mieux trié : un sable de dune est en bas, une vase ou une coulée de débris en haut. φ augmente quand la taille diminue.",
   "Texture des sédiments (Folk)": "Sable, silt et argile, ramenés à 100 % sans les graviers. Le nom de chaque échantillon est dans le tableau à télécharger.",
   "Texture des sols (USDA)": "Les douze classes américaines, avec la limite sable-silt à 50 µm. Sable, limon et argile sont ramenés à 100 % sans les cailloux.",
   "Grès (Pettijohn)": "Fait pour des grès. Une roche magmatique y tombe aussi quelque part, sans que ce nom ait un sens.",

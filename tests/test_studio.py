@@ -1933,3 +1933,21 @@ def test_texture_of_sediments_and_of_soils():
     other = Studio.read("g.csv", b"Sample,Sand,Silt,Clay,Zr ppm\na,1,2,3,100\nb,2,3,4,120\n")
     assert "100 %" in other.why_not("Texture des sols (USDA)", other.usable({}))
     assert "argile" in (rocks := Studio.example("grand_canyon")).why_not("Texture des sols (USDA)", rocks.usable({}))
+
+
+def test_grain_sizes_of_a_laser():
+    sizes = [1.5 ** i for i in range(-2, 18)]
+    line = lambda name, middle: ",".join([name, *(f"{100 * 0.3891 / 2 ** 0.5 * np.exp(-((i - middle) / 2) ** 2 / 2) * 0.725:.4f}" for i in range(20))])
+    laser = Studio.read("psa.csv", "\n".join([",".join(["SampleID", *(f"{s:.5g}" for s in sizes)]), line("a", 8), line("a", 8.2), line("b", 12)]).encode())
+    d = laser.describe()
+    assert d["first"] == "Courbes granulom\u00e9triques" and laser.settings["group"] == "Sample"
+    assert {c.get("beside") for c in d["columns"][1:]} == {"Taille de grains"}
+    open_to = [f["name"] for f in d["diagrams"] if not f["why"]]
+    assert {"Granulom\u00e9trie cumul\u00e9e", "Taille et tri des grains (Folk et Ward)", "Texture des s\u00e9diments (Folk)"} <= set(open_to)
+    assert any("D50" in str(h) for h in laser.calculated(laser.settings)[0])
+    for name in open_to:
+        drawn(laser, name)
+    places = laser.show(d["first"], laser.settings, 80)[1]
+    assert places["panels"][0][2] == [] and {p[2] for p in places["points"]} == {0, 1, 2}      # curves, along sizes and not elements
+    rocks = Studio.example("grand_canyon")
+    assert "taille de grains" in rocks.why_not(d["first"], rocks.usable({}))

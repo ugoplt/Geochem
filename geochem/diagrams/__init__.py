@@ -9,6 +9,7 @@ from .concordia import concordia_wetherill, concordia_tera_wasserburg
 from .spectrum import age_spectrum
 from .hafnium import hf_age
 from .texture import folk_texture, usda_texture
+from .grain_size import grain_curves, grain_cumulative, grain_sorting
 from .fertility import sr_y, la_yb, fertility_crossplot, zircon_fertility
 from .zircon import zircon_redox
 from .apatite import apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens
