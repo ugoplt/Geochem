@@ -183,9 +183,9 @@ async function offerResume() {
 async function openFiles(chosen) {
   const files = [...chosen].sort((a, b) => a.name.localeCompare(b.name, "fr", { numeric: true }));
   if (!files.length) return;
-  const other = files.find(f => !/\.(csv|xlsx?|txt|tsv)$/i.test(f.name));
+  const other = files.find(f => !/\.(csv|xls[xm]?|ods|txt|tsv|dat|asc|prn|html?|xml)$/i.test(f.name));
   if (other) {
-    openError(`« ${other.name} » n’est pas un tableau : il faut un fichier CSV ou Excel.`);
+    openError(`« ${other.name} » n’est pas un tableau : il faut un fichier CSV, Excel, LibreOffice ou texte.`);
     return;
   }
   const read = await Promise.all(files.map(async f => ({ name: f.name, data: await f.arrayBuffer() })));

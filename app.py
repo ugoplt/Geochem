@@ -149,7 +149,7 @@ def kept_color(label, key, default, where=st, **kwargs):
 # ── 1. Data loading ─────────────────────────────────────────────────────────────
 with st.sidebar:
     st.header("1 · Données")
-    uploaded = st.file_uploader("Tableur (CSV ou Excel)", type=["csv", "xlsx", "xls", "txt", "tsv"])
+    uploaded = st.file_uploader("Tableur (CSV ou Excel)", type=["csv", "xlsx", "xls", "xlsm", "ods", "txt", "tsv", "dat", "asc", "prn", "htm", "html", "xml"])
     example = None if uploaded else st.selectbox("Ou un exemple", EXAMPLES, key="example")
     if example == "Zircons d'Alaska (USGS)":
         st.caption("852 grains, 54 échantillons : Kreiner & Vazquez (2022), "

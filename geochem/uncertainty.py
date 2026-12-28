@@ -20,6 +20,7 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection, PathCollection
 
 from .aliases import recognize
+from .from_elements import SHARES
 from .instruments import _OF_OXIDES
 from .units import clean_text, is_content, parse_unit, split_unit
 
@@ -148,10 +149,11 @@ def _below(cells: pd.Series) -> pd.Series:
     return cells.map(lambda v: isinstance(v, str) and v.strip()[:1] in ("<", ">")).astype(bool)
 
 
-def table(dataset, unsaid: int = 1) -> pd.DataFrame:
+def table(dataset, unsaid: int = 1, calculated: bool = True) -> pd.DataFrame:
     """
     1σ of each element of canonical_df(reset=False), in the same units and on the rows of
     dataset.df. `unsaid`: how many σ an error is worth when its header does not say.
+    `calculated`: with those of the oxides calculated from the elements.
     """
     from .recognizer import DATED, UPB_RATIOS, _coerce_numeric
 
@@ -171,6 +173,11 @@ def table(dataset, unsaid: int = 1) -> pd.DataFrame:
     for element, (part, relative) in share.items():
         if not part < (0.3 if relative or plain and element in UPB_RATIOS else 0.05):
             del out[element]
+    if calculated and any(element in out for element, _ in SHARES.values()):
+        for oxide in dataset.canonical_df(reset=False).attrs.get("from_elements", ()):
+            element, per_oxide = SHARES[oxide]
+            if element in out:
+                out[oxide] = out[element] / per_oxide / 1e4
     return pd.DataFrame(out, index=dataset.df.index)
 
 

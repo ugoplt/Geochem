@@ -5,7 +5,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25570552.svg)](https://doi.org/10.5281/zenodo.25570552)
 
 `geochem-autoplotter` génère automatiquement des diagrammes géochimiques de qualité publication à partir
-de n'importe quel tableur (CSV ou Excel), quels que soient les noms de colonnes.
+de n'importe quel tableur (CSV, Excel, LibreOffice), quels que soient les noms de colonnes.
 
 **[Ouvrir le site](https://geochem-autoplotter.vercel.app)**, sans installation : pars
 d'un exemple ou dépose ton tableau, choisis un diagramme dans la liste, règle la figure,
@@ -974,6 +974,9 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | pXRF Niton | colonne « Units » | un export réel |
 | pXRF Bruker | tout en % sans que le fichier le dise : reconnu à ses valeurs, et signalé | exports réels |
 | Scanner de carottes (Itrax) | position, coups en profil et en log seulement, mesures non valides retirées | exports réels |
+| Tableau en éléments (pXRF, EDS, ICP) | les oxydes d'un silicate calculés d'après `Si`, `Al`, `K`… avec leurs erreurs, tout le fer en FeO ; ni les zircons, ni les apatites, ni les attaques acides sans Si | un export pXRF réel, tableaux imités |
+| Fichiers `.xls` qui n'en sont pas | page web, XML d'Excel 2003 ou simple texte : lus d'après leur contenu | fichiers imités |
+| Erreur dans la cellule | `12,3 ± 0,4`, `12 +/- 5%` : la valeur et son erreur | tableaux d'enquête |
 | Moyennes et répétitions | `Mean Zr (ppm)`, `m_Zr_ppm`, `Zr Conc. Mean (ppb)`, `Teneur en Zr (ppm)`, avec leur `SD` ; la mesure passe avant sa moyenne quand les deux y sont | tableaux de l'USGS, un export pXRF réel, en-têtes imités |
 | ICP-MS MassHunter | en-têtes sur deux lignes, blancs et étalons retirés | fichier imité, pas d'export réel trouvé |
 | ICP-OES, ICP-MS, une ligne par élément | longueurs d'onde, gaz de cellule, tableau remis en colonnes | fichiers imités |
