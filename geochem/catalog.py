@@ -18,7 +18,7 @@ from .diagrams import (
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
     measured_vs_recommended, depth_profile, strat_log, xy, ternary,
-    feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica,
+    feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides,
     a_cn_k, alteration_box, herron, pettijohn, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
@@ -93,6 +93,8 @@ DIAGRAMS = {
     "Grenats (pyrope, almandin, grossulaire)":     (garnet, "Minéraux (microsonde)", {}),
     "Nom des amphiboles calciques (Si, Mg#)":      (amphibole, "Minéraux (microsonde)", {}),
     "Micas noirs (phlogopite, annite)":            (dark_mica, "Minéraux (microsonde)", {}),
+    "Micas blancs (phengite, paragonite)":         (white_mica, "Minéraux (microsonde)", {}),
+    "Sulfures (Cu-Fe-S)":                          (sulfides, "Minéraux (microsonde)", {}),
 
     "Altération météorique (A-CN-K, CIA)":         (a_cn_k, "Altération et roches sédimentaires", {}),
     "Grès et argilites (Herron)":                  (herron, "Altération et roches sédimentaires", {}),

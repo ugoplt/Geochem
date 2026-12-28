@@ -61,13 +61,15 @@ def is_apatite(df) -> bool:
 
 def is_mineral(df) -> bool:
     """True for analyses of minerals, that a diagram made for rocks would misplace."""
-    return _is_zircon(df) or is_apatite(df) or _is_ore_of_rare_earths(df) or mostly_minerals(df)
+    return _is_zircon(df) or is_apatite(df) or _is_ore_mineral(df) or mostly_minerals(df)
 
 
-def _is_ore_of_rare_earths(df) -> bool:
-    """Monazite, xenotime, bastnäsite, allanite: a fifth of rare earths at least."""
-    given = [c for c in ("La", "Ce", "Nd", "Y", "Dy", "Yb") if c in df]
-    return bool(given) and bool(df[given].sum(axis=1).median() > 100_000)
+def _is_ore_mineral(df) -> bool:
+    """Monazite, uraninite, cassiterite, galena…: a tenth of rare earths, or a quarter of heavy metals."""
+    def share(*names):
+        given = [c for c in names if c in df]
+        return df[given].sum(axis=1).median() if given else 0
+    return bool(share("La", "Ce", "Nd", "Y", "Dy", "Yb") > 100_000 or share("U", "Th", "Pb", "Sn", "W", "Zn", "Cu", "Sb", "Bi", "Mo", "Ta", "Nb") > 250_000)
 
 
 def _require_whole_rock(df):

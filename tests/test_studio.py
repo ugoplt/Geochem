@@ -1893,3 +1893,13 @@ def test_a_wide_table_opens_with_few_calculations(monkeypatch):
     wide = "Sample," + ",".join(f"Essai {i}" for i in range(150)) + ",SiO2\n" + "\n".join(f"a{i}," + ",".join(["x1"] * 150) + ",50" for i in range(4))
     Studio.read("w.csv", wide.encode()).describe()
     assert len(calls) < 10
+
+
+def test_figures_of_the_sulfides_and_of_the_white_micas():
+    sulfides = "Point,Fe wt%,Cu wt%,S wt%,Zn wt%\n" + "\n".join(["a,46.5,0,53.4,0", "b,46.4,0.1,53.5,0", "c,30.4,34.6,35,0", "d,4,0,33,63"])
+    seen = Studio.read("s.csv", sulfides.encode())
+    assert seen.describe()["first"] == "Sulfures (Cu-Fe-S)" and set(seen.df["Minéral reconnu"]) == {"Pyrite", "Chalcopyrite", "Sphalerite"}
+    assert seen.why_not("Facteur d'enrichissement", seen.settings) and seen.why_not("Micas blancs (phengite, paragonite)", seen.settings)
+    micas = "Point,SiO2,TiO2,Al2O3,FeO,MgO,Na2O,K2O\n" + "\n".join(f"m{i},{47 + i / 10},0.5,34,2,1.2,0.6,9.9" for i in range(4))
+    seen = Studio.read("m.csv", micas.encode())
+    assert seen.describe()["first"] == "Micas blancs (phengite, paragonite)" and "cuivre" in seen.why_not("Sulfures (Cu-Fe-S)", seen.settings)

@@ -42,7 +42,7 @@ from geochem.diagrams import (
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter, xy, ternary,
     a_cn_k, alteration_box, herron, pettijohn, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
-    feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica,
+    feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides,
     measured_vs_recommended, depth_profile, strat_log,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
@@ -72,7 +72,7 @@ ALL_DIAGRAMS = {
     "correlation": (correlation_heatmap, {}), "scatter_matrix": (scatter_matrix, {}),
     "pca": (pca_biplot, {}), "dendrogram": (dendrogram, {}),
     "density_scatter": (density_scatter, {}), "xy": (xy, {"fit": "all"}), "ternary": (ternary, {}),
-    **{fn.__name__: (fn, {}) for fn in (a_cn_k, alteration_box, herron, pettijohn, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica)},
+    **{fn.__name__: (fn, {}) for fn in (a_cn_k, alteration_box, herron, pettijohn, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
     "reference_materials": (measured_vs_recommended, {}),
     "depth_profile": (depth_profile, {"marks": "3-5 : F"}),
     "strat_log": (strat_log, {"marks": "3-5 : F\nPb | 4 : I\nPb | 5 - 3 : II", "beds": "0-4 : sand, shells\n4-9 : clay, roots",
@@ -277,12 +277,18 @@ def gen_datasets():
     probe = {"plg": (51.2, .05, 30.8, 0, .5, 0, .1, 0, 13.9, 3.6, .1), "cpx": (51.5, .6, 3.1, .4, 6.8, .2, 16.1, .02, 20.8, .3, 0),
              "ol": (39.8, 0, .03, .02, 13.8, .2, 45.6, .25, .25, 0, 0), "chr": (.05, .8, 22.5, 38.4, 24.8, .3, 12.4, .15, 0, 0, 0),
              "grt": (38.5, .05, 21.8, .05, 28.5, .8, 8.2, 0, 2.5, 0, 0),
-             "hbl": (47.5, 1.1, 8.6, .1, 13.6, .3, 14.1, 0, 11.3, 1.2, .5), "bt": (36.5, 3.1, 15.2, 0, 19.3, .2, 11.6, 0, .05, .2, 9.3)}
+             "hbl": (47.5, 1.1, 8.6, .1, 13.6, .3, 14.1, 0, 11.3, 1.2, .5),
+             "bt": (36.5, 3.1, 15.2, 0, 19.3, .2, 11.6, 0, .05, .2, 9.3), "ms": (47.2, .5, 34.1, 0, 2.1, 0, 1.2, 0, .05, .6, 9.9)}
     df = pd.DataFrame([(f"{m}{i}", m, *(np.array(v) * (1 + i / 400))) for i in range(5) for m, v in probe.items()],
                       columns=["Point", "Rock_type", *(f"{o} (wt%)" for o in ("SiO2", "TiO2", "Al2O3", "Cr2O3", "FeO", "MnO", "MgO", "NiO", "CaO", "Na2O", "K2O"))])
     df["K2O (wt%)"] = df["K2O (wt%)"].astype(object)
     df.loc[3, "K2O (wt%)"] = "b.d."
     ds.append(("52_microprobe", df, {"group": "Rock_type"}))
+
+    # Sulfides, one of them without copper
+    ds.append(("54_sulfides", pd.DataFrame([(f"{m}{i}", m, *(np.array(v) * (1 + i / 400))) for i in range(6) for m, v in {
+        "py": (46.4, .05, 53.3, .02), "ccp": (30.3, 34.5, 34.9, .05), "bn": (11.2, 63.1, 25.5, .1), "sp": (4.1, .2, 33.4, 62.2)}.items()],
+        columns=["Point", "Rock_type", "Fe (wt%)", "Cu (wt%)", "S (wt%)", "Zn (wt%)"]), {"group": "Rock_type"}))
 
     # Hafnium of zircons, with holes, a zero for a ratio and a grain without age
     ds.append(("53_hafnium", pd.DataFrame({

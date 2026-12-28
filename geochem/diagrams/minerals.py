@@ -210,6 +210,58 @@ def amphibole(df: pd.DataFrame, group_col: str = None, figsize=(11, 5.4)) -> plt
     return fig
 
 
+def white_mica(df: pd.DataFrame, group_col: str = None, figsize=(11, 5.4)) -> plt.Figure:
+    """
+    White micas: Al against Si, along the line from muscovite to celadonite, and the share of Na, that of paragonite.
+
+    Si + (Mg, Fe2+) takes the place of 2 Al on that line; a mica under it has ferric iron instead of Al.
+    """
+    si, al, sodium = formulas.white_mica_places(df)
+    fig, (left, right) = plt.subplots(1, 2, figsize=figsize)
+    left.plot([3, 4], [3, 1], color="0.45", lw=0.8, zorder=1)
+    _name(left, 3.02, 3.02, "Muscovite", ha="left", va="bottom", fontsize=10)
+    _name(left, 3.98, .96, "Celadonite", ha="right", va="top", fontsize=10)
+    mark_reference(left)
+    by_group(left, df, si, al, group_col, legend=False)
+    left.set_xlim(min(2.9, si.min() - .05), 4.05)
+    left.set_ylim(.8, max(3.2, al.max() + .1))
+    left.set_ylabel("Al (atoms for 11 O)")
+    by_group(right, df, si, sodium, group_col, legend=False)
+    right.set_xlim(left.get_xlim())
+    right.set_ylim(-.005, max(.1, min(1.02, sodium.max() * 1.3)))
+    right.set_ylabel("Na/(Na + K)")
+    for ax in (left, right):
+        ax.set_xlabel("Si (atoms for 11 O)")
+    fig.suptitle("White micas")
+    fig.tight_layout()
+    if group_col and group_col in df.columns:
+        shared_legend(fig)
+    return fig
+
+
+# (Cu, Fe, S) of the formulas, and where the name goes: beside the point, in points
+SULFIDES = {"Pyrite": (0, 1, 2, "left"), "Pyrrhotite": (0, 7, 8, "left"), "Chalcopyrite": (1, 1, 2, "right"), "Cubanite": (1, 2, 3, "left"),
+            "Bornite": (5, 1, 4, "right"), "Covellite": (1, 0, 1, "right"), "Digenite": (9, 0, 5, "right"), "Chalcocite": (2, 0, 1, "right")}
+
+
+def sulfides(df: pd.DataFrame, group_col: str = None, figsize=(7.5, 7)) -> plt.Figure:
+    """Sulfides of copper and iron, in atoms, with the formulas of the usual ones. Those of other metals are left out."""
+    cu, fe, s = formulas.sulfide_shares(df)
+    fig, ax, where = triangle("S", "Fe", "Cu", figsize)
+    for name, (copper, iron, sulfur, side) in SULFIDES.items():
+        whole = copper + iron + sulfur
+        x, y = where(*(np.float64(v / whole) for v in (sulfur, iron, copper)))
+        ax.scatter([x], [y], s=60, marker="o", facecolor="none", edgecolor="0.35", lw=0.9, zorder=2)
+        apart = {"Digenite": .012, "Chalcocite": -.012}.get(name, 0)
+        _name(ax, x + (.022 if side == "right" else -.022), y + apart, name, ha="left" if side == "right" else "right", color="0.25", zorder=6)
+    mark_reference(ax)
+    by_group(ax, df, *where(s, fe, cu), group_col)
+    ax.set_xlim(-.14, 1.16)
+    ax.set_title("Sulfides (atoms)")
+    fig.tight_layout()
+    return fig
+
+
 def dark_mica(df: pd.DataFrame, group_col: str = None, figsize=(7, 6)) -> plt.Figure:
     """The micas between phlogopite, annite, siderophyllite and eastonite: tetrahedral Al against Fe/(Fe + Mg)."""
     x, y = formulas.dark_mica_places(df)
