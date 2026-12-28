@@ -14,6 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        python: ["3.10", "3.13"]
+        run: ["python -m pytest -n auto", "python tests/stress_test.py"]
         include:
           - {python: "3.10", pandas: "pandas<3"}
           - {python: "3.13", pandas: "pandas>=3"}
@@ -25,5 +27,4 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt "${{ matrix.pandas }}"
-      - run: python -m pytest -n auto
-      - run: python tests/stress_test.py
+      - run: ${{ matrix.run }}
