@@ -80,7 +80,7 @@ def _parse(header) -> tuple[str, Uncertainty] | None:
 
 def find(dataset, every_column: bool = False) -> dict[str, tuple[str, Uncertainty]]:
     """{header: (element, how it is given)}: the uncertainties of the columns that canonical_df() takes, or of all, one for each."""
-    from .recognizer import DATED
+    from .recognizer import DATED, HF
 
     used, taken = {c.raw_name for c in dataset.columns if c.canonical} if every_column else dataset.used, {}
     info = {c.raw_name: c for c in dataset.columns}
@@ -92,6 +92,11 @@ def find(dataset, every_column: bool = False) -> dict[str, tuple[str, Uncertaint
         loose.setdefault(_key(split_unit(_plain(raw))[0]), raw)
         if elements[raw] in DATED:                              # "age (Ma)", "age 2σ (Ma)"
             loose.setdefault(re.sub(r"ma$", "", _key(_plain(raw))), raw)
+    # a zircon holds so little Lu that its initial 176Hf/177Hf is as uncertain as the measured one
+    if start := next((raw for raw, name in elements.items() if name == HF), None):
+        for raw, c in info.items():
+            if c.canonical == HF:
+                exact.setdefault(_key(_plain(raw)), start)
     every = {_key(_plain(raw)) for raw, c in info.items() if c.canonical or c.group == "unknown"}
     of_element = {_OF_OXIDES[name][0]: raw for raw, name in elements.items() if name in _OF_OXIDES}
     before = None

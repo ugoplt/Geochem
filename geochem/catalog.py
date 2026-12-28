@@ -12,7 +12,7 @@ from .diagrams import (
     spider_pm, spider_morb, spider_normalized,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
-    sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum,
+    sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
@@ -55,6 +55,7 @@ DIAGRAMS = {
 
     "Sr-Nd":                                       (sr_nd, "Source du magma", {}),
     "Pb-Pb":                                       (pb_pb, "Source du magma", {}),
+    "Manteau ou croûte recyclée (εHf, âge)":       (hf_age, "Source du magma", {}),
     "La/Yb vs Nb/Yb":                              (la_yb_nb_yb, "Source du magma", {}),
     "Nb/Y vs Zr/Y":                                (nb_y_zr_y, "Source du magma", {}),
     "Zr vs Nb":                                    (zr_nb, "Source du magma", {}),

@@ -142,7 +142,7 @@ correspond au tableau ouvert passe en tête.
 | **Graphique au choix** | `xy` (deux axes) et `ternary` (triangle), avec des formules : voir plus bas |
 | **Évolution du magma** | `harker`, `cr_ni`, `eu_anomaly` |
 | **Terres rares et multi-éléments** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
-| **Source du magma** | `sr_nd`, `pb_pb`, `la_yb_nb_yb`, `nb_y_zr_y`, `zr_nb`, `la_yb_yb` |
+| **Source du magma** | `sr_nd`, `pb_pb`, `hf_age`, `la_yb_nb_yb`, `nb_y_zr_y`, `zr_nb`, `la_yb_yb` |
 | **Contexte tectonique** | `th_yb_nb_yb`, `ti_v` (basaltes, Shervais 1982), et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
 | **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `rb_sr_isochron`, `sm_nd_isochron` |
 | **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
@@ -261,6 +261,25 @@ ellipse à 95 % par analyse et l'âge calculé. `group_col="Sample", by_group=Tr
   constantes de désintégration n'est pas comptée, et le plomb commun n'est pas corrigé.
 
 Les âges, leurs erreurs et le MSWD sont testés contre IsoplotR 7.2, dont aucun code n'est repris.
+
+### Hafnium des zircons : manteau ou croûte recyclée
+
+`hf_age(df, group_col="Sample", initial=data.initial)` trace εHf(t) selon l'âge de chaque zircon.
+
+- Il faut l'âge du grain, et soit ¹⁷⁶Hf/¹⁷⁷Hf avec ¹⁷⁶Lu/¹⁷⁷Hf, soit une colonne « εHf(t) ». L'εHf d'aujourd'hui seul ne suffit pas.
+- Âge : celui que l'auteur a retenu (« Best age », « Preferred age »), sinon calculé depuis l'U-Pb.
+- Le manteau appauvri, les chondrites (CHUR) et le chemin d'une croûte moyenne sortie du manteau tous les 500 Ma (`crust_lines=False` l'enlève).
+- `calculated()` donne aussi les âges modèles T_DM et T_DM2.
+
+| Constante | Valeur | Source |
+|---|---|---|
+| Désintégration de ¹⁷⁶Lu | 1,867 × 10⁻¹¹ /an | Söderlund et al. (2004) |
+| Chondrites, ¹⁷⁶Hf/¹⁷⁷Hf et ¹⁷⁶Lu/¹⁷⁷Hf | 0,282785 et 0,0336 | Bouvier et al. (2008) |
+| Manteau appauvri | 0,28325 et 0,0384 | Griffin et al. (2000) |
+| Croûte moyenne, ¹⁷⁶Lu/¹⁷⁷Hf | 0,015 | Griffin et al. (2002) |
+
+Ces valeurs sont prises dans des articles qui citent ces sources. Sur 2 357 zircons publiés par l'USGS avec leur εHf(t),
+l'écart médian est de 0,01 unité, et de 0,2 au plus.
 
 ### Datation U-Pb : spectres d'âges de grains détritiques
 

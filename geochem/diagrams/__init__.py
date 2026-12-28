@@ -7,6 +7,7 @@ from .granite import granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_y
 from .isotopes import sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, sr_nd_mantle_array
 from .concordia import concordia_wetherill, concordia_tera_wasserburg
 from .spectrum import age_spectrum
+from .hafnium import hf_age
 from .fertility import sr_y, la_yb, fertility_crossplot, zircon_fertility
 from .zircon import zircon_redox
 from .apatite import apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens

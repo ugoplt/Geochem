@@ -9,7 +9,7 @@ from test_tables import csv, excel  # noqa: F401 (fixtures)
 # ── Chemistry is read, never guessed ──────────────────────────────────────────
 
 @pytest.mark.parametrize("header", [
-    "SO2(WT%)", "epsilon Hf (t)", "εHf(t)", "ACaO", "Chlorite", "Fluorite", "Titanite",
+    "SO2(WT%)", "epsilon Os (t)", "ACaO", "Chlorite", "Fluorite", "Titanite",
     "P2O3", "Slat", "SiO2/Al2O3",
     "31P", "P31", "206Pb", "Pb206", "238U", "Be10",             # a mass without a unit: maybe counts
 ])

@@ -66,7 +66,7 @@ class TitleConfig:
 class LegendConfig:
     show: bool | None = None
     title: str | None = None
-    loc: str | None = None                     # 'best','upper right', etc.
+    loc: str | None = None                     # 'best', 'upper right'…, 'outside' for beside the figure; 'best' goes there too rather than on the points
     fontsize: float | None = None
     title_fontsize: float | None = None
     frameon: bool | None = None
@@ -239,9 +239,54 @@ def _apply_legend(ax: Axes, cfg: LegendConfig):
     if not entries:
         return
     kw = _legend_style(cfg)
-    if cfg.loc is not None: kw["loc"] = cfg.loc
+    if cfg.loc is not None: kw["loc"] = "best" if cfg.loc == "outside" else cfg.loc
     if cfg.bbox_to_anchor is not None: kw["bbox_to_anchor"] = cfg.bbox_to_anchor
     ax.legend(entries.values(), entries.keys(), **kw)
+
+
+_MOST_INSIDE = 12                     # groups, for a legend among the points
+
+
+def _hides(ax: Axes, legend) -> bool:
+    """Whether a point of the samples is under the legend."""
+    from matplotlib.collections import PathCollection
+
+    box = legend.get_window_extent()
+    for points in ax.collections:
+        if not isinstance(points, PathCollection) or points.get_gid() == "reference":
+            continue
+        places = all_offsets(points)
+        places = places[np.isfinite(places).all(axis=1)]
+        if len(places):
+            x, y = points.get_offset_transform().transform(places).T
+            if ((x > box.x0) & (x < box.x1) & (y > box.y0) & (y < box.y1)).any():
+                return True
+    return False
+
+
+def _free_the_points(fig: Figure, cfg: LegendConfig):
+    """The legend beside the figure, or below when there are several panels, if it is asked or if it would hide points."""
+    axes = [ax for ax in fig.axes if ax.get_visible()]
+    having = [(ax, ax.get_legend()) for ax in axes if ax.get_legend()]
+    if cfg.loc not in ("best", "outside") or not having or cfg.bbox_to_anchor is not None:
+        return
+    if cfg.loc == "best" and not any(len(legend.get_texts()) > _MOST_INSIDE or _hides(ax, legend) for ax, legend in having):
+        return
+    style = _legend_style(cfg)
+    if len(axes) > 1:
+        for _, legend in having:
+            legend.remove()
+        if "ncol" in style:
+            style["ncols"] = style.pop("ncol")
+        shared_legend(fig, **style)
+        return
+    ax, legend = having[0]
+    entries = {}
+    for handle, label in zip(*ax.get_legend_handles_labels()):
+        entries.setdefault(label, handle)
+    style.setdefault("ncol", max(1, int(np.ceil(legend.get_window_extent().height / ax.bbox.height))))
+    style.setdefault("frameon", legend.get_frame_on())
+    ax.legend(entries.values(), entries.keys(), loc="upper left", bbox_to_anchor=(1.02, 1), borderaxespad=0, **style)
 
 
 def _apply_figure_legend(fig: Figure, cfg: LegendConfig):
@@ -641,12 +686,19 @@ def customize(fig: Figure, config: PlotConfig | None = None,
     else:
         if config.band_color:
             _poster_frames(axes)
+        legends = [ax.get_legend() for ax in axes if ax.get_legend()]
+        for legend in legends:                                      # a long one would flatten the figure
+            legend.set_in_layout(False)
         fig.tight_layout()
+        for legend in legends:
+            legend.set_in_layout(True)
         if config.band_color:
             _bands(fig, axes, config.band_color)
     if not hasattr(fig, "_settle"):
         for ax in axes:
             clear_field_names(ax)
+        if not fig.legends:
+            _free_the_points(fig, config.legend)
     if config.point_names:
         for ax in axes:
             _name_points(ax, config)         # last: the places depend on the final layout

@@ -53,6 +53,7 @@ from geochem.diagrams.stats import (
     _auto_xy, _chemistry_cols, _numeric_cols, _pick_elements, group_colors,
 )
 from geochem.diagrams.zircon import delta_fmq, ti_in_zircon
+from geochem.hafnium import hafnium, has_hafnium
 from geochem.initial import BABI, EARTH_AGE, ND, SR, initial_ratios, missing_for_age
 from geochem.concordia import concordia_data, usable_points as upb_points
 from geochem.isochron import SYSTEMS, isochron_data, usable_points
@@ -86,7 +87,7 @@ from geochem.diagrams.water import MAJOR, charge_balance, is_water
 
 SHAPES, FILLS = list(SHAPE_LABELS.values()), list(FILL_LABELS.values())
 FONTS = ["sans-serif", "serif", "Carlito"]          # the only ones a browser has for matplotlib
-LEGEND_PLACES = ["best", "upper right", "upper left", "lower right", "lower left"]
+LEGEND_PLACES = ["best", "outside", "upper right", "upper left", "lower right", "lower left"]
 COLOR = re.compile("#[0-9a-fA-F]{6}")
 
 # Published tables, credited in examples/published/README.md
@@ -99,6 +100,7 @@ EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
 CONCORDIAS = ("Concordia U-Pb (Wetherill)", "Concordia U-Pb (Tera-Wasserburg)")
+HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)"
 SPECTRUM = "Spectre d'âges U-Pb (zircons détritiques)"
 MANY = 50                  # grains in a group: their distribution says more than their concordia
 FITS = ("auto", "discordia", "concordia", None)
@@ -279,7 +281,7 @@ def _rules(df) -> dict:
         **dict.fromkeys(("spec_bandwidth", "spec_bins"), lambda v: v is None or _within(0.01, 1000)(v)),
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
         **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y"), lambda v: v is None or _readable(v, df)),
-        "cia_carbonates": _flag, "norm_plutonic": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"),
+        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
         "profile_unit": _one_of("file", *PROFILE_UNITS),
@@ -336,7 +338,7 @@ def default_settings(df, group=None) -> dict:
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
         "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None,
-        "cia_carbonates": False, "norm_plutonic": False, "tri_top": None, "tri_left": None, "tri_right": None,
+        "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
         "curves": "", "layers": "", "beds": "", "facies": "", "ages": "", "log_columns": None, "log_facies_text": "auto", 
@@ -669,7 +671,7 @@ class Studio:
         """(settings, table, row in the opened table of each of its rows, what is calculated from it)"""
         s = self.usable(settings)
         df, _, rows, *_ = self._prepared(s)
-        return s, df, rows, calculated(df, s["cia_carbonates"], s["norm_plutonic"])
+        return s, df, rows, calculated(df, s["cia_carbonates"], s["norm_plutonic"], self.initial)
 
     def calculated(self, settings) -> list[list[str]]:
         """Header, then one line per analysis kept: where it is, its name, its group, what is calculated from it."""
@@ -764,6 +766,15 @@ class Studio:
 
     def _points(self, name, df, s):
         return isochron_data(df, name.removeprefix("Isochrone "), self.initial, s["iso_x"], s["iso_y"])
+
+    def _why_no_hafnium(self, df):
+        if not has_hafnium(df):
+            return "Il manque 176Hf/177Hf et 176Lu/177Hf, ou εHf(t)"
+        try:
+            found = hafnium(df, self.initial)
+        except ValueError as e:
+            return "Il manque l'âge de chaque grain" if "age" in str(e) else "Il manque 176Lu/177Hf, ou une colonne « εHf(t) » : l'εHf d'aujourd'hui ne suffit pas"
+        return None if found["value"].notna().any() else "Aucun grain n'a à la fois son âge et ses rapports d'hafnium"
 
     def _why_no_isochron(self, name, df, s):
         parent, daughter, _, elements, _ = SYSTEMS[name.removeprefix("Isochrone ")]
@@ -954,6 +965,8 @@ class Studio:
             return self._why_no_isochron(name, df, settings)
         if name in CONCORDIAS:
             return self._why_no_concordia(df, settings)
+        if name == HAFNIUM:
+            return self._why_no_hafnium(df)
         if name == SPECTRUM:
             return self._why_no_spectrum(df, settings)
         if name in (FERTILITY, REDOX):
@@ -1119,7 +1132,7 @@ class Studio:
             return None if len(found) >= least else f"Il faut au moins {least} élément{'s'[:least - 1]}"
         cols = [c for c in _chemistry_cols(df) if df[c].notna().sum() > 2]
         if kw.get("transform") == "clr":
-            cols = [c for c in cols if "/" not in c and c not in ("eNd", "eSr")]
+            cols = [c for c in cols if "/" not in c and c not in ("eNd", "eSr", "eHf")]
             df = df.assign(**{c: df[c].where(df[c] > 0) for c in cols})
         if len(cols) < 3:
             return "Il faut au moins 3 éléments"
@@ -1268,6 +1281,8 @@ class Studio:
                    "initial": self.initial}
         if name in CONCORDIAS:
             kw |= {"fit": s["upb_fit"], "by_group": s["iso_by_group"], "error_68": s["upb_68"], "error_76": s["upb_76"]}
+        if name == HAFNIUM:
+            kw |= {"initial": self.initial, "crust_lines": s["hf_crust"]}
         if name == SPECTRUM:
             kw |= {k: s[f"spec_{k}"] for k in ("by_group", "curve", "bandwidth", "cutoff", "discordance")}
             kw |= {"bin_width": s["spec_bins"], "name_peaks": s["spec_peaks"], "youngest": s["spec_youngest"]}
@@ -1505,7 +1520,7 @@ def _name_choices() -> list:
     """[[family, [[label, canonical name], …]], …] : what a column can be read as."""
     labels = {"Sample": "Nom de l'échantillon", "Rock_type": "Lithologie", "Age": "Âge (Ma)", "LOI": "Perte au feu",
               "pH": "pH", "HCO3": "Bicarbonate (HCO₃⁻)", "CO3": "Carbonate (CO₃²⁻)", "SO4": "Sulfate (SO₄²⁻)", "NO3": "Nitrate (NO₃⁻)", "NO2": "Nitrite (NO₂⁻)", "NH4": "Ammonium (NH₄⁺)", "EC": "Conductivité", "TDS": "Solides dissous (TDS)", "Depth": "Profondeur", "Height": "Côte (hauteur dans la coupe)",
-              "FeOT": "FeO total", "Fe2O3T": "Fe2O3 total", "eNd": "εNd", "eSr": "εSr"}
+              "FeOT": "FeO total", "Fe2O3T": "Fe2O3 total", "eNd": "εNd", "eSr": "εSr", "eHf": "εHf"}
     families = {"Échantillon": METADATA, "Majeurs": MAJOR_OXIDES, "Terres rares": REE, "Traces": TRACES,
                 "Rapports isotopiques": ISOTOPES}
     return [[family, [[labels.get(name, name), name] for name in (ALIASES if family != "Traces" else sorted(names))

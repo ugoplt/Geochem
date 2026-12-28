@@ -18,7 +18,8 @@ from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, p
 # Which canonical names belong to which geochemical group
 MAJOR_OXIDES = {"SiO2","TiO2","Al2O3","Fe2O3","FeO","Fe2O3T","FeOT","MnO","MgO","CaO","Na2O","K2O","P2O5","Cr2O3","NiO","LOI","Total"}
 REE = {"La","Ce","Pr","Nd","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu"}
-ISOTOPES = {*ISOTOPE_RATIOS, "eNd", "eSr"}
+ISOTOPES = {*ISOTOPE_RATIOS, "eNd", "eSr", "eHf"}
+HF, LU_HF = "176Hf/177Hf", "176Lu/177Hf"
 LEVELS = ("Depth", "Height")
 METADATA = {"Sample","Latitude","Longitude","Altitude","Rock_type","Age", BEST_AGE, *UPB_AGES, "pH", "EC", *LEVELS}
 TRACES = set(ALIASES.keys()) - MAJOR_OXIDES - REE - ISOTOPES - METADATA
@@ -198,7 +199,7 @@ class RecognizedDataset:
     def initial(self) -> set[str]:
         """Isotope columns of canonical_df() that already are at the age of the rock."""
         found = set()
-        for ratio in {c.canonical for c in self.columns} & {"87Sr/86Sr", "143Nd/144Nd", "eNd"}:
+        for ratio in {c.canonical for c in self.columns} & {"87Sr/86Sr", "143Nd/144Nd", "eNd", HF, "eHf"}:
             columns = {c.raw_name: self._numbers(c.raw_name) for c in self.columns if c.canonical == ratio}
             if _INITIAL_RE.search(clean_text(self._best(columns))):
                 found.add(ratio)
@@ -273,7 +274,7 @@ class RecognizedDataset:
             if canon == "Rock_type":
                 data[canon] = _in_legend(data[canon])
 
-        for ratio in ISOCHRON_RATIOS:
+        for ratio in (*ISOCHRON_RATIOS, HF):
             if ratio in data:
                 data |= self._companions(ratio, canon_to_raws[ratio], data[ratio], file_comma)[0]
         if any(name in data for name in (*UPB_RATIOS, *DATED)):
@@ -372,7 +373,7 @@ class RecognizedDataset:
         return "\n".join(lines)
 
 
-_INITIAL_RE = re.compile(r"(?:[)\]_\s(](?:initial|init|i|t)|(?<=sr|nd|pb)(?:initial|i|t))[)\]]?[a-g]?$")
+_INITIAL_RE = re.compile(r"(?:[)\]_\s(](?:initial|init|i|t)|(?<=sr|nd|pb|hf)(?:initial|i|t))[)\]]?[a-g]?$")
 
 
 # "0-2", "2 – 4", "4 à 6"
@@ -425,7 +426,7 @@ def _best_column(found: dict[str, pd.Series]) -> str:
 ISOCHRON_RATIOS = ("87Rb/86Sr", "87Sr/86Sr", "147Sm/144Nd", "143Nd/144Nd")
 MEASURED, ERROR, CORRELATION = " measured", " 2σ", " ρ"
 PB6U8, PB7U5, U8PB6, PB7PB6 = UPB_RATIOS = ("206Pb/238U", "207Pb/235U", "238U/206Pb", "207Pb/206Pb")
-COMPANIONS = {ratio + suffix for ratio in ISOCHRON_RATIOS + UPB_RATIOS for suffix in (MEASURED, ERROR, CORRELATION)}
+COMPANIONS = {ratio + suffix for ratio in (*ISOCHRON_RATIOS, HF, *UPB_RATIOS) for suffix in (MEASURED, ERROR, CORRELATION)}
 DATED = (*UPB_AGES, BEST_AGE, "Age")
 COMPANIONS |= {age + ERROR for age in DATED}
 

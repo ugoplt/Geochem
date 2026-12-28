@@ -36,7 +36,7 @@ from geochem.diagrams import (
     ree_pattern, ree_normalized, la_yb_yb, eu_anomaly, spider_pm, spider_morb, spider_normalized,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb, sr_nd, pb_pb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
-    rb_sr_isochron, sm_nd_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum,
+    rb_sr_isochron, sm_nd_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
@@ -62,7 +62,7 @@ ALL_DIAGRAMS = {
     "granite_rb_ybta": (granite_rb_ybta, {}), "granite_ta_yb": (granite_ta_yb, {}),
     "sr_nd": (sr_nd, {}), "pb_pb": (pb_pb, {}),
     "rb_sr_isochron": (rb_sr_isochron, {}), "sm_nd_isochron": (sm_nd_isochron, {}),
-    "concordia": (concordia_wetherill, {}), "tera_wasserburg": (concordia_tera_wasserburg, {}), "age_spectrum": (age_spectrum, {}),
+    "concordia": (concordia_wetherill, {}), "tera_wasserburg": (concordia_tera_wasserburg, {}), "age_spectrum": (age_spectrum, {}), "hf_age": (hf_age, {}),
     "fert_sr_y": (sr_y, {}), "fert_la_yb": (la_yb, {}),
     "fert_crossplot": (fertility_crossplot, {}), "fert_zircon": (zircon_fertility, {}),
     "redox_zircon": (zircon_redox, {}),
@@ -283,6 +283,12 @@ def gen_datasets():
     df["K2O (wt%)"] = df["K2O (wt%)"].astype(object)
     df.loc[3, "K2O (wt%)"] = "b.d."
     ds.append(("52_microprobe", df, {"group": "Rock_type"}))
+
+    # Hafnium of zircons, with holes, a zero for a ratio and a grain without age
+    ds.append(("53_hafnium", pd.DataFrame({
+        "Grain": [f"z{i}" for i in range(24)], "Unit": ["Sand", "Granite"] * 12, "Age (Ma)": [None, *np.geomspace(5, 3600, 23)],
+        "176Hf/177Hf": [0.2825, 0, None, *np.linspace(0.2832, 0.2805, 21)], "2s": 0.00004, "176Lu/177Hf": [0.001] * 20 + [None] * 4,
+        "Hf (ppm)": 9000.0}), {"group": "Unit"}))
 
     # Two cores with their depths, some of them missing, and minerals
     df = _base_frame(n=24)

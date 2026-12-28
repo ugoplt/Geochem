@@ -18,7 +18,7 @@ from .aliases import ALIASES, OXIDES, oxide_fraction, recognize
 from .units import TO_PPM, clean_text, parse_unit, split_unit
 
 _NOT_ELEMENTS = {"Sample", "Latitude", "Longitude", "Altitude", "Rock_type", "Age", "pH", "EC", "Depth", "Height",
-                 "Total", "LOI", "eNd", "eSr"}
+                 "Total", "LOI", "eNd", "eSr", "eHf"}
 
 
 def _plain(text) -> str:

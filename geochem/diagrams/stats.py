@@ -434,7 +434,7 @@ def pca_biplot(df, group_col=None, transform="none", figsize=(8, 7)) -> plt.Figu
     """
     cols = [c for c in _chemistry_cols(df) if df[c].notna().sum() > 2]
     if transform == "clr":
-        cols = [c for c in cols if "/" not in c and c not in ("eNd", "eSr")]
+        cols = [c for c in cols if "/" not in c and c not in ("eNd", "eSr", "eHf")]
         df = df.assign(**{c: df[c].where(df[c] > 0) for c in cols})
     if len(cols) < 3:
         raise ValueError("Need at least 3 numeric columns for PCA")
