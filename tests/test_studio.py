@@ -1964,9 +1964,9 @@ def test_the_map_is_colored_by_group_or_by_an_element():
     assert places.why_not(name, places.usable(s)) is None
     seen = places.show(name, s, 80)[1]
     assert sorted(p[2] for p in seen["points"]) == [0, 1, 2] and seen["panels"][0] == ["Longitude", "Latitude"]
-    by_copper = {**s, "map_color": "Cu", "map_scale": "log"}
+    by_copper = {**s, "map_color": "Cu", "map_scale": "log"}                     # as settings kept from before
     assert sorted(p[2] for p in places.show(name, by_copper, 80)[1]["points"]) == [0, 1, 2]
-    assert places.usable({**s, "map_color": "Zn"})["map_color"] is None
+    assert places.usable(by_copper)["color_value"] == "Cu" and places.usable({**s, "color_value": "Zn"})["color_value"] is None
     only = places.usable({**by_copper, "points": {"0": {"removed": True}, "1": {"removed": True}}})
     assert "deux endroits" in places.why_not(name, only)
     rocks = Studio.example("caucasus")
@@ -2113,3 +2113,26 @@ def test_each_isotope_keeps_its_color_and_the_legend_hides_nothing():
         fig.canvas.draw()
         assert fig.axes[0].get_legend().get_window_extent().x0 >= fig.axes[0].bbox.x1
     assert opened.show(studio_signal, opened.settings)[0] != opened.show(studio_signal, {**opened.settings, "palette": "Tol bright"})[0]
+
+
+@pytest.mark.parametrize("group", [None, "own"])
+def test_any_figure_is_colored_by_a_value(group):
+    rocks = Studio.example("oman")
+    group = group and rocks.settings["group"]
+    plain = {**rocks.settings, "group": group}
+    colored = {**plain, "color_value": "SiO2", "color_scale": "linear", "color_map": "magma"}
+    for name in ("TAS", "Terres rares, chondrite (McDonough & Sun)", "AFM", "Matrice de nuages"):
+        before, after = rocks.show(name, plain, 80), rocks.show(name, colored, 80)
+        assert after[1]["by_value"] is True and before[1]["by_value"] is False, name
+        assert before[0] != after[0] != rocks.show(name, {**colored, "color_map": "Blues"}, 80)[0]
+        # who is who does not change, only the width of the picture
+        assert [p[2:6] for p in after[1]["points"]] == [p[2:6] for p in before[1]["points"]]
+        assert len(after[1]["frames"]) == len(before[1]["frames"])
+
+
+def test_every_figure_can_be_asked_for_a_value():
+    rocks = Studio.example("oman")
+    s = {**rocks.settings, "color_value": "La/Yb"}
+    for d in rocks.describe(s)["diagrams"]:
+        if d["why"] is None:
+            assert rocks.draw(d["name"], s, dpi=40)[:4] == b"\x89PNG", d["name"]

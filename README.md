@@ -509,6 +509,24 @@ degrés décimaux ou écrites `48°44'56"N`, ou d'après les mètres d'une grill
 `color="Cu"` ou `color="Ni/Cu"` remplace les groupes par une échelle de couleurs, en log quand les
 valeurs s'étalent. `scale="linear"` ou `"log"` impose l'échelle.
 
+### Couleur selon une valeur
+
+Les points et les courbes de presque toutes les figures peuvent prendre la couleur d'une teneur, d'un
+rapport ou d'un âge, avec l'échelle à côté. Les groupes gardent leur forme, et un échantillon sans
+valeur est gris. Sur la page : « Ou selon une valeur ». En Python :
+
+```python
+from geochem.by_value import ValueColors, by_group
+from geochem.customize import customize
+from geochem.diagrams import tas
+
+values = ValueColors(by_group(df, "Unit", df["MgO"]), "MgO (wt%)", cmap="plasma")
+customize(tas(df, group_col="Unit"), values=values)
+```
+
+`scale="log"` ou `"linear"` impose l'échelle ; sinon elle suit l'étalement des valeurs. Les profils,
+les logs et les figures dont un point n'est pas un échantillon gardent leurs couleurs.
+
 Les côtes et les frontières viennent de [Natural Earth](https://www.naturalearthdata.com) (domaine
 public, 1:50 000 000). Elles sont tracées quand la carte fait au moins un degré.
 
