@@ -52,6 +52,7 @@ class RecognizedDataset:
     row_units: dict[str, str] = field(default_factory=dict)   # units written under the headers
     without_unit: dict[str, str] = field(default_factory=dict)      # {header: element}, when the file says no unit
     spelled: dict[str, str] = field(default_factory=dict)     # row_units as the file writes them: "mg/kg" for "ppm"
+    _converted: dict = field(default_factory=dict, init=False, repr=False, compare=False)    # by _values()
 
     @property
     def majors(self) -> list[str]:
@@ -363,10 +364,20 @@ class RecognizedDataset:
         target = _canonical_unit(column.canonical)
         fraction = oxide_fraction(raw_name, column.canonical)
         if fraction != 1:
-            return fraction * _coerce_numeric(cells, unit=column.unit, file_comma=file_comma, target=target)
+            return fraction * self._values(cells, column.unit, target, file_comma)
         if column.unit in AMOUNTS:
-            return _coerce_numeric(cells, file_comma=file_comma) * factor(column.unit, target, column.canonical)
-        return _coerce_numeric(cells, unit=column.unit, file_comma=file_comma, target=target)
+            return self._values(cells, "", "", file_comma) * factor(column.unit, target, column.canonical)
+        return self._values(cells, column.unit, target, file_comma)
+
+    def _values(self, cells: pd.Series, unit: str, target: str, file_comma: str) -> pd.Series:
+        """_coerce_numeric(), once for the same cells: a column is asked for about ten times while a table opens."""
+        if pd.api.types.is_numeric_dtype(cells):
+            return _coerce_numeric(cells, unit=unit, target=target)
+        written = tuple(cells)
+        key = written, tuple(map(type, written)), unit, target, file_comma      # the types, as True == 1
+        if key not in self._converted:
+            self._converted[key] = _coerce_numeric(cells, unit=unit, file_comma=file_comma, target=target).to_numpy()
+        return pd.Series(self._converted[key], index=cells.index, name=cells.name, copy=True)
 
     def summary(self) -> str:
         lines = ["=== Column recognition summary ==="]

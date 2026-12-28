@@ -597,9 +597,8 @@ class Studio:
     def _opened(cls, dataset):
         if dataset.df.empty:
             raise ValueError("Ce tableau n'a pas de lignes de valeurs sous ses en-têtes.")
-        numbers = sum(bool(_coerce_numeric(dataset.df[c.raw_name]).notna().any()) for c in dataset.columns)
-        if all(c.group in ("metadata", "unknown") for c in dataset.columns) and numbers < 2 \
-                and not any(c.canonical in DATED for c in dataset.columns):
+        if all(c.group in ("metadata", "unknown") for c in dataset.columns) and not any(c.canonical in DATED for c in dataset.columns) \
+                and sum(bool(_coerce_numeric(dataset.df[c.raw_name]).notna().any()) for c in dataset.columns) < 2:
             raise ValueError("Aucune colonne reconnue : il faut une ligne d'en-têtes avec le nom "
                              "des oxydes ou des éléments (SiO2, La, Sr…).")
         return cls(dataset)
@@ -675,6 +674,7 @@ class Studio:
         asked["points"] = {r: {"removed": True} for r, own in settings["points"].items() if own.get("removed")}
         return {**self._described(json.dumps(asked, sort_keys=True)), "groups": self.groups(settings), "settings": settings}
 
+    @minerals.unchanged()
     def _describe(self, given: str) -> dict:
         settings = self.usable(json.loads(given))
         df, report, _ = self.table(settings)
