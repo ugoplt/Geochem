@@ -2274,6 +2274,8 @@ const FIGURE_NOTES = {
   "Nom des spinelles (Cr-Al-Fe³⁺)": "Fe³⁺ n’est pas mesuré à la microsonde : il est calculé pour équilibrer les charges (Droop 1987). Une petite erreur sur l’analyse le change beaucoup.",
   "Spinelles (Cr#, Mg#)": "Mg# diminue vers la droite. Fe²⁺ est ce qui reste quand Fe³⁺ est calculé pour équilibrer les charges (Droop 1987).",
   "Grenats (pyrope, almandin, grossulaire)": "Le spessartine (Mn) compte avec l’almandin, l’andradite avec le grossulaire.",
+  "Nom des amphiboles calciques (Si, Mg#)": "Seules les amphiboles calciques sont tracées. Fe³⁺ n’est pas mesuré à la microsonde : c’est le milieu entre le minimum et le maximum que la formule permet (Leake et al. 1997). Le nom de chaque analyse est dans le tableau à télécharger.",
+  "Micas noirs (phlogopite, annite)": "Le côté droit est riche en fer, le haut en aluminium. Tout le fer est compté ensemble. Les micas blancs sont laissés de côté.",
   "Grès (Pettijohn)": "Fait pour des grès. Une roche magmatique y tombe aussi quelque part, sans que ce nom ait un sens.",
   "Spectre d'âges U-Pb (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
   "Contexte des granites (Rb, Y + Nb)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",

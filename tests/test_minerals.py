@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from geochem import minerals
 from geochem.diagrams import feldspar, garnet, olivine, pyroxene, spinel_cr_mg, spinel_trivalent
 from geochem.minerals import MASS, cations, ferric, mineral_of, mostly_minerals
 
@@ -149,3 +150,77 @@ def test_the_formulas_are_those_of_the_laboratory():
     for share, column in zip([*feldspar_shares(given), forsterite(given)], ("XAn", "XAb", "XOr", "XFo")):
         apart = (share - pd.to_numeric(given[column], errors="coerce")).abs()
         assert apart.count() > 390 and apart.max() < 1.5          # their Fo counts Mn too
+
+
+# ── Amphiboles, micas, chlorite: minerals with water ────────────────────────────
+
+def hydrated(total=97.5, **formula):
+    """wt% of the oxides of this formula, the rest of the total being water."""
+    masses = {"Si": ("SiO2", 60.084), "Ti": ("TiO2", 79.866), "Al": ("Al2O3", 50.981), "Fe": ("FeO", 71.844), "Mn": ("MnO", 70.937), "Mg": ("MgO", 40.304),
+              "Ca": ("CaO", 56.077), "Na": ("Na2O", 30.990), "K": ("K2O", 47.098)}
+    row = {oxide: formula.get(e, 0) * m for e, (oxide, m) in masses.items()}
+    return {k: v * total / sum(row.values()) for k, v in row.items()}
+
+
+AMPHIBOLES = {
+    "Tremolite": dict(Si=8, Mg=5, Ca=2), "Actinolite": dict(Si=8, Mg=3.5, Fe=1.5, Ca=2), "Ferro-actinolite": dict(Si=8, Mg=1, Fe=4, Ca=2),
+    "Magnesiohornblende": dict(Si=7, Al=2, Mg=3, Fe=1, Ca=2), "Ferrohornblende": dict(Si=7, Al=2, Mg=1, Fe=3, Ca=2),
+    "Tschermakite": dict(Si=6, Al=4, Mg=2.5, Fe=.5, Ca=2), "Ferrotschermakite": dict(Si=6, Al=4, Mg=.5, Fe=2.5, Ca=2),
+    "Edenite": dict(Si=7, Al=1, Mg=4, Fe=1, Ca=2, Na=1), "Ferro-edenite": dict(Si=7, Al=1, Mg=1, Fe=4, Ca=2, Na=1),
+    "Pargasite": dict(Si=6, Al=3, Mg=3, Fe=1, Ca=2, Na=.8, K=.2), "Ferropargasite": dict(Si=6, Al=3, Mg=1, Fe=3, Ca=2, Na=.8, K=.2)}
+OTHERS = {"grunerite": ("Amphibole", dict(Si=8, Mg=1, Fe=6)), "phlogopite": ("Biotite", dict(Si=6, Al=2, Mg=5, Fe=1, K=1.8, Na=.2)),
+          "annite": ("Biotite", dict(Si=5.6, Al=2.8, Ti=.3, Mg=1.5, Fe=3.5, K=1.9)), "muscovite": ("Muscovite", dict(Si=6.1, Al=5.7, Fe=.1, Mg=.1, K=1.8, Na=.2)),
+          "phengite": ("Muscovite", dict(Si=6.8, Al=4.4, Mg=.5, Fe=.3, K=1.9))}
+
+
+def test_minerals_with_water_are_recognized():
+    table = pd.DataFrame([hydrated(**f) for f in AMPHIBOLES.values()] + [hydrated(95, **f) for _, f in OTHERS.values()]
+                         + [hydrated(87, Si=5.6, Al=4.8, Mg=6, Fe=3.6)])
+    assert minerals.mineral_of(table).tolist() == ["Amphibole"] * len(AMPHIBOLES) + [m for m, _ in OTHERS.values()] + ["Chlorite"]
+
+
+def test_calcic_amphiboles_have_the_name_of_their_field():
+    table = pd.DataFrame([hydrated(**f) for f in AMPHIBOLES.values()] + [hydrated(**OTHERS["grunerite"][1])])
+    found = minerals.described(table)["Amphibole name"]
+    names = [str(n).split(" / ")[0] for n in found]
+    assert names[:-1] == list(AMPHIBOLES) and pd.isna(found.iloc[-1])
+
+
+def test_a_pyroxene_stays_a_pyroxene():
+    """Dry: its analysis comes to 100 %."""
+    table = pd.DataFrame([hydrated(100, Si=2, Mg=1.4, Fe=.6), hydrated(99.6, Si=1.95, Al=.1, Mg=.95, Fe=.4, Ca=.6), hydrated(100, Si=2, Fe=1.8, Mg=.2)])
+    assert minerals.mineral_of(table).tolist() == ["Pyroxene"] * 3
+
+
+def test_a_basalt_is_no_hornblende():
+    """They have nearly the same oxides."""
+    rng = np.random.default_rng(1)
+    usual = {"SiO2": (49, 2), "TiO2": (1.6, .6), "Al2O3": (15, 1.2), "FeO": (10.5, 1.2), "MnO": (.17, .02), "MgO": (8.5, 2), "CaO": (10.5, 1), "Na2O": (2.4, .5),
+             "K2O": (.6, .4)}
+    rocks = pd.DataFrame({k: rng.normal(m, s, 400).clip(.02) for k, (m, s) in usual.items()})
+    for total in (97, 98.5, 100):
+        assert not minerals.mostly_minerals(rocks.div(rocks.sum(axis=1), axis=0) * total)
+
+
+def test_places_of_the_amphiboles_and_of_the_dark_micas():
+    from geochem.diagrams import amphibole, dark_mica
+    low, high = amphibole(pd.DataFrame([hydrated(**f) for f in AMPHIBOLES.values()])).axes
+
+    def dots(ax):
+        places = np.concatenate([np.ma.filled(c.get_offsets(), np.nan) for c in ax.collections])
+        return places[np.isfinite(places).all(axis=1)]
+
+    assert np.allclose(sorted(set(dots(low)[:, 0].round(2))), [6, 7, 8]) and len(dots(low)) == 7 and len(dots(high)) == 4
+    ax = dark_mica(pd.DataFrame([hydrated(95, **f) for _, f in list(OTHERS.values())[1:]])).axes[0]
+    places = dots(ax)
+    assert np.allclose(places[:2], [(1 / 6, 1), (.7, 1.2)], atol=.03) and len(places) == 2
+    with pytest.raises(ValueError, match="calcic"):
+        amphibole(pd.DataFrame([hydrated(**OTHERS["grunerite"][1])]))
+
+
+def test_one_legend_for_the_two_panels_of_the_amphiboles(recwarn):
+    from geochem.diagrams import amphibole
+    names = ["Actinolite", "Ferrohornblende", "Tremolite"]
+    fig = amphibole(pd.DataFrame([dict(hydrated(**AMPHIBOLES[n]), Group=n) for n in names]), "Group")
+    seen = [t.get_text() for box in [*fig.legends, *(ax.get_legend() for ax in fig.axes)] if box for t in box.get_texts()]
+    assert sorted(seen) == sorted(names) and not recwarn.list

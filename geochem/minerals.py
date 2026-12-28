@@ -1,6 +1,7 @@
 """
 Structural formulas of minerals, from analyses in wt% of oxides (electron microprobe), and
-which mineral each analysis is: feldspar, pyroxene, olivine, spinel or garnet.
+which mineral each analysis is: feldspar, pyroxene, olivine, spinel, garnet, amphibole, mica or
+chlorite.
 """
 from __future__ import annotations
 
@@ -79,6 +80,26 @@ def _names(df: pd.DataFrame) -> np.ndarray:
         fits = fits & ((three < 0.6) | (f["Ca"] > 1.5))
         names[whole & fits & _between(f["Si"], 2.8, 3.12) & _between(f["Al"] + f["Cr"] + f["Ti"] + three, 1.7, 2.4)
               & (f["Na"] + f["K"] < 0.1)] = "Garnet"
+
+        # Minerals with water: their oxides do not come to 100 %
+        nameless = np.array([n is None for n in names])
+        f = {name: 23 * v for name, v in per_oxygen.items()}
+        small = 23 * every - f["Ca"] - f["Na"] - f["K"]          # what fills the tetrahedra and the M1-M3 sites: 13 at least
+        calcic = (f["Ca"] >= 1.2) & _between(small, 12.85, 13.95) & _between(f["Si"], 5.6, 8.2)
+        others = (f["Ca"] < 1.3) & (small > 13.3) & _between(small + f["Ca"], 14.6, 15.2) & _between(f["Si"], 6, 8.25) & (f["K"] < 0.3)
+        # a pyroxene has 7.67 Si here, and nothing is missing from its total
+        wet = nameless | (names == "Pyroxene") & (total < 99) & (f["Si"] + f["Al"] > 7.87)
+        names[_between(total, 92, 99.8) & wet & (calcic | others) & _between(23 * every, 14.7, 16.2)] = "Amphibole"
+
+        f = {name: 22 * v for name, v in per_oxygen.items()}
+        alkalis, small = f["Na"] + f["K"], 22 * every - f["Ca"] - f["Na"] - f["K"]
+        mica = nameless & _between(total, 88, 98.5) & _between(alkalis + f["Ca"], 1.4, 2.15) & (f["Ca"] < 0.3)
+        names[mica & _between(f["Si"], 4.8, 6.6) & (f["K"] > 1.2) & _between(small, 13, 14.3) & (f["Mg"] + f["Fe"] > 2.5)] = "Biotite"
+        names[mica & _between(f["Si"], 5.7, 7.2) & _between(small, 11.7, 12.6) & (f["Al"] > 3)] = "Muscovite"
+
+        f = {name: 28 * v for name, v in per_oxygen.items()}
+        names[nameless & _between(total, 80, 92) & _between(f["Si"], 4.6, 7) & _between(f["Al"], 2, 7) & _between(28 * every, 18.8, 20.4)
+              & (f["Ca"] + f["Na"] + f["K"] < 0.4)] = "Chlorite"
     return names
 
 
@@ -137,6 +158,74 @@ def garnet_shares(df) -> list[pd.Series]:
     return _percent(f["Mg"], f["Fe2"] + f["Mn"], f["Ca"])
 
 
+def amphibole_formula(df) -> pd.DataFrame:
+    """
+    The amphiboles for 23 oxygens, with Fe2, Fe3, and what fills the sites: CaB, NaB, NaKA.
+
+    Their Fe3+ is not known, only between two limits, and this takes the middle of them, as Leake
+    et al. (1997) advise. It makes the oxygens fewer than 23 before it is counted, thus the cations fewer
+    by the same factor. The least iron keeps Si under 8, the total under 16, and what is neither Na
+    nor K under 15; the most fills the 8 tetrahedra, the 13 small sites, and the 15 that are not A.
+    """
+    f = cations(df, 23).where(of(df, "Amphibole"))
+    total, small = f.sum(axis=1), f.drop(columns=["Ca", "Na", "K"]).sum(axis=1)
+    iron = 1 - f["Fe"] / 46                                         # all the iron ferric
+    least = pd.concat([8 / f["Si"], 16 / total, 15 / (small + f["Ca"])], axis=1).min(axis=1).clip(upper=1)
+    most = pd.concat([8 / (f["Si"] + f["Al"]), 13 / small, 15 / (total - f["K"]), iron], axis=1).max(axis=1).clip(upper=1)
+    scale = (least + pd.concat([least, most], axis=1).min(axis=1)) / 2
+    three = 46 * (1 - scale)
+    f = f.mul(scale, axis=0)
+    three = three.where(~(three > f["Fe"]), f["Fe"])
+    small = small * scale
+    calcium = f["Ca"].clip(upper=2)
+    sodium = pd.concat([(15 - small - f["Ca"]).clip(0), f["Na"]], axis=1).min(axis=1).where(f["Na"].notna())
+    return f.drop(columns="Fe").assign(Fe2=f["Fe"] - three, Fe3=three, CaB=calcium, NaB=sodium, NaKA=f["Na"] - sodium + f["K"])
+
+
+def calcic_amphiboles(df) -> pd.DataFrame:
+    """Si, Mg/(Mg + Fe2+), NaKA and the rest of the formula of the calcic amphiboles; NaN for another one."""
+    f = amphibole_formula(df)
+    f = f.where((f["CaB"] + f["NaB"] >= 1) & (f["NaB"] < 0.5) & (f["CaB"] >= 1.5 - 1e-9))
+    return f.assign(Mg_number=f["Mg"] / (f["Mg"] + f["Fe2"]))
+
+
+def amphibole_names(df) -> pd.Series:
+    """The name of each calcic amphibole (Leake et al. 1997), NaN for another mineral."""
+    f = calcic_amphiboles(df).round(6)
+    si, mg, magnesian = f["Si"], f["Mg_number"], f["Mg_number"] >= 0.5
+    full = f["NaKA"] >= 0.5
+    aluminous = f["Al"] - (8 - si).clip(0) >= f["Fe3"]              # AlVI against Fe3+
+    names = pd.Series(np.nan, index=df.index, dtype=object)
+
+    def give(where, rich, poor):
+        names[where & magnesian] = rich
+        names[where & ~magnesian] = poor
+
+    known = si.notna() & mg.notna()
+    give(known & ~full & (si >= 7.5), "Actinolite", "Ferro-actinolite")
+    names[known & ~full & (si >= 7.5) & (mg >= 0.9)] = "Tremolite"
+    give(known & ~full & _between(si, 6.5, 7.499999), "Magnesiohornblende", "Ferrohornblende")
+    give(known & ~full & (si < 6.5), "Tschermakite", "Ferrotschermakite")
+    give(known & full & _between(si, 6.5, 7.5), "Edenite", "Ferro-edenite")
+    low = known & full & _between(si, 5.5, 6.499999)
+    give(low & aluminous, "Pargasite", "Ferropargasite")
+    give(low & ~aluminous, "Magnesiohastingsite", "Hastingsite")
+    give(low & (f["Ti"] >= 0.5), "Kaersutite", "Ferrokaersutite")
+    return names
+
+
+def amphibole_places(df) -> tuple[pd.Series, pd.Series]:
+    """Si and Mg/(Mg + Fe2+) of the calcic amphiboles."""
+    f = calcic_amphiboles(df)
+    return f["Si"].where(f["Mg_number"].notna()), f["Mg_number"].where(f["Si"].notna())
+
+
+def dark_mica_places(df) -> tuple[pd.Series, pd.Series]:
+    """Fe/(Fe + Mg) and tetrahedral Al for 11 oxygens."""
+    f = cations(df, 11).where(of(df, "Biotite"))
+    return f["Fe"] / (f["Fe"] + f["Mg"]), 4 - f["Si"]
+
+
 def spinel_formula(df) -> pd.DataFrame:
     return ferric(cations(df, 4).where(of(df, "Spinel")), 4, 3)
 
@@ -172,6 +261,11 @@ def described(df: pd.DataFrame) -> dict[str, pd.Series]:
         found["Fo"] = forsterite(df)
     if "Garnet" in some:
         found |= zip(("Prp", "Alm + Sps", "Grs"), garnet_shares(df))
+    if "Amphibole" in some:
+        found["Amphibole name"] = amphibole_names(df)
+        found["Si (amphibole)"], found["Mg# (amphibole)"] = amphibole_places(df)
+    if "Biotite" in some:
+        found["Fe# (biotite)"], found["Al IV (biotite)"] = dark_mica_places(df)
     if "Spinel" in some:
         f = spinel_formula(df)
         found["Cr#"] = 100 * f["Cr"] / (f["Cr"] + f["Al"]).where(lambda v: v > 0)

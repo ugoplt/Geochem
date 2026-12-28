@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from .. import minerals as formulas
-from ..style import mark_reference
+from ..style import mark_reference, shared_legend
 from .free import by_group, triangle
 
 _HEIGHT = np.sqrt(3) / 2
@@ -168,5 +168,62 @@ def garnet(df: pd.DataFrame, group_col: str = None, figsize=(7, 7)) -> plt.Figur
     mark_reference(ax)
     by_group(ax, df, *where(mg, fe, ca), group_col)
     ax.set_title("Garnets")
+    fig.tight_layout()
+    return fig
+
+
+# Leake et al. (1997): {(Si, Mg#) of the middle: name}, for less then more than 0.5 (Na + K) in A
+AMPHIBOLES = (
+    {(7.75, .95): "Tremolite", (7.75, .7): "Actinolite", (7.75, .25): "Ferro-\nactinolite", (7, .75): "Magnesiohornblende",
+     (7, .25): "Ferrohornblende", (6, .75): "Tschermakite", (6, .25): "Ferrotschermakite"},
+    {(7, .75): "Edenite", (7, .25): "Ferro-edenite", (6, .75): "Pargasite\nMagnesiohastingsite", (6, .25): "Ferropargasite\nHastingsite"})
+
+
+def amphibole(df: pd.DataFrame, group_col: str = None, figsize=(11, 5.4)) -> plt.Figure:
+    """Names of the calcic amphiboles: Mg/(Mg + Fe2+) against Si, one panel for each filling of the A site."""
+    f = formulas.calcic_amphiboles(df)
+    si, mg = formulas.amphibole_places(df)
+    if si.isna().all():
+        raise ValueError("No calcic amphibole")
+    fig, axes = plt.subplots(1, 2, figsize=figsize, sharey=True)
+    full = f["NaKA"].round(6) >= 0.5
+    for ax, here, names, sign in zip(axes, (~full, full), AMPHIBOLES, ("<", "≥")):
+        low, high = min(5.5, np.floor(2 * si.min()) / 2), 8.1
+        ax.plot([low, 8 if sign == "<" else 7.5], [.5, .5], color="0.45", lw=0.8, zorder=1)
+        for x in (6.5, 7.5):
+            ax.plot([x, x], [0, 1], color="0.45", lw=0.8, zorder=1)
+        if sign == "<":
+            ax.plot([7.5, 8], [.9, .9], color="0.45", lw=0.8, zorder=1)
+        for spot, name in names.items():
+            _name(ax, *spot, name)
+        mark_reference(ax)
+        by_group(ax, df, si.where(here), mg.where(here), group_col, legend=False)
+        ax.set_xlim(high, low)
+        ax.set_ylim(0, 1)
+        ax.set_xlabel("Si (atoms for 23 O)")
+        ax.set_title(f"(Na + K) in A {sign} 0.5")
+    axes[0].set_ylabel("Mg/(Mg + Fe$^{2+}$)")
+    fig.suptitle("Calcic amphiboles (Leake et al. 1997)")
+    fig.tight_layout()
+    if group_col and group_col in df.columns:
+        shared_legend(fig)
+    return fig
+
+
+def dark_mica(df: pd.DataFrame, group_col: str = None, figsize=(7, 6)) -> plt.Figure:
+    """The micas between phlogopite, annite, siderophyllite and eastonite: tetrahedral Al against Fe/(Fe + Mg)."""
+    x, y = formulas.dark_mica_places(df)
+    fig, ax = plt.subplots(figsize=figsize)
+    ax.add_patch(plt.Rectangle((0, 1), 1, 1, fill=False, edgecolor="0.45", lw=0.8, zorder=1))
+    ax.plot([.5, .5], [1, 2], color="0.45", lw=0.8, ls="--", zorder=1)
+    for (a, b), name in {(0, 1): "Phlogopite", (1, 1): "Annite", (0, 2): "Eastonite", (1, 2): "Siderophyllite"}.items():
+        _name(ax, a, b + (.02 if b == 2 else -.02), name, ha="right" if a else "left", va="bottom" if b == 2 else "top", fontsize=10)
+    mark_reference(ax)
+    by_group(ax, df, x, y, group_col)
+    ax.set_xlim(-.04, 1.04)
+    ax.set_ylim(min(.85, y.min() - .05), max(2.12, y.max() + .05))
+    ax.set_xlabel("Fe/(Fe + Mg)")
+    ax.set_ylabel("Tetrahedral Al (atoms for 11 O)")
+    ax.set_title("Dark micas")
     fig.tight_layout()
     return fig

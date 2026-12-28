@@ -46,13 +46,14 @@ def default_corners(df: pd.DataFrame) -> tuple[str, str, str] | None:
     return tuple(three[:3]) if three else None
 
 
-def by_group(ax, df, x, y, group_col):
+def by_group(ax, df, x, y, group_col, legend=True):
     """Every row as a point, one color per group. A group without any point is not in the legend, and keeps its color."""
     if group_col and group_col in df.columns:
         for i, (name, rows) in enumerate(df.groupby(group_col)):
             if (x[rows.index].notna() & y[rows.index].notna()).any():
                 ax.scatter(x[rows.index], y[rows.index], label=name, s=35, zorder=5, color=f"C{i}")
-        ax.legend(frameon=False)
+        if legend:
+            ax.legend(frameon=False)
     else:
         ax.scatter(x, y, s=35, zorder=5, color="#0072B2")
 
