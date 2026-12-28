@@ -105,3 +105,55 @@ def test_a_wide_table_opens_quickly(tmp_path):
     start = time.perf_counter()
     df = loaded(tmp_path, header, *rows).canonical_df()
     assert df[list(names)].notna().all().all() and time.perf_counter() - start < 5
+
+
+# ── Waters and marks of what is missing ─────────────────────────────────────────
+
+@pytest.mark.parametrize("header, name, unit", [
+    ("Ca_mgL", "Ca", "mg/L"), ("Alk_HCO3_mgL", "HCO3", "mg/L"), ("Hg_ngL", "Hg", "ng/L"), ("As_ugL", "As", "µg/L"), ("As_T_mgL", "As", "mg/L"),
+    ("SO4_mgL", "SO4", "mg/L"), ("Zn µgL", "Zn", "µg/L")])
+def test_units_of_waters_without_a_slash(header, name, unit):
+    assert (recognize(header), split_unit(header)[1]) == (name, unit)
+
+
+@pytest.mark.parametrize("header", ["U_As_T_mgL", "U_Hg_ngL", "U_Ca_mgL"])
+def test_unfiltered_arsenic_is_not_uranium(header):
+    assert recognize(header) is None
+
+
+@pytest.mark.parametrize("header", ["Cond_µScm", "FCond_µScm", "Specific conductance (µS/cm)", "Sp. Cond. (uS/cm)", "EC (µS/cm)"])
+def test_conductivity(header):
+    assert recognize(header) == "EC"
+
+
+def test_the_middle_of_an_interval():
+    assert recognize("Midpoint_depth") == "Depth"
+
+
+def test_old_mac_line_ends(tmp_path):
+    path = tmp_path / "mac.csv"
+    path.write_bytes(b"Sample,SiO2,MgO,CaO\ra,50,8,10\rb,52,7,9\r")
+    assert geochem.load(path).canonical_df()["SiO2"].tolist() == [50, 52]
+
+
+def test_9999_and_minus_the_limit(tmp_path):
+    """The USGS writes -9999 for what is missing, and -0.1 for "<0.1"."""
+    data = loaded(tmp_path, "Sample,LAT,LONG,Ca_mgL,F_mgL,Br_mgL,Zn_mgL", "a,44.9,-115.2,4.33,-0.1,-0.05,-9999", "b,44.8,-115.4,14.8,-0.1,0.2,0.003",
+                  "c,44.7,-115.3,-9999,0.3,-0.05,-0.001", "d,44.7,-9999,5.1,0.2,-0.05,0.002")
+    df = data.canonical_df()
+    assert df["Ca"].isna().tolist() == [False, False, True, False] and df["Zn"].isna().tolist() == [True, False, False, False]
+    assert df["F"].tolist() == [.05, .05, .3, .2] and df["Br"].tolist() == pytest.approx([.025, .2, .025, .025]) and df["Zn"][2] == .0005
+    assert df["Longitude"].tolist()[:3] == [-115.2, -115.4, -115.3] and pd.isna(df["Longitude"][3])
+    assert any("-9999" in n for n in data.notes) and any("négati" in n for n in data.notes)
+
+
+def test_noise_around_zero_stays(tmp_path):
+    """A probe gives small negative values, all different: they are no limits."""
+    data = loaded(tmp_path, "Point,SiO2,MgO,K2O", "a,50,8,-0.011", "b,51,7,0.004", "c,50,8,-0.007", "d,51,7,-0.002")
+    assert data.canonical_df()["K2O"].tolist() == [-.011, .004, -.007, -.002]
+
+
+def test_the_method_after_by(tmp_path):
+    data = loaded(tmp_path, "Sample,Hg_by_CVAA,Al_by_fusion,Na_by_multi-acid,P_by_fusion,P_by_multi-acid", "a,0.02,7.1,2.2,900,", "b,0.03,6.9,2.1,,850")
+    assert [recognize(h) for h in ("Hg_by_CVAA", "Na_by_multi-acid", "Zn by ICP-MS", "Fe2O3 by XRF")] == ["Hg", "Na", "Zn", "Fe2O3"]
+    assert any("sans unité" in n and "Al_by_fusion" in n for n in data.notes)

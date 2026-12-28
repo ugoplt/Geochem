@@ -317,7 +317,7 @@ _AGE_RE = re.compile(r"[aâ]ge[\s_]*(\(?ma\)?)?$")
 # Not the depth of the water, nor the bottom of an interval whose top is there too.
 _LEVEL_RE = re.compile(
     r"(?:(?P<up>(?:strat(?:igraphic|\.)?\s*)?height|hauteur|c[oô]te)"
-    r"|(?:(?:mid|mean|average|top|sample|sampling|sediment|core|soil)[\s_-]*)?depth(?:[\s_-]*(?:top|mid))?"
+    r"|(?:(?:mid(?:point)?|mean|average|top|sample|sampling|sediment|core|soil)[\s_-]*)?depth(?:[\s_-]*(?:top|mid))?"
     r"|profondeur|prof\.?|(?P<along>(?:core[\s_-]*)?position))"
     r"[\s_]*[(\[]?(?P<unit>mm|cm|m|ft|mbsf|cmbsf|mcd|mbgs|cmbgs)?[)\]]?$")
 _LEVEL_UNITS = ("mbsf", "cmbsf", "mcd")
@@ -432,7 +432,9 @@ def recognize(raw: str) -> str | None:
     LA-ICP-MS pattern → typing errors in plain words.
     """
     name, unit = split_unit(raw)
-    if re.match(r"(ec|conductivit[yeé]+)\s*[(\[]?\s*[um]?s[/.\s]*[cm]*m(-1)?[)\]]?$", name):
+    if unit and unit.endswith("/L"):                             # "As_T", "Alk_HCO3"
+        name = re.sub(r"^alk(?:alinity)?[\s_]+(?=hco3)|[\s_]+t(?:ot(?:al)?)?$", "", name)
+    if re.match(r"(ec|(?:[flc]|(?:sp(?:ec(?:ific)?)?|field|lab)[\s_.]*)?cond\.?(?:uctance)?|conductivit[yeé]+)[\s_]*[(\[]?\s*[um]?s[/.\s]*[cm]*m(-1)?[)\]]?$", name):
         return "EC"                                              # "EC (µS/cm)"
     if corrected := re.match(r"(?:pb)?20[478](?:pb)?[\s_-]*corr(?:ected)?[\s_]*(?=(?:pb)?20\d|(?:u)?23\d)", name):   # for common lead
         rest = name[corrected.end():]

@@ -639,6 +639,7 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     else:
         text = raw.decode("utf-8", errors="replace")
 
+    text = text.replace("\r\n", "\n").replace("\r", "\n")          # an old Mac ends its lines with \r alone
     instruments.refuse_text(text)
     if (concentrations := instruments.glitter(text)) is not None:
         return concentrations
@@ -1218,4 +1219,41 @@ def _read(path: str | Path, sheet: str | None = None) -> RecognizedDataset:
         if wide := table.attrs.pop("wide", None):
             dataset.notes.append("Cellules laissées de côté, à droite du dernier en-tête, lignes : "
                                  + ", ".join(map(str, wide[:10])) + ("…" if len(wide) > 10 else ""))
-    return dataset
+    return _marks_of_databases(dataset)
+
+
+_MISSING = (-999, -9999, -99999, -999.25, -999999)
+
+
+def _marks_of_databases(dataset: RecognizedDataset) -> RecognizedDataset:
+    """
+    -9999 for what is missing, and "-0.1" for "<0.1", as geological surveys write them.
+
+    Small negative values are also what a probe or a laser gives around zero. They are all
+    different then, where the same limits come back.
+    """
+    numbers = {c.raw_name: pd.to_numeric(dataset.df[c.raw_name], errors="coerce") for c in dataset.columns
+               if c.canonical not in ("Sample", "Rock_type")}
+    empty = {raw: v.isin(_MISSING) for raw, v in numbers.items()}
+    empty = {raw: v for raw, v in empty.items() if v.any()}
+    amounts = [c.raw_name for c in dataset.columns if _canonical_unit(c.canonical) in ("wt%", "ppm") and c.canonical not in ("LOI", "Total")]
+    below = {raw: numbers[raw].where((numbers[raw] < 0) & ~numbers[raw].isin(_MISSING)) for raw in amounts}
+    below = {raw: v for raw, v in below.items() if v.notna().any()}
+    count, different = sum(int(v.notna().sum()) for v in below.values()), sum(v.nunique() for v in below.values())
+    if count < 3 or different > 0.7 * count:
+        below = {}
+    if not empty and not below:
+        return dataset
+    df = dataset.df.copy()
+    for raw, cells in empty.items():
+        df[raw] = df[raw].mask(cells)
+    for raw, limits in below.items():
+        df[raw] = df[raw].astype(object).where(limits.isna(), "<" + (-limits).map("{:g}".format))
+    notes = list(dataset.notes)
+    if empty:
+        written = sorted({f"{v:g}" for raw, cells in empty.items() for v in numbers[raw][cells]})
+        notes.append(f"Cases vidées, {' et '.join(written)} y marque une valeur absente")
+    if below:
+        shown = f"{next(iter(below.values())).dropna().iloc[0]:g}"
+        notes.append(f"{count} teneurs négatives lues comme des limites de détection : {shown} pour « <{shown[1:]} »")
+    return replace(dataset, df=df, notes=notes)

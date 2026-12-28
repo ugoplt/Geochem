@@ -870,6 +870,7 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 |---|---|---|
 | Ablation laser, GLITTER | bloc des teneurs, limites de détection comprises ; numéros d'ordre ôtés des noms | un export réel (GLITTER 4.4.4) |
 | Laboratoire ALS, base de données | en-têtes `SiO2_%_ME_XRF26`, `Ba_ppm_ME_MS81` ; plusieurs méthodes pour un élément : la plus complète, ses trous comblés par les autres | tableaux publiés par l'USGS |
+| Eaux et sédiments, bases de l'USGS | en-têtes `Ca_mgL`, `As_T_mgL`, `Al_by_fusion` ; -9999 pour une valeur absente, -0.1 pour « <0.1 » | tableaux publiés par l'USGS |
 | Datation U-Pb, bases de l'USGS | en-têtes `207Pb_235U_Ratio_Unc_1sig_abs`, `Pb206U238Unc`, `RHOWetherill`, `204Pbcorr_…` | tableaux publiés par l'USGS |
 | Ablation laser, tableaux d'iolite ou de LADR | en-têtes `Fe_ppm_m57`, `57Fe`, colonnes `_LOD` | tableaux publiés qui gardent ces en-têtes |
 | Microsonde CAMECA | en-têtes `Weight% SiO2`, noms pris dans « Comment », atomes % et limites de détection laissés de côté | en-têtes imités |
