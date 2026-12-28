@@ -336,7 +336,7 @@ _FOOTNOTE_RE = re.compile(r"[a-g*#†‡]$")
 # "7  Li  [ He ]", "137Ba (KED)", "75 -> 91  As  [ O2 ]": the gas in the cell, the mass after it
 _GAS_RE = re.compile(r"^(\d{1,3})\s*(?:->\s*\d{1,3}\s*)?([a-z]{1,2})\s*(?:[\[(]\s*(?:no\s*gas|he|hehe|h2|o2|nh3|ked|std|dt|cct|stdr?)\s*[\])])?$")
 # "Al 396.153", "Al 396.152 {85} (Axial)": the wavelength of an ICP-OES
-_LINE_RE = re.compile(r"^([a-z]{1,2})\s*\d{3}[.,]\d{2,4}(?:\s*nm)?(?:\s*\{[^}]*\})?(?:\s*[\[(]?\s*(?:axial|radial)\s*[\])]?)?$")
+_LINE_RE = re.compile(r"^([a-z]{1,2})\s*\(?\d{3}[.,]\d{2,4}(?:\s*nm)?\)?(?:\s*\{[^}]*\})?(?:\s*[\[(]?\s*(?:axial|radial)\s*[\])]?)?$")
 # "Zn_icp", "Al Concentration", "Mg, filtered"
 _METHOD_RE = re.compile(r"(?:[_\s]+(?:icp(?:[-_]?(?:ms|oes|aes))?|p?xrf|epma|edx|eds|concentration|conc\.?)|,\s*(?:un)?filtr?er?ed)$")
 
@@ -529,6 +529,7 @@ def recognize(raw: str) -> str | None:
     if (method := _METHOD_RE.search(name)) and _REVERSE.get(re.sub(r"\s+", "", name[:method.start()])) not in (None, *_WORDS):
         name = name[:method.start()]
     key = re.sub(r"_(mean|median)$", "", re.sub(r"\s+", "", name))
+    key = re.sub(r"^([a-z]{1,2})-(\d{2,3})$", r"\1\2", key)      # "Zr-90"
     key = re.sub(r"^\[([a-z]+)\]$", r"\1", key)                 # "[U]", a concentration
     if mass := re.fullmatch(r"([a-z]{1,2})\[(\d{1,3})\]", key):  # "As [75]"
         return _recognize_mass(mass[1] + mass[2]) if unit else None

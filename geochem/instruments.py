@@ -359,7 +359,12 @@ class Reading:
         Some portable XRF (Bruker) write everything in % and say it nowhere. With ppm, a
         rock would have less than 100 ppm of iron and of calcium together with its silica.
         """
-        major = {name: _values(self.df[c]) for c in self.bare if (name := _element(c)) in _IN_ROCKS}
+        fullest = {}                                 # "Zr" rather than "Zr_avg", given once per sample
+        for c in self.bare:
+            name, values = _element(c), _values(self.df[c])
+            if name not in fullest or values.notna().sum() > fullest[name][1].notna().sum():
+                fullest[name] = str(c), values
+        major = {name: values for name, (_, values) in fullest.items() if name in _IN_ROCKS}
         major = {name: v for name, v in major.items() if v.notna().any()}
         if len(major) < 2 or any(name in ("Na", "HCO3", "NO3", "SO4") for name in map(_element, self.bare)) \
                 or any(v.max() > 100 for v in major.values()):
@@ -369,7 +374,7 @@ class Reading:
         errors = sum(bool(_ERROR_RE.search(clean_text(c))) for c in self.df.columns)
         if not (given or "Si" in major) or not 1 < total.median() <= 105:
             return
-        names = ", ".join(str(c) for c in self.bare)
+        names = ", ".join(header for header, _ in fullest.values())
         if errors >= 3:
             self._take("wt%")
             self.notes.append(f"Colonnes sans unité, lues en % d'après leurs valeurs : {names}")

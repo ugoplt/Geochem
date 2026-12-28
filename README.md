@@ -968,12 +968,13 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | Eaux et sédiments, bases de l'USGS | en-têtes `Ca_mgL`, `As_T_mgL`, `Al_by_fusion` ; -9999 pour une valeur absente, -0.1 pour « <0.1 » | tableaux publiés par l'USGS |
 | Datation U-Pb, bases de l'USGS | en-têtes `207Pb_235U_Ratio_Unc_1sig_abs`, `Pb206U238Unc`, `RHOWetherill`, `204Pbcorr_…` | tableaux publiés par l'USGS |
 | Ablation laser, tableaux d'iolite ou de LADR | en-têtes `Fe_ppm_m57`, `57Fe`, colonnes `_LOD` | tableaux publiés qui gardent ces en-têtes |
-| Microsonde CAMECA | en-têtes `Weight% SiO2`, noms pris dans « Comment », atomes % et limites de détection laissés de côté | en-têtes imités |
+| Microsonde CAMECA | en-têtes `Weight% SiO2`, `W%(Si)` ou `Ox%(Si)`, noms pris dans « Comment », atomes % et limites de détection laissés de côté | en-têtes imités |
 | Microsonde JEOL | tableau récapitulatif en mass %, noms pris dans « Comment », lignes Minimum, Maximum, Average et Sigma retirées | exports réels |
 | pXRF Olympus Vanta | en-têtes en français ou en anglais | un export réel |
 | pXRF Niton | colonne « Units » | un export réel |
 | pXRF Bruker | tout en % sans que le fichier le dise : reconnu à ses valeurs, et signalé | exports réels |
 | Scanner de carottes (Itrax) | position, coups en profil et en log seulement, mesures non valides retirées | exports réels |
+| Moyennes et répétitions | `Mean Zr (ppm)`, `m_Zr_ppm`, `Zr Conc. Mean (ppb)`, `Teneur en Zr (ppm)`, avec leur `SD` ; la mesure passe avant sa moyenne quand les deux y sont | tableaux de l'USGS, un export pXRF réel, en-têtes imités |
 | ICP-MS MassHunter | en-têtes sur deux lignes, blancs et étalons retirés | fichier imité, pas d'export réel trouvé |
 | ICP-OES, ICP-MS, une ligne par élément | longueurs d'onde, gaz de cellule, tableau remis en colonnes | fichiers imités |
 | Ablation laser, signal brut | une figure du signal, blanc de gaz et ablation repérés | exports réels d'Agilent et de Qtegra |
