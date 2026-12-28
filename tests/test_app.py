@@ -9,7 +9,7 @@ from streamlit.testing.v1 import AppTest
 import geochem
 
 # figures que permet examples/sample_data.csv (pas de rapports Pb-Pb)
-FIGURES = {"Classification des roches": 6, "Évolution du magma": 3, "Terres rares et multi-éléments": 6,
+FIGURES = {"Classification des roches": 6, "Graphique au choix": 2, "Évolution du magma": 3, "Terres rares et multi-éléments": 6,
            "Source du magma": 5, "Contexte tectonique": 3, "Datation": 2, "Fertilité et gisements": 3,
            "Statistiques": 8}
 
@@ -85,7 +85,7 @@ def test_all_figures_in_one_zip():
     [z] = [b for b in app.get("download_button") if "ZIP" in b.proto.label]
     assert z.proto.url and not z.proto.deferred_file_id
     # les roches totales donnent tout sauf les figures du zircon
-    assert any("40 figures" in s.value for s in app.success)
+    assert any("42 figures" in s.value for s in app.success)
 
 
 def widget(app, kind, label):
@@ -229,3 +229,11 @@ def test_the_reference_materials_can_leave_the_figures_of_the_app(tmp_path, monk
     app.radio[0].set_value("Qualité des mesures").run()
     assert not app.exception and [h.value for h in app.subheader] == ["Matériaux de référence"]
     streamlit.cache_data.clear()
+
+
+def test_axes_are_typed(app):
+    app.radio[0].set_value("Graphique au choix").run()
+    next(t for t in app.text_input if t.label == "Axe Y").set_value("(La/Yb)N").run()
+    assert not app.exception and not app.warning
+    next(t for t in app.text_input if t.label == "Axe Y").set_value("La/Zz").run()
+    assert not app.exception and "Zz" in " ".join(str(m.value) for m in (*app.warning, *app.info, *app.markdown, *app.caption))

@@ -40,7 +40,7 @@ from geochem.diagrams import (
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
-    scatter_matrix, pca_biplot, dendrogram, density_scatter,
+    scatter_matrix, pca_biplot, dendrogram, density_scatter, xy, ternary,
     measured_vs_recommended, depth_profile, strat_log,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
@@ -69,7 +69,7 @@ ALL_DIAGRAMS = {
     "boxplot": (boxplot, {}), "violin": (violin, {}), "histogram": (histogram, {}),
     "correlation": (correlation_heatmap, {}), "scatter_matrix": (scatter_matrix, {}),
     "pca": (pca_biplot, {}), "dendrogram": (dendrogram, {}),
-    "density_scatter": (density_scatter, {}),
+    "density_scatter": (density_scatter, {}), "xy": (xy, {"fit": "all"}), "ternary": (ternary, {}),
     "reference_materials": (measured_vs_recommended, {}),
     "depth_profile": (depth_profile, {"marks": "3-5 : F"}),
     "strat_log": (strat_log, {"marks": "3-5 : F\nPb | 4 : I\nPb | 5 - 3 : II", "beds": "0-4 : sand, shells\n4-9 : clay, roots",

@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from ..recognizer import RecognizedDataset
 from ..style import apply_publication_style, save_figure
 from . import (
-    harker, tas, afm, k2o_sio2, anorthite_alkali, shand,
+    xy, ternary, harker, tas, afm, k2o_sio2, anorthite_alkali, shand,
     ree_pattern, la_yb_yb, eu_anomaly,
     spider_pm, spider_morb,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb,
@@ -71,6 +71,8 @@ def auto_plot_all(dataset: RecognizedDataset,
     print("\n=== Auto-generating geochemical diagrams ===\n")
 
     # ── Major elements
+    _try("free_axes",       xy)
+    _try("free_triangle",   ternary)
     _try("harker",          harker)
     _try("tas",             tas)
     _try("afm",             afm)

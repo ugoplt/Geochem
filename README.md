@@ -139,6 +139,7 @@ correspond au tableau ouvert passe en tête.
 | Catégorie | Fonctions |
 |-----------|-----------|
 | **Classification des roches** | `tas`, `k2o_sio2`, `zr_ti` (Zr/TiO₂ vs Nb/Y), `afm`, `shand`, `anorthite_alkali` (MALI) |
+| **Graphique au choix** | `xy` (deux axes) et `ternary` (triangle), avec des formules : voir plus bas |
 | **Évolution du magma** | `harker`, `cr_ni`, `eu_anomaly` |
 | **Terres rares et multi-éléments** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
 | **Source du magma** | `sr_nd`, `pb_pb`, `la_yb_nb_yb`, `nb_y_zr_y`, `zr_nb`, `la_yb_yb` |
@@ -150,6 +151,18 @@ correspond au tableau ouvert passe en tête.
 | **Environnement : eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance`, `drinking_water` (UE, OMS) |
 | **Statistiques** | `boxplot`, `violin`, `histogram`, `density_scatter`, `correlation_heatmap`, `scatter_matrix`, `pca_biplot`, `dendrogram` |
 | **Qualité des mesures** | `measured_vs_recommended` (matériaux de référence) |
+
+**Graphique au choix** : chaque axe s'écrit comme sur le papier. `La/Yb`, `Na2O + K2O`,
+`10000*Ga/Al`, `(La/Yb)N` (N : divisé par la chondrite de McDonough & Sun 1995), `log(Zr)`,
+`Mg#`, `A/CNK`, `A/NK`, `Eu/Eu*`, `Ce/Ce*`, `FeOT`. Un élément se calcule depuis son oxyde s'il
+n'est pas dans le tableau (`Ti` depuis `TiO2`), et l'inverse. `xy()` peut tracer une droite de
+régression, pour tous les points ou par groupe :
+
+```python
+from geochem.diagrams import xy, ternary
+xy(dataset.df, "Rock_type", x="SiO2", y="(La/Yb)N", log_y=True, fit="all")
+ternary(dataset.df, "Rock_type", top="FeOT", left="Na2O+K2O", right="MgO")
+```
 
 Les figures **Contexte des granites** placent une analyse parmi quatre contextes : arc
 volcanique (VAG), syn-collision (syn-COLG), intraplaque (WPG) et dorsale (ORG), d'après
