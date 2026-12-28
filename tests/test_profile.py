@@ -78,7 +78,7 @@ def test_events_are_read_as_typed():
 def test_one_column_per_element_under_its_name(core):
     fig = depth_profile(core, unit="cm")
     assert [ax.get_label() for ax in fig.axes if ax.get_label() in core] == ["SiO2", "Pb", "Zn", "eNd"]
-    assert {"SiO₂", "Pb", "Zn", "Oxides (wt%)", "Elements (ppm)", "Depth (cm)"} <= set(texts(fig))
+    assert {"SiO₂", "Pb", "Zn", "Oxides (wt%)", "Elements (ppm)", "Depth (cm)"} <= {t.replace("\n", " ") for t in texts(fig)}
 
 
 def test_depth_goes_down_and_height_goes_up(core):

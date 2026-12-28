@@ -3,6 +3,7 @@ from pathlib import Path
 
 import matplotlib
 
+matplotlib.rcdefaults()              # not those of the computer the tests run on
 matplotlib.use("Agg")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
