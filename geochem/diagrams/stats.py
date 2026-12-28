@@ -368,6 +368,15 @@ def scatter_matrix(df, group_col=None, elements=None, max_n=5, figsize=None) -> 
     # a zero has no place on a log axis: better a squeezed plot than a missing sample
     wide = [spans_orders(df[c].to_numpy(float)) and not (df[c] <= 0).any() for c in cols]
 
+    def limits(c, log):
+        """The same ones in all the panels of a column, even where two elements were never measured together."""
+        v = df[c].dropna().to_numpy(float)
+        low, high = np.log10([v.min(), v.max()]) if log else (v.min(), v.max())
+        margin = 0.05 * (high - low) or abs(low) * 0.05 or 1
+        return np.power(10, [low - margin, high + margin]) if log else (low - margin, high + margin)
+
+    spans = [limits(c, log) for c, log in zip(cols, wide)]
+
     for i in range(n):
         for j in range(n):
             ax = axes[i][j]
@@ -384,6 +393,9 @@ def scatter_matrix(df, group_col=None, elements=None, max_n=5, figsize=None) -> 
                     ax.scatter(df[cols[j]], df[cols[i]], s=10, color="#0072B2", alpha=0.7,
                                gid="group:")
             log_scale(ax, ("x" if wide[j] else "") + ("y" if wide[i] and i != j else ""))
+            ax.set_xlim(spans[j])
+            if i != j:
+                ax.set_ylim(spans[i])
             if i == n - 1:
                 ax.set_xlabel(cols[j], fontsize=8)
             else:

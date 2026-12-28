@@ -166,6 +166,8 @@ def _once(answer):
     return kept
 
 
+group_columns, names_of, profile_columns, default_axes, default_corners = map(
+    _once, (group_columns, names_of, profile_columns, default_axes, default_corners))
 is_mineral, mostly_minerals, mineral_of = map(_once, (_is_mineral, minerals.mostly_minerals, minerals.mineral_of))
 
 # {figure: (mineral, what gives its points, message)}
@@ -433,8 +435,11 @@ class Studio:
         build : dataset → canonical_df(reset=False), whose index says where each row is in
                 the dataset; read_as() uses it again. df : its result, when already there.
         """
-        self.build = build or (lambda data: data.canonical_df(
-            keep=[c for c in data.unknown if c not in data.uncertainties], reset=False))
+        def usual_build(data):
+            errors = data.uncertainties
+            return data.canonical_df(keep=[c for c in data.unknown if c not in errors], reset=False)
+
+        self.build = build or usual_build
         df = self.build(dataset) if df is None else df
         if mostly_minerals(df) and not _mineral_columns(df):
             df = df.assign(**{RECOGNIZED: mineral_of(df)})
@@ -514,6 +519,8 @@ class Studio:
 
     @classmethod
     def _opened(cls, dataset):
+        if dataset.df.empty:
+            raise ValueError("Ce tableau n'a pas de lignes de valeurs sous ses en-têtes.")
         numbers = sum(bool(_coerce_numeric(dataset.df[c.raw_name]).notna().any()) for c in dataset.columns)
         if all(c.group in ("metadata", "unknown") for c in dataset.columns) and numbers < 2 \
                 and not any(c.canonical in DATED for c in dataset.columns):
@@ -590,7 +597,7 @@ class Studio:
         diagrams = [{"name": name, "family": family, "why": self.why_not(name, settings)}
                     for name, (_, family, _) in DIAGRAMS.items()]
         possible = [d["name"] for d in diagrams if d["why"] is None]
-        first = next((n for n in [*[SPECTRUM] * self._many_grains(df, settings), *self._mineral_figures(df), *FIRST, *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
+        first = next((n for n in [HAFNIUM, *[SPECTRUM] * self._many_grains(df, settings), *self._mineral_figures(df), *FIRST, *["Terres rares, chondrite (McDonough & Sun)"] * bool(is_mineral(df)), *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
         # what the table is for on top, and there it stays while the settings change
         self.main = self.main or first and DIAGRAMS[first][1]
         diagrams.sort(key=lambda d: d["family"] != self.main)

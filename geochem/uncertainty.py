@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -44,6 +45,7 @@ _REST = re.compile(rf"(?:{_AROUND}|{_KIND}|{_LEVEL}|sd|se|std|int|prop(?:agated)
 _VALUE = re.compile(rf"(?:{_AROUND}|\b(?:conc(?:entration)?|mean|average|value|result|ratio|moyenne|teneur|de|of|on)\b|_(?:mean|conc|average|value|ratio)(?![a-z]))+$")
 
 
+@lru_cache(maxsize=20000)
 def _plain(header) -> str:
     text = clean_text(re.sub(r"\.\d+$", "", str(header)))
     return text.replace("\u00e9", "e").replace("\u0301", "").replace("\u2212", "-")
@@ -53,10 +55,12 @@ def _key(text: str) -> str:
     return re.sub(r"[\s_./:,()\[\]-]", "", _VALUE.sub("", text))
 
 
+@lru_cache(maxsize=20000)
 def _parse(header) -> tuple[str, Uncertainty] | None:
     """What the uncertainty is about, "" for the column before, and how it is given."""
     # "abs err (238/206) (2s)", "% err of 238U/206Pb"
     text = re.sub(r"\s*[(\[]\d{3}/\d{3}[)\]]", "", re.sub(r"^(?:abs|rel)[a-z.]*\s+(?=err|unc)", "", _plain(header)))
+    text = re.sub(r"(?<=\d{3})((?:_[12]s)?)_pct_err$", r"\1 err %", text)              # "4corr_206_238_1s_pct_err"
     found = _TOKEN.search(text) or _WEAK.search(text)
     if not found:
         return None
@@ -115,6 +119,8 @@ def find(dataset, every_column: bool = False) -> dict[str, tuple[str, Uncertaint
             of = before if before in elements else None
         elif key in exact:
             of = exact[key]
+        elif before and re.search(r"\d{3}", _plain(before)) and re.sub(r"ma$", "", _key(_plain(before))).endswith(key):
+            of = before if before in elements else None         # "Total_238_206", "238_206_pct_err"
         elif key in every:                                      # goes with a column that is not used
             of = None
         else:

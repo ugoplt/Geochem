@@ -4,6 +4,7 @@ Maps any variant of an element/oxide name to a canonical key.
 """
 import re
 from difflib import get_close_matches
+from functools import lru_cache
 
 from .units import clean_text, split_unit
 
@@ -78,7 +79,7 @@ ALIASES = {
         "loi_wt", "%loi", "volatile", "volatiles",
     ],
     "Total": [
-        "total", "tot", "sum", "somme", "total_wt", "%total",
+        "total", "tot", "totals", "totale", "totaux", "sum", "somme", "total_wt", "%total",
     ],
 
     # ── ALKALI & TRANSITION TRACES (ppm unless noted) ─────────────────────────
@@ -378,7 +379,7 @@ UPB_AGES = ("206Pb/238U age", "207Pb/235U age", "207Pb/206Pb age")
 BEST_AGE = "Best age"
 _GRAIN_RE = r"(?:pb)?(20[67])(?:pb)?/?(?:u|pb)?(23[58]|206)(?:u|pb)?|([67])/?([586])"
 _GRAIN_AGE_RE = re.compile(rf"(?:final)?(?:apparent)?(?:(?:pb)?(?:20)?[478](?:pb)?-?corr(?:ected)?)?(?:(?:age|date)s?(?:pb)?(?:{_GRAIN_RE})(?:ma)?|(?:{_GRAIN_RE})(?:(?:age|date)s?(?:mean)?(?:ma)?|ma))$")
-_BEST_AGE_RE = re.compile(r"(?:(?:best|preferred)(?:shrimp)?(?:age|date)|(?:meilleur|bon)[aâ]ge|[aâ]geretenu)s?(?:ma)?$")
+_BEST_AGE_RE = re.compile(r"(?:(?:best|preferred|assigned)(?:shrimp)?(?:age|date)|(?:meilleur|bon)[aâ]ge|[aâ]geretenu)s?(?:ma)?$")
 
 
 def recognize_grain_age(text: str) -> str | None:
@@ -393,6 +394,8 @@ def recognize_grain_age(text: str) -> str | None:
 
 
 # "207Pb_235Uc_Ratio", c for corrected
+# "4corr_206_238", "Total 238/206", "207corr 206Pb*/238U": corrected for common lead, or not
+_ION_PROBE_RE = re.compile(r"(?:(?:20)?[478][\s_-]?corr(?:ected)?|total)[\s_]*(?:pb|u)?(\d{3})(?:pb|u)?[*r]?\s*[/_]\s*(?:pb|u)?(\d{3})(?:pb|u)?[*r]?(?:[\s_]ratio)?$")
 _UNDERSCORED_RE = re.compile(r"(\d{3})(?:pb|u)_(\d{3})(?:pb|u)c?_(ratio|(?:age|date)s?)$")
 
 
@@ -428,6 +431,7 @@ def _recognize_ion(name: str, unit: str | None) -> str | None:
     return None
 
 
+@lru_cache(maxsize=20000)                                        # the same names come back with each delimiter tried
 def recognize(raw: str) -> str | None:
     """
     Return canonical element name for a column header, or None if unrecognized.
@@ -444,6 +448,8 @@ def recognize(raw: str) -> str | None:
         ratio = recognize(rest)
         if ratio in _UPB.values() and not rest.endswith("age"):
             return ratio
+    if probe := _ION_PROBE_RE.match(name):
+        return _UPB.get(probe.groups())
     if (ratio := _UNDERSCORED_RE.match(name)) and ratio[3] == "ratio":
         return _UPB.get((ratio[1], ratio[2]))
     if hafnium := re.match(r"176(hf|lu)[_-]177hf(?:[\s_]ratio)?([\s_(]*(?:t|i|initial)\)?)?$", name):
@@ -492,6 +498,8 @@ def recognize(raw: str) -> str | None:
     if key in TRACE_OXIDES:
         return TRACE_OXIDES[key][0]
     close = get_close_matches(key, _WORD_ALIASES, n=1, cutoff=0.82)
+    if close and _REVERSE[close[0]] == "Total" and set(key) - set("totalesum%w"):
+        return None                                              # "TotalHf", a signal, and "TotAlk"
     return _REVERSE[close[0]] if close else None
 
 
