@@ -73,8 +73,11 @@ def _texts(fig):
 def _drawn(fig, around) -> list[Bbox]:
     """Where the texts, the axes and the legends are, in inches. A tick past the end of its axis has a text that is not drawn."""
     edge = Bbox(np.asarray(around) * fig.dpi).padded(1)
+    # before matplotlib 3.11, `around` leaves out what a label has past its axis
+    labels = {axis.label for ax in fig.axes if ax.get_visible() and ax.axison for axis in (ax.xaxis, ax.yaxis) if axis.get_visible()}
     drawn = [Bbox.from_extents(b.x0 - _LONGER * b.width, b.y0 - _LONGER * b.height, b.x1 + _LONGER * b.width, b.y1 + _LONGER * b.height)
-             for b in (t.get_window_extent() for t in _texts(fig)) if edge.contains(b.x0, b.y0) and edge.contains(b.x1, b.y1)]
+             for t in _texts(fig) for b in [t.get_window_extent()]
+             if t in labels or edge.contains(b.x0, b.y0) and edge.contains(b.x1, b.y1)]
     drawn += [ax.get_window_extent() for ax in fig.axes if ax.get_visible() and ax.axison]
     drawn += [legend.get_window_extent() for legend in [*fig.legends, *(ax.get_legend() for ax in fig.axes)] if legend]
     return [Bbox(np.asarray(b) / fig.dpi) for b in drawn]

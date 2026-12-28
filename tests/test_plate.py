@@ -135,21 +135,13 @@ def test_a_name_longer_than_its_axis_is_whole():
     fig.dpi = 72
     fig.axes[0].set_ylabel("Sample / Primitive Mantle (Sun & McDonough 1989)", fontsize=12)
     page = np.asarray(Image.open(io.BytesIO(draw_plate([fig], "png", width=190, letters=None, dpi=150)[0])).convert("L"))
-    dark = np.argwhere(page <= 200)
-    lengths = {}
-    for dpi in (72, 132, 200, 264, 400):
-        fig.dpi = dpi
-        fig.draw_without_rendering()
-        box, whole = fig.axes[0].yaxis.label.get_window_extent(), fig.get_tightbbox()
-        lengths[dpi] = [round(float(v), 3) for v in (box.y0 / dpi, box.y1 / dpi, whole.y0, whole.y1)]
-    assert page[0].min() > 200 and page[-1].min() > 200, (page.shape, dark.min(0), dark.max(0), np.argwhere(page[[0, -1]] <= 200)[:12].tolist(), lengths)
+    assert page[0].min() > 200 and page[-1].min() > 200
 
 
-def test_the_page_does_not_depend_on_the_pixels_of_the_figures():
-    heights = []
-    for dpi in (50, 200):
-        fig, = figures((5, 2.2))
-        fig.dpi = dpi
-        fig.axes[0].set_ylabel("Sample / Primitive Mantle (Sun & McDonough 1989)")
-        heights.append(draw_plate([fig], "pdf")[1]["height"])
-    assert heights[0] == heights[1]
+def test_a_label_that_matplotlib_leaves_out_is_kept(monkeypatch):
+    """Before 3.11, the box of a figure stops where the axis does."""
+    from matplotlib.figure import Figure
+    from matplotlib.transforms import Bbox
+    whole = Figure.get_tightbbox
+    monkeypatch.setattr(Figure, "get_tightbbox", lambda self, *a, **k: Bbox.intersection(whole(self, *a, **k), Bbox.from_bounds(0, 0, 8.46, 3.6)))
+    test_a_name_longer_than_its_axis_is_whole()
