@@ -156,8 +156,9 @@ def tas(df: pd.DataFrame, group_col: str = None,
 
     # Alkaline boundary
     if show_boundary:
-        ax.plot(*zip(*ALKALINE_BOUNDARY), "k--", lw=0.8,
-                label="Alkaline boundary\n(Irvine & Baragar 1971)")
+        line, = ax.plot(*zip(*ALKALINE_BOUNDARY), "k--", lw=0.8,
+                        label="Alkaline boundary\n(Irvine & Baragar 1971)")
+        line._over_fields = True                 # it crosses the fields, it does not bound them
 
     # Data
     total_alkali = df["Na2O"] + df["K2O"]

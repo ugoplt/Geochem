@@ -760,6 +760,9 @@ names = {g: list(s) for g, s in df.groupby("Rock_type")["Sample"]}
 customize(fig, point_names=names)
 ```
 
+Les noms des champs d'un diagramme (en italique) s'écartent des points sans changer de champ. Dans un
+champ plein, le nom reste, écrit par-dessus les points avec un bord blanc.
+
 Pour changer un seul échantillon, donne son rang dans son groupe, à partir de 0 (groupe
 `""` pour une figure sans groupes). Ce qui n'est pas précisé vient du groupe :
 

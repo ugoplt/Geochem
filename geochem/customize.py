@@ -20,7 +20,7 @@ from matplotlib.patches import Rectangle
 from matplotlib.text import Text
 
 from .markers import SHAPES, marker_colors, marker_path
-from .style import log_scale, shared_legend
+from .style import clear_field_names, log_scale, shared_legend
 from matplotlib.axes import Axes
 
 
@@ -644,6 +644,9 @@ def customize(fig: Figure, config: PlotConfig | None = None,
         fig.tight_layout()
         if config.band_color:
             _bands(fig, axes, config.band_color)
+    if not hasattr(fig, "_settle"):
+        for ax in axes:
+            clear_field_names(ax)
     if config.point_names:
         for ax in axes:
             _name_points(ax, config)         # last: the places depend on the final layout
