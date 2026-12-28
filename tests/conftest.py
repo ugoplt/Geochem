@@ -11,6 +11,8 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
-def _close_figures():
-    yield
+def _alone():
+    """Neither the figures nor the style of a test reach the next one."""
+    with plt.rc_context():
+        yield
     plt.close("all")
