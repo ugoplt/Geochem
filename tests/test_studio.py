@@ -1838,3 +1838,20 @@ def test_a_point_apart_does_not_break_the_lines():
 def test_an_axis_without_any_point_says_so():
     studio = table("Sample,SiO2,MgO\na,50,1\nb,60,2\nc,70,3\n")
     assert studio.formula("log(SiO2-90)") == {"count": 0, "label": "log(SiO₂ − 90)", "why": "Aucune analyse n’a cette valeur"}
+
+
+def test_the_page_hides_the_settings_of_points_where_there_are_none(rocks):
+    """The lists of web/site.js follow what is drawn."""
+    page = (Path(__file__).parent.parent / "web" / "site.js").read_text(encoding="utf-8")
+    listed = {key: re.findall(r'"([^"]+)"', re.search(rf"const {key} = \[(.*?)\];", page)[1]) for key in ("WITHOUT_POINTS", "WITHOUT_GROUPS", "OWN_COLORS")}
+    usable = [n for n in DIAGRAMS if rocks.why_not(n, rocks.settings) is None]
+    none = {n for n in usable if not rocks.show(n, rocks.settings, 40)[1]["points"]}
+    assert none - set(listed["WITHOUT_POINTS"]) == {"Violons"}              # each analysis is drawn over its violin
+    assert set(listed["WITHOUT_POINTS"]) <= none
+    for name in listed["WITHOUT_POINTS"]:
+        plain = rocks.draw(name, rocks.settings, "png")
+        assert rocks.draw(name, {**rocks.settings, "size": 150, "alpha": 0.2, "fill": "open", "outline_width": 4}, "png") == plain, name
+    for name in listed["WITHOUT_GROUPS"]:
+        assert rocks.draw(name, {**rocks.settings, "group": None}, "png") == rocks.draw(name, rocks.settings, "png"), name
+    for name in listed["OWN_COLORS"]:
+        assert rocks.draw(name, {**rocks.settings, "palette": "Tol bright"}, "png") == rocks.draw(name, rocks.settings, "png"), name
