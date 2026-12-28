@@ -37,6 +37,8 @@ def test_figures_are_written_in_english(name):
         df = df.assign(**{"206Pb/238U": 0.0912, "207Pb/206Pb": 0.0589})
     if name == "hf_age":
         df = df.assign(**{"176Hf/177Hf": 0.2827, "176Lu/177Hf": 0.001, "Age": 100.0})
+    if name in ("folk_texture", "usda_texture"):
+        df = df.assign(Sand=60.0, Silt=30.0, Clay=10.0)
     if name == "lu_hf_isochron":
         df = df.assign(**{"176Lu/177Hf": [0.1 * i for i in range(len(df))], "176Hf/177Hf": [0.2827 + 0.001 * i for i in range(len(df))]})
     if name == "re_os_isochron":

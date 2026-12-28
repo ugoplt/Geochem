@@ -13,6 +13,7 @@ from .formula import FormulaError, read
 from .hafnium import hafnium
 from .minerals import described
 from .norm import cipw
+from .texture import folk_name, grain_shares, usda_name
 
 # {column: formula}, see formula.py
 ROCK = {"Mg#": "Mg#", "Fe*": "FeOT/(FeOT + MgO)", "Na2O + K2O": "Na2O + K2O", "A/CNK": "A/CNK", "A/NK": "A/NK", "CIA": "CIA", "AI": "AI", "CCPI": "CCPI"}
@@ -69,4 +70,10 @@ def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = Fals
         pass
     else:
         found |= {"εHf(t)": grains["value"], "Hf TDM (Ma)": grains["tdm"], "Hf TDM2 (Ma)": grains["tdm2"]}
+    try:
+        grains = grain_shares(df)
+    except ValueError:                                     # no sand, silt and clay
+        pass
+    else:
+        found |= {"Texture (Folk)": folk_name(*grains), "Texture (USDA)": usda_name(*grains)}
     return pd.DataFrame(found, index=df.index).dropna(axis=1, how="all")
