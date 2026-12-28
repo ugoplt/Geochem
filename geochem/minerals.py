@@ -5,10 +5,41 @@ chlorite; or a sulfide, from its elements.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+from functools import wraps
+
 import numpy as np
 import pandas as pd
 
 from .iron import total_feo
+
+_answers: list | None = None
+
+
+@contextmanager
+def unchanged():
+    """Inside, no table changes: what the analyses of each one are is only worked out once."""
+    global _answers
+    before, _answers = _answers, []
+    try:
+        yield
+    finally:
+        _answers = before
+
+
+def once(answer):
+    """answer(df), kept inside unchanged()."""
+    @wraps(answer)
+    def kept(df):
+        if _answers is None:
+            return answer(df)
+        for asked, table, found in _answers:
+            if asked is answer and table is df:
+                return found
+        found = answer(df)
+        _answers.append((answer, df, found))
+        return found
+    return kept
 
 # oxide: (cation, cations, oxygens) of one formula unit, and its molar mass (g/mol)
 OXIDES = {"SiO2": ("Si", 1, 2), "TiO2": ("Ti", 1, 2), "Al2O3": ("Al", 2, 3), "Cr2O3": ("Cr", 2, 3), "FeO": ("Fe", 1, 1), "MnO": ("Mn", 1, 1),
@@ -157,12 +188,14 @@ def _sulfide_names(df: pd.DataFrame) -> pd.Series:
     return names
 
 
+@once
 def mineral_of(df: pd.DataFrame) -> pd.Series:
     """The mineral whose formula each analysis fits, NaN when it fits none: a rock, a glass, another mineral."""
     names = pd.Series(_names(df), index=df.index, dtype=object).where(lambda v: v.notna(), np.nan)
     return names.where(names.notna(), _sulfide_names(df))
 
 
+@once
 def mostly_minerals(df: pd.DataFrame) -> bool:
     """True when half of the analyses at least are those of one of these minerals."""
     analyzed = _oxides(df).sum(axis=1) + (df["S"].fillna(0) if "S" in df else 0) > 0

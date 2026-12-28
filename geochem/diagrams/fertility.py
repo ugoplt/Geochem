@@ -19,7 +19,7 @@ from __future__ import annotations
 import numpy as np
 import matplotlib.pyplot as plt
 
-from ..minerals import mostly_minerals
+from ..minerals import mostly_minerals, once
 from ..style import log_scale, mark_reference, shared_legend
 from .normalization import CHONDRITE_MCDONOUGH1995 as _CH
 from .ree import eu_ratio
@@ -59,6 +59,7 @@ def is_apatite(df) -> bool:
     return y > 150 if zr is None else zr < 0.3 * y
 
 
+@once
 def is_mineral(df) -> bool:
     """True for analyses of minerals, that a diagram made for rocks would misplace."""
     return _is_zircon(df) or is_apatite(df) or _is_ore_mineral(df) or mostly_minerals(df)
