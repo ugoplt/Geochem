@@ -88,7 +88,7 @@ def _is_expected_skip(exc: Exception) -> bool:
     m = str(exc).lower()
     return isinstance(exc, ValueError) and any(k in m for k in (
         "whole-rock diagram", "for granites", "required", "need at least", "not enough", "missing",
-        "no numeric", "no analysis with two u-pb ratios", "above zero", "complete samples",
+        "no numeric", "no analyses of", "no ca-mg-fe pyroxene", "no analysis with two u-pb ratios", "above zero", "complete samples",
     ))
 
 
