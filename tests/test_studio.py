@@ -2145,3 +2145,44 @@ def test_a_table_of_elements_with_its_errors_in_the_cells():
     s = {**rocks.settings, "errors": 1}
     seen = rocks.show("TAS", s, 80)[1]
     assert len(seen["points"]) == 6 and seen["errors"][0][0] == pytest.approx(0.03 * 25 / 0.46743, rel=0.01)
+
+
+# ── Several figures on one page ─────────────────────────────────────────────────
+
+def test_a_plate_of_the_chosen_figures(rocks):
+    s = {**rocks.settings, "plate_figures": ["TAS", "AFM", "K₂O vs SiO₂"], "plate_width": 140, "plate_letters": "(a)"}
+    data, said = rocks.plate(s, "pdf")
+    assert data.startswith(b"%PDF") and said["width"] == 140 and said["figures"] == ["TAS", "AFM", "K₂O vs SiO₂"] and not said["missing"]
+    assert rocks.plate(s, "png", 60)[0].startswith(b"\x89PNG")
+
+
+def test_a_plate_tells_what_the_data_do_not_allow(rocks):
+    s = {**rocks.settings, "plate_figures": ["TAS", "Pb-Pb"]}
+    data, said = rocks.plate(s, "png", 60)
+    assert said["figures"] == ["TAS"] and said["missing"] == ["Pb-Pb"]
+    with pytest.raises(ValueError, match="figure"):
+        rocks.plate({**s, "plate_figures": ["Pb-Pb"]}, "png", 60)
+
+
+def test_the_texts_of_a_plate_can_be_larger(rocks):
+    small, large = (rocks.plate({**rocks.settings, "plate_figures": ["TAS", "AFM"], "plate_text": size}, "png", 60)[1] for size in (1, 1.6))
+    assert large["most_text"] > 1.3 * small["most_text"]
+
+
+def test_the_settings_of_a_plate_are_checked(rocks):
+    s = rocks.usable({**rocks.settings, "plate_figures": ["AFM", "nothing", "TAS", "AFM", 3], "plate_columns": 9, "plate_width": 1, "plate_letters": "z", "plate_text": 40})
+    assert s["plate_figures"] == ["AFM", "TAS"] and (s["plate_columns"], s["plate_width"], s["plate_letters"], s["plate_text"]) == (2, 190, "a", 1.3)
+
+
+def test_a_plate_without_the_titles(rocks):
+    s = {**rocks.settings, "plate_figures": ["TAS", "Harker (oxydes vs SiO₂)"], "titles": {"TAS": "Mine"}}
+    with_titles, without = (rocks.plate({**s, "plate_titles": how}, "svg")[0].decode() for how in (True, False))
+    assert "<!-- Mine -->" in with_titles and "<!-- Mine -->" not in without
+    assert "Harker Variation Diagrams" in with_titles and "Harker Variation Diagrams" not in without
+    assert without.count("<!-- MgO (wt%)") + without.count("MgO") > 0          # what each small figure is stays
+
+
+def test_the_plate_is_in_the_archive(rocks):
+    import zipfile
+    files = zipfile.ZipFile(io.BytesIO(rocks.archive({**rocks.settings, "plate_figures": ["TAS", "AFM"], "formats": ["svg", "eps"]}))).namelist()
+    assert "planche.svg" in files and "planche.eps" not in files

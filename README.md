@@ -1011,6 +1011,20 @@ Fichiers qui ont servi à ces essais, tous en accès libre sur Zenodo (numéro d
 15471723 et 23919092 (Bruker), 21415547 et 17414107 (scanners), 6349264 (microsonde JEOL), 7516492 et 4593408 (microsonde et ablation laser),
 17122783 (zircons), 8290569 (WD-XRF). Aucune de leurs valeurs n'est copiée ici : les tests utilisent des fichiers inventés.
 
+### Planche : plusieurs figures sur une page
+
+Sur la page, « Planche » range les figures choisies sur une seule page, avec a, b, c,
+en PDF, PNG ou SVG (le PDF et le SVG restent vectoriels). Les figures d'une ligne ont la
+même hauteur et remplissent la largeur : 90, 140 ou 190 mm, les largeurs courantes des
+revues. La page dit la taille des textes une fois imprimés, qu'un réglage grossit sans
+toucher aux figures seules. « Tout télécharger » l'ajoute au ZIP.
+
+```python
+from geochem.plate import save_plate
+
+save_plate([fig1, fig2, fig3], "planche.pdf", columns=2, width=190, letters="a")
+```
+
 ## Filtrage qualité (enlever les valeurs bizarres)
 
 Trois contrôles indépendants, dans l'appli (« 2b · Nettoyage qualité ») ou en code :

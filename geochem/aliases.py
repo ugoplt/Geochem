@@ -264,9 +264,9 @@ TRACE_OXIDES = {
     formula.lower(): (element, _WEIGHTS[element] * n / (_WEIGHTS[element] * n + _OXYGEN * oxygens))
     for formula in ("Li2O BeO B2O3 SO3 Sc2O3 V2O3 V2O5 CoO CuO ZnO Ga2O3 GeO2 As2O3 As2O5 Rb2O SrO Y2O3 ZrO2 "
                     "Nb2O5 MoO3 CdO SnO2 Sb2O3 Cs2O BaO La2O3 Ce2O3 CeO2 Pr2O3 Nd2O3 Sm2O3 Eu2O3 Gd2O3 Tb2O3 Dy2O3 "
-                    "Ho2O3 Er2O3 Tm2O3 Yb2O3 Lu2O3 HfO2 Ta2O5 WO3 PbO Bi2O3 ThO2 UO2").split()
+                    "Ho2O3 Er2O3 Tm2O3 Yb2O3 Lu2O3 HfO2 Ta2O5 WO3 PbO Bi2O3 ThO2 UO2 Pr6O11 Tb4O7 U3O8").split()
     for element, n, oxygens in [(lambda m: (m[1], int(m[2] or 1), int(m[3] or 1)))(
-        re.fullmatch(r"([A-Z][a-z]?)(\d?)O(\d?)", formula))]
+        re.fullmatch(r"([A-Z][a-z]?)(\d?)O(\d*)", formula))]
 }
 
 ISOTOPE_RATIOS = ("87Sr/86Sr", "143Nd/144Nd",

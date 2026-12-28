@@ -10,7 +10,7 @@ import re
 import sys
 import tempfile
 import zipfile
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from functools import lru_cache, wraps
 from pathlib import Path
 
@@ -64,6 +64,7 @@ from geochem.by_value import SCALES, ValueColors
 from geochem.laser import channels
 from geochem.grain_size import distribution, has_grain_sizes, size_columns
 from geochem.texture import grain_columns, grain_shares
+from geochem.plate import FORMATS as PLATE_FORMATS, LETTERS, WIDTHS, draw_plate
 from geochem.places import coordinates
 from geochem.isochron import SYSTEMS, isochron_data, usable_points
 from geochem.markers import symbol_chart
@@ -320,7 +321,7 @@ def _rules(df) -> dict:
         **{key: _within(*limits) for key, limits in LOG_SIZES.items()}, "log_line": _within(0.2, 5),
         "log_band": GROUP_RULES["color"], "log_accent": GROUP_RULES["color"],
         "background": _one_of(*BACKGROUNDS, DEEPEST), "reference": _one_of(None, *REFERENCES), "guideline": _one_of(*GUIDELINES),
-        "dpi": _within(72, 600),
+        "dpi": _within(72, 600), "plate_columns": _one_of(1, 2, 3, 4), "plate_width": _within(50, 400), "plate_letters": _one_of(None, *LETTERS), "plate_text": _within(1, 2), "plate_titles": _flag,
         "impossible": _flag, "totals": _flag, "total_min": _within(80, 120),
         "total_max": _within(80, 120), "outliers": _one_of(None, "mad", "iqr"),
         "errors": _one_of(None, 1, 2), "errors_read": _one_of(1, 2), "error_width": _within(0.2, 4),
@@ -371,7 +372,7 @@ def default_settings(df, group=None) -> dict:
         "log_height": 16, "log_curve_width": 4.2, "log_bed_width": 2, "log_layer_width": 1.1, "log_line": 1.4,
         "log_band": LOG_BAND, "log_accent": LOG_ACCENT,
         "background": "UCC_Rudnick2003", "reference": None, "metals": [], "guideline": "EU_2020",
-        "formats": ["pdf", "png"], "dpi": 300,
+        "formats": ["pdf", "png"], "dpi": 300, "plate_figures": [], "plate_columns": 2, "plate_width": 190, "plate_letters": "a", "plate_text": 1.3, "plate_titles": True,
         "impossible": False, "totals": False, "total_min": 95, "total_max": 105,
         "errors": None, "errors_read": 1, "error_width": 0.8, "average": None,
         "outliers": None, "threshold": 3.5, "per_group": False, "drop": False, "hide_materials": False,
@@ -382,6 +383,7 @@ def default_settings(df, group=None) -> dict:
 LOOKS = {"color_value", "color_scale", "color_map", "palette", "shape", "fill", "color", "size", "alpha", "outline", "outline_width", "groups", "column_points", "column_areas", "zones",
          "names", "named", "names_size", "titles", "title_size", "title_bold", "font", "font_size", "label_size", "tick_size", "grid",
          "legend_loc", "legend_size", "look", "band_color", "column_colors", "error_width", "formats", "dpi",
+         "plate_figures", "plate_columns", "plate_width", "plate_letters", "plate_text", "plate_titles",
          "log_facies_text", "log_facies_width", "log_picto_size", "log_language", "log_points", "log_colors", "log_key", "log_key_place",
          "log_height", "log_curve_width", "log_bed_width", "log_layer_width", "log_line", "log_band", "log_accent"}
 
@@ -400,6 +402,8 @@ def clean_settings(given, defaults: dict, df) -> dict:
     for key, known in (("elements", _chemistry_cols(df)), ("columns", [*profile_columns(df), *channels(df)]), ("metals", METALS), ("formats", EXPORT_FORMATS)):
         if isinstance(given.get(key), list):
             kept[key] = [v for v in known if v in given[key]]
+    if isinstance(chosen := given.get("plate_figures"), list):       # in the order they were chosen
+        kept["plate_figures"] = list(dict.fromkeys(name for name in (RENAMED.get(n, n) for n in chosen if isinstance(n, str)) if name in DIAGRAMS))
     if isinstance(titles := given.get("titles"), dict):
         kept["titles"] = {k: v for k, v in titles.items() if k in DIAGRAMS and _text(v) and v}
     if isinstance(groups := given.get("groups"), dict):
@@ -475,6 +479,15 @@ def _laid_out_later():
         yield
     finally:
         Figure.tight_layout = usual
+
+
+def _without_title(fig):
+    """The titles of small multiples stay: they say what each one is."""
+    if fig._suptitle is not None:
+        fig._suptitle.set_text("")
+    titled = [ax for ax in fig.axes if any(ax.get_title(where) for where in ("left", "center", "right"))]
+    for where in ("left", "center", "right") if len(titled) == 1 else ():
+        titled[0].set_title("", loc=where)
 
 
 def _cut_out(fig, box) -> Image.Image:
@@ -1465,8 +1478,11 @@ class Studio:
         return kw
 
     @contextmanager
-    def _figure(self, name, settings):
+    def _figure(self, name, settings, closer=1, titled=True):
+        """`closer`: how many times larger its texts, points and lines are, next to the figure itself."""
         s = self._seen_by(name, self.usable(settings), self.df)
+        if not titled:
+            s = {**s, "titles": {}}
         df, _, rows, errors, _ = self._prepared(s)
         geochem.apply_publication_style()
         plt.rcParams["font.size"] = s["font_size"]
@@ -1485,6 +1501,10 @@ class Studio:
                 with _laid_out_later():
                     error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),
                                df, errors, s["errors"])
+            if closer != 1 and name != LOG:
+                fig.set_size_inches(fig.get_size_inches() / closer)
+            if not titled:
+                _without_title(fig)
             config = self._config(name, df, rows, s)
             customize(fig, config)
             fig._by_value = bool(config.values and config.values.painted)
@@ -1502,6 +1522,15 @@ class Studio:
             out = io.BytesIO()
             fig.savefig(out, format=fmt, dpi=dpi, bbox_inches="tight")
         return out.getvalue()
+
+    def plate(self, settings, fmt="png", dpi=150) -> tuple[bytes, dict]:
+        """The chosen figures on one page, and what to know of it: the figures there, those the data do not allow, the size of the texts."""
+        s = self.usable(settings)
+        there = [n for n in s["plate_figures"] if self.why_not(n, s) is None]
+        with ExitStack() as drawn:
+            figures = [drawn.enter_context(self._figure(name, s, s["plate_text"], s["plate_titles"]))[0] for name in there]
+            data, said = draw_plate(figures, fmt, s["plate_columns"], s["plate_width"], s["plate_letters"], dpi)
+        return data, {**said, "figures": there, "missing": [n for n in s["plate_figures"] if n not in there]}
 
     def show(self, name, settings, dpi=110) -> tuple[bytes, dict]:
         """
@@ -1653,6 +1682,12 @@ class Studio:
                     except Exception as e:
                         failed.append(f"{name} ({fmt}) : {e}")
                 progress(i, len(names))
+            if any(self.why_not(name, s) is None for name in s["plate_figures"]):
+                for fmt in [f for f in s["formats"] if f in PLATE_FORMATS]:
+                    try:
+                        z.writestr(f"planche.{fmt}", self.plate(s, fmt, s["dpi"])[0])
+                    except Exception as e:
+                        failed.append(f"planche ({fmt}) : {e}")
             if self._materials(s).notna().any():
                 z.writestr("materiaux_de_reference.csv", "\ufeff" + "\n".join(map(";".join, self.accuracy(s))))
             if len(self._calculated(s)[3].columns):
@@ -1730,5 +1765,5 @@ OPTIONS = {
     "scales": [[label, name, [matplotlib.colors.to_hex(matplotlib.colormaps[name](i / 11)) for i in range(12)]] for name, label in zip(SCALES, SCALE_LABELS)],
     "shapes": [[label, code] for label, code in SHAPE_LABELS.items()],
     "fills": [[label, code] for label, code in FILL_LABELS.items()],
-    "facies": library(), "ages": chart(), "outlines": list(OUTLINES), "formats": EXPORT_FORMATS,
+    "facies": library(), "ages": chart(), "outlines": list(OUTLINES), "formats": EXPORT_FORMATS, "plate_widths": list(WIDTHS.items()), "plate_letters": list(LETTERS),
 }
