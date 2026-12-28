@@ -14,7 +14,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.colors import to_rgb
+from PIL import Image
 
 import geochem
 from geochem.aliases import ALIASES
@@ -26,7 +28,7 @@ from stress_test import _load, gen_datasets
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
 import accueil                                                            # noqa: E402
-from studio import CONCORDIAS, EXAMPLES, MINERALS, OPTIONS, RECOGNIZED, ROCK_PLACES, HAFNIUM, SPECTRUM, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
+from studio import CONCORDIAS, EXAMPLES, LOOKS, MINERALS, OPTIONS, RECOGNIZED, ROCK_PLACES, HAFNIUM, SPECTRUM, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -1201,7 +1203,6 @@ def test_the_log_tells_the_curves_it_chose():
 
 
 def test_the_patterns_of_the_rocks_are_drawn_for_the_list():
-    from PIL import Image
     count = len(OPTIONS["facies"]["rocks"])
     picture = Image.open(io.BytesIO(rock_patterns()))
     assert picture.height == count * picture.width * 24 // 40
@@ -2016,3 +2017,63 @@ def test_too_many_samples_leave_those_without_a_date_together():
 def test_rocks_without_errors_have_no_weighted_mean():
     rocks = table("Sample,Age (Ma),SiO2 wt%\na,10,50\nb,12,60\n")
     assert "erreur" in rocks.why_not("\u00c2ge moyen pond\u00e9r\u00e9", rocks.usable({}))
+
+
+@pytest.mark.parametrize("name", ["yucatan", "caucasus", "stockholm", "anshan"])
+def test_the_list_of_figures_does_not_depend_on_their_looks(name):
+    """describe() only works it out again when something else changes."""
+    opened, fresh = Studio.example(name), Studio.example(name)
+    opened.describe()
+    usual = opened.settings
+    other = {"palette": "Tableau 10", "color": "#ff0000", "size": 80, "alpha": 0.3, "title_size": 20, "font_size": 14, "grid": True, "look": "band",
+             "legend_loc": "none", "names": True, "outline_width": 2, "log_height": 25, "log_line": 2, "dpi": 150, "error_width": 2, "shape": "s", "fill": "ring"}
+    assert set(other) <= LOOKS <= set(usual)
+    changed = {**usual, **other, "points": {"0": {"color": "#00ff00"}}}
+    seen, expected = opened.describe(changed), fresh._describe(json.dumps(fresh.usable(changed)))
+    assert opened._described.cache_info().misses == 1
+    assert {k: v for k, v in seen.items() if k not in ("groups", "settings")} == expected
+    assert seen["settings"]["size"] == 80 and all(g["size"] == 80 for g in seen["groups"])
+    opened.describe({**changed, "points": {"0": {"removed": True}}})
+    assert opened._described.cache_info().misses == 2
+
+
+def test_a_point_on_the_very_edge_of_the_frame_answers_to_a_click():
+    """A cumulative curve ends at 100 %, which is the top of its frame."""
+    sizes = [2, 20, 63, 200, 630, 2000]
+    text = "Sample," + ",".join(f"{s} um" for s in sizes) + "\n" + "\n".join(f"S{i}," + ",".join(map(str, row)) for i, row in enumerate(
+        [[10, 20, 30, 25, 15, 0], [5, 15, 40, 40, 0, 0], [20, 30, 30, 10, 10, 0]]))
+    opened = Studio.read("sizes.csv", text.encode())
+    for look in ("simple", "band"):
+        for dpi in (99, 108, 111):
+            places = opened.show("Granulométrie cumulée", {**opened.settings, "look": look}, dpi)[1]
+            ends = [p for p in places["points"] if p[5] == 100]
+            assert {p[2] for p in ends} == {0, 1, 2}, (look, dpi)
+
+
+def test_a_figure_is_laid_out_once_and_drawn_once():
+    """Both are most of the wait after a click; more of them would not change the picture."""
+    opened = Studio.example("oman")
+    count = {"layout": 0, "draw": 0}
+
+    def counted(name, usual):
+        def call(*args, **kwargs):
+            count[name] += 1
+            return usual(*args, **kwargs)
+        return call
+    layout, draw = plt.Figure.tight_layout, FigureCanvasAgg.draw
+    with patch.object(plt.Figure, "tight_layout", counted("layout", layout)), patch.object(FigureCanvasAgg, "draw", counted("draw", draw)):
+        opened.show("TAS", opened.settings)
+        assert count == {"layout": 1, "draw": 1}
+    assert plt.Figure.tight_layout is layout
+
+
+@pytest.mark.parametrize("name", ["TAS", "Boîtes à moustaches"])
+def test_the_picture_of_the_page_is_the_one_of_the_file(name):
+    """Whether it is cut out of the drawn figure or goes out of it."""
+    opened = Studio.example("oman")
+    shown = np.asarray(Image.open(io.BytesIO(opened.show(name, opened.settings, 100)[0])).convert("RGB"), int)
+    saved = np.asarray(Image.open(io.BytesIO(opened.draw(name, opened.settings, "png", 100))).convert("RGB"), int)
+    assert np.abs(np.array(shown.shape) - saved.shape).max() <= 2
+    high, wide = np.minimum(shown.shape, saved.shape)[:2] - 2
+    assert min(np.abs(shown[a:a + high, b:b + wide] - saved[c:c + high, d:d + wide]).mean()
+               for a in range(2) for b in range(2) for c in range(2) for d in range(2)) < 3

@@ -25,6 +25,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.collections import PathCollection
+from matplotlib.colors import to_rgba
+from matplotlib.figure import Figure
+from matplotlib.transforms import Bbox
+from PIL import Image
 
 import geochem
 from geochem import uncertainty
@@ -162,20 +166,24 @@ ROCK_PLACES = {
     "Grès (Pettijohn)": (pettijohn_places, ("SiO2", "Al2O3", "Na2O", "K2O")),
 }
 def _once(answer):
-    """answer(df), kept for the last table: every figure of the list asks, and an open table never changes."""
-    last = [None, None]
+    """answer(df), kept for the last tables: every figure of the list asks, and an open table never changes."""
+    last = []
 
     @wraps(answer)
     def kept(df):
-        if last[0] is not df:
-            last[:] = df, answer(df)
-        return last[1]
+        for known, found in last:
+            if known is df:
+                return found
+        last.append((df, answer(df)))
+        del last[:-3]
+        return last[-1][1]
     return kept
 
 
 group_columns, names_of, profile_columns, default_axes, default_corners = map(
     _once, (group_columns, names_of, profile_columns, default_axes, default_corners))
-is_mineral, mostly_minerals, mineral_of = map(_once, (_is_mineral, minerals.mostly_minerals, minerals.mineral_of))
+is_mineral, mostly_minerals, mineral_of, with_metals, not_a_soil = map(
+    _once, (_is_mineral, minerals.mostly_minerals, minerals.mineral_of, with_metals, not_a_soil))
 
 # {figure: (mineral, what gives its points, message)}
 SULFIDES = "Sulfures (Cu-Fe-S)"
@@ -367,6 +375,14 @@ def default_settings(df, group=None) -> dict:
     }
 
 
+# What only changes the look of a figure: neither which ones are possible, nor what the page says of the table
+LOOKS = {"palette", "shape", "fill", "color", "size", "alpha", "outline", "outline_width", "groups", "column_points", "column_areas", "zones",
+         "names", "named", "names_size", "titles", "title_size", "title_bold", "font", "font_size", "label_size", "tick_size", "grid",
+         "legend_loc", "legend_size", "look", "band_color", "column_colors", "error_width", "formats", "dpi",
+         "log_facies_text", "log_facies_width", "log_picto_size", "log_language", "log_points", "log_colors", "log_key", "log_key_place",
+         "log_height", "log_curve_width", "log_bed_width", "log_layer_width", "log_line", "log_band", "log_accent"}
+
+
 def clean_settings(given, defaults: dict, df) -> dict:
     """The usable part of `given` (a page or a file sent it), over the defaults."""
     given = dict(given) if isinstance(given, dict) else {}
@@ -444,6 +460,29 @@ SUB = str.maketrans("0123456789+-", "₀₁₂₃₄₅₆₇₈₉₊₋")
 SUP = str.maketrans("0123456789+-*", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻*")
 
 
+@contextmanager
+def _laid_out_later():
+    """Figures drawn without their own tight_layout(): customize() lays them out, once their texts have their final size."""
+    usual = Figure.tight_layout
+    Figure.tight_layout = lambda fig, **_: None
+    try:
+        yield
+    finally:
+        Figure.tight_layout = usual
+
+
+def _cut_out(fig, box) -> Image.Image:
+    """The part of a drawn figure in a box of whole pixels. Its margin may go out of the figure."""
+    pixels = np.asarray(fig.canvas.buffer_rgba())
+    left, bottom, right, top = np.rint(np.array(box.extents) * fig.dpi).astype(int)
+    high, wide = pixels.shape[:2]
+    out = np.empty((top - bottom, right - left, 4), np.uint8)
+    out[:] = np.rint(255 * np.array(to_rgba(fig.get_facecolor())))
+    x0, x1, y0, y1 = max(left, 0), min(right, wide), max(high - top, 0), min(high - bottom, high)
+    out[y0 - (high - top):y1 - (high - top), x0 - left:x1 - left] = pixels[y0:y1, x0:x1]
+    return Image.fromarray(out)
+
+
 def plain_label(text: str) -> str:
     """'SiO$_2$ (wt%)' → 'SiO₂ (wt%)'"""
     def script(found):
@@ -494,6 +533,7 @@ class Studio:
         self.settings = default_settings(df, next((g for g in usual if g in found), None))
         self._cleaned = lru_cache(maxsize=4)(self._clean)
         self._averaged = lru_cache(maxsize=4)(self._average)
+        self._described = lru_cache(maxsize=8)(self._describe)
         self._sigmas = lru_cache(maxsize=2)(lambda unsaid: uncertainty.table(self.dataset, unsaid).reindex(self.rows).reset_index(drop=True))
 
     @classmethod
@@ -631,6 +671,12 @@ class Studio:
     def describe(self, settings=None) -> dict:
         """What the page shows around the figure, as plain JSON."""
         settings = self.usable(settings)
+        asked = {k: v for k, v in settings.items() if k not in LOOKS}
+        asked["points"] = {r: {"removed": True} for r, own in settings["points"].items() if own.get("removed")}
+        return {**self._described(json.dumps(asked, sort_keys=True)), "groups": self.groups(settings), "settings": settings}
+
+    def _describe(self, given: str) -> dict:
+        settings = self.usable(json.loads(given))
         df, report, _ = self.table(settings)
         given = self.dataset.uncertainties
         members = {str(who[0]): who for who in self._prepared(settings)[4] if len(who) > 1}
@@ -654,7 +700,6 @@ class Studio:
             "diagrams": diagrams,
             "first": first,
             "group_options": [str(c) for c in group_columns(self.df)],
-            "groups": self.groups(settings),
             "elements": [c for c in _chemistry_cols(df) if df[c].notna().any()],
             "numeric": _numeric_cols(df),
             "free": {"names": names_of(df), "xy": list(default_axes(df) or ()), "density": list(_auto_xy(df, None, None)), "corners": list(default_corners(df) or ())},
@@ -683,7 +728,6 @@ class Studio:
             | {name: bool(upb_points(concordia_data(self._upb(df, settings)))["given"].all()) for name in possible if name in CONCORDIAS},
             "upb_unsaid": any(how.level is None and ratio in UPB_RATIOS for ratio, how in given.values()),
             "spec": self._spectrum_info(df, settings) if {SPECTRUM, WEIGHTED} & set(possible) else None,
-            "settings": settings,
         }
 
     def sample(self, row: int, settings=None) -> list[list[str]]:
@@ -1427,13 +1471,15 @@ class Studio:
         if name in (*CONCORDIAS, SPECTRUM, WEIGHTED):
             df = self._upb(df, s)
         try:
-            fig = DIAGRAMS[name][0](df, group_col=s["group"], **kw)
+            with _laid_out_later():
+                fig = DIAGRAMS[name][0](df, group_col=s["group"], **kw)
         except FormulaError as e:
             raise ValueError(_in_french(e)) from e
         try:
             if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone") and name not in (*CONCORDIAS, SPECTRUM, MAP, WEIGHTED):
-                error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),
-                           df, errors, s["errors"])
+                with _laid_out_later():
+                    error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),
+                               df, errors, s["errors"])
             customize(fig, self._config(name, df, rows, s))
             zones = s["zones"].get(name, [])
             if zones:
@@ -1459,17 +1505,31 @@ class Studio:
         bars; panels = [name of x, name of y, elements along x of a spider].
         """
         with self._figure(name, settings) as (fig, df, rows, s):
-            fig.draw_without_rendering()            # settles the layout, as savefig would
-            box = fig.get_tightbbox().padded(plt.rcParams["savefig.pad_inches"])
+            fig.set_dpi(dpi)
+            box, whole = self._frame(fig)           # settles the layout as well
+            if whole:
+                fig.canvas.draw()
             panels, points, columns, errors = self._places(fig, box, df, rows, s)
             # names are only written in figures that are not small multiples
             named = name == LOG or any(isinstance(c, PathCollection) and c.get_gid() is None
                         for ax in fig.axes for c in ax.collections)
             out = io.BytesIO()
-            fig.savefig(out, format="png", dpi=dpi, bbox_inches=box)
+            if whole:
+                _cut_out(fig, box).save(out, format="png")
+            else:
+                fig.savefig(out, format="png", dpi=dpi, bbox_inches=box)
         return out.getvalue(), {"panels": panels, "points": points, "columns": columns, "errors": errors, "named": named,
                                 "ignored": getattr(fig, "_ignored", []), "unread": getattr(fig, "_unread", []), "not_ages": getattr(fig, "_not_ages", []), "hidden_ages": getattr(fig, "_hidden_ages", []), "own_colors": getattr(fig, "_own_colors", False),
                                 "log": self._log(fig, box), "frames": self._frames(fig, box), "zones": fig._drawn_zones}
+
+    @staticmethod
+    def _frame(fig) -> tuple[Bbox, bool]:
+        """What to show of the figure, in inches, in whole pixels; and whether all that is drawn is inside the figure."""
+        tight, dpi = fig.get_tightbbox(), fig.dpi
+        wide, high = fig.get_size_inches()
+        whole = tight.x0 >= 0 and tight.y0 >= 0 and tight.x1 <= wide and tight.y1 <= high
+        box = tight.padded(plt.rcParams["savefig.pad_inches"])
+        return Bbox([np.floor(box.min * dpi) / dpi, np.ceil(box.max * dpi) / dpi]) if whole else box, bool(whole)
 
     @staticmethod
     def _frames(fig, box):
@@ -1535,12 +1595,13 @@ class Studio:
         def add(ax, places, who, column=(), spread=None):
             pixels = ax.transData.transform(places)
             shares = (pixels / fig.dpi - (box.x0, box.y0)) / (box.width, box.height)
+            frame = ax.bbox.padded(0.5)               # a point on the edge is seen, however its place is rounded
             points.extend([round(float(x), 5), round(1 - float(y), 5), int(rows[i]), len(panels),
                            float(f"{u:.7g}"), float(f"{v:.7g}"), *column]
                           for (x, y), pixel, i, (u, v) in zip(shares, pixels, who, places)
-                          if ax.bbox.contains(*pixel))
+                          if frame.contains(*pixel))
             errors.extend([0, 0] if spread is None else [float(f"{s['errors'] * e:.4g}") for e in spread[k]]
-                          for k, pixel in enumerate(pixels) if ax.bbox.contains(*pixel))
+                          for k, pixel in enumerate(pixels) if frame.contains(*pixel))
 
         for ax in fig.axes:
             ticks = None
