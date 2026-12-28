@@ -25,9 +25,10 @@ from geochem.catalog import (
     OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns,
 )
 from geochem.diagrams import (
-    age_spectrum, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
+    age_spectrum, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
     ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
 )
+from geochem.diagrams.free import default_axes, default_corners
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, metals_of, references_of
 from geochem.diagrams.facies import ENVIRONMENTS
 from geochem.diagrams.pictos import PICTOS
@@ -604,17 +605,23 @@ def render(name, df, group_col, run_kw, cfg, base_font, fmt, dpi) -> bytes:
     return buf.getvalue()
 
 
-def density_axes(name) -> dict:
-    """Let the user choose the X and Y axes of the density plot."""
-    num_cols = [c for c in df.columns if c not in ("Sample", "Rock_type")
-                and pd.api.types.is_numeric_dtype(df[c])]
-    if len(num_cols) < 2:
+def typed_axes(fn) -> dict:
+    """The axes of the figures that take any formula: La/Yb, Na2O + K2O, (La/Yb)N…"""
+    corners = fn is ternary
+    start = (default_corners if corners else default_axes)(df)
+    if start is None:
         return {}
-    ax_x, ax_y = st.columns(2)
-    dx = "SiO2" if "SiO2" in num_cols else num_cols[0]
-    x = ax_x.selectbox("Axe X", num_cols, index=num_cols.index(dx), key=f"densx_{name}")
-    y = ax_y.selectbox("Axe Y", [c for c in num_cols if c != x], key=f"densy_{name}")
-    return {"x": x, "y": y}
+    names = {"top": "En haut", "left": "En bas à gauche", "right": "En bas à droite"} if corners else {"x": "Axe X", "y": "Axe Y"}
+    chosen = {}
+    for col, (key, label), first in zip(st.columns(len(names)), names.items(), start):
+        chosen[key] = col.text_input(label, first, key=f"{fn.__name__}_{key}", max_chars=200,
+                                     help="Un élément, une somme ou un rapport : La/Yb, Na2O + K2O, (La/Yb)N, Mg#, Eu/Eu*") or first
+    if fn is xy:
+        for col, key in zip(st.columns(3), "xy"):
+            chosen[f"log_{key}"] = col.checkbox(f"{key.upper()} en échelle log", key=f"xy_log_{key}")
+        fits = {"Sans droite": None, "Droite, tous les points": "all", **({"Une droite par groupe": "group"} if group_col else {})}
+        chosen["fit"] = fits[st.selectbox("Droite de régression", list(fits), key="xy_fit")]
+    return chosen
 
 
 if show_symbols:
@@ -666,7 +673,7 @@ for name in [n for n, (_, cat, _) in DIAGRAMS.items() if cat == category]:
     with slot.container(border=True):
         st.subheader(name)
         run_kw = {**kw, **options.get(fn, {}),
-                  **(density_axes(name) if fn is density_scatter else {})}
+                  **(typed_axes(fn) if fn in (xy, ternary, density_scatter) else {})}
         args = (name, table_for(fn), group_col, run_kw, cfg, base_font)
         try:
             preview = render(*args, "png", 150)

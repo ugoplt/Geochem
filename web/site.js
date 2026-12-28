@@ -90,8 +90,8 @@ function showStage() {
 let info, settings, current;
 let table;                                        // {id, label, request}: what is open, to open it again
 
-function openError(text, button) {
-  $("#open-error").replaceChildren(...[text, button].filter(Boolean));
+function openError(text, ...buttons) {
+  $("#open-error").replaceChildren(...[text, ...buttons].filter(Boolean));
   $("#open-error").hidden = !text;
 }
 
@@ -125,10 +125,12 @@ async function open(request, label, kept, diagram = kept?.diagram) {
     table = { id: kept?.id ?? crypto.randomUUID(), label, request };
     if (kept) await restore(kept);
     settings = info.settings;
-    if (info.first) showTool(options.renamed[diagram] || diagram);
-    else openError(info.columns.some(c => c.name) ? "Ce tableau est lu, mais aucun diagramme n’est possible : "
-      + "il faut au moins deux éléments ou oxydes, avec des valeurs. "
-      : "Aucune colonne reconnue. ", el("button", { className: "link", onclick: showReading }, "Indiquer ce que sont les colonnes"));
+    const read = info.columns.some(c => c.name), columns = el("button", { className: "link", onclick: showReading }, "Indiquer ce que sont les colonnes");
+    if (info.first && (read || kept)) showTool(options.renamed[diagram] || diagram);
+    else if (info.first) openError("Aucune colonne reconnue. ", columns, " ou ",
+      el("button", { className: "link", onclick: () => showTool(info.first) }, "tracer deux colonnes au choix"));
+    else openError(read ? "Ce tableau est lu, mais aucun diagramme n’est possible : "
+      + "il faut au moins deux éléments ou oxydes, avec des valeurs. " : "Aucune colonne reconnue. ", columns);
   } catch (e) {
     openError(e.message);
   } finally {
@@ -2060,11 +2062,76 @@ function ownField() {
     "Une eau est neutre : si cations et anions diffèrent de plus de 5 %, l’analyse est à revoir, ou un ion n’a pas été mesuré."));
   if (current.startsWith("Isochrone")) return isochronField();
   if (current.startsWith("Concordia")) return concordiaField();
-  if (current === "Densité de points (2D)") {
-    const axis = [["Automatique", null], ...info.numeric.map(c => [c, c])];
-    return el("div", {}, selectField("Axe X", "density_x", axis), selectField("Axe Y", "density_y", axis));
-  }
+  if (current === "Deux axes au choix") return axesField();
+  if (current === "Triangle au choix") return cornersField();
+  if (current === "Densité de points (2D)") return densityField();
   return null;
+}
+
+/** An axis to type: the figure only follows once what is typed can be read. */
+function formulaField(label, key, start) {
+  const said = el("p", { ariaLive: "polite" });
+  let wait, asked = 0;
+  const input = el("input", { type: "text", value: settings[key] ?? start ?? "", maxLength: 200, spellcheck: false, autocapitalize: "off",
+    autocomplete: "off", onfocus: () => { typedIn = input; }, oninput: () => {
+      clearTimeout(wait);
+      const mine = ++asked;
+      wait = setTimeout(async () => {
+        const text = input.value.trim();
+        const found = await ask("formula", { text, settings: JSON.stringify(settings) });
+        if (mine !== asked || !input.isConnected) return;
+        said.replaceChildren(found.why ? el("b", {}, found.why) : plural(found.count, "analyse"));
+        input.ariaInvalid = Boolean(found.why);
+        if (!found.why && text !== settings[key]) change({ [key]: text });
+      }, 350);
+    } });
+  const box = field(label, input);
+  box.append(said);
+  return box;
+}
+let typedIn = null;
+
+/** The columns of the table: a click writes one where the cursor was. */
+function namesToType(first) {
+  const write = name => {
+    const input = typedIn?.isConnected ? typedIn : $("#" + first.querySelector("input").id);
+    const [from, to] = [input.selectionStart, input.selectionEnd];
+    // one name after another is the wish for another axis, not for a product
+    const alone = !/[-+*/(]\s*$/.test(input.value.slice(0, from));
+    if (alone) input.value = name;
+    else input.setRangeText(name, from, to, "end");
+    input.focus();
+    input.dispatchEvent(new Event("input"));
+  };
+  return el("details", { className: "names" }, el("summary", {}, "Ce que contient le tableau"),
+    el("p", {}, "Un clic remplace l’axe où tu écris, ou complète après un signe."),
+    el("div", { className: "tags" }, ...info.free.names.map(n => el("button", { type: "button", onmousedown: e => e.preventDefault(), onclick: () => write(n) }, n))));
+}
+
+const FORMULA_NOTE = () => el("p", { className: "note" }, "Écris un élément, une somme ou un rapport : La/Yb, Na2O + K2O, 10000*Ga/Al. "
+  + "Avec N, la valeur est divisée par la chondrite : (La/Yb)N. Aussi : Mg#, A/CNK, Eu/Eu*, FeOT, log(Zr).");
+
+function axesField() {
+  const [x, y] = info.free.xy, first = formulaField("Axe X", "xy_x", x);
+  const swap = el("button", { className: "link", onclick: () => {
+    change({ xy_x: settings.xy_y ?? y, xy_y: settings.xy_x ?? x, xy_log_x: settings.xy_log_y, xy_log_y: settings.xy_log_x });
+    buildPanel();
+  } }, "Échanger X et Y");
+  return el("div", {}, first, check("X en échelle log", "xy_log_x"), formulaField("Axe Y", "xy_y", y), check("Y en échelle log", "xy_log_y"),
+    el("div", { className: "field" }, swap), namesToType(first), FORMULA_NOTE(),
+    selectField("Droite de régression", "xy_fit", [["Aucune", null], ["Tous les points", "all"], ...(settings.group ? [["Une par groupe", "group"]] : [])],
+      {}, { hint: "Avec au moins 3 points. L’équation et R² s’écrivent sur la figure." }));
+}
+
+function densityField() {
+  const [x, y] = info.free.density, first = formulaField("Axe X", "density_x", x);
+  return el("div", {}, first, formulaField("Axe Y", "density_y", y), namesToType(first), FORMULA_NOTE());
+}
+
+function cornersField() {
+  const [top, left, right] = info.free.corners, first = formulaField("En haut", "tri_top", top);
+  return el("div", {}, first, formulaField("En bas à gauche", "tri_left", left), formulaField("En bas à droite", "tri_right", right),
+    namesToType(first), FORMULA_NOTE(), el("p", { className: "note" }, "Les trois sommets dans la même unité. Pour étaler les points, multiplie un sommet : 3*Y."));
 }
 
 const doi = where => el("a", { href: `https://doi.org/${where}`, target: "_blank", rel: "noopener" }, where);
@@ -2684,7 +2751,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {

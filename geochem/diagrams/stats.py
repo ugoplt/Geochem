@@ -293,24 +293,27 @@ def density_scatter(df, group_col=None, x=None, y=None,
     """
     2-D point-density plot (hexbin) of y vs x — reveals where analyses
     concentrate when ordinary scatter points overlap. x/y auto-selected
-    if not given.
+    if not given; each can be a sum or a ratio (geochem/formula.py).
     """
-    x, y = _auto_xy(df, x, y)
-    if x is None or y is None:
+    from ..formula import read
+
+    first, second = _auto_xy(df, x, y)
+    if None in (x or first, y or second):
         raise ValueError("Need at least 2 numeric columns for a density plot")
-    data = df[[x, y]].dropna()
+    across, up = read(x or first, df), read(y or second, df)
+    data = pd.DataFrame({"x": across.values, "y": up.values}).dropna()
     if len(data) < 3:
         raise ValueError("Need at least 3 complete points for a density plot")
 
     fig, ax = plt.subplots(figsize=figsize)
-    hb = ax.hexbin(data[x].values, data[y].values,
+    hb = ax.hexbin(data["x"].values, data["y"].values,
                    gridsize=gridsize, cmap="viridis", mincnt=1, linewidths=0.2)
     if hb.get_array().max() == 1:
         hb.set_clim(0, 1)
     fig.colorbar(hb, ax=ax, label="Number of analyses", ticks=MaxNLocator(integer=True))
-    ax.set_xlabel(x)
-    ax.set_ylabel(y)
-    ax.set_title(f"Point density: {y} vs {x}  (n={len(data)})")
+    ax.set_xlabel(across.label)
+    ax.set_ylabel(up.label)
+    ax.set_title(f"Point density: {up.name} vs {across.name}  (n={len(data)})")
     fig.tight_layout()
     return fig
 

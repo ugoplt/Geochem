@@ -17,7 +17,7 @@ from .diagrams import (
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
-    measured_vs_recommended, depth_profile, strat_log,
+    measured_vs_recommended, depth_profile, strat_log, xy, ternary,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
 
@@ -30,6 +30,9 @@ DIAGRAMS = {
     "AFM":                                         (afm, "Classification des roches", {}),
     "Indice de Shand":                             (shand, "Classification des roches", {}),
     "MALI (Frost 2001)":                           (anorthite_alkali, "Classification des roches", {}),
+
+    "Deux axes au choix":                          (xy, "Graphique au choix", {}),
+    "Triangle au choix":                           (ternary, "Graphique au choix", {}),
 
     "Harker (oxydes vs SiO₂)":                     (harker, "Évolution du magma", {}),
     "Cr vs Ni":                                    (cr_ni, "Évolution du magma", {}),

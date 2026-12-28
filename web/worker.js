@@ -40,6 +40,9 @@ def sample(row, settings):
 def accuracy(settings):
     return json.dumps(current.accuracy(json.loads(settings)))
 
+def formula(text, settings):
+    return json.dumps(current.formula(text, json.loads(settings)))
+
 def archive(settings, progress):
     return current.archive(json.loads(settings), progress)
 
@@ -101,6 +104,7 @@ const actions = {
     return answer;
   },
   read_as: ({ changes, settings }) => JSON.parse(call("read_as")(changes, settings)),
+  formula: ({ text, settings }) => JSON.parse(call("formula")(text, settings)),
   accuracy: ({ settings }) => JSON.parse(call("accuracy")(settings)),
   sample: ({ row, settings }) => JSON.parse(call("sample")(row, settings)),
   async archive({ settings }) {

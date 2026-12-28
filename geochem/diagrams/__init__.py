@@ -14,6 +14,7 @@ from .stats import (
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
 )
+from .free import xy, ternary
 from .profile import depth_profile
 from .strat import strat_log
 from .environment import enrichment_factor, geoaccumulation, contamination

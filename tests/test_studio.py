@@ -454,8 +454,8 @@ def test_all_figures_in_one_zip(rocks):
     seen = []
     data = rocks.archive({**rocks.settings, "formats": ["png"], "dpi": 72}, lambda i, n: seen.append((i, n)))
     names = zipfile.ZipFile(io.BytesIO(data)).namelist()
-    assert len(names) == 40 == len(set(names)) and "Classification_des_roches/TAS.png" in names
-    assert all(n.isascii() for n in names) and seen[-1] == (40, 40)
+    assert len(names) == 42 == len(set(names)) and "Classification_des_roches/TAS.png" in names
+    assert all(n.isascii() for n in names) and seen[-1] == (42, 42)
 
 
 def test_the_symbols_can_be_seen():
@@ -765,15 +765,23 @@ def test_the_settings_and_the_points_survive_a_correction():
 def test_a_table_that_nobody_recognizes_can_be_opened():
     studio = table("Uno;Dos;Tres\n50;2;1\n60;3;2\n70;4;3\n")
     about = studio.describe()
-    assert about["first"] is None and not any(c["name"] for c in about["columns"])
+    assert about["first"] == AXES and about["free"]["xy"] == ["Uno", "Dos"] and not any(c["name"] for c in about["columns"])
     fixed, _ = studio.read_as({"Uno": {"name": "SiO2"}, "Dos": {"name": "Na2O"}, "Tres": {"name": "K2O"}}, {})
     assert fixed.describe()["first"] and fixed.describe()["names"] == ["2", "3", "4"]
 
 
+def test_columns_that_nobody_recognizes_can_be_drawn():
+    studio = table("Uno;Dos;Tres\n50;2;1\n60;3;2\n70;4;3\n")
+    assert studio.why_not(AXES, studio.settings) is None and studio.why_not("TAS", studio.settings)
+    ax = drawn(studio, AXES, xy_y="Dos/Tres").axes[0]
+    assert (ax.get_xlabel(), ax.get_ylabel()) == ("Uno", "Dos/Tres")
+
+
 def test_a_reading_without_any_diagram_is_refused():
-    studio = table(SPANISH)
+    studio = table("Sample;Âge (Ma)\n" + "".join(f"z{i};{100 + i}\n" for i in range(12)))
+    [age] = [c["raw"] for c in studio.describe()["columns"] if c["name"] == "Age"]
     with pytest.raises(ValueError, match="aucun diagramme"):
-        studio.read_as({raw: {"name": None} for raw in ("SiO2", "Zr")}, {})
+        studio.read_as({age: {"name": None}}, {})
 
 
 def test_every_example_can_be_corrected():
@@ -1646,3 +1654,74 @@ def test_no_spectrum_of_the_ages_of_rocks():
     all_out = table("Sample,206Pb/238U age,207Pb/206Pb age\nA,1200,1900\nB,1300,2000\n")
     assert "discordants" in all_out.why_not(SPECTRUM, all_out.usable({}))
     assert all_out.why_not(SPECTRUM, all_out.usable({"spec_discordance": None})) is None
+
+
+# ── Deux axes et triangle au choix ───────────────────────────────────────────
+
+AXES, TRIANGLE = "Deux axes au choix", "Triangle au choix"
+
+
+def test_free_axes_reach_the_figure(rocks):
+    fig = drawn(rocks, AXES, xy_x="SiO2", xy_y="(La/Yb)N", xy_log_y=True, xy_fit="all")
+    ax = fig.axes[0]
+    assert ax.get_xlabel() == "SiO$_2$ (wt%)" and ax.get_ylabel() == "(La/Yb)$_N$" and ax.get_yscale() == "log"
+    assert len(ax.lines) == 1
+    corners = {t.get_text() for t in drawn(rocks, TRIANGLE, tri_top="FeOT", tri_left="Na2O+K2O", tri_right="MgO").axes[0].texts}
+    assert {"FeO$_T$", "Na$_2$O + K$_2$O", "MgO"} <= corners
+
+
+def test_the_chosen_axes_are_told(rocks):
+    free = rocks.describe()["free"]
+    assert free["xy"][0] == "SiO2" and len(free["corners"]) == 3
+    assert {"SiO2", "Mg#", "Eu/Eu*", "FeOT"} <= set(free["names"])
+
+
+@pytest.mark.parametrize("text, said", [
+    ("La/Zz", "« Zz » n’est pas dans le tableau"), ("207Pb/206Pb", "207Pb/206Pb n’est pas dans le tableau"), ("La/", "s’arrête trop tôt"),
+    ("(La", "parenthèse"), ("La Yb", "Il manque un signe avant « Yb »"), ("SiO2+La", "wt% et ppm ne s’additionnent pas"),
+    ("SiO2N", "SiO2 n’a pas de valeur dans la chondrite"), ("3", "Il faut au moins une colonne"), ("", "Écris"),
+])
+def test_a_formula_that_cannot_be_read_is_explained_in_french(rocks, text, said):
+    answer = rocks.formula(text)
+    assert not answer["count"] and said in answer["why"]
+
+
+def test_a_formula_says_how_many_samples_have_it(rocks):
+    assert rocks.formula("La/Yb") == {"count": len(rocks.df), "label": "La/Yb", "why": None}
+    assert rocks.formula("SiO₂")["label"] == "SiO₂ (wt%)"
+
+
+def test_a_formula_of_another_table_is_left_out(rocks, zircons):
+    kept = zircons.usable({"xy_x": "SiO2", "xy_y": "Th/U", "tri_top": "Zz"})
+    assert kept["xy_x"] is None and kept["xy_y"] == "Th/U" and kept["tri_top"] is None
+
+
+def test_corners_in_two_units_are_explained_in_french(rocks):
+    with pytest.raises(ValueError, match="même unité : ici ppm et wt%"):
+        rocks.draw(TRIANGLE, {**rocks.settings, "tri_top": "La"})
+    table_of_two = table("Sample,SiO2,MgO,La,Yb\na,50,1,,\nb,60,2,,\nc,,,3,1\nd,,,4,2\n")
+    with pytest.raises(ValueError, match="Aucune analyse n’a toutes ces valeurs"):
+        table_of_two.draw(AXES, {**table_of_two.settings, "xy_x": "SiO2", "xy_y": "La"})
+
+
+def test_the_density_takes_a_ratio_too(rocks):
+    ax = drawn(rocks, "Densité de points (2D)", density_x="SiO2", density_y="La/Yb").axes[0]
+    assert ax.get_ylabel() == "La/Yb" and rocks.why_not("Densité de points (2D)", {**rocks.settings, "density_y": "La/Yb"}) is None
+
+
+def test_points_of_the_free_figures_can_be_picked(rocks):
+    places = rocks.show(AXES, {**rocks.settings, "xy_x": "SiO2", "xy_y": "Na2O+K2O", "xy_fit": "all"})[1]
+    assert len(places["points"]) == len(rocks.df) and places["panels"][0] == ["SiO₂ (wt%)", "Na₂O + K₂O (wt%)"]
+    assert len(rocks.show(TRIANGLE, rocks.settings)[1]["points"]) == len(rocks.df)
+
+
+def test_a_point_apart_does_not_break_the_lines():
+    canyon = Studio.example("grand_canyon")
+    ax = drawn(canyon, AXES, xy_fit="group", points={"0": {"color": "#ff0000"}, "3": {"size": 90}}, groups={"Group 1": {"color": "#123456"}}).axes[0]
+    lines = {line.get_gid(): line.get_color() for line in ax.lines if (line.get_gid() or "").startswith("group:")}
+    assert len(lines) > 2 and lines["group:Group 1"] == "#123456"
+
+
+def test_an_axis_without_any_point_says_so():
+    studio = table("Sample,SiO2,MgO\na,50,1\nb,60,2\nc,70,3\n")
+    assert studio.formula("log(SiO2-90)") == {"count": 0, "label": "log(SiO₂ − 90)", "why": "Aucune analyse n’a cette valeur"}

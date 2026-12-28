@@ -69,7 +69,9 @@ from geochem.units import UNITS
 from geochem.diagrams.environment import (
     BACKGROUNDS, DEEPEST, METALS, REFERENCES, indices, metals_of, not_a_soil, references_of,
 )
+from geochem.diagrams.free import default_axes, default_corners
 from geochem.diagrams.granite import MIN_SIO2
+from geochem.formula import FormulaError, names_of, read
 from geochem.diagrams.thresholds import GUIDELINES, SEDIMENT, limited_metals, over_limit
 from geochem.diagrams.water import MAJOR, charge_balance, is_water
 
@@ -98,6 +100,8 @@ APATITES = {"Roche ou gisement (apatite)": ("DP1-1", "DP1-2"), "Type de gisement
             "Porphyre ou skarn (apatite)": ("DP3-1", "DP3-2", "DP3-3")}
 HALOGENS = "Halogènes F-Cl-OH (apatite)"
 FERTILITY, REDOX = "Fertilité du magma (zircon, Lu et al. 2016)", "Oxybarométrie et température (zircon)"
+
+AXES, TRIANGLE = "Deux axes au choix", "Triangle au choix"
 
 GRANITES = {"Contexte des granites (Rb, Y + Nb)": ["Rb", "Y", "Nb"], "Contexte des granites (Nb, Y)": ["Y", "Nb"],
             "Contexte des granites (Rb, Yb + Ta)": ["Rb", "Yb", "Ta"], "Contexte des granites (Ta, Yb)": ["Yb", "Ta"]}
@@ -176,6 +180,34 @@ LOG_SIZES = {"log_height": (5, 60), "log_curve_width": (1.5, 12), "log_bed_width
              "log_facies_width": (0.5, 6)}
 
 
+def _readable(text, df) -> bool:
+    try:
+        return _text(text) and read(text, df).values.notna().any()
+    except ValueError:
+        return False
+
+
+# Why a formula cannot be read: {FormulaError.kind: sentence}
+WHY_NOT = {
+    "empty": "Écris un élément ou un rapport, par exemple La/Yb",
+    "long": "La formule est trop longue",
+    "unknown": "« {} » n’est pas dans le tableau",
+    "missing": "{} n’est pas dans le tableau",
+    "end": "La formule s’arrête trop tôt",
+    "bracket": "Il manque une parenthèse",
+    "sign": "Il manque un signe avant « {} »",
+    "units": "{} ne s’additionnent pas",
+    "chondrite": "{} n’a pas de valeur dans la chondrite : N ne vaut que pour les terres rares",
+    "constant": "Il faut au moins une colonne du tableau",
+    "corners": "les trois sommets doivent être dans la même unité : ici {}",
+    "together": "Aucune analyse n’a toutes ces valeurs",
+}
+
+
+def _in_french(e: FormulaError) -> str:
+    return WHY_NOT[e.kind].format(e.what.replace(", ", " et ") if e.kind in ("units", "corners") else e.what)
+
+
 def _rules(df) -> dict:
     """{setting: test its value has to pass with this table}"""
     numeric = _numeric_cols(df)
@@ -197,7 +229,8 @@ def _rules(df) -> dict:
         "spec_cutoff": _within(1, EARTH_AGE), "spec_discordance": lambda v: v is None or _within(0.1, 100)(v),
         **dict.fromkeys(("spec_bandwidth", "spec_bins"), lambda v: v is None or _within(0.01, 1000)(v)),
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
-        "density_x": _one_of(None, *numeric), "density_y": _one_of(None, *numeric),
+        **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y"), lambda v: v is None or _readable(v, df)),
+        "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
         "profile_unit": _one_of("file", *PROFILE_UNITS),
@@ -243,6 +276,8 @@ def default_settings(df, group=None) -> dict:
         "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003,
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
+        "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None,
+        "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
         "curves": "", "layers": "", "beds": "", "facies": "", "ages": "", "log_columns": None, "log_facies_text": "auto", 
@@ -483,7 +518,7 @@ class Studio:
         diagrams = [{"name": name, "family": family, "why": self.why_not(name, settings)}
                     for name, (_, family, _) in DIAGRAMS.items()]
         possible = [d["name"] for d in diagrams if d["why"] is None]
-        first = next((n for n in [*[SPECTRUM] * self._many_grains(df, settings), *FIRST, *possible] if n in possible), None)
+        first = next((n for n in [*[SPECTRUM] * self._many_grains(df, settings), *FIRST, *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
         # what the table is for on top, and there it stays while the settings change
         self.main = self.main or first and DIAGRAMS[first][1]
         diagrams.sort(key=lambda d: d["family"] != self.main)
@@ -501,6 +536,7 @@ class Studio:
             "groups": self.groups(settings),
             "elements": [c for c in _chemistry_cols(df) if df[c].notna().any()],
             "numeric": _numeric_cols(df),
+            "free": {"names": names_of(df), "xy": list(default_axes(df) or ()), "density": list(_auto_xy(df, None, None)), "corners": list(default_corners(df) or ())},
             "columns_of_profile": profile_columns(df), "level_range": self._level_range(), "level_unit": self.dataset.level_unit or "",
             "profile_units": self._profile_units,
             "metals": metals_of(df, settings["background"]), "references": references_of(df),
@@ -548,6 +584,16 @@ class Studio:
 
         return [[str(name), _written(value), "" if units.get(name) == "ratio" else units.get(name) or ""]
                 for name, value in cells.items() if pd.notna(value) and _written(value)]
+
+    def formula(self, text: str, settings=None) -> dict:
+        """What a typed axis gives: how many samples have it and its name, or why it cannot be read."""
+        df = self.table(self.usable(settings))[0]
+        try:
+            found = read(text, df)
+        except FormulaError as e:
+            return {"count": 0, "label": "", "why": _in_french(e)}
+        count = int(found.values.notna().sum())
+        return {"count": count, "label": plain_label(found.label), "why": None if count else "Aucune analyse n’a cette valeur"}
 
     def _names_column(self, s) -> str | None:
         return s["names_col"] or next(iter(name_columns(self.df)), None)
@@ -755,6 +801,8 @@ class Studio:
             cols = [c for c in cols if c not in df.columns]
             return "Il manque " + ", ".join(cols) if cols else None
 
+        if name in (AXES, TRIANGLE):
+            return self._why_no_axes(name, df, settings)
         if name in (PROFILE, LOG):
             return self._why_no_profile(df, settings)
         if name in INDICES:
@@ -874,6 +922,12 @@ class Studio:
         level = next((c for c in LEVELS if c in self.df.columns and self.df[c].notna().any()), None)
         return None if level is None else [float(self.df[level].min()), float(self.df[level].max())]
 
+    def _why_no_axes(self, name, df, s):
+        """Never the fault of what is typed: the page says it beside the field."""
+        if name == AXES:
+            return None if default_axes(df) else "Il faut au moins 2 colonnes de nombres"
+        return None if default_corners(df) else "Il faut au moins 3 colonnes dans la même unité"
+
     def _why_no_profile(self, df, s):
         level = next((c for c in LEVELS if c in df.columns and df[c].notna().any()), None)
         if level is None:
@@ -912,7 +966,8 @@ class Studio:
             if len(cols) < 2:
                 return "Il faut au moins 2 colonnes de nombres"
             x, y = _auto_xy(df, kw["x"], kw["y"])
-            if x is None or y is None or len(df[[x, y]].dropna()) < 3:
+            x, y = kw["x"] or x, kw["y"] or y
+            if x is None or y is None or (read(x, df).values.notna() & read(y, df).values.notna()).sum() < 3:
                 return "Il faut au moins 3 analyses avec les deux valeurs"
             return None
         if name in ("Boîtes à moustaches", "Violons", "Histogrammes", "Matrice de nuages"):
@@ -1073,6 +1128,10 @@ class Studio:
         if name == SPECTRUM:
             kw |= {k: s[f"spec_{k}"] for k in ("by_group", "curve", "bandwidth", "cutoff", "discordance")}
             kw |= {"bin_width": s["spec_bins"], "name_peaks": s["spec_peaks"], "youngest": s["spec_youngest"]}
+        if name == AXES:
+            kw |= {k: s[f"xy_{k}"] for k in ("x", "y", "log_x", "log_y", "fit")}
+        if name == TRIANGLE:
+            kw |= {k: s[f"tri_{k}"] for k in ("top", "left", "right")}
         if name == "Densité de points (2D)":
             kw |= {"x": s["density_x"], "y": s["density_y"]}
         return kw
@@ -1088,7 +1147,10 @@ class Studio:
             kw["names"] = self._written_names(df, rows, s)
         if name in (*CONCORDIAS, SPECTRUM):
             df = self._upb(df, s)
-        fig = DIAGRAMS[name][0](df, group_col=s["group"], **kw)
+        try:
+            fig = DIAGRAMS[name][0](df, group_col=s["group"], **kw)
+        except FormulaError as e:
+            raise ValueError(_in_french(e)) from e
         try:
             if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone") and name not in (*CONCORDIAS, SPECTRUM):
                 error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),

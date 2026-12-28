@@ -286,24 +286,22 @@ def k2o_sio2(df: pd.DataFrame, group_col: str = None, figsize=(7, 5)) -> plt.Fig
 
 # ── Shand index ────────────────────────────────────────────────────────────────
 
-def shand(df: pd.DataFrame, group_col: str = None, figsize=(7, 5)) -> plt.Figure:
-    """Shand index: A/CNK vs A/NK — peraluminous/metaluminous/peralkaline."""
-    needed = ["Al2O3", "CaO", "Na2O", "K2O"]
+def alumina_saturation(df: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+    """A/CNK and A/NK, in moles."""
     mw = {"Al2O3": 101.96, "CaO": 56.08, "Na2O": 61.98, "K2O": 94.20}
-    if not all(c in df.columns for c in needed):
-        raise ValueError(f"Required: {needed}")
-
-    Al = df["Al2O3"] / mw["Al2O3"]
-    Ca = df["CaO"] / mw["CaO"]
-    Na = df["Na2O"] / mw["Na2O"]
-    K  = df["K2O"]  / mw["K2O"]
-
+    Al, Ca, Na, K = (df[oxide] / mass for oxide, mass in mw.items())
     if "P2O5" in df.columns:
         # Ca held in apatite, Ca5(PO4)3: 5/3 per P, so 10/3 per P2O5 (Frost et al. 2001)
         Ca = Ca - 10 / 3 * df["P2O5"].fillna(0) / 141.94
+    return Al / (Ca + Na + K), Al / (Na + K)
 
-    ACNK = Al / (Ca + Na + K)
-    ANK  = Al / (Na + K)
+
+def shand(df: pd.DataFrame, group_col: str = None, figsize=(7, 5)) -> plt.Figure:
+    """Shand index: A/CNK vs A/NK — peraluminous/metaluminous/peralkaline."""
+    needed = ["Al2O3", "CaO", "Na2O", "K2O"]
+    if not all(c in df.columns for c in needed):
+        raise ValueError(f"Required: {needed}")
+    ACNK, ANK = alumina_saturation(df)
 
     fig, ax = plt.subplots(figsize=figsize)
     ax.axhline(1, color="gray", lw=0.8, ls="--")
