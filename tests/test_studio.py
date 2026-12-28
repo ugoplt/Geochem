@@ -2186,3 +2186,66 @@ def test_the_plate_is_in_the_archive(rocks):
     import zipfile
     files = zipfile.ZipFile(io.BytesIO(rocks.archive({**rocks.settings, "plate_figures": ["TAS", "AFM"], "formats": ["svg", "eps"]}))).namelist()
     assert "planche.svg" in files and "planche.eps" not in files
+
+
+# ── The curve of a model on two axes ────────────────────────────────────────────
+
+MIXED = """Sample,Type,Rb (ppm),Sr (ppm),SiO2 (%),87Sr/86Sr
+B1,Basalt,10,500,50,0.703
+B2,Basalt,14,520,51,0.7032
+M1,Mixed,90,320,60,0.707
+G1,Granite,200,100,70,0.73
+"""
+
+
+def model_of(**changes):
+    mixed = table(MIXED)
+    s = {**mixed.settings, "group": "Type", "xy_x": "Rb", "xy_y": "Sr", "xy_model": "mix", **changes}
+    return mixed, s, mixed.describe(s)["free"]["model"]
+
+
+def curve(mixed, s):
+    with mixed._figure("Deux axes au choix", s) as (fig, *_):
+        lines = [line for line in fig.axes[0].lines if len(line.get_xdata()) > 50]
+        return lines[0].get_xydata().tolist() if lines else None
+
+
+def test_the_poles_of_a_mixture():
+    mixed, s, model = model_of()
+    families = dict((family, [key for _, key in poles]) for family, poles in model["poles"])
+    assert families["Moyenne d’un groupe"] == ["group:Basalt", "group:Granite", "group:Mixed"]
+    assert families["Un échantillon"] == ["sample:B1", "sample:B2", "sample:M1", "sample:G1"]
+    assert "standard:UCC_Rudnick2003" in families["Une composition publiée"]
+    assert (model["from"], model["to"], model["why"]) == ("sample:B1", "sample:G1", None)          # the ends of the X axis to begin with
+    places = curve(mixed, s)
+    assert places[0] == [10, 500] and places[-1] == [200, 100]
+
+
+def test_a_mixture_from_the_mean_of_a_group_to_the_crust():
+    mixed, s, model = model_of(xy_from="group:Basalt", xy_to="standard:UCC_Rudnick2003")
+    places = curve(mixed, s)
+    assert model["why"] is None and places[0] == [12, 510] and places[-1] == [84, 320]
+
+
+def test_a_model_that_cannot_be_drawn_is_explained_and_the_points_stay():
+    mixed, s, model = model_of(xy_y="87Sr/86Sr", xy_to="standard:UCC_Rudnick2003")
+    assert "87Sr/86Sr" in model["why"] and curve(mixed, s) is None
+    assert len(mixed.show("Deux axes au choix", s, 60)[1]["points"]) == 4
+
+
+def test_the_coefficients_that_a_model_asks_for():
+    mixed, s, model = model_of(xy_model="crystals")
+    assert model["elements"] == ["Rb", "Sr"] and "Rb" in model["why"] and curve(mixed, s) is None
+    mixed, s, model = model_of(xy_model="crystals", xy_d={"Rb": 0.1, "Sr": 2}, xy_until=0.5)
+    assert model["why"] is None
+    assert curve(mixed, s)[-1] == pytest.approx([10 * 0.5 ** -0.9, 250])
+    s = mixed.usable({**s, "xy_d": {"Rb": -1, "Sr": 2, "x": "no"}, "xy_until": 7, "xy_model": "boom", "xy_from": 3})
+    assert s["xy_d"] == {"Sr": 2} and s["xy_until"] == 0.5 and s["xy_model"] is None and s["xy_from"] is None
+
+
+def test_a_pole_that_is_no_longer_there_gives_the_first_choice():
+    assert model_of(xy_from="sample:gone")[2]["from"] == "sample:B1"
+
+
+def test_no_model_no_work():
+    assert model_of(xy_model=None)[2] is None

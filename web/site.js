@@ -2301,7 +2301,54 @@ function axesField() {
   return el("div", {}, first, check("X en échelle log", "xy_log_x"), formulaField("Axe Y", "xy_y", y), check("Y en échelle log", "xy_log_y"),
     el("div", { className: "field" }, swap), namesToType(first), FORMULA_NOTE(),
     selectField("Droite de régression", "xy_fit", [["Aucune", null], ["Tous les points", "all"], ...(settings.group ? [["Une par groupe", "group"]] : [])],
-      {}, { hint: "Avec au moins 3 points. L’équation et R² s’écrivent sur la figure." }));
+      {}, { hint: "Avec au moins 3 points. L’équation et R² s’écrivent sur la figure." }),
+    modelField());
+}
+
+const MODELS = [["Aucune", null], ["Mélange de deux compositions", "mix"], ["Cristallisation fractionnée", "crystals"], ["Fusion partielle", "melt"]];
+const MODEL_NOTES = {
+  mix: "Les rapports isotopiques sont pondérés par la teneur de leur élément. Un repère tous les 10 % de la seconde composition.",
+  crystals: "Loi de Rayleigh : C = C₀ F^(D − 1). Un repère par part cristallisée. D est le même tout au long.",
+  melt: "Fusion à l’équilibre : C = C₀ / (D + F (1 − D)). Un repère par part fondue." };
+
+/** The curve of a process next to the points. The fields follow what the axes ask for. */
+function modelField() {
+  const box = el("div", {}), said = el("p", { className: "note", ariaLive: "polite" });
+  let shown = null;
+  const show = () => {
+    const model = info.free.model, kind = settings.xy_model;
+    const key = JSON.stringify([kind, model && [model.poles, model.from, model.to, model.elements]]);
+    said.textContent = model?.why ? model.why + "." : MODEL_NOTES[kind] || "";
+    said.hidden = !kind;
+    if (key === shown || kind && !model) return;
+    shown = key;
+    if (!kind) return box.replaceChildren();
+    const pole = (label, setting, now) => {
+      const list = el("select", { onchange: () => change({ [setting]: list.value }) }, ...model.poles.map(([family, poles]) =>
+        el("optgroup", { label: family }, ...poles.map(([name, value]) => el("option", { value }, name)))));
+      list.value = now;
+      return field(label, list);
+    };
+    const coefficient = element => {
+      const input = el("input", { type: "number", min: 0, max: 10000, step: "any", placeholder: "Ex. 0,1", value: settings.xy_d[element] ?? "", oninput: () => {
+        const { [element]: gone, ...others } = settings.xy_d;
+        const value = input.valueAsNumber;
+        input.ariaInvalid = Boolean(input.value) && !(value >= 0);
+        change({ xy_d: value >= 0 ? { ...others, [element]: value } : others }, 400);
+      } });
+      return field(`D de ${element}`, input);
+    };
+    box.replaceChildren(...(kind === "mix" ? [pole("De", "xy_from", model.from), pole("À", "xy_to", model.to)]
+      : [pole("Composition de départ", "xy_from", model.from),
+        el("div", { className: "pairs" }, ...model.elements.map(coefficient)),
+        model.elements.length ? el("p", { className: "note" }, "D : coefficient de partage entre les minéraux et le liquide, moyenne de leurs proportions. Sous 1, l’élément reste dans le liquide.") : null,
+        range(kind === "crystals" ? "Cristallisé jusqu’à" : "Fondu jusqu’à", settings.xy_until, [0.05, 0.95, 0.05],
+          v => change({ xy_until: v }, 250), v => `${Math.round(100 * v)} %`)].filter(Boolean)));
+  };
+  sync.push(show);
+  const chosen = selectField("Courbe d’un modèle", "xy_model", MODELS);
+  show();
+  return el("div", {}, chosen, box, said);
 }
 
 function mapField() {

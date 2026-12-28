@@ -1011,6 +1011,30 @@ Fichiers qui ont servi à ces essais, tous en accès libre sur Zenodo (numéro d
 15471723 et 23919092 (Bruker), 21415547 et 17414107 (scanners), 6349264 (microsonde JEOL), 7516492 et 4593408 (microsonde et ablation laser),
 17122783 (zircons), 8290569 (WD-XRF). Aucune de leurs valeurs n'est copiée ici : les tests utilisent des fichiers inventés.
 
+### Courbes de modèle : mélange, cristallisation, fusion
+
+Sur « Deux axes au choix », une courbe montre ce que donnerait un processus, avec un repère
+par étape :
+
+| Modèle | Calcul | À donner |
+|---|---|---|
+| Mélange de deux compositions | `C = (1 − f) Ca + f Cb` ; un rapport isotopique est pondéré par la teneur de son élément | les deux compositions |
+| Cristallisation fractionnée (Rayleigh) | `C = C0 F^(D − 1)`, F : liquide restant | la composition de départ et D de chaque élément des axes |
+| Fusion partielle à l'équilibre | `C = C0 / (D + F (1 − D))`, F : part fondue | la source et D de chaque élément |
+
+Une composition est un échantillon, la moyenne d'un groupe ou une composition publiée
+(croûtes, manteaux, MORB…). La composition entière change, puis les axes la lisent comme un
+échantillon : une somme, un rapport ou un indice (Mg#, Eu/Eu*) suit donc aussi. D reste le
+même tout au long. Une courbe qui passe par les points ne prouve pas le processus.
+
+```python
+from geochem.diagrams.free import xy
+from geochem.models import Model
+
+xy(df, x="Sr", y="87Sr/86Sr", model=Model("mix", df.iloc[0], df.iloc[7], names=("basalte", "granite")))
+xy(df, x="Rb", y="Sr", model=Model("crystals", df.iloc[0], d={"Rb": 0.1, "Sr": 1.8}, until=0.6))
+```
+
 ### Planche : plusieurs figures sur une page
 
 Sur la page, « Planche » range les figures choisies sur une seule page, avec a, b, c,

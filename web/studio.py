@@ -88,6 +88,7 @@ from geochem.diagrams.sediments import alteration_indices, herron_places, pettij
 from geochem.diagrams.normative import norm_basalt_places, rock_norm
 from geochem.diagrams.series import MAX_SIO2, fe_number_places, jensen_places, miyashiro_places, ti_v_places
 from geochem.calculated import calculated
+from geochem.models import KINDS as MODELS, Model, composition_of, needed_elements
 from geochem.formula import FormulaError, names_of, read
 from geochem.norm import NEEDED as NORM_NEEDS
 from geochem.minerals import amphibole_places, dark_mica_places, feldspar_shares, garnet_shares, olivine_places, pyroxene_shares, spinel_places, sulfide_shares, white_mica_places
@@ -276,6 +277,9 @@ WHY_NOT = {
     "constant": "Il faut au moins une colonne du tableau",
     "corners": "les trois sommets doivent être dans la même unité : ici {}",
     "together": "Aucune analyse n’a toutes ces valeurs",
+    "unmixed": "Aucun modèle ne calcule {}",
+    "pole": "La composition choisie ne donne pas {}",
+    "coefficient": "Donne le coefficient de partage de {}",
 }
 
 
@@ -306,7 +310,8 @@ def _rules(df) -> dict:
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
         **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y", "color_value"), lambda v: v is None or _readable(v, df)),
         "mean_reject": _flag, "signal_parts": _flag, "mean_order": _one_of("age", "table"),
-        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "color_scale": _one_of(None, "linear", "log"), "color_map": _one_of(*SCALES),
+        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "xy_model": _one_of(None, *MODELS), "xy_until": _within(0.01, 0.95),
+        **dict.fromkeys(("xy_from", "xy_to"), lambda v: v is None or _text(v) and len(v) <= 300), "color_scale": _one_of(None, "linear", "log"), "color_map": _one_of(*SCALES),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
         "profile_unit": _one_of("file", *PROFILE_UNITS),
@@ -362,7 +367,7 @@ def default_settings(df, group=None) -> dict:
         "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003, "iso_re": 1.0, "iso_os": 1.0,
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
-        "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "color_value": None, "color_scale": None, "color_map": "viridis",
+        "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "xy_model": None, "xy_from": None, "xy_to": None, "xy_d": {}, "xy_until": 0.5, "color_value": None, "color_scale": None, "color_map": "viridis",
         "mean_reject": True, "signal_parts": True, "mean_order": "age", "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
@@ -411,6 +416,8 @@ def clean_settings(given, defaults: dict, df) -> dict:
     for key, rules in (("column_points", GROUP_RULES), ("column_areas", AREA_RULES)):
         if isinstance(columns := given.get(key), dict):
             kept[key] = _styles({c: s for c, s in columns.items() if len(str(c)) <= 200}, rules)
+    if isinstance(shares := given.get("xy_d"), dict):
+        kept["xy_d"] = {e: d for e, d in shares.items() if len(str(e)) <= 3 and _within(0, 10000)(d)}
     if isinstance(units := given.get("column_units"), dict):
         kept["column_units"] = {c: u for c, u in units.items() if len(str(c)) <= 200 and u in PROFILE_UNITS}
     if isinstance(zones := given.get("zones"), dict):
@@ -439,6 +446,7 @@ FILTER = ("points", "hide_materials", "impossible", "totals", "total_min", "tota
 
 
 OTHERS = "Autres"
+MAX_POLES = 500                      # samples in a list
 
 
 def _stems(df) -> pd.Series | None:
@@ -721,7 +729,8 @@ class Studio:
             "group_options": [str(c) for c in group_columns(self.df)],
             "elements": [c for c in _chemistry_cols(df) if df[c].notna().any()],
             "numeric": _numeric_cols(df),
-            "free": {"names": names_of(df), "xy": list(default_axes(df) or ()), "density": list(_auto_xy(df, None, None)), "corners": list(default_corners(df) or ())},
+            "free": {"names": names_of(df), "xy": list(default_axes(df) or ()), "density": list(_auto_xy(df, None, None)), "corners": list(default_corners(df) or ()),
+                     "model": self._model(settings)[1]},
             "columns_of_profile": profile_columns(df), "isotopes": channels(df), "level_range": self._level_range(), "level_unit": self.dataset.level_unit or "",
             "profile_units": self._profile_units,
             "metals": metals_of(df, settings["background"]), "references": references_of(df),
@@ -1249,6 +1258,47 @@ class Studio:
         level = next((c for c in LEVELS if c in self.df.columns and self.df[c].notna().any()), None)
         return None if level is None else [float(self.df[level].min()), float(self.df[level].max())]
 
+    def _model(self, s) -> tuple[Model | None, dict | None]:
+        """The model to draw on the two axes, and what the page asks for it: the poles to choose from, the elements that need a coefficient."""
+        df, _, rows = self.table(s)
+        axes = [own or other for own, other in zip((s["xy_x"], s["xy_y"]), default_axes(df) or (None, None))]
+        if s["xy_model"] is None or None in axes:
+            return None, None
+        names = self._names(s).iloc[rows].reset_index(drop=True)
+        poles = {f"sample:{name}": name for name in names.unique() if name}
+        poles = dict(list(poles.items())[:MAX_POLES])
+        groups = {f"group:{g}": str(g) for g in sorted(df[s["group"]].dropna().astype(str).unique())} if s["group"] else {}
+        published = {f"standard:{key}": f"{STANDARDS[key].label}, {STANDARDS[key].reference}" for key in SPIDER_STANDARDS}
+
+        def composition(key):
+            kind, name = key.split(":", 1)
+            if kind == "standard":
+                return composition_of(STANDARDS[name].values), STANDARDS[name].name
+            mine = names == name if kind == "sample" else df[s["group"]].astype(str) == name
+            return df.select_dtypes("number")[mine.to_numpy()].mean(), name
+
+        known = {**groups, **poles, **published}
+        try:
+            across = read(axes[0], df).values
+            ends = [f"sample:{names[i]}" for i in (across.idxmin(), across.idxmax())] if across.notna().any() else []
+        except FormulaError:
+            ends = []
+        ends = [e if e in poles else next(iter(known)) for e in ends or [None, None]]
+        first, last = (own if own in known else other for own, other in zip((s["xy_from"], s["xy_to"]), ends))
+        said = {"from": first, "to": last, "elements": [], "why": None,
+                "poles": [[family, [[label, key] for key, label in found.items()]] for family, found in
+                          (("Moyenne d’un groupe", groups), ("Un échantillon", poles), ("Une composition publiée", published)) if found]}
+        try:
+            (start, a), (end, b) = composition(first), composition(last)
+            model = Model(s["xy_model"], start, end if s["xy_model"] == "mix" else None, s["xy_d"], s["xy_until"], (a, b))
+            if model.kind != "mix":
+                said["elements"] = needed_elements(df, *axes)
+                model.d = {e: d for e, d in s["xy_d"].items() if e in said["elements"]}
+            model.places(*axes, df)
+        except FormulaError as e:
+            return None, {**said, "why": _in_french(e)}
+        return model, said
+
     def _why_no_axes(self, name, df, s):
         """Never the fault of what is typed: the page says it beside the field."""
         if name == AXES:
@@ -1464,7 +1514,7 @@ class Studio:
         if name == SIGNAL:
             kw |= {"isotopes": s["columns"], "colors": palette_colors(s["palette"], 8), "limits": s["signal_parts"]}
         if name == AXES:
-            kw |= {k: s[f"xy_{k}"] for k in ("x", "y", "log_x", "log_y", "fit")}
+            kw |= {k: s[f"xy_{k}"] for k in ("x", "y", "log_x", "log_y", "fit")} | {"model": self._model(s)[0]}
         if name == "Altération météorique (A-CN-K, CIA)":
             kw["carbonates"] = s["cia_carbonates"]
         if name in NORMATIVE:
