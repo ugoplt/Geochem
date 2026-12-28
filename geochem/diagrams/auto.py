@@ -14,7 +14,7 @@ from . import (
     spider_pm, spider_morb,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
-    sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, hf_age,
+    sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, hf_age,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
@@ -114,6 +114,8 @@ def auto_plot_all(dataset: RecognizedDataset,
     _try("pb_pb_isotopes",  pb_pb)
     _try("rb_sr_isochron",  rb_sr_isochron, initial=dataset.initial)
     _try("sm_nd_isochron",  sm_nd_isochron, initial=dataset.initial)
+    _try("lu_hf_isochron",  lu_hf_isochron, initial=dataset.initial)
+    _try("re_os_isochron",  re_os_isochron, initial=dataset.initial)
     _try("hafnium_age",     hf_age, initial=dataset.initial)
 
     # ── Fertility

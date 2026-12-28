@@ -11,10 +11,13 @@ import pandas as pd
 # Decay constants per year, IUPAC-IUGS: Villa et al. (2015) and Villa et al. (2020)
 LAMBDA_87RB = 1.3972e-11
 LAMBDA_147SM = 6.524e-12
+LAMBDA_176LU = 1.867e-11                # Söderlund et al. (2004)
+LAMBDA_187RE = 1.666e-11                # Smoliar et al. (1996)
 
 # Chondritic reservoir today: Jacobsen & Wasserburg (1980), for 146Nd/144Nd = 0.7219
 CHUR_143ND_144ND = 0.512638
 CHUR_147SM_144ND = 0.1967
+CHUR_HF, CHUR_LU = 0.282785, 0.0336     # Bouvier et al. (2008)
 
 # Basaltic achondrites, Papanastassiou & Wasserburg (1969). A rock of the Earth cannot start
 # below: its age is wrong, or its Rb and Sr moved after it formed
@@ -29,6 +32,8 @@ SR, ND = "87Sr/86Sr", "143Nd/144Nd"
 _RB = 0.2783 / 85.4678                  # moles of 87Rb in a gram of Rb
 _SM = 0.1499 / 150.36                   # moles of 147Sm in a gram of Sm
 _ND = 0.23798 / 144.242                 # moles of 144Nd in a gram of Nd
+_LU = 0.02599 / 174.967                 # moles of 176Lu in a gram of Lu
+_HF = 0.1860 / 178.486                  # moles of 177Hf in a gram of Hf
 
 
 def rb_sr(rb, sr, ratio):
@@ -42,6 +47,11 @@ def sm_nd(sm, nd):
     return sm * _SM / (nd * _ND)
 
 
+def lu_hf(lu, hf):
+    """176Lu/177Hf from the concentrations."""
+    return lu * _LU / (hf * _HF)
+
+
 def growth(decay, age):
     """Daughter made per parent left, after `age` Ma."""
     return np.expm1(decay * age * 1e6)
@@ -51,6 +61,16 @@ def epsilon_nd(ratio, age=0):
     """Deviation from the chondrites of the same age, in parts per 10,000."""
     chur = CHUR_143ND_144ND - CHUR_147SM_144ND * growth(LAMBDA_147SM, age)
     return (ratio / chur - 1) * 1e4
+
+
+def chondrites(age):
+    """Their 176Hf/177Hf at this age (Ma)."""
+    return CHUR_HF - CHUR_LU * growth(LAMBDA_176LU, age)
+
+
+def epsilon_hf(ratio, age=0):
+    """Deviation of an initial 176Hf/177Hf from the chondrites of the same age (Ma), in parts per 10,000."""
+    return (ratio / chondrites(age) - 1) * 1e4
 
 
 def missing_for_age(df: pd.DataFrame, age, initial=()) -> list[str]:

@@ -199,7 +199,7 @@ class RecognizedDataset:
     def initial(self) -> set[str]:
         """Isotope columns of canonical_df() that already are at the age of the rock."""
         found = set()
-        for ratio in {c.canonical for c in self.columns} & {"87Sr/86Sr", "143Nd/144Nd", "eNd", HF, "eHf"}:
+        for ratio in {c.canonical for c in self.columns} & {"87Sr/86Sr", "143Nd/144Nd", "eNd", HF, "eHf", "187Os/188Os"}:
             columns = {c.raw_name: self._numbers(c.raw_name) for c in self.columns if c.canonical == ratio}
             if _INITIAL_RE.search(clean_text(self._best(columns))):
                 found.add(ratio)
@@ -274,7 +274,7 @@ class RecognizedDataset:
             if canon == "Rock_type":
                 data[canon] = _in_legend(data[canon])
 
-        for ratio in (*ISOCHRON_RATIOS, HF):
+        for ratio in ISOCHRON_RATIOS:
             if ratio in data:
                 data |= self._companions(ratio, canon_to_raws[ratio], data[ratio], file_comma)[0]
         if any(name in data for name in (*UPB_RATIOS, *DATED)):
@@ -325,7 +325,7 @@ class RecognizedDataset:
         if "%" in header:
             error *= values.abs() / 100
         # "7" for 0.000007: the header does not always say it
-        if (error / values).abs().median() < (1 if ratio in ("87Rb/86Sr", "147Sm/144Nd") else 0.05):
+        if (error / values).abs().median() < (0.05 if ratio in ("87Sr/86Sr", "143Nd/144Nd", HF) else 1):
             out[ratio + ERROR], headers[ERROR] = error, header
             header, found = beside(header, _CORRELATION_RE)
             if found:
@@ -425,10 +425,10 @@ def _best_column(found: dict[str, pd.Series]) -> str:
 
 
 # Ratios that make isochrons. canonical_df() adds what goes with them, under these names
-ISOCHRON_RATIOS = ("87Rb/86Sr", "87Sr/86Sr", "147Sm/144Nd", "143Nd/144Nd")
+ISOCHRON_RATIOS = ("87Rb/86Sr", "87Sr/86Sr", "147Sm/144Nd", "143Nd/144Nd", LU_HF, HF, "187Re/188Os", "187Os/188Os")
 MEASURED, ERROR, CORRELATION = " measured", " 2σ", " ρ"
 PB6U8, PB7U5, U8PB6, PB7PB6 = UPB_RATIOS = ("206Pb/238U", "207Pb/235U", "238U/206Pb", "207Pb/206Pb")
-COMPANIONS = {ratio + suffix for ratio in (*ISOCHRON_RATIOS, HF, *UPB_RATIOS) for suffix in (MEASURED, ERROR, CORRELATION)}
+COMPANIONS = {ratio + suffix for ratio in (*ISOCHRON_RATIOS, *UPB_RATIOS) for suffix in (MEASURED, ERROR, CORRELATION)}
 DATED = (*UPB_AGES, BEST_AGE, "Age")
 COMPANIONS |= {age + ERROR for age in DATED}
 

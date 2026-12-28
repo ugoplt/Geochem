@@ -2631,14 +2631,17 @@ function materialsField() {
 
 /** One line or several, and the errors the table does not give. */
 function isochronField() {
-  const [x, y] = current.endsWith("Rb-Sr") ? ["⁸⁷Rb/⁸⁶Sr", "⁸⁷Sr/⁸⁶Sr"] : ["¹⁴⁷Sm/¹⁴⁴Nd", "¹⁴³Nd/¹⁴⁴Nd"];
+  const [x, y] = { "Rb-Sr": ["⁸⁷Rb/⁸⁶Sr", "⁸⁷Sr/⁸⁶Sr"], "Sm-Nd": ["¹⁴⁷Sm/¹⁴⁴Nd", "¹⁴³Nd/¹⁴⁴Nd"],
+    "Lu-Hf": ["¹⁷⁶Lu/¹⁷⁷Hf", "¹⁷⁶Hf/¹⁷⁷Hf"], "Re-Os": ["¹⁸⁷Re/¹⁸⁸Os", "¹⁸⁷Os/¹⁸⁸Os"] }[current.slice(-5)];
+  const osmium = current.endsWith("Re-Os");
   const percent = (ratio, key, min, max) => {
     const input = el("input", { type: "number", min, max, step: "any", value: settings[key], oninput: () =>
       input.value !== "" && input.validity.valid && change({ [key]: +input.value }, 400) });
     return field(`Incertitude sur ${ratio} (%, 2σ)`, input);
   };
   const given = el("p", { className: "note" }, "Incertitudes lues dans ton tableau.");
-  const assumed = el("div", {}, percent(x, "iso_x", 0.01, 20), percent(y, "iso_y", 0.0001, 1),
+  const assumed = el("div", {}, percent(x, osmium ? "iso_re" : "iso_x", 0.01, 20),
+    osmium ? percent(y, "iso_os", 0.01, 20) : percent(y, "iso_y", 0.0001, 1),
     el("p", { className: "note" }, "Supposées là où ton tableau n’en donne pas (colonne 2σ ou 2SE à droite du rapport). L’âge et le MSWD en dépendent."));
   sync.push(() => {
     given.hidden = !info.errors_given[current];
@@ -2848,7 +2851,7 @@ function titleField() {
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
                     "points", "zones", "named", "names_col", "density_x", "density_y", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
-                    "iso_by_group", "iso_x", "iso_y", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
+                    "iso_by_group", "iso_x", "iso_y", "iso_re", "iso_os", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {
   const file = el("input", { type: "file", accept: ".json", hidden: true, onchange: async () => {

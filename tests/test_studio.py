@@ -1903,3 +1903,20 @@ def test_figures_of_the_sulfides_and_of_the_white_micas():
     micas = "Point,SiO2,TiO2,Al2O3,FeO,MgO,Na2O,K2O\n" + "\n".join(f"m{i},{47 + i / 10},0.5,34,2,1.2,0.6,9.9" for i in range(4))
     seen = Studio.read("m.csv", micas.encode())
     assert seen.describe()["first"] == "Micas blancs (phengite, paragonite)" and "cuivre" in seen.why_not("Sulfures (Cu-Fe-S)", seen.settings)
+
+
+def test_isochrons_of_garnets_and_of_shales():
+    x = [0.012, 0.6, 1.4, 2.9]
+    garnets = Studio.read("g.csv", ("Sample,176Lu/177Hf,176Hf/177Hf\n" + "\n".join(f"g{i},{a},{0.28245 + a * 0.00806:.6f}" for i, a in enumerate(x))).encode())
+    d = garnets.describe()
+    assert d["first"] == "Isochrone Lu-Hf" and d["errors_given"] == {"Isochrone Lu-Hf": False}
+    assert garnets.why_not("Isochrone Re-Os", garnets.usable({})) == "Il manque 187Re/188Os"
+    shales = Studio.read("s.csv", ("Sample,187Re/188Os,187Os/188Os\n" + "\n".join(f"g{i},{100 * a + 90},{0.62 + a * 0.3:.4f}" for i, a in enumerate(x))).encode())
+    assert shales.describe()["first"] == "Isochrone Re-Os"
+    text = [drawn(shales, "Isochrone Re-Os", iso_os=e).axes[0].texts[0].get_text() for e in (0.5, 5)]
+    assert text[0] != text[1]
+
+
+def test_no_isochron_of_zircons():
+    grains = Studio.read("z.csv", b"Sample,Age (Ma),176Lu/177Hf,176Hf/177Hf\na,500,0.0005,0.2820\nb,510,0.001,0.2824\nc,520,0.002,0.2828\n")
+    assert "zircon" in grains.why_not("Isochrone Lu-Hf", grains.usable({}))

@@ -163,7 +163,7 @@ ALIASES = {
     "eNd": [name + time for name in ("end", "εnd", "epsilonnd", "epsilon_nd")
             for time in ("", "(t)", "(i)", "(0)", "_t", "_i", "_0")],
     "eSr": ["esr", "εsr", "epsilon_sr", "epsilonsr"],
-    "176Hf/177Hf": [], "176Lu/177Hf": [],
+    "176Hf/177Hf": [], "176Lu/177Hf": [], "187Re/188Os": [], "187Os/188Os": [],
     "eHf": [name + time for name in ("ehf", "εhf", "epsilonhf", "epsilon_hf")
             for time in ("", "(t)", "(i)", "(0)", "_t", "_i", "_0")],
 
@@ -271,7 +271,7 @@ TRACE_OXIDES = {
 
 ISOTOPE_RATIOS = ("87Sr/86Sr", "143Nd/144Nd",
                   "206Pb/204Pb", "207Pb/204Pb", "208Pb/204Pb",
-                  "87Rb/86Sr", "147Sm/144Nd", "176Hf/177Hf", "176Lu/177Hf",
+                  "87Rb/86Sr", "147Sm/144Nd", "176Hf/177Hf", "176Lu/177Hf", "187Re/188Os", "187Os/188Os",
                   "206Pb/238U", "207Pb/235U", "238U/206Pb", "207Pb/206Pb")
 
 for _ratio in ISOTOPE_RATIOS:

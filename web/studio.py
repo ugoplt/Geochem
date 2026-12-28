@@ -279,7 +279,7 @@ def _rules(df) -> dict:
         "font_size": _within(6, 18), "label_size": _within(6, 20), "tick_size": _within(6, 18),
         "grid": _flag, "legend_loc": _one_of(*LEGEND_PLACES), "legend_size": _within(6, 16),
         "clr": _flag, "age": lambda v: v is None or _within(0, EARTH_AGE)(v), "age_column": _flag,
-        "iso_by_group": _flag, "iso_x": _within(0.01, 20), "iso_y": _within(0.0001, 1),
+        "iso_by_group": _flag, "iso_x": _within(0.01, 20), "iso_y": _within(0.0001, 1), "iso_re": _within(0.01, 20), "iso_os": _within(0.01, 20),
         "upb_fit": _one_of(*FITS), "upb_68": _within(0.01, 50), "upb_76": _within(0.01, 50),
         "spec_by_group": _flag, "spec_curve": _one_of("kde", "pdp", None), "spec_peaks": _flag, "spec_youngest": _one_of(*YOUNGEST, None),
         "spec_cutoff": _within(1, EARTH_AGE), "spec_discordance": lambda v: v is None or _within(0.1, 100)(v),
@@ -339,7 +339,7 @@ def default_settings(df, group=None) -> dict:
         "legend_loc": "best", "legend_size": 9,
         "elements": [], "clr": False, "age": None, "age_column": False,
         "norm_ree": "PAAS_McLennan1989", "norm_spider": "CI_Palme2014",
-        "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003,
+        "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003, "iso_re": 1.0, "iso_os": 1.0,
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
         "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None,
@@ -776,7 +776,12 @@ class Studio:
     # ── Isochrons ──
 
     def _points(self, name, df, s):
-        return isochron_data(df, name.removeprefix("Isochrone "), self.initial, s["iso_x"], s["iso_y"])
+        return isochron_data(df, name.removeprefix("Isochrone "), self.initial, *self._assumed(name, s))
+
+    @staticmethod
+    def _assumed(name, s):
+        """The errors of both ratios, in %, where the table gives none."""
+        return (s["iso_re"], s["iso_os"]) if name.endswith("Re-Os") else (s["iso_x"], s["iso_y"])
 
     def _why_no_hafnium(self, df):
         if not has_hafnium(df):
@@ -791,9 +796,11 @@ class Studio:
         parent, daughter, _, elements, _ = SYSTEMS[name.removeprefix("Isochrone ")]
         try:
             points = self._points(name, df, s)
-        except ValueError:
-            if parent not in df and not set(elements) <= set(df):
-                return f"Il manque {parent}, ou {' et '.join(elements)}"
+        except ValueError as e:
+            if "zircon" in str(e):
+                return "Trop peu de Lu pour une isochrone : un zircon se date par U-Pb"
+            if parent not in df and not (elements and set(elements) <= set(df)):
+                return f"Il manque {parent}" + (f", ou {' et '.join(elements)}" if elements else "")
             return (f"Il faut le {daughter} mesuré, pas l'initial" if daughter in df
                     else f"Il manque {daughter}")
         if s["group"]:
@@ -1294,8 +1301,7 @@ class Studio:
         if name == "Sr-Nd":
             kw |= {"age": self._age(s), "initial": self.initial}
         if name.startswith("Isochrone"):
-            kw |= {"by_group": s["iso_by_group"], "x_error": s["iso_x"], "y_error": s["iso_y"],
-                   "initial": self.initial}
+            kw |= {"by_group": s["iso_by_group"], "initial": self.initial} | dict(zip(("x_error", "y_error"), self._assumed(name, s)))
         if name in CONCORDIAS:
             kw |= {"fit": s["upb_fit"], "by_group": s["iso_by_group"], "error_68": s["upb_68"], "error_76": s["upb_76"]}
         if name == HAFNIUM:
