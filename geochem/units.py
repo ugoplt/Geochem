@@ -32,19 +32,22 @@ _SPELLINGS = {
     "ppm": ("ppm", "mg/kg", "ug/g", "g/t", "mg_per_kg", "ug_per_g", "g_per_t"),
     "ppb": ("ppb", "ng/g", "ug/kg", "mg/t", "ug_per_kg", "microg_per_kg", "ng_per_g"),
     "ppt": ("ppt", "pg/g", "ng/kg", "ng_per_kg"),
-    "g/L": ("g/l", "gl-1"), "mg/L": ("mg/l", "mgl-1", "mg_l", "mg_per_l"),
-    "µg/L": ("ug/l", "ugl-1", "ug_l", "ug_per_l", "mkg/l", "mcg/l"), "ng/L": ("ng/l", "ngl-1"),
+    "g/L": ("g/l", "gl-1"), "mg/L": ("mg/l", "mgl", "mgl-1", "mg_l", "mg_per_l"),
+    "µg/L": ("ug/l", "ugl", "ugl-1", "ug_l", "ug_per_l", "mkg/l", "mcg/l"), "ng/L": ("ng/l", "ngl", "ngl-1"),
     "meq/L": ("meq/l", "meql-1", "meq_l"), "mmol/L": ("mmol/l", "mmoll-1"), "µmol/L": ("umol/l", "umoll-1"),
 }
 _UNIT_OF = {s: unit for unit, spellings in _SPELLINGS.items() for s in spellings}
 
 _BRACKETED = re.compile(r"\s*[(\[]([^()\[\]]*)[)\]]")
-_TOKEN = (r"wt[_\s]?percent|wt[_\s]?pct|(?:mg|ug|microg|ng|g)_per_(?:kg|g|t|l)|m[kc]g/l|wt\.?\s*%|%\s*wt|wt|%|pct|ppm|ppb|ppt|"
+_TOKEN = (r"wt[_\s]?percent|wt[_\s]?pct|(?:mg|ug|microg|ng|g)_per_(?:kg|g|t|l)|[mun]gl(?!-)|m[kc]g/l|wt\.?\s*%|%\s*wt|wt|%|pct|ppm|ppb|ppt|"
           r"g/100\s*g|(?:g|mg|ug|ng|meq|mmol|umol)(?:/l|[\s.]l-1)|g/kg|mg/g|mg/kg|ug/kg|ng/kg|ug/g|ng/g|pg/g|mg/t|g/t")
 # after a separator ("Sr_ppm", "Mg24_ppm_mean"), or glued for unambiguous ones ("SiO2%")
 _TRAILING = re.compile(rf"(?:[\s_,;-]+({_TOKEN})|(wt\.?\s*%|%|ppm|ppb))(?:_(?:mean|median))?$")
 # "SiO2_%_ME_XRF26", "Dy_ppm_MS61L_REE": the code of the method, as ALS writes it
 _LAB_METHOD = re.compile(r"([\s_](?:%|pct|ppm|ppb|ppt))[\s_]+(?:[a-z]{1,4}[\s_-]+)?(?:\d?(?:xrf|icp|ms|aa|gra|vol|og|acd|ir)\d+[a-z]{0,3}|ogree|p?xrf|icp[-_]?(?:ms|oes|aes)?|inaa)(?:_ree)?$")
+# "Al_by_fusion", "Na by multi-acid": how the sample was dissolved or measured
+_BY_METHOD = re.compile(r"(?<=[a-z\d)])[\s_]+by[\s_]+(?:(?:lithium|sodium|na2o2)?[\s_]*(?:borate|peroxide)?[\s_]*fusion|(?:multi|four|4|three|3)[\s_-]*acids?|aqua[\s_-]*regia|cvaas?"
+                        r"|p?xrf|icp[-_]?(?:ms|oes|aes)|inaa|aas|fire[\s_-]*assay)$")
 # "Fe_ppm_m57", of iolite: "57fe_ppm"
 _ISOTOPE_LAST = re.compile(r"^([a-z]{1,2})((?:_[a-z%]+)?)_m(\d{1,3})$")
 # "%Fe", "Weight% SiO2" of CAMECA, and "ppm U" of SQUID
@@ -87,12 +90,12 @@ def split_unit(header) -> tuple[str, str | None]:
 
 def names_a_method(header) -> bool:
     """True for "SiO2_%_ME_XRF26" and "Zr_ICPMS"."""
-    return bool(_LAB_METHOD.search(clean_text(header)) or re.search(r"[_\s(](?:icp[-_]?(?:ms|oes|aes)?|p?xrf|inaa)\)?$", _split(clean_text(header))[0]))
+    return bool(_LAB_METHOD.search(clean_text(header)) or _BY_METHOD.search(clean_text(header)) or re.search(r"[_\s(](?:icp[-_]?(?:ms|oes|aes)?|p?xrf|inaa)\)?$", _split(clean_text(header))[0]))
 
 
 def _split(s: str) -> tuple[str, str | None]:
     """What is before and after the unit, and the unit as it is written."""
-    s = _LAB_METHOD.sub(r"\1", s)
+    s = _BY_METHOD.sub("", _LAB_METHOD.sub(r"\1", s))
     if s.endswith("_mass"):                      # mass %, beside the atomic %
         return s.removesuffix("_mass"), "wt%"
     for m in _BRACKETED.finditer(s):

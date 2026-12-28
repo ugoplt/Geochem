@@ -18,7 +18,8 @@ from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, p
 # Which canonical names belong to which geochemical group
 MAJOR_OXIDES = {"SiO2","TiO2","Al2O3","Fe2O3","FeO","Fe2O3T","FeOT","MnO","MgO","CaO","Na2O","K2O","P2O5","Cr2O3","NiO","LOI","Total"}
 REE = {"La","Ce","Pr","Nd","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu"}
-ISOTOPES = {*ISOTOPE_RATIOS, "eNd", "eSr"}
+ISOTOPES = {*ISOTOPE_RATIOS, "eNd", "eSr", "eHf"}
+HF, LU_HF = "176Hf/177Hf", "176Lu/177Hf"
 LEVELS = ("Depth", "Height")
 METADATA = {"Sample","Latitude","Longitude","Altitude","Rock_type","Age", BEST_AGE, *UPB_AGES, "pH", "EC", *LEVELS}
 TRACES = set(ALIASES.keys()) - MAJOR_OXIDES - REE - ISOTOPES - METADATA
@@ -198,7 +199,7 @@ class RecognizedDataset:
     def initial(self) -> set[str]:
         """Isotope columns of canonical_df() that already are at the age of the rock."""
         found = set()
-        for ratio in {c.canonical for c in self.columns} & {"87Sr/86Sr", "143Nd/144Nd", "eNd"}:
+        for ratio in {c.canonical for c in self.columns} & {"87Sr/86Sr", "143Nd/144Nd", "eNd", HF, "eHf"}:
             columns = {c.raw_name: self._numbers(c.raw_name) for c in self.columns if c.canonical == ratio}
             if _INITIAL_RE.search(clean_text(self._best(columns))):
                 found.add(ratio)
@@ -273,7 +274,7 @@ class RecognizedDataset:
             if canon == "Rock_type":
                 data[canon] = _in_legend(data[canon])
 
-        for ratio in ISOCHRON_RATIOS:
+        for ratio in (*ISOCHRON_RATIOS, HF):
             if ratio in data:
                 data |= self._companions(ratio, canon_to_raws[ratio], data[ratio], file_comma)[0]
         if any(name in data for name in (*UPB_RATIOS, *DATED)):
@@ -372,7 +373,7 @@ class RecognizedDataset:
         return "\n".join(lines)
 
 
-_INITIAL_RE = re.compile(r"(?:[)\]_\s(](?:initial|init|i|t)|(?<=sr|nd|pb)(?:initial|i|t))[)\]]?[a-g]?$")
+_INITIAL_RE = re.compile(r"(?:[)\]_\s(](?:initial|init|i|t)|(?<=sr|nd|pb|hf)(?:initial|i|t))[)\]]?[a-g]?$")
 
 
 # "0-2", "2 – 4", "4 à 6"
@@ -425,7 +426,7 @@ def _best_column(found: dict[str, pd.Series]) -> str:
 ISOCHRON_RATIOS = ("87Rb/86Sr", "87Sr/86Sr", "147Sm/144Nd", "143Nd/144Nd")
 MEASURED, ERROR, CORRELATION = " measured", " 2σ", " ρ"
 PB6U8, PB7U5, U8PB6, PB7PB6 = UPB_RATIOS = ("206Pb/238U", "207Pb/235U", "238U/206Pb", "207Pb/206Pb")
-COMPANIONS = {ratio + suffix for ratio in ISOCHRON_RATIOS + UPB_RATIOS for suffix in (MEASURED, ERROR, CORRELATION)}
+COMPANIONS = {ratio + suffix for ratio in (*ISOCHRON_RATIOS, HF, *UPB_RATIOS) for suffix in (MEASURED, ERROR, CORRELATION)}
 DATED = (*UPB_AGES, BEST_AGE, "Age")
 COMPANIONS |= {age + ERROR for age in DATED}
 
@@ -639,6 +640,7 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     else:
         text = raw.decode("utf-8", errors="replace")
 
+    text = text.replace("\r\n", "\n").replace("\r", "\n")          # an old Mac ends its lines with \r alone
     instruments.refuse_text(text)
     if (concentrations := instruments.glitter(text)) is not None:
         return concentrations
@@ -1218,4 +1220,42 @@ def _read(path: str | Path, sheet: str | None = None) -> RecognizedDataset:
         if wide := table.attrs.pop("wide", None):
             dataset.notes.append("Cellules laissées de côté, à droite du dernier en-tête, lignes : "
                                  + ", ".join(map(str, wide[:10])) + ("…" if len(wide) > 10 else ""))
-    return dataset
+    return _marks_of_databases(dataset)
+
+
+# -9999, -8888 and -7777 of the USGS: no data, not measured, not reported
+_MISSING = (-999, -999.25, -99999, -999999, *(-1111 * k for k in range(1, 10)))
+
+
+def _marks_of_databases(dataset: RecognizedDataset) -> RecognizedDataset:
+    """
+    "-9999" for what is missing, and "-0.1" for "<0.1", as geological surveys write them.
+
+    Small negative values are also what a probe or a laser gives around zero. They are all
+    different then, where the same limits come back.
+    """
+    numbers = {c.raw_name: pd.to_numeric(dataset.df[c.raw_name], errors="coerce") for c in dataset.columns
+               if c.canonical not in ("Sample", "Rock_type")}
+    empty = {raw: v.isin(_MISSING) for raw, v in numbers.items()}
+    empty = {raw: v for raw, v in empty.items() if v.any()}
+    amounts = [c.raw_name for c in dataset.columns if _canonical_unit(c.canonical) in ("wt%", "ppm") and c.canonical not in ("LOI", "Total")]
+    below = {raw: numbers[raw].where((numbers[raw] < 0) & ~numbers[raw].isin(_MISSING)) for raw in amounts}
+    below = {raw: v for raw, v in below.items() if v.notna().any()}
+    count, different = sum(int(v.notna().sum()) for v in below.values()), sum(v.nunique() for v in below.values())
+    if count < 3 or different > 0.7 * count:
+        below = {}
+    if not empty and not below:
+        return dataset
+    df = dataset.df.copy()
+    for raw, cells in empty.items():
+        df[raw] = df[raw].mask(cells)
+    for raw, limits in below.items():
+        df[raw] = df[raw].astype(object).where(limits.isna(), "<" + (-limits).map("{:g}".format))
+    notes = list(dataset.notes)
+    if empty:
+        written = sorted({f"{v:g}" for raw, cells in empty.items() for v in numbers[raw][cells]})
+        notes.append(f"Cases vidées : {' et '.join(written)} y marque une valeur absente")
+    if below:
+        shown = f"{next(iter(below.values())).dropna().iloc[0]:g}"
+        notes.append(f"{count} teneurs négatives lues comme des limites de détection : {shown} pour « <{shown[1:]} »")
+    return replace(dataset, df=df, notes=notes)

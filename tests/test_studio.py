@@ -26,7 +26,7 @@ from stress_test import _load, gen_datasets
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
 import accueil                                                            # noqa: E402
-from studio import CONCORDIAS, EXAMPLES, MINERALS, OPTIONS, RECOGNIZED, ROCK_PLACES, SPECTRUM, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
+from studio import CONCORDIAS, EXAMPLES, MINERALS, OPTIONS, RECOGNIZED, ROCK_PLACES, HAFNIUM, SPECTRUM, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -126,7 +126,7 @@ def test_published_examples(name, rows, group, families):
     d = studio.describe()
     assert d["rows"] == rows and d["settings"]["group"] == group and d["first"] == "TAS"
     assert families <= {x["family"] for x in d["diagrams"] if not x["why"]}
-    assert all(x["why"] is None for x in d["diagrams"] if x["family"] in families and x["name"] not in (*CONCORDIAS, SPECTRUM))
+    assert all(x["why"] is None for x in d["diagrams"] if x["family"] in families and x["name"] not in (*CONCORDIAS, SPECTRUM, HAFNIUM))
     assert studio.why_not("Sr/Y vs (La/Yb)N", studio.settings) is None
     assert studio.draw("TAS", {}, "png", 50).startswith(b"\x89PNG")
 
@@ -1855,3 +1855,19 @@ def test_the_page_hides_the_settings_of_points_where_there_are_none(rocks):
         assert rocks.draw(name, {**rocks.settings, "group": None}, "png") == rocks.draw(name, rocks.settings, "png"), name
     for name in listed["OWN_COLORS"]:
         assert rocks.draw(name, {**rocks.settings, "palette": "Tol bright"}, "png") == rocks.draw(name, rocks.settings, "png"), name
+
+
+def test_hafnium_of_zircons():
+    head = "Sample,Preferred_Age,176Hf_177Hf_ratio,176Hf_177Hf_2sigma,176Lu_177Hf_ratio\n"
+    rows = "".join(f"{'AB'[i % 2]},{500 + 40 * i},{0.2823 - i * 1e-5:.6f},0.00005,0.001\n" for i in range(8))
+    grains = table(head + rows)
+    name = "Manteau ou croûte recyclée (εHf, âge)"
+    assert grains.why_not(name, grains.usable({})) is None
+    assert "1 Ga" in {t.get_text() for t in drawn(grains, name).axes[0].texts} and "1 Ga" not in {t.get_text() for t in drawn(grains, name, hf_crust=False).axes[0].texts}
+    assert {"εHf(t)", "Hf TDM2 (Ma)"} <= set(grains.calculated(grains.usable({}))[0])
+    without = table(head.replace("176Lu_177Hf_ratio", "Note") + rows)
+    assert "176Lu/177Hf" in without.why_not(name, without.usable({}))
+    today = table("Sample,Age (Ma),eHf\nA,500,-3\nB,600,-4\nC,700,-5\n")
+    assert "d'aujourd'hui" in today.why_not(name, today.usable({}))
+    given = table("Sample,Age (Ma),eHf(t)\nA,500,-3\nB,600,-4\nC,700,-5\n")
+    assert given.why_not(name, given.usable({})) is None

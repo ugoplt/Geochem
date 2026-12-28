@@ -161,7 +161,7 @@ def names_of(df: pd.DataFrame) -> list[str]:
 
 def _in_print(name: str) -> str:
     """'SiO2' → 'SiO$_2$', '87Sr/86Sr' → '$^{87}$Sr/$^{86}$Sr'."""
-    if name in ("eNd", "eSr"):
+    if name in ("eNd", "eSr", "eHf"):
         return "ε" + name[1:]
     if name in ("FeOT", "Fe2O3T"):
         return "FeO$_T$" if name == "FeOT" else "Fe$_2$O$_{3T}$"

@@ -105,3 +105,77 @@ def test_a_wide_table_opens_quickly(tmp_path):
     start = time.perf_counter()
     df = loaded(tmp_path, header, *rows).canonical_df()
     assert df[list(names)].notna().all().all() and time.perf_counter() - start < 5
+
+
+# ── Waters and marks of what is missing ─────────────────────────────────────────
+
+@pytest.mark.parametrize("header, name, unit", [
+    ("Ca_mgL", "Ca", "mg/L"), ("Alk_HCO3_mgL", "HCO3", "mg/L"), ("Hg_ngL", "Hg", "ng/L"), ("As_ugL", "As", "µg/L"), ("As_T_mgL", "As", "mg/L"),
+    ("SO4_mgL", "SO4", "mg/L"), ("Zn µgL", "Zn", "µg/L")])
+def test_units_of_waters_without_a_slash(header, name, unit):
+    assert (recognize(header), split_unit(header)[1]) == (name, unit)
+
+
+@pytest.mark.parametrize("header", ["U_As_T_mgL", "U_Hg_ngL", "U_Ca_mgL"])
+def test_unfiltered_arsenic_is_not_uranium(header):
+    assert recognize(header) is None
+
+
+@pytest.mark.parametrize("header", ["Cond_µScm", "FCond_µScm", "Specific conductance (µS/cm)", "Sp. Cond. (uS/cm)", "EC (µS/cm)"])
+def test_conductivity(header):
+    assert recognize(header) == "EC"
+
+
+def test_the_middle_of_an_interval():
+    assert recognize("Midpoint_depth") == "Depth"
+
+
+def test_old_mac_line_ends(tmp_path):
+    path = tmp_path / "mac.csv"
+    path.write_bytes(b"Sample,SiO2,MgO,CaO\ra,50,8,10\rb,52,7,9\r")
+    assert geochem.load(path).canonical_df()["SiO2"].tolist() == [50, 52]
+
+
+def test_9999_and_minus_the_limit(tmp_path):
+    """The USGS writes -9999 for what is missing, and -0.1 for "<0.1"."""
+    data = loaded(tmp_path, "Sample,LAT,LONG,Ca_mgL,F_mgL,Br_mgL,Zn_mgL", "a,44.9,-115.2,4.33,-0.1,-0.05,-9999", "b,44.8,-115.4,14.8,-0.1,0.2,0.003",
+                  "c,44.7,-115.3,-9999,0.3,-0.05,-0.001", "d,44.7,-9999,5.1,0.2,-0.05,0.002")
+    df = data.canonical_df()
+    assert df["Ca"].isna().tolist() == [False, False, True, False] and df["Zn"].isna().tolist() == [True, False, False, False]
+    assert df["F"].tolist() == [.05, .05, .3, .2] and df["Br"].tolist() == pytest.approx([.025, .2, .025, .025]) and df["Zn"][2] == .0005
+    assert df["Longitude"].tolist()[:3] == [-115.2, -115.4, -115.3] and pd.isna(df["Longitude"][3])
+    assert any("-9999" in n for n in data.notes) and any("négati" in n for n in data.notes)
+
+
+def test_noise_around_zero_stays(tmp_path):
+    """A probe gives small negative values, all different: they are no limits."""
+    data = loaded(tmp_path, "Point,SiO2,MgO,K2O", "a,50,8,-0.011", "b,51,7,0.004", "c,50,8,-0.007", "d,51,7,-0.002")
+    assert data.canonical_df()["K2O"].tolist() == [-.011, .004, -.007, -.002]
+
+
+def test_the_method_after_by():
+    assert [recognize(h) for h in ("Ba_by_fusion", "Na_by_multi-acid", "Zn by ICP-MS", "Fe2O3 by XRF")] == ["Ba", "Na", "Zn", "Fe2O3"]
+
+
+SEDIMENT = "Sample,Al_by_fusion,Ca_by_fusion,Fe_by_fusion,K_by_fusion,Mg_by_fusion,Na_by_multi-acid,P_by_fusion,Ti_by_fusion,Ba_by_fusion,Zr_by_fusion,Mn_by_multi-acid"
+
+
+def test_majors_in_percent_beside_traces_in_ppm(tmp_path):
+    """Nothing says the units, but no sediment holds 7 ppm of aluminium with 130 ppm of zirconium."""
+    data = loaded(tmp_path, SEDIMENT, "a,7.7,1.7,4.6,1.5,1.9,2.1,0.09,0.4,500,129,800", "b,7.2,1.6,4.1,1.4,1.7,2.0,0.08,0.38,480,140,750")
+    df = data.canonical_df()
+    assert df["Al"][0] == 77000 and df["P"][0] == 900 and df["Ti"][0] == 4000 and df["Ba"][0] == 500 and df["Mn"][0] == 800
+    assert any("lues en %" in n and "Al_by_fusion" in n and "Ba_by" not in n for n in data.notes)
+
+
+def test_a_pure_mineral_and_a_water_stay_as_they_are(tmp_path):
+    head = "Sample,Al,Ca,Fe,K,Mg,Na,Ti,Ba,Zr"
+    assert loaded(tmp_path, head, "quartz,45,6,3,8,1,12,9,0.2,0.1", "quartz2,40,5,2,9,1,14,8,0.3,0.1").canonical_df()["Al"][0] == 45
+    assert loaded(tmp_path, head, "zircon,12,5,4,2,1,3,15,1,480000", "zircon2,10,6,4,2,1,3,14,1,481000").canonical_df()["Al"][0] == 12
+    assert loaded(tmp_path, head, "well,0.02,12,0.1,1,3,10,0.001,60,0.01", "well2,0.01,14,0.1,1,4,9,0.001,50,0.02").canonical_df()["Al"][0] == .02
+
+
+def test_the_other_codes_of_the_usgs(tmp_path):
+    """-8888, -7777: not measured, not reported."""
+    df = loaded(tmp_path, "Sample,SiO2,Zn (ppm),Pb (ppm)", "a,50,-8888,12", "b,51,-8888,-7777", "c,52,80,-1111", "d,53,-8888,10").canonical_df()
+    assert df["Zn"].isna().tolist() == [True, True, False, True] and df["Pb"].isna().tolist() == [False, True, True, False]

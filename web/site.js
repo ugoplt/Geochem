@@ -877,6 +877,7 @@ new ResizeObserver(() => { if (view.scale !== 1) lookAt(view.scale, view.x, view
 // A click on the log, or a slide along it, opens a small window to say what is there.
 // It writes in the same settings as the boxes of the panel, one line per layer.
 
+const HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)";
 const LOG = "Log stratigraphique";
 const KINDS = { beds: ["Roche", "Roches"], facies: ["Faciès", "Faciès"], ages: ["Âge", "Âges"], layers: ["Autre", "Âges"], marks: ["Repère", "Repères"] };
 const COMMON = ["argile", "silt", "sable", "grès", "marne", "calcaire", "craie", "dolomie"];     // first in the list of rocks, after those of the log
@@ -2110,6 +2111,8 @@ function ownField() {
   if (current === "Seuils écologiques (TEC, PEC)") return thresholdField();
   if (current === "Eau potable (UE, OMS)") return drinkingField();
   if (current.startsWith("Spectre d'âges")) return spectrumField();
+  if (current === HAFNIUM) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[HAFNIUM]),
+    check("Lignes de la croûte", "hf_crust", undefined, "Le chemin d’une croûte moyenne (¹⁷⁶Lu/¹⁷⁷Hf = 0,015) sortie du manteau tous les 500 millions d’années."));
   if (current in FIGURE_NOTES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]));
   if (current === "Gibbs") return el("div", {}, el("p", { className: "note" },
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
@@ -2278,6 +2281,7 @@ const FIGURE_NOTES = {
   "Nom des amphiboles calciques (Si, Mg#)": "Seules les amphiboles calciques sont tracées. Fe³⁺ n’est pas mesuré à la microsonde : c’est le milieu entre le minimum et le maximum que la formule permet (Leake et al. 1997). Le nom de chaque analyse est dans le tableau à télécharger.",
   "Micas noirs (phlogopite, annite)": "Le côté droit est riche en fer, le haut en aluminium. Tout le fer est compté ensemble. Les micas blancs sont laissés de côté.",
   "Grès (Pettijohn)": "Fait pour des grès. Une roche magmatique y tombe aussi quelque part, sans que ce nom ait un sens.",
+  [HAFNIUM]: "L’hafnium des zircons dit d’où venait leur magma. Près de la ligne du manteau, il vient d’en sortir. Sous zéro (CHUR), une vieille croûte a refondu, et les lignes grises donnent l’époque où elle avait quitté le manteau.",
   "Spectre d'âges U-Pb (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
   "Contexte des granites (Rb, Y + Nb)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
   "Contexte des granites (Nb, Y)": GRANITE_NOTE + "Arc et collision ne sont pas séparés ici. Tirets : limite haute des granites de dorsale anormale.",
@@ -2841,7 +2845,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "cia_carbonates", "norm_plutonic", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {
@@ -2931,7 +2935,7 @@ function buildPanel() {
       rangeField("Taille des noms d’axes", "label_size", [6, 20, 1]),
       rangeField("Taille des graduations", "tick_size", [6, 18, 1]),
       check("Grille", "grid"),
-      besidesLog(selectField("Légende", "legend_loc", [["Au mieux", "best"], ["En haut à droite", "upper right"], ["En haut à gauche", "upper left"],
+      besidesLog(selectField("Légende", "legend_loc", [["Au mieux", "best"], ["À côté", "outside"], ["En haut à droite", "upper right"], ["En haut à gauche", "upper left"],
         ["En bas à droite", "lower right"], ["En bas à gauche", "lower left"]])),
       rangeField("Taille de la légende", "legend_size", [6, 16, 1])),
     cleaningFold(),

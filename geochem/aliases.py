@@ -162,6 +162,9 @@ ALIASES = {
     "eNd": [name + time for name in ("end", "εnd", "epsilonnd", "epsilon_nd")
             for time in ("", "(t)", "(i)", "(0)", "_t", "_i", "_0")],
     "eSr": ["esr", "εsr", "epsilon_sr", "epsilonsr"],
+    "176Hf/177Hf": [], "176Lu/177Hf": [],
+    "eHf": [name + time for name in ("ehf", "εhf", "epsilonhf", "epsilon_hf")
+            for time in ("", "(t)", "(i)", "(0)", "_t", "_i", "_0")],
 
     # ── METADATA ──────────────────────────────────────────────────────────────
     "Sample": [
@@ -267,7 +270,7 @@ TRACE_OXIDES = {
 
 ISOTOPE_RATIOS = ("87Sr/86Sr", "143Nd/144Nd",
                   "206Pb/204Pb", "207Pb/204Pb", "208Pb/204Pb",
-                  "87Rb/86Sr", "147Sm/144Nd",
+                  "87Rb/86Sr", "147Sm/144Nd", "176Hf/177Hf", "176Lu/177Hf",
                   "206Pb/238U", "207Pb/235U", "238U/206Pb", "207Pb/206Pb")
 
 for _ratio in ISOTOPE_RATIOS:
@@ -317,7 +320,7 @@ _AGE_RE = re.compile(r"[aâ]ge[\s_]*(\(?ma\)?)?$")
 # Not the depth of the water, nor the bottom of an interval whose top is there too.
 _LEVEL_RE = re.compile(
     r"(?:(?P<up>(?:strat(?:igraphic|\.)?\s*)?height|hauteur|c[oô]te)"
-    r"|(?:(?:mid|mean|average|top|sample|sampling|sediment|core|soil)[\s_-]*)?depth(?:[\s_-]*(?:top|mid))?"
+    r"|(?:(?:mid(?:point)?|mean|average|top|sample|sampling|sediment|core|soil)[\s_-]*)?depth(?:[\s_-]*(?:top|mid))?"
     r"|profondeur|prof\.?|(?P<along>(?:core[\s_-]*)?position))"
     r"[\s_]*[(\[]?(?P<unit>mm|cm|m|ft|mbsf|cmbsf|mcd|mbgs|cmbgs)?[)\]]?$")
 _LEVEL_UNITS = ("mbsf", "cmbsf", "mcd")
@@ -432,7 +435,9 @@ def recognize(raw: str) -> str | None:
     LA-ICP-MS pattern → typing errors in plain words.
     """
     name, unit = split_unit(raw)
-    if re.match(r"(ec|conductivit[yeé]+)\s*[(\[]?\s*[um]?s[/.\s]*[cm]*m(-1)?[)\]]?$", name):
+    if unit and unit.endswith("/L"):                             # "As_T", "Alk_HCO3"
+        name = re.sub(r"^alk(?:alinity)?[\s_]+(?=hco3)|[\s_]+t(?:ot(?:al)?)?$", "", name)
+    if re.match(r"(ec|(?:[flc]|(?:sp(?:ec(?:ific)?)?|field|lab)[\s_.]*)?cond\.?(?:uctance)?|conductivit[yeé]+)[\s_]*[(\[]?\s*[um]?s[/.\s]*[cm]*m(-1)?[)\]]?$", name):
         return "EC"                                              # "EC (µS/cm)"
     if corrected := re.match(r"(?:pb)?20[478](?:pb)?[\s_-]*corr(?:ected)?[\s_]*(?=(?:pb)?20\d|(?:u)?23\d)", name):   # for common lead
         rest = name[corrected.end():]
@@ -441,6 +446,8 @@ def recognize(raw: str) -> str | None:
             return ratio
     if (ratio := _UNDERSCORED_RE.match(name)) and ratio[3] == "ratio":
         return _UPB.get((ratio[1], ratio[2]))
+    if hafnium := re.match(r"176(hf|lu)[_-]177hf(?:[\s_]ratio)?([\s_(]*(?:t|i|initial)\)?)?$", name):
+        return "176Hf/177Hf" if hafnium[1] == "hf" else None if hafnium[2] else "176Lu/177Hf"
     if re.match(r"loi[\s_(@]*\d{3,4}\s*(?:°?\s*c)?\)?$", name):          # "LOI 1000", the temperature
         return "LOI"
     if grain := recognize_grain_age(re.sub(r"(?<=\d{3}u)c(?=_)", "", clean_text(raw))):

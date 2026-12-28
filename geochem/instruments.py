@@ -18,7 +18,7 @@ from .aliases import ALIASES, OXIDES, oxide_fraction, recognize
 from .units import TO_PPM, clean_text, parse_unit, split_unit
 
 _NOT_ELEMENTS = {"Sample", "Latitude", "Longitude", "Altitude", "Rock_type", "Age", "pH", "EC", "Depth", "Height",
-                 "Total", "LOI", "eNd", "eSr"}
+                 "Total", "LOI", "eNd", "eSr", "eHf"}
 
 
 def _plain(text) -> str:
@@ -256,7 +256,7 @@ class Reading:
         self.bare = [c for c in df.columns if not said.get(c) and (name := _element(c)) is not None
                      and name not in OXIDES and oxide_fraction(c, name) == 1]
         self.elements = {c: _element(c) for c in self.bare if recognize(str(c)) or re.search(r"\d", str(c))}
-        for look in (self._stage, self._cations, self._column_of_units, self._title, self._limits, self._percent, self._halogens):
+        for look in (self._stage, self._cations, self._column_of_units, self._title, self._limits, self._majors, self._percent, self._halogens):
             look()
         self.elements = {c: name for c, name in self.elements.items() if c not in self.out}
 
@@ -334,6 +334,21 @@ class Reading:
         """Masses ("Fe_m57") with detection limits beside them are concentrations, not counts."""
         if sum(bool(_LIMIT_RE.search(clean_text(c))) for c in self.df.columns) >= 2:
             self._take("ppm", [c for c in self.bare if self.mapping.get(c) is None and re.search(r"\d", str(c))])
+
+    def _majors(self) -> None:
+        """
+        The major elements in %, the traces in ppm, and nobody says it. A soil or a rock with some
+        tens of ppm of zirconium holds more than 45 ppm of aluminium, of iron and of the others.
+        """
+        middle = {c: (_element(c), _values(self.df[c]).median()) for c in self.bare}
+        found = {name: value for name, value in middle.values() if value == value}
+        major = {name: found[name] for name in ("Al", "Fe", "Ca", "K", "Mg", "Na", "Si") if name in found}
+        if len(major) < 5 or max(major.values()) > 45 or not 5 < sum(major.values()) < 60 or \
+                not (found.get("Al", 0) > 0.5 and found.get("Fe", 0) > 0.2 and 20 < found.get("Zr", 0) < 5000):
+            return
+        columns = [c for c, (name, value) in middle.items() if name in major or name in ("Ti", "P", "S") and value < 5]
+        self._take("wt%", columns)
+        self.notes.append(f"Colonnes sans unité, lues en % d'après leurs valeurs : {', '.join(map(str, columns))}. Les autres sont en ppm")
 
     def _percent(self) -> None:
         """

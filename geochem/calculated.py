@@ -10,6 +10,7 @@ from .diagrams.major import TAS_FIELDS
 from .diagrams.sediments import cia
 from .diagrams.zircon import delta_fmq, ti_in_zircon
 from .formula import FormulaError, read
+from .hafnium import hafnium
 from .minerals import described
 from .norm import cipw
 
@@ -32,8 +33,8 @@ def tas_name(silica: pd.Series, alkalis: pd.Series) -> pd.Series:
     return names
 
 
-def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = False) -> pd.DataFrame:
-    """One row per row of df, one column per value that at least one analysis allows. carbonates : see sediments.cia(), plutonic : see norm.cipw()."""
+def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = False, initial=()) -> pd.DataFrame:
+    """One row per row of df, one column per value that at least one analysis allows. carbonates : see sediments.cia(), plutonic : see norm.cipw(), initial : see hafnium()."""
     zircon = _is_zircon(df)
     if df.attrs.get("water"):
         return pd.DataFrame(index=df.index)
@@ -62,4 +63,10 @@ def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = Fals
             found["T Ti-in-zircon (°C)"] = ti_in_zircon(df["Ti"])
         if {"Ce", "U", "Ti"} <= set(df):
             found["ΔFMQ"] = delta_fmq(df)
+    try:
+        grains = hafnium(df, initial)
+    except ValueError:                                     # no Hf isotopes, or no age
+        pass
+    else:
+        found |= {"εHf(t)": grains["value"], "Hf TDM (Ma)": grains["tdm"], "Hf TDM2 (Ma)": grains["tdm2"]}
     return pd.DataFrame(found, index=df.index).dropna(axis=1, how="all")

@@ -37,6 +37,7 @@ PLAUSIBLE_RANGES: dict[str, tuple[float, float]] = {
     "206Pb/204Pb": (10, 30), "207Pb/204Pb": (10, 20), "208Pb/204Pb": (30, 50),
     "206Pb/238U": (0, 2), "207Pb/235U": (0, 200), "238U/206Pb": (0.5, 1e6), "207Pb/206Pb": (0, 1.5),
     "eNd": (-50, 20), "eSr": (-50, 200),
+    "176Hf/177Hf": (0.2790, 3), "176Lu/177Hf": (0, 100), "eHf": (-120, 60),
 }
 
 # Iron is added separately: see iron_in_sum()

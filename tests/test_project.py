@@ -33,6 +33,8 @@ def test_figures_are_written_in_english(name):
         df = df.assign(SiO2=50.0, V=300.0)
     if name == "age_spectrum":
         df = df.assign(**{"206Pb/238U": 0.0912, "207Pb/206Pb": 0.0589})
+    if name == "hf_age":
+        df = df.assign(**{"176Hf/177Hf": 0.2827, "176Lu/177Hf": 0.001, "Age": 100.0})
     if name in ("granite_rb_ybta", "granite_ta_yb"):         # nor Ta
         df = df.assign(Ta=df["Nb"] / 14)
     if name in ("depth_profile", "strat_log"):
