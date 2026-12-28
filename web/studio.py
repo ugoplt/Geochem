@@ -60,6 +60,7 @@ from geochem.diagrams.zircon import delta_fmq, ti_in_zircon
 from geochem.hafnium import hafnium, has_hafnium
 from geochem.initial import BABI, EARTH_AGE, ND, SR, initial_ratios, missing_for_age
 from geochem.concordia import concordia_data, usable_points as upb_points
+from geochem.by_value import SCALES, ValueColors
 from geochem.laser import channels
 from geochem.grain_size import distribution, has_grain_sizes, size_columns
 from geochem.texture import grain_columns, grain_shares
@@ -302,9 +303,9 @@ def _rules(df) -> dict:
         "spec_cutoff": _within(1, EARTH_AGE), "spec_discordance": lambda v: v is None or _within(0.1, 100)(v),
         **dict.fromkeys(("spec_bandwidth", "spec_bins"), lambda v: v is None or _within(0.01, 1000)(v)),
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
-        **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y", "map_color"), lambda v: v is None or _readable(v, df)),
+        **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y", "color_value"), lambda v: v is None or _readable(v, df)),
         "mean_reject": _flag, "signal_parts": _flag, "mean_order": _one_of("age", "table"),
-        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "map_scale": _one_of(None, "linear", "log"),
+        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "color_scale": _one_of(None, "linear", "log"), "color_map": _one_of(*SCALES),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
         "profile_unit": _one_of("file", *PROFILE_UNITS),
@@ -360,7 +361,7 @@ def default_settings(df, group=None) -> dict:
         "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003, "iso_re": 1.0, "iso_os": 1.0,
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
-        "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "map_color": None, "map_scale": None,
+        "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "color_value": None, "color_scale": None, "color_map": "viridis",
         "mean_reject": True, "signal_parts": True, "mean_order": "age", "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
@@ -378,7 +379,7 @@ def default_settings(df, group=None) -> dict:
 
 
 # What only changes the look of a figure: neither which ones are possible, nor what the page says of the table
-LOOKS = {"palette", "shape", "fill", "color", "size", "alpha", "outline", "outline_width", "groups", "column_points", "column_areas", "zones",
+LOOKS = {"color_value", "color_scale", "color_map", "palette", "shape", "fill", "color", "size", "alpha", "outline", "outline_width", "groups", "column_points", "column_areas", "zones",
          "names", "named", "names_size", "titles", "title_size", "title_bold", "font", "font_size", "label_size", "tick_size", "grid",
          "legend_loc", "legend_size", "look", "band_color", "column_colors", "error_width", "formats", "dpi",
          "log_facies_text", "log_facies_width", "log_picto_size", "log_language", "log_points", "log_colors", "log_key", "log_key_place",
@@ -388,6 +389,9 @@ LOOKS = {"palette", "shape", "fill", "color", "size", "alpha", "outline", "outli
 def clean_settings(given, defaults: dict, df) -> dict:
     """The usable part of `given` (a page or a file sent it), over the defaults."""
     given = dict(given) if isinstance(given, dict) else {}
+    for old, new in (("map_color", "color_value"), ("map_scale", "color_scale")):       # when only the map had them
+        if given.get(new) is None and old in given:
+            given[new] = given[old]
     for key in ("titles", "zones"):
         if isinstance(by_name := given.get(key), dict):
             given[key] = {RENAMED[k]: v for k, v in by_name.items() if k in RENAMED} | {k: v for k, v in by_name.items() if k not in RENAMED}
@@ -823,9 +827,7 @@ class Studio:
 
     @staticmethod
     def _seen_by(name, s, df=pd.DataFrame()) -> dict:
-        """The settings for this diagram: the comparison keeps the reference materials, a map colored by an element has no groups."""
-        if name == MAP and s["map_color"]:
-            return {**s, "group": None}
+        """The settings for this diagram: the comparison keeps the reference materials."""
         if name == SIGNAL:                       # a panel per file
             return {**s, "group": FILE if FILE in df.columns else None, "average": None, "errors": None}
         return {**s, "hide_materials": False, "average": None, "errors": None} if name == COMPARISON else s
@@ -1090,12 +1092,6 @@ class Studio:
                 coordinates(df)
             except ValueError as e:
                 return "Il manque la latitude et la longitude" if "required" in str(e) and "two" not in str(e) else "Il faut au moins deux endroits différents"
-            if settings["map_color"]:
-                try:
-                    return None if read(settings["map_color"], df).values[coordinates(df)[0].notna()].notna().any() \
-                        else f"Aucun échantillon situé n'a de valeur de {settings['map_color']}"
-                except FormulaError as e:
-                    return _in_french(e)
             return None
         if name == SIGNAL:
             return None if channels(df) else "Il faut le signal brut du laser : un temps, et des isotopes en coups par seconde"
@@ -1396,6 +1392,9 @@ class Studio:
         cfg.point_styles = self._point_styles(df, rows, s)
         cfg.band_color = s["band_color"] if s["look"] == "band" else None
         cfg.legend.loc, cfg.legend.fontsize = s["legend_loc"], s["legend_size"]
+        if s["color_value"]:
+            found = read(s["color_value"], df)
+            cfg.values = ValueColors(self._by_group(df, s, list(found.values)), found.label, s["color_scale"], s["color_map"])
         return cfg
 
     def _arguments(self, name, s) -> dict:
@@ -1451,8 +1450,6 @@ class Studio:
             kw |= {"bin_width": s["spec_bins"], "name_peaks": s["spec_peaks"], "youngest": s["spec_youngest"]}
         if name == SIGNAL:
             kw |= {"isotopes": s["columns"], "colors": palette_colors(s["palette"], 8), "limits": s["signal_parts"]}
-        if name == MAP:
-            kw |= {"color": s["map_color"], "scale": s["map_scale"]}
         if name == AXES:
             kw |= {k: s[f"xy_{k}"] for k in ("x", "y", "log_x", "log_y", "fit")}
         if name == "Altération météorique (A-CN-K, CIA)":
@@ -1488,7 +1485,9 @@ class Studio:
                 with _laid_out_later():
                     error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),
                                df, errors, s["errors"])
-            customize(fig, self._config(name, df, rows, s))
+            config = self._config(name, df, rows, s)
+            customize(fig, config)
+            fig._by_value = bool(config.values and config.values.painted)
             zones = s["zones"].get(name, [])
             if zones:
                 fig.draw_without_rendering()        # limits and places are final
@@ -1527,7 +1526,7 @@ class Studio:
             else:
                 fig.savefig(out, format="png", dpi=dpi, bbox_inches=box)
         return out.getvalue(), {"panels": panels, "points": points, "columns": columns, "errors": errors, "named": named,
-                                "ignored": getattr(fig, "_ignored", []), "unread": getattr(fig, "_unread", []), "not_ages": getattr(fig, "_not_ages", []), "hidden_ages": getattr(fig, "_hidden_ages", []), "own_colors": getattr(fig, "_own_colors", False),
+                                "ignored": getattr(fig, "_ignored", []), "unread": getattr(fig, "_unread", []), "not_ages": getattr(fig, "_not_ages", []), "hidden_ages": getattr(fig, "_hidden_ages", []), "own_colors": getattr(fig, "_own_colors", False), "by_value": fig._by_value,
                                 "log": self._log(fig, box), "frames": self._frames(fig, box), "zones": fig._drawn_zones}
 
     @staticmethod
@@ -1720,6 +1719,7 @@ def _standard_choices(usable) -> list:
     return [[family, sets] for family, sets in families.items()]
 
 
+SCALE_LABELS = ("Viridis (daltoniens)", "Plasma", "Cividis (daltoniens)", "Magma", "Arc-en-ciel", "Bleu à rouge", "Jaune à rouge", "Bleus")
 OPTIONS = {
     "standards": {"norm_ree": _standard_choices(REE_STANDARDS), "norm_spider": _standard_choices(SPIDER_STANDARDS)},
     "guidelines": [[key, g.label, g.source] for key, g in GUIDELINES.items()],
@@ -1727,6 +1727,7 @@ OPTIONS = {
     "names": _name_choices(), "units": list(UNITS), "renamed": RENAMED,
     "palettes": [[label, name, [matplotlib.colors.to_hex(c) for c in palette_colors(name, 6)]]
                  for name, label in PALETTE_LABELS.items()],
+    "scales": [[label, name, [matplotlib.colors.to_hex(matplotlib.colormaps[name](i / 11)) for i in range(12)]] for name, label in zip(SCALES, SCALE_LABELS)],
     "shapes": [[label, code] for label, code in SHAPE_LABELS.items()],
     "fills": [[label, code] for label, code in FILL_LABELS.items()],
     "facies": library(), "ages": chart(), "outlines": list(OUTLINES), "formats": EXPORT_FORMATS,

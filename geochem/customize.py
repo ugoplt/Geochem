@@ -19,8 +19,9 @@ from matplotlib.font_manager import fontManager
 from matplotlib.patches import Rectangle
 from matplotlib.text import Text
 
+from .by_value import ValueColors, color_of
 from .markers import SHAPES, marker_colors, marker_path
-from .style import clear_field_names, log_scale, shared_legend
+from .style import clear_field_names, legend_entries, log_scale, shared_legend
 from matplotlib.axes import Axes
 
 
@@ -137,6 +138,9 @@ class PlotConfig:
     point_names: dict[str, list] = field(default_factory=dict)
     point_names_fontsize: float = 7
 
+    # the samples in the color of a value, with its scale: see by_value
+    values: ValueColors | None = None
+
     # annotations to add: list of dicts {text,xy,xytext,...}
     annotations: list[dict] = field(default_factory=list)
 
@@ -233,10 +237,10 @@ def _apply_legend(ax: Axes, cfg: LegendConfig):
         if leg:
             leg.remove()
         return
-    entries = {}
-    for handle, label in zip(*ax.get_legend_handles_labels()):
-        entries.setdefault(label, handle)               # a group can be drawn in several places
+    entries = legend_entries([ax])
     if not entries:
+        if ax.get_legend() and ax.get_legend_handles_labels()[0]:           # all of them left out
+            ax.get_legend().remove()
         return
     kw = _legend_style(cfg)
     if cfg.loc is not None: kw["loc"] = "best" if cfg.loc == "outside" else cfg.loc
@@ -281,9 +285,7 @@ def _free_the_points(fig: Figure, cfg: LegendConfig):
         shared_legend(fig, **style)
         return
     ax, legend = having[0]
-    entries = {}
-    for handle, label in zip(*ax.get_legend_handles_labels()):
-        entries.setdefault(label, handle)
+    entries = legend_entries([ax])
     style.setdefault("ncol", max(1, int(np.ceil(legend.get_window_extent().height / ax.bbox.height))))
     style.setdefault("frameon", legend.get_frame_on())
     ax.legend(entries.values(), entries.keys(), loc="upper left", bbox_to_anchor=(1.02, 1), borderaxespad=0, **style)
@@ -413,7 +415,8 @@ def _apply_markers(ax: Axes, cfg: PlotConfig):
         if shape or fill:
             coll.set_paths([marker_path(shape or "o", fill or "full")])
         if by_value:
-            coll.set_edgecolor(["none" if none else edge or "black" for none in np.ma.getmaskarray(np.ma.masked_invalid(coll.get_array()))])
+            without = "none" if coll.get_cmap().get_bad()[3] == 0 else "0.6"
+            coll.set_edgecolor([without if none else edge or "black" for none in np.ma.getmaskarray(np.ma.masked_invalid(coll.get_array()))])
             coll.set_linewidth(0.8 if cfg.marker_edgewidth is None else cfg.marker_edgewidth)
         elif shape or fill or color is not None or edge is not None:
             if color is None:       # an open symbol no longer holds its color inside
@@ -454,7 +457,7 @@ def _apply_markers(ax: Axes, cfg: PlotConfig):
             bars.set_color("#1C1D1A")
             bars.set_zorder(dots.get_zorder() + 0.1)
         else:
-            bars.set_color([to_rgba(apart[i]._color, apart[i].get_alpha()) if i in apart else to_rgba(own, dots.get_alpha())
+            bars.set_color([to_rgba(apart[i]._color, apart[i].get_alpha()) if i in apart else to_rgba(color_of(dots, i) or own, dots.get_alpha())
                             for i in bars._samples])
         if cfg.error_width is not None:
             bars.set_linewidth(cfg.error_width)
@@ -465,7 +468,7 @@ def _apply_markers(ax: Axes, cfg: PlotConfig):
             continue
         apart = getattr(dots, "_apart", {})
         own = getattr(dots, "_group_color", dots.get_facecolor()[0] if len(dots.get_facecolor()) else "0.3")
-        colors = [apart[i]._color if i in apart else own for i in ellipses._samples]
+        colors = [apart[i]._color if i in apart else color_of(dots, i) or own for i in ellipses._samples]
         ellipses.set_facecolor([to_rgba(color, 0.2) for color in colors])
         ellipses.set_edgecolor([to_rgba(color, 1) for color in colors])
         if cfg.error_width is not None:
@@ -679,7 +682,12 @@ def customize(fig: Figure, config: PlotConfig | None = None,
         _apply_axis(ax, "x", config.x)
         _apply_axis(ax, "y", config.y)
         _apply_spines(ax, config.spines)
+        if config.values and not hasattr(fig, "_settle"):
+            config.values.points(ax)
         _apply_markers(ax, config)
+        if config.values and not hasattr(fig, "_settle"):
+            config.values.curves(ax)
+            config.values.legend([ax])
         if not fig.legends:
             _apply_legend(ax, config.legend)   # after markers, so swatches match new styles
 
@@ -688,6 +696,8 @@ def customize(fig: Figure, config: PlotConfig | None = None,
         for txt in config.texts:
             ax.text(**txt)
 
+    if config.values:
+        config.values.legend(axes)               # a group can be in some panels only
     if fig.legends:
         _apply_figure_legend(fig, config.legend)
     if hasattr(fig, "_settle"):              # its cells have fixed places
@@ -714,6 +724,8 @@ def customize(fig: Figure, config: PlotConfig | None = None,
     if config.point_names:
         for ax in axes:
             _name_points(ax, config)         # last: the places depend on the final layout
+    if config.values:
+        config.values.bar(fig, config.y.label_fontsize, config.y.tick_fontsize)
     return fig
 
 
@@ -758,7 +770,7 @@ def _merge_overrides(config: PlotConfig, ov: dict[str, Any]):
     direct = {"figsize", "facecolor", "dpi", "marker_size", "marker_shape", "marker_fill",
               "marker_color", "marker_edgecolor", "marker_edgewidth",
               "marker_alpha", "line_width", "band_color", "group_styles", "column_styles",
-              "point_styles", "point_names", "point_names_fontsize"}
+              "point_styles", "point_names", "point_names_fontsize", "values"}
 
     for key, val in ov.items():
         if key in mapping:

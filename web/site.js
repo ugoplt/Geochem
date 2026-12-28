@@ -558,7 +558,7 @@ async function refresh() {
           const dpi = sharpness(name === shown.name ? view.scale : 1);
           showPicture(await ask("show", { name, settings: sent, dpi }), name, dpi);
           if (stale) { stale = false; buildPanel(); }
-          else if (picked.length || places.columns.length || settings.errors || zonesHere().length) syncPanel();
+          else if (picked.length || places.columns.length || settings.color_value !== null || settings.errors || zonesHere().length) syncPanel();
         }
       }
     } catch (e) {
@@ -2116,7 +2116,7 @@ function besidesLog(node) {
 }
 
 // Figures that draw no sample one by one, and among them those that no group changes
-const MAP = "Carte des échantillons", SIGNAL = "Signal du laser (temps)", WEIGHTED = "Âge moyen pondéré";
+const MAP = "Carte des échantillons", SIGNAL = "Signal du laser (temps)", PROFILE = "Profil en profondeur", WEIGHTED = "Âge moyen pondéré";
 const WITHOUT_POINTS = ["Minéraux normatifs (CIPW)", "Boîtes à moustaches", "Histogrammes", "Matrice de corrélation", "Densité de points (2D)", "Dendrogramme", SIGNAL];
 const WITHOUT_GROUPS = ["Matrice de corrélation", "Densité de points (2D)", SIGNAL];
 const OWN_COLORS = ["Minéraux normatifs (CIPW)", "Dendrogramme"];
@@ -2165,7 +2165,7 @@ function ownField() {
 }
 
 /** An axis to type: the figure only follows once what is typed can be read. */
-function formulaField(label, key, start) {
+function formulaField(label, key, start, optional) {
   const said = el("p", { ariaLive: "polite" });
   let wait, asked = 0;
   const input = el("input", { type: "text", value: settings[key] ?? start ?? "", maxLength: 200, spellcheck: false, autocapitalize: "off",
@@ -2174,11 +2174,17 @@ function formulaField(label, key, start) {
       const mine = ++asked;
       wait = setTimeout(async () => {
         const text = input.value.trim();
+        if (optional && !text) {
+          said.replaceChildren();
+          input.ariaInvalid = false;
+          if (settings[key] !== null) { change({ [key]: null }); optional(); }
+          return;
+        }
         const found = await ask("formula", { text, settings: JSON.stringify(settings) });
         if (mine !== asked || !input.isConnected) return;
         said.replaceChildren(found.why ? el("b", {}, found.why) : plural(found.count, "analyse"));
         input.ariaInvalid = Boolean(found.why);
-        if (!found.why && text !== settings[key]) change({ [key]: text });
+        if (!found.why && text !== settings[key]) { change({ [key]: text }); optional?.(); }
       }, 350);
     } });
   const box = field(label, input);
@@ -2220,11 +2226,7 @@ function axesField() {
 }
 
 function mapField() {
-  return el("div", {},
-    field("Couleur des points", select([[settings.group ? "Celle des groupes" : "La même pour tous", null], ...info.free.names.map(n => [n, n])],
-      settings.map_color, v => { change({ map_color: v }); buildPanel(); }), { hint: "Un élément donne une échelle de couleurs. Les petits points gris n’ont pas de valeur." }),
-    settings.map_color ? selectField("Échelle", "map_scale", [["Automatique", null], ["Linéaire", "linear"], ["Log", "log"]]) : null,
-    el("p", { className: "note" }, "Les côtes et les frontières viennent de Natural Earth. Elles n’apparaissent qu’au-dessus d’un degré, soit 100 km environ : plus près, elles seraient trop grossières."));
+  return el("p", { className: "note" }, "Les côtes et les frontières viennent de Natural Earth. Elles n’apparaissent qu’au-dessus d’un degré, soit 100 km environ : plus près, elles seraient trop grossières.");
 }
 
 function signalField() {
@@ -2932,7 +2934,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "map_color", "map_scale", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "color_value", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "iso_re", "iso_os", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {
@@ -2958,6 +2960,36 @@ function keepField() {
       replaceSettings(start);
     } }, "Revenir au départ"),
     file);
+}
+
+/** The points and the curves of any figure in the color of a value. What it replaces is hidden meanwhile. */
+function valueField(replaced) {
+  const names = el("datalist", { id: "values" }, ...info.free.names.map(n => el("option", { value: n })));
+  const strip = el("div", { className: "colors", "aria-hidden": true });
+  const paint = () => strip.replaceChildren(...options.scales.find(s => s[1] === settings.color_map)[2].map(c => {
+    const bar = el("i");
+    bar.style.background = c;
+    return bar;
+  }));
+  const colors = field("Couleurs", select(labels(options.scales), settings.color_map, v => { change({ color_map: v }); paint(); }));
+  colors.append(strip);
+  const kept = el("p", { className: "note" }, "Cette figure garde ses couleurs : ses points ne sont pas un échantillon chacun.");
+  const more = el("div", {}, kept, colors, selectField("Échelle", "color_scale", [["Automatique", null], ["Linéaire", "linear"], ["Log", "log"]]));
+  const show = () => {
+    const on = settings.color_value !== null;
+    more.hidden = !on;
+    kept.hidden = !on || !places || places.by_value !== false;
+    replaced.forEach(node => { node.hidden = on; });
+  };
+  const asked = formulaField("Ou selon une valeur", "color_value", "", show);
+  const input = asked.querySelector("input");
+  input.setAttribute("list", "values");
+  input.placeholder = "SiO2, La/Yb, Mg#…";
+  asked.append(names);
+  paint();
+  show();
+  sync.push(show);
+  return el("div", {}, asked, more);
 }
 
 function paletteField() {
@@ -2986,14 +3018,16 @@ function buildPanel() {
     el("button", { className: "link", id: "undo", title: "Ctrl+Z", onclick: undo }, "Annuler"),
     el("button", { className: "link", id: "redo", title: "Ctrl+Maj+Z", onclick: redo }, "Rétablir"));
   const dots = !WITHOUT_POINTS.includes(current), grouping = !WITHOUT_GROUPS.includes(current), colors = grouping && !OWN_COLORS.includes(current);
+  const one = colors && !grouped && besidesLog(field("Couleur", el("input", { type: "color", value: settings.color, oninput: e => change({ color: e.target.value }, 80) })));
+  const palette = colors && grouped && besidesLog(paletteField());
   const points = [
     lookField(),
     grouping && field(dots || colors ? "Colorer par" : "Grouper par", select([[dots || colors ? "Une seule couleur" : "Aucun groupe", null], ...info.group_options.map(c => [c === "Rock_type" ? "Lithologie" : c, c])],
       settings.group, v => { change({ group: v }); buildPanel(); })),
+    dots && current !== LOG && current !== PROFILE ? valueField([one, palette].filter(Boolean)) : null,
     ...(dots ? [pointsForAll(), ...sizes, ...namesField()] : []),
-    colors && besidesLog(grouped ? groupsField() : field("Couleur", el("input", { type: "color", value: settings.color,
-      oninput: e => change({ color: e.target.value }, 80) }))),
-    grouped && colors ? besidesLog(paletteField()) : null,
+    grouped ? colors && besidesLog(groupsField()) : one,
+    palette,
     dots && fold("Plus de formes et de contours",
       selectField(grouped ? "Forme de tous les points" : "Forme", "shape",
         [[grouped ? "Une forme par groupe" : "Rond", "varied"], ...labels(options.shapes)], { get groups() { return forAll("shape"); } }),

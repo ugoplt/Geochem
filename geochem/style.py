@@ -212,12 +212,19 @@ def clear_field_names(ax):
             boxes[text] = text.get_window_extent(renderer)
 
 
+def legend_entries(axes) -> dict:
+    """{name: what is drawn beside it}. A group can be drawn in several places; `_in_legend` stands for an artist, None leaves it out."""
+    entries = {}
+    for ax in axes:
+        for handle, label in zip(*ax.get_legend_handles_labels()):
+            if (shown := getattr(handle, "_in_legend", handle)) is not None:
+                entries.setdefault(label, shown)
+    return entries
+
+
 def shared_legend(fig, **style):
     """One legend for all panels, below them. A group may be missing from some."""
-    entries = {}
-    for ax in fig.axes:
-        for handle, label in zip(*ax.get_legend_handles_labels()):
-            entries.setdefault(label, handle)
+    entries = legend_entries(fig.axes)
     for ncols in range(min(len(entries), 6), 0, -1):
         legend = fig.legend(entries.values(), entries.keys(), loc="upper center", bbox_to_anchor=(0.5, 0),
                             **{"ncols": ncols, "frameon": False, **style})
@@ -235,7 +242,7 @@ def spans_orders(values, factor=100) -> bool:
     return bool(v.max() / v.min() > factor)
 
 
-class _PlainLog(LogFormatterSciNotation):
+class PlainLog(LogFormatterSciNotation):
     """0.1, 2, 50 rather than 10^-1, 2×10^0, 5×10^1, unless the axis is very wide."""
 
     def __call__(self, x, pos=None):
@@ -249,8 +256,8 @@ def log_scale(ax, axes="xy"):
     for name in axes:
         getattr(ax, f"set_{name}scale")("log")
         axis = getattr(ax, f"{name}axis")
-        axis.set_major_formatter(_PlainLog())
-        axis.set_minor_formatter(_PlainLog(minor_thresholds=(1, 0.4)))
+        axis.set_major_formatter(PlainLog())
+        axis.set_minor_formatter(PlainLog(minor_thresholds=(1, 0.4)))
 
 
 def mark_reference(ax):
