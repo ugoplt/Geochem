@@ -18,6 +18,7 @@ from .diagrams import (
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
     measured_vs_recommended, depth_profile, strat_log, xy, ternary,
+    a_cn_k, alteration_box, herron, pettijohn, miyashiro, fe_number, ti_v, jensen,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
 
@@ -30,6 +31,10 @@ DIAGRAMS = {
     "AFM":                                         (afm, "Classification des roches", {}),
     "Indice de Shand":                             (shand, "Classification des roches", {}),
     "MALI (Frost 2001)":                           (anorthite_alkali, "Classification des roches", {}),
+
+    "Tholéiitique ou calco-alcalin (Miyashiro)":   (miyashiro, "Classification des roches", {}),
+    "Ferreux ou magnésien (Frost)":                (fe_number, "Classification des roches", {}),
+    "Volcanites, cations (Jensen)":                (jensen, "Classification des roches", {}),
 
     "Deux axes au choix":                          (xy, "Graphique au choix", {}),
     "Triangle au choix":                           (ternary, "Graphique au choix", {}),
@@ -53,6 +58,7 @@ DIAGRAMS = {
     "(La/Yb)N vs YbN":                             (la_yb_yb, "Source du magma", {}),
 
     "Th/Yb vs Nb/Yb (Pearce)":                     (th_yb_nb_yb, "Contexte tectonique", {}),
+    "Contexte des basaltes (Ti, V)":               (ti_v, "Contexte tectonique", {}),
     "Contexte des granites (Rb, Y + Nb)":          (granite_rb_ynb, "Contexte tectonique", {}),
     "Contexte des granites (Nb, Y)":               (granite_nb_y, "Contexte tectonique", {}),
     "Contexte des granites (Rb, Yb + Ta)":         (granite_rb_ybta, "Contexte tectonique", {}),
@@ -67,12 +73,17 @@ DIAGRAMS = {
     "Sr/Y vs Y":                                   (sr_y, "Fertilité et gisements", {}),
     "(La/Yb)N vs Y":                               (la_yb, "Fertilité et gisements", {}),
     "Sr/Y vs (La/Yb)N":                            (fertility_crossplot, "Fertilité et gisements", {}),
+    "Altération hydrothermale (AI, CCPI)":         (alteration_box, "Fertilité et gisements", {}),
     "Fertilité du magma (zircon, Lu et al. 2016)": (zircon_fertility, "Fertilité et gisements", {}),
     "Oxybarométrie et température (zircon)":       (zircon_redox, "Fertilité et gisements", {}),
     "Roche ou gisement (apatite)":                 (apatite_source, "Fertilité et gisements", {}),
     "Type de gisement (apatite)":                  (apatite_deposit, "Fertilité et gisements", {}),
     "Porphyre ou skarn (apatite)":                 (apatite_porphyry, "Fertilité et gisements", {}),
     "Halogènes F-Cl-OH (apatite)":                 (apatite_halogens, "Fertilité et gisements", {}),
+
+    "Altération météorique (A-CN-K, CIA)":         (a_cn_k, "Altération et roches sédimentaires", {}),
+    "Grès et argilites (Herron)":                  (herron, "Altération et roches sédimentaires", {}),
+    "Grès (Pettijohn)":                            (pettijohn, "Altération et roches sédimentaires", {}),
 
     "Profil en profondeur":                        (depth_profile, "Coupes et carottes", {}),
     "Log stratigraphique":                         (strat_log, "Coupes et carottes", {}),

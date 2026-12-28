@@ -70,7 +70,10 @@ body.over::after { content: "Lâche ton tableau ici"; position: fixed; inset: 14
 #sheet:not([hidden]) { display: flex; align-items: center; gap: 8px; font-weight: 600 }
 #sheet select { max-width: 230px; padding: .45em .5em; border: 1.5px solid var(--line); border-radius: 6px; background: #fff }
 
-#list { overflow-y: auto; border-right: 1px solid var(--rule); padding: 12px 10px 24px }
+#list { overflow-y: auto; scroll-padding-top: 60px; border-right: 1px solid var(--rule); padding: 12px 10px 24px }
+#finder { position: sticky; top: -12px; background: #fff; padding: 12px 0 8px; margin-top: -12px; z-index: 1 }
+#find { width: 100%; padding: .4em .6em; border: 1.5px solid var(--line); border-radius: 6px; background: #fff }
+#none { margin: 14px 10px; color: var(--quiet); line-height: 1.4 }
 #list h2 { font-size: .95rem; font-weight: 650; margin: 14px 10px 3px }
 #list h2:first-child { margin-top: 2px }
 #list button { display: block; width: 100%; text-align: left; border: 0; background: none; border-radius: 6px; padding: .36em .65em; line-height: 1.3 }
@@ -86,8 +89,9 @@ body.over::after { content: "Lâche ton tableau ici"; position: fixed; inset: 14
 
 #view { display: flex; flex-direction: column; padding: 14px 24px 18px; min-width: 0; min-height: 0 }
 .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 44px }
-.bar h2 { font-size: 1.4rem; font-weight: 700; line-height: 1.2 }
+.bar h2 { font-size: 1.4rem; font-weight: 700; line-height: 1.2; flex: 1 1 160px; min-width: 160px }
 #downloads { display: flex; gap: 8px }
+@media (max-width: 1380px) { .bar h2 { font-size: 1.15rem } }
 .note { background: var(--soft); border-radius: 6px; padding: .65em .8em; font-size: .95rem; line-height: 1.4 }
 #set > div .note { margin-bottom: 1.2em }
 #notes { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px }
@@ -286,6 +290,7 @@ dialog table { border-collapse: collapse; width: 100%; font-size: .95rem }
 dialog th, dialog td { text-align: left; padding: .28em .6em .28em 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere }
 .wide { overflow-x: auto }
 .wide th, .wide td { overflow-wrap: normal; font-variant-numeric: tabular-nums }
+.wide.long td, .wide.long th { white-space: nowrap }
 .wide th { font-size: .9rem; line-height: 1.25; vertical-align: bottom }
 dialog table.reading { table-layout: fixed }
 .reading th:nth-child(2) { width: 38% }

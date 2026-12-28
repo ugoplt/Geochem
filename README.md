@@ -138,14 +138,15 @@ correspond au tableau ouvert passe en tête.
 
 | Catégorie | Fonctions |
 |-----------|-----------|
-| **Classification des roches** | `tas`, `k2o_sio2`, `zr_ti` (Zr/TiO₂ vs Nb/Y), `afm`, `shand`, `anorthite_alkali` (MALI) |
+| **Classification des roches** | `tas`, `k2o_sio2`, `zr_ti` (Zr/TiO₂ vs Nb/Y), `afm`, `shand`, `anorthite_alkali` (MALI), `miyashiro` (tholéiitique ou calco-alcalin), `fe_number` (ferreux ou magnésien, Frost & Frost 2008), `jensen` |
 | **Graphique au choix** | `xy` (deux axes) et `ternary` (triangle), avec des formules : voir plus bas |
 | **Évolution du magma** | `harker`, `cr_ni`, `eu_anomaly` |
 | **Terres rares et multi-éléments** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
 | **Source du magma** | `sr_nd`, `pb_pb`, `la_yb_nb_yb`, `nb_y_zr_y`, `zr_nb`, `la_yb_yb` |
-| **Contexte tectonique** | `th_yb_nb_yb`, et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
+| **Contexte tectonique** | `th_yb_nb_yb`, `ti_v` (basaltes, Shervais 1982), et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
 | **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `rb_sr_isochron`, `sm_nd_isochron` |
-| **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot` ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
+| **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
+| **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès) |
 | **Coupes et carottes** | `depth_profile`, `strat_log` |
 | **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC) |
 | **Environnement : eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance`, `drinking_water` (UE, OMS) |
@@ -162,6 +163,15 @@ régression, pour tous les points ou par groupe :
 from geochem.diagrams import xy, ternary
 xy(dataset.df, "Rock_type", x="SiO2", y="(La/Yb)N", log_y=True, fit="all")
 ternary(dataset.df, "Rock_type", top="FeOT", left="Na2O+K2O", right="MgO")
+```
+
+**Valeurs calculées** : `calculated()` donne en un tableau le nom dans le TAS, Mg#, Fe*, A/CNK,
+CIA, AI et CCPI, les rapports usuels, et pour des zircons la température (Ti) et ΔFMQ. Sur le site,
+elles sont dans les réglages, sur la fiche de chaque point et dans le ZIP (`valeurs_calculees.csv`).
+
+```python
+from geochem.calculated import calculated
+calculated(dataset.df).to_csv("valeurs_calculees.csv")
 ```
 
 Les figures **Contexte des granites** placent une analyse parmi quatre contextes : arc

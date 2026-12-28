@@ -26,7 +26,7 @@ from stress_test import _load, gen_datasets
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
 import accueil                                                            # noqa: E402
-from studio import CONCORDIAS, EXAMPLES, OPTIONS, SPECTRUM, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
+from studio import CONCORDIAS, EXAMPLES, OPTIONS, ROCK_PLACES, SPECTRUM, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -454,8 +454,8 @@ def test_all_figures_in_one_zip(rocks):
     seen = []
     data = rocks.archive({**rocks.settings, "formats": ["png"], "dpi": 72}, lambda i, n: seen.append((i, n)))
     names = zipfile.ZipFile(io.BytesIO(data)).namelist()
-    assert len(names) == 42 == len(set(names)) and "Classification_des_roches/TAS.png" in names
-    assert all(n.isascii() for n in names) and seen[-1] == (42, 42)
+    assert len(names) == 50 == len(set(names)) and "valeurs_calculees.csv" in names and "Classification_des_roches/TAS.png" in names
+    assert all(n.isascii() for n in names) and seen[-1] == (49, 49)
 
 
 def test_the_symbols_can_be_seen():
@@ -1654,6 +1654,57 @@ def test_no_spectrum_of_the_ages_of_rocks():
     all_out = table("Sample,206Pb/238U age,207Pb/206Pb age\nA,1200,1900\nB,1300,2000\n")
     assert "discordants" in all_out.why_not(SPECTRUM, all_out.usable({}))
     assert all_out.why_not(SPECTRUM, all_out.usable({"spec_discordance": None})) is None
+
+
+# ── Valeurs calculées ────────────────────────────────────────────────────────
+
+def test_the_calculated_values_as_a_file(rocks):
+    head, *lines = rocks.calculated(rocks.settings)
+    assert head[:3] == ["Ligne", "Nom", "Rock_type"] and {"TAS", "Mg#", "(La/Yb)N"} <= set(head)
+    assert len(lines) == len(rocks.df) and all(len(line) == len(head) for line in lines)
+    assert "," in lines[0][head.index("Mg#")] and "." not in lines[0][head.index("Mg#")]
+    without = rocks.calculated({**rocks.settings, "points": {"0": {"removed": True}}})
+    assert len(without) == len(lines)
+
+
+def test_the_table_and_the_triangle_give_the_same_index(rocks):
+    for on in (False, True):
+        s = {**rocks.settings, "group": None, "cia_carbonates": on}
+        head, *lines = rocks.calculated(s)
+        written = [float(line[head.index("CIA")].replace(",", ".")) for line in lines]
+        height = np.ma.filled(drawn(rocks, "Altération météorique (A-CN-K, CIA)", **s).axes[0].collections[-1].get_offsets(), np.nan)[:, 1]
+        assert written == pytest.approx(list(100 * height / (np.sqrt(3) / 2)), rel=1e-3)
+
+
+def test_a_cell_cannot_become_a_formula_of_the_spreadsheet():
+    studio = table("Sample,SiO2,Na2O,K2O\n=1+1,50,2,1\n@b;c,60,3,2\n")
+    text = studio.calculated_file(studio.settings)
+    assert text.startswith("\ufeffLigne;Nom;TAS") and "\n2;'=1+1;Basalt" in text and "'@b;c\"" in text
+
+
+def test_the_calculated_values_of_one_sample(rocks):
+    found = {name: value for name, value, _ in rocks.sample_calculated(0, rocks.settings)}
+    assert found["TAS"] == rocks.calculated(rocks.settings)[1][rocks.calculated(rocks.settings)[0].index("TAS")] and float(found["Mg#"]) > 0
+    zircons = Studio.example("zircons")
+    assert {"T Ti-in-zircon", "ΔFMQ"} <= {name for name, *_ in zircons.sample_calculated(3, zircons.settings)}
+
+
+# ── Altération, grès, séries ─────────────────────────────────────────────────
+
+def test_carbonates_of_a_sediment_reach_the_triangle(rocks):
+    name = "Altération météorique (A-CN-K, CIA)"
+    plain, corrected = (np.ma.filled(drawn(rocks, name, group=None, cia_carbonates=on).axes[0].collections[-1].get_offsets(), np.nan)[:, 1]
+                        for on in (False, True))
+    assert (corrected >= plain - 1e-12).all() and (corrected > plain).any()
+
+
+def test_why_a_rock_figure_is_missing():
+    name = "Contexte des basaltes (Ti, V)"
+    granites = table("Sample,SiO2,TiO2,V\na,72,0.2,10\nb,74,0.1,8\n")
+    assert granites.why_not(name, granites.settings) == "Réservé aux basaltes : SiO₂ trop haut"
+    assert granites.why_not("Ferreux ou magnésien (Frost)", granites.settings) == "Il manque MgO, fer total"
+    zircons = Studio.example("zircons")
+    assert all(zircons.why_not(n, zircons.settings) for n in ROCK_PLACES)
 
 
 # ── Deux axes et triangle au choix ───────────────────────────────────────────

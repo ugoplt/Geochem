@@ -3,6 +3,7 @@ Python side of the site: one table, its diagrams and its figures.
 
 web/worker.js runs it in the browser (Pyodide) and only passes JSON and bytes.
 """
+import csv
 import io
 import json
 import re
@@ -71,6 +72,9 @@ from geochem.diagrams.environment import (
 )
 from geochem.diagrams.free import default_axes, default_corners
 from geochem.diagrams.granite import MIN_SIO2
+from geochem.diagrams.sediments import alteration_indices, herron_places, pettijohn_places, weathering_places
+from geochem.diagrams.series import MAX_SIO2, fe_number_places, jensen_places, miyashiro_places, ti_v_places
+from geochem.calculated import calculated
 from geochem.formula import FormulaError, names_of, read
 from geochem.diagrams.thresholds import GUIDELINES, SEDIMENT, limited_metals, over_limit
 from geochem.diagrams.water import MAJOR, charge_balance, is_water
@@ -128,6 +132,18 @@ NEEDS = {
     "Piper": MAJOR, "Schoeller": MAJOR, "Balance ionique": MAJOR, "Gibbs": ["Ca", "Na", "HCO3", "Cl"],
 }
 # Read on whole rocks: a mineral would mislead
+IRON = "fer total"
+# {figure: (what gives its points, what it needs)}
+ROCK_PLACES = {
+    "Tholéiitique ou calco-alcalin (Miyashiro)": (miyashiro_places, ("SiO2", "MgO", IRON)),
+    "Ferreux ou magnésien (Frost)": (fe_number_places, ("SiO2", "MgO", IRON)),
+    "Volcanites, cations (Jensen)": (jensen_places, ("Al2O3", "MgO", "TiO2", IRON)),
+    "Contexte des basaltes (Ti, V)": (ti_v_places, ("Ti", "V")),
+    "Altération hydrothermale (AI, CCPI)": (alteration_indices, ("MgO", "K2O", "Na2O", "CaO", IRON)),
+    "Altération météorique (A-CN-K, CIA)": (weathering_places, ("Al2O3", "CaO", "Na2O", "K2O")),
+    "Grès et argilites (Herron)": (herron_places, ("SiO2", "Al2O3", "K2O", IRON)),
+    "Grès (Pettijohn)": (pettijohn_places, ("SiO2", "Al2O3", "Na2O", "K2O")),
+}
 WHOLE_ROCK = ("Nb/Y vs Zr/Y", "Zr/TiO₂ vs Nb/Y", "Th/Yb vs Nb/Yb (Pearce)", "La/Yb vs Nb/Yb", "Cr vs Ni", "Zr vs Nb",
               "Sr/Y vs Y", "(La/Yb)N vs Y", "Sr/Y vs (La/Yb)N")
 
@@ -230,7 +246,7 @@ def _rules(df) -> dict:
         **dict.fromkeys(("spec_bandwidth", "spec_bins"), lambda v: v is None or _within(0.01, 1000)(v)),
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
         **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y"), lambda v: v is None or _readable(v, df)),
-        "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"),
+        "cia_carbonates": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
         "profile_unit": _one_of("file", *PROFILE_UNITS),
@@ -277,7 +293,7 @@ def default_settings(df, group=None) -> dict:
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
         "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None,
-        "tri_top": None, "tri_left": None, "tri_right": None,
+        "cia_carbonates": False, "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
         "curves": "", "layers": "", "beds": "", "facies": "", "ages": "", "log_columns": None, "log_facies_text": "auto", 
@@ -595,6 +611,42 @@ class Studio:
         count = int(found.values.notna().sum())
         return {"count": count, "label": plain_label(found.label), "why": None if count else "Aucune analyse n’a cette valeur"}
 
+    def _calculated(self, settings):
+        """(settings, table, row in the opened table of each of its rows, what is calculated from it)"""
+        s = self.usable(settings)
+        df, _, rows, *_ = self._prepared(s)
+        return s, df, rows, calculated(df, s["cia_carbonates"])
+
+    def calculated(self, settings) -> list[list[str]]:
+        """Header, then one line per analysis kept: where it is, its name, its group, what is calculated from it."""
+        s, df, rows, found = self._calculated(settings)
+        names, group = self._names(s), s["group"] if s["group"] != self._names_column(s) else None
+
+        def written(value):
+            return "" if pd.isna(value) else value if isinstance(value, str) else np.format_float_positional(
+                float(f"{value:.4g}") + 0.0, trim="-").replace(".", ",")
+
+        return [["Colonne" if self.dataset.across else "Ligne", "Nom", *([group] if group else []), *found.columns],
+                *([str(self.lines[row] or ""), str(names[row]), *([written(df[group].iloc[i]) if pd.notna(df[group].iloc[i]) else ""] if group else []),
+                   *map(written, found.iloc[i])] for i, row in enumerate(rows))]
+
+    def calculated_file(self, settings) -> str:
+        """The same, for a spreadsheet in French."""
+        out = io.StringIO()
+        # a name that begins like a formula stays a name
+        csv.writer(out, delimiter=";", lineterminator="\n").writerows(
+            [("'" + cell if cell[:1] in "=+@" and cell else cell) for cell in line] for line in self.calculated(settings))
+        return "\ufeff" + out.getvalue()
+
+    def sample_calculated(self, row: int, settings=None) -> list[list[str]]:
+        """[name, value, unit] of what is calculated from one sample."""
+        _, _, rows, found = self._calculated(settings)
+        if row not in list(rows):
+            return []
+        values = found.iloc[list(rows).index(row)].dropna()
+        return [[name.removesuffix(" (°C)"), value if isinstance(value, str) else f"{value:.4g}", "°C" if name.endswith("(°C)") else ""]
+                for name, value in values.items()]
+
     def _names_column(self, s) -> str | None:
         return s["names_col"] or next(iter(name_columns(self.df)), None)
 
@@ -858,6 +910,8 @@ class Studio:
                                             & ti_in_zircon(df["Ti"], 1.0, 0.7).notna()).any():
                 return "Il faut des grains avec Ce, U et Ti au-dessus de zéro"
             return None
+        if name in ROCK_PLACES:
+            return self._why_no_rock(*ROCK_PLACES[name], df)
         if name in GRANITES:
             return missing(*GRANITES[name]) or self._why_no_granite(GRANITES[name], df)
         if name in APATITES or name == HALOGENS:
@@ -875,6 +929,23 @@ class Studio:
         if family == "Statistiques":
             return self._why_no_statistics(name, df, settings)
         return missing(*NEEDS[name])
+
+    @staticmethod
+    def _why_no_rock(places, needed, df):
+        def there(name):
+            return total_feo(df) is not None if name == IRON else name in df.columns or name == "Ti" and "TiO2" in df.columns
+
+        if gone := [name for name in needed if not there(name)]:
+            return "Il manque " + ", ".join(gone)
+        if _is_zircon(df) or is_apatite(df):
+            return "Réservé aux roches totales"
+        if places is ti_v_places and "SiO2" in df.columns and df["SiO2"].min() > MAX_SIO2:
+            return "Réservé aux basaltes : SiO₂ trop haut"
+        try:
+            places(df)
+        except ValueError:
+            return f"Aucune analyse avec {', '.join(needed[:-1])} et {needed[-1]} au-dessus de zéro"
+        return None
 
     @staticmethod
     def _why_no_granite(needed, df):
@@ -1130,6 +1201,8 @@ class Studio:
             kw |= {"bin_width": s["spec_bins"], "name_peaks": s["spec_peaks"], "youngest": s["spec_youngest"]}
         if name == AXES:
             kw |= {k: s[f"xy_{k}"] for k in ("x", "y", "log_x", "log_y", "fit")}
+        if name == "Altération météorique (A-CN-K, CIA)":
+            kw["carbonates"] = s["cia_carbonates"]
         if name == TRIANGLE:
             kw |= {k: s[f"tri_{k}"] for k in ("top", "left", "right")}
         if name == "Densité de points (2D)":
@@ -1308,6 +1381,8 @@ class Studio:
                 progress(i, len(names))
             if self._materials(s).notna().any():
                 z.writestr("materiaux_de_reference.csv", "\ufeff" + "\n".join(map(";".join, self.accuracy(s))))
+            if len(self._calculated(s)[3].columns):
+                z.writestr("valeurs_calculees.csv", self.calculated_file(s))
             if removed := self._removed(s):
                 names = self._names(s)
                 z.writestr("analyses_retirees.txt", "\n".join(
