@@ -205,7 +205,8 @@ box plots, **violons avec points individuels superposés** (densité dans la
 distribution), histogrammes — ces trois passent en **échelle log automatique**
 quand un élément couvre plusieurs ordres de grandeur (`log="auto"|True|False`) — **densité de points 2D** (hexbin, axes X/Y au choix
 dans l'appli — idéal pour les gros jeux où les points se chevauchent), matrice de
-corrélation (Pearson), matrice de nuages, **ACP biplot** (PC1/PC2 + loadings des
+corrélation (Pearson), matrice de nuages (sous la diagonale ; au-dessus, le r de Pearson et
+le nombre d'analyses), **ACP biplot** (PC1/PC2 + loadings des
 variables) et **dendrogramme** (classification hiérarchique de Ward).
 
 `boxplot`, `violin`, `histogram` et `scatter_matrix` prennent les éléments de ton choix
@@ -918,7 +919,8 @@ Sur la page : bouton « Surligner », puis glisser sur la figure (rectangle, ova
 ### Barres d'erreur et mesures répétées
 
 Les colonnes d'erreur écrites à côté des éléments sont lues : `Zn Err`, `Zn.Error`, `Mg Error1s`, `Sr88_ppm_2SE`,
-`Si(Error%)`, `RSD`, `±`, et le bloc « 1 sigma error » de GLITTER. `errors()` les donne à 1σ, dans les unités et sur les
+`Si(Error%)`, `RSD`, `±`, et le bloc « 1 sigma error » de GLITTER. Deux colonnes pour une valeur
+(`Age_Unc_Minus`, `Age_Unc_Plus`) donnent leur moyenne. `errors()` les donne à 1σ, dans les unités et sur les
 lignes de `canonical_df()` :
 
 ```python
@@ -1010,6 +1012,44 @@ ne dit pas l'unité de ses éléments (`As [75]`, `Cd`), la page la demande, et 
 Fichiers qui ont servi à ces essais, tous en accès libre sur Zenodo (numéro de dépôt) : 11452155 (Vanta), 17183951 (Niton),
 15471723 et 23919092 (Bruker), 21415547 et 17414107 (scanners), 6349264 (microsonde JEOL), 7516492 et 4593408 (microsonde et ablation laser),
 17122783 (zircons), 8290569 (WD-XRF). Aucune de leurs valeurs n'est copiée ici : les tests utilisent des fichiers inventés.
+
+### Courbes de modèle : mélange, cristallisation, fusion
+
+Sur « Deux axes au choix », une courbe montre ce que donnerait un processus, avec un repère
+par étape :
+
+| Modèle | Calcul | À donner |
+|---|---|---|
+| Mélange de deux compositions | `C = (1 − f) Ca + f Cb` ; un rapport isotopique est pondéré par la teneur de son élément | les deux compositions |
+| Cristallisation fractionnée (Rayleigh) | `C = C0 F^(D − 1)`, F : liquide restant | la composition de départ et D de chaque élément des axes |
+| Fusion partielle à l'équilibre | `C = C0 / (D + F (1 − D))`, F : part fondue | la source et D de chaque élément |
+
+Une composition est un échantillon, la moyenne d'un groupe ou une composition publiée
+(croûtes, manteaux, MORB…). La composition entière change, puis les axes la lisent comme un
+échantillon : une somme, un rapport ou un indice (Mg#, Eu/Eu*) suit donc aussi. D reste le
+même tout au long. Une courbe qui passe par les points ne prouve pas le processus.
+
+```python
+from geochem.diagrams.free import xy
+from geochem.models import Model
+
+xy(df, x="Sr", y="87Sr/86Sr", model=Model("mix", df.iloc[0], df.iloc[7], names=("basalte", "granite")))
+xy(df, x="Rb", y="Sr", model=Model("crystals", df.iloc[0], d={"Rb": 0.1, "Sr": 1.8}, until=0.6))
+```
+
+### Planche : plusieurs figures sur une page
+
+Sur la page, « Planche » range les figures choisies sur une seule page, avec a, b, c,
+en PDF, PNG ou SVG (le PDF et le SVG restent vectoriels). Les figures d'une ligne ont la
+même hauteur et remplissent la largeur : 90, 140 ou 190 mm, les largeurs courantes des
+revues. La page dit la taille des textes une fois imprimés, qu'un réglage grossit sans
+toucher aux figures seules. « Tout télécharger » l'ajoute au ZIP.
+
+```python
+from geochem.plate import save_plate
+
+save_plate([fig1, fig2, fig3], "planche.pdf", columns=2, width=190, letters="a")
+```
 
 ## Filtrage qualité (enlever les valeurs bizarres)
 

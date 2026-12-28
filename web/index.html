@@ -75,6 +75,7 @@
     <button class="plain" id="back">Changer de fichier</button>
     <div class="file"><h1 id="file-name"></h1><button class="link" id="file-summary"></button></div>
     <label id="sheet" hidden>Feuille <select></select></label>
+    <button class="plain" id="plate-open" title="Plusieurs figures sur une page, avec a, b, c">Planche</button>
     <button class="main" id="all"></button>
   </header>
   <nav id="list" aria-label="Diagrammes">
@@ -99,6 +100,11 @@
 </div>
 
 <div id="say" role="status" hidden></div>
+<dialog id="plate" aria-labelledby="plate-title">
+  <h2 id="plate-title">Planche</h2>
+  <div class="sheet" aria-live="polite"><img alt="Aperçu de la planche" hidden><p></p></div>
+  <div class="choices"></div>
+</dialog>
 <dialog id="info"><div id="info-body"></div><button class="main" id="info-close">Fermer</button></dialog>
 
 <template id="sources">

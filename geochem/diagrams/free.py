@@ -7,6 +7,7 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.patheffects import withStroke
 
 from ..formula import FormulaError, names_of, read
 from ..recognizer import MAJOR_OXIDES
@@ -82,13 +83,29 @@ def _said(found, log_x, log_y) -> str:
     return line + ("" if np.isnan(share) else f", R² = {share:.2g}") + f", n = {n}"
 
 
+def _follow(ax, model, x, y, df, log_x, log_y):
+    """The curve of a model, with a mark every 10 % and its value at one in two."""
+    across, up, share = model.places(x, y, df)
+    seen = np.isfinite(across) & np.isfinite(up) & ((across > 0) | (not log_x)) & ((up > 0) | (not log_y))
+    if not seen.any():
+        raise FormulaError("together", "The model has no value on these axes")
+    ax.plot(across[seen], up[seen], color="black", lw=1.1, zorder=4, gid="reference")
+    marked = seen & np.isin(share, model.marks())
+    ax.plot(across[marked], up[marked], "o", ms=3.8, mfc="white", mec="black", mew=1, zorder=4.5, gid="reference")
+    for i, (a, b, part) in enumerate(zip(across[marked], up[marked], share[marked])):
+        if 0 < part < 1 and i % 2 == (model.kind == "melt"):
+            ax.annotate(f"{100 * part:.3g} %", (a, b), xytext=(5, 4), textcoords="offset points", fontsize=8, zorder=6,
+                        path_effects=[withStroke(linewidth=2.2, foreground="white")])
+
+
 def xy(df: pd.DataFrame, group_col: str = None, x: str = None, y: str = None, log_x: bool = False,
-       log_y: bool = False, fit: str = None, figsize=(7.5, 6)) -> plt.Figure:
+       log_y: bool = False, fit: str = None, model=None, figsize=(7.5, 6)) -> plt.Figure:
     """
     y against x, each an element, a sum or a ratio: xy(df, x="SiO2", y="(La/Yb)N", log_y=True).
 
     fit : "all" draws the least-squares line of all the points, "group" one line per group. It is
           straight on the figure: with two log axes, it is a power law.
+    model : a geochem.models.Model, the curve of a mixture, of crystallization or of melting.
     """
     if fit not in (None, "all", "group"):
         raise ValueError("fit is None, 'all' or 'group'")
@@ -114,12 +131,15 @@ def xy(df: pd.DataFrame, group_col: str = None, x: str = None, y: str = None, lo
     by_group(ax, df, a, b, group_col)
     if axes := "x" * log_x + "y" * log_y:
         log_scale(ax, axes)
+    said = []
+    if model is not None:
+        _follow(ax, model, x, y, df, log_x, log_y)
+        said.append(model.said())
     if fit:
         here = both & df[group_col].notna() if grouped else both
         parts = ([(name, rows.index) for name, rows in df[here].groupby(group_col)] if fit == "group" and grouped
                  else [(None, df.index[here])])
         colors = {str(c.get_label()): c.get_facecolor()[0] for c in ax.collections}
-        said = []
         for name, rows in parts:
             if (found := _through(a[rows], b[rows], log_x, log_y)) is None:
                 continue
@@ -132,12 +152,12 @@ def xy(df: pd.DataFrame, group_col: str = None, x: str = None, y: str = None, lo
             said.append(("" if name is None else f"{name}: ") + _said(found, log_x, log_y))
         if len(said) > _MAX_RESULTS:
             said = said[:_MAX_RESULTS] + [f"and {len(said) - _MAX_RESULTS} more"]
-        if said:                      # above the points
-            low, high = ax.transAxes.inverted().transform(ax.transData.transform([(1, v) for v in ax.get_ylim()]))[:, 1]
-            top = (high - low) / (1 - 0.05 - 0.034 * len(said))
-            ax.set_ylim(top=ax.transData.inverted().transform(ax.transAxes.transform((0, low + top)))[1])
-            ax.text(0.02, 0.98, "\n".join(said), transform=ax.transAxes, va="top", fontsize=9, zorder=6,
-                    bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8, "pad": 1.5})
+    if said:                          # above the points
+        low, high = ax.transAxes.inverted().transform(ax.transData.transform([(1, v) for v in ax.get_ylim()]))[:, 1]
+        top = (high - low) / (1 - 0.05 - 0.034 * len(said))
+        ax.set_ylim(top=ax.transData.inverted().transform(ax.transAxes.transform((0, low + top)))[1])
+        ax.text(0.02, 0.98, "\n".join(said), transform=ax.transAxes, va="top", fontsize=9, zorder=6,
+                bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8, "pad": 1.5})
     ax.set_xlabel(across.label)
     ax.set_ylabel(up.label)
     ax.set_title(f"{up.name} vs {across.name}")

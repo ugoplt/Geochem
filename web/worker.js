@@ -49,6 +49,10 @@ def sample_calculated(row, settings):
 def formula(text, settings):
     return json.dumps(current.formula(text, json.loads(settings)))
 
+def plate(settings, fmt, dpi):
+    data, said = current.plate(json.loads(settings), fmt, dpi)
+    return data, json.dumps(said)
+
 def archive(settings, progress):
     return current.archive(json.loads(settings), progress)
 
@@ -111,6 +115,13 @@ const actions = {
     await scipyFor(name);
     const found = call("show")(name, settings, dpi);
     const answer = { png: bytes(found.get(0)), places: JSON.parse(found.get(1)) };
+    found.destroy();
+    return answer;
+  },
+  async plate({ settings, fmt, dpi }) {
+    for (const name of JSON.parse(settings).plate_figures) await scipyFor(name);
+    const found = call("plate")(settings, fmt, dpi);
+    const answer = { file: bytes(found.get(0)), said: JSON.parse(found.get(1)) };
     found.destroy();
     return answer;
   },

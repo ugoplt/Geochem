@@ -69,3 +69,8 @@ def test_the_note_on_the_unit_names_each_element_once(tmp_path):
     note, = [n for n in data.notes if "sans unité" in n]
     assert note.endswith(" % d'après leurs valeurs : Si, Ca, Fe, K, Ti, Zr")
     assert list(data.canonical_df()["Zr"][:2]) == pytest.approx([200, 210])                  # what was measured, not the average
+
+
+@pytest.mark.parametrize("header, element, share", [("Pr6O11 (ppm)", "Pr", 0.8277), ("Tb4O7 (%)", "Tb", 0.8502), ("U3O8 (ppm)", "U", 0.8480), ("La2O3 (%)", "La", 0.8527)])
+def test_the_oxides_of_a_mining_laboratory(header, element, share):
+    assert recognize(header) == element and oxide_fraction(header, element) == pytest.approx(share, abs=1e-4)

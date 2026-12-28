@@ -37,7 +37,7 @@ function say(text) {
 
 function dialog(...content) {
   $("#info-body").replaceChildren(...content);
-  if (!$("#info").open) $("#info").showModal();
+  if (!$("dialog[open]")) $("#info").showModal();
   $("#info").scrollTop = 0;
 }
 $("#info-close").onclick = () => $("#info").close();
@@ -617,15 +617,15 @@ addEventListener("keydown", e => {
   const key = e.key.toLowerCase();
   if (!(e.ctrlKey || e.metaKey) || e.altKey || !["z", "y"].includes(key)) return;
   // a text field has its own undo
-  if ($("#tool").hidden || $("#info").open || e.target.matches("textarea, input:not([type=range], [type=checkbox], [type=color])")) return;
+  if ($("#tool").hidden || $("dialog[open]") || e.target.matches("textarea, input:not([type=range], [type=checkbox], [type=color])")) return;
   e.preventDefault();
   if (key === "y" || e.shiftKey) redo(); else undo();
 });
 addEventListener("keydown", e => {
   if (e.key === "Escape" && marking) return stopMarking();
   if (e.key === "Escape" && layer) return closeLayer();
-  if (e.key === "Escape" && zoneAt !== null && !$("#tool").hidden && !$("#info").open) return openZone(null);
-  if (e.key === "Escape" && picked.length && !$("#tool").hidden && !$("#info").open) pick([]);
+  if (e.key === "Escape" && zoneAt !== null && !$("#tool").hidden && !$("dialog[open]")) return openZone(null);
+  if (e.key === "Escape" && picked.length && !$("#tool").hidden && !$("dialog[open]")) pick([]);
 });
 
 function showPicture({ png, places: found }, name, dpi) {
@@ -1692,6 +1692,85 @@ $("#all").onclick = e => {
   });
 };
 
+// ── Several figures on one page ──────────────────────────────────────────────
+
+let plateAt = 0, plateDrawn = "";
+
+/** Not change(): the figure behind stays the same. */
+function changePlate(patch, wait = 0) {
+  remember(Object.keys(patch).join());
+  Object.assign(settings, patch);
+  keepWork();
+  if (!("plate_text" in patch)) plateControls();
+  clearTimeout(pause);
+  pause = setTimeout(drawPlate, wait);
+}
+
+async function drawPlate() {
+  const [img, said] = $("#plate .sheet").children, mine = ++plateAt, sent = JSON.stringify(settings);
+  const free = () => mine === plateAt && $("#plate").open;
+  if (!settings.plate_figures.length) {
+    img.hidden = true;
+    said.textContent = "Ajoute des figures : elles se rangent toutes seules sur la page.";
+    return;
+  }
+  said.textContent = "Tracé en cours…";
+  try {
+    const { file, said: { height, least_text: least, most_text: most, missing } } = await ask("plate", { settings: sent, fmt: "png", dpi: 150 });
+    if (!free()) return;
+    URL.revokeObjectURL(plateDrawn);
+    img.src = plateDrawn = URL.createObjectURL(new Blob([file], { type: "image/png" }));
+    img.hidden = false;
+    const mm = v => v.toLocaleString("fr", { maximumFractionDigits: 1 });
+    said.textContent = [`${mm(settings.plate_width / 10)} × ${mm(height / 10)} cm une fois imprimée, textes de ${mm(least)} à ${mm(most)} points.`,
+      height > 260 && "C’est plus haut qu’une page A4 : enlève des figures ou mets-en plus par ligne.",
+      missing.length && `Impossible avec ces données : ${missing.join(", ")}.`].filter(Boolean).join(" ");
+  } catch (e) {
+    if (free()) { img.hidden = true; said.textContent = `La planche n’a pas pu être tracée : ${e.message}`; }
+  }
+}
+
+function plateControls() {
+  const chosen = settings.plate_figures, possible = info.diagrams.filter(d => !d.why && !chosen.includes(d.name));
+  const move = (i, by) => {
+    const next = [...chosen];
+    next.splice(i + by, 0, ...next.splice(i, 1));
+    changePlate({ plate_figures: next });
+    ($(`#plate li:nth-child(${i + by + 1}) button[data-by="${by}"]:enabled`) || $(`#plate li:nth-child(${i + by + 1}) button:enabled`)).focus();
+  };
+  const add = el("select", { id: "plate-add", onchange: () => { if (add.value) changePlate({ plate_figures: [...chosen, add.value] }); $("#plate-add").focus(); } },
+    el("option", { value: "" }, chosen.length ? "Ajouter une figure…" : "Choisir une figure…"),
+    ...[...new Set(possible.map(d => d.family))].map(family => el("optgroup", { label: family },
+      ...possible.filter(d => d.family === family).map(d => el("option", { value: d.name }, d.name)))));
+  const one = (label, key, choices) => field(label, select(choices, settings[key], v => changePlate({ [key]: v })));
+  const text = range("Taille des textes et des points", settings.plate_text, [1, 2, 0.1], v => changePlate({ plate_text: v }, 250), v => `× ${v.toLocaleString("fr")}`);
+  $("#plate .choices").replaceChildren(
+    el("ol", {}, ...chosen.map((name, i) => el("li", {}, el("span", {}, name),
+      el("button", { "data-by": -1, disabled: !i, title: "Monter", ariaLabel: `Monter ${name}`, onclick: () => move(i, -1) }, "↑"),
+      el("button", { "data-by": 1, disabled: i === chosen.length - 1, title: "Descendre", ariaLabel: `Descendre ${name}`, onclick: () => move(i, 1) }, "↓"),
+      el("button", { title: "Enlever", ariaLabel: `Enlever ${name}`, onclick: () => { changePlate({ plate_figures: chosen.filter(n => n !== name) }); $("#plate-add").focus(); } }, "×")))),
+    el("label", { htmlFor: "plate-add", className: "unseen" }, "Ajouter une figure"), add,
+    el("div", { className: "two" },
+      one("Par ligne", "plate_columns", [1, 2, 3, 4].map(n => [String(n), n])),
+      one("Lettres", "plate_letters", [["Aucune", null], ...options.plate_letters.map(l => [l, l])])),
+    one("Largeur imprimée", "plate_width", options.plate_widths),
+    text,
+    el("label", { className: "check" }, el("input", { type: "checkbox", checked: settings.plate_titles, onchange: e => changePlate({ plate_titles: e.target.checked }) }), "Garder les titres des figures"),
+    el("div", { className: "end" }, ...["pdf", "png", "svg"].map(fmt => el("button", { className: "plain", disabled: !chosen.length, title: `Télécharger en ${fmt.toUpperCase()}`, onclick: e =>
+      whileBusy(e.currentTarget, "…", async () => save((await ask("plate", { settings: JSON.stringify(settings), fmt, dpi: settings.dpi })).file, `planche.${fmt}`)) }, fmt.toUpperCase())),
+      el("button", { className: "main", onclick: () => $("#plate").close() }, "Fermer")));
+}
+
+$("#plate-open").onclick = () => {
+  if (!settings.plate_figures.length && !info.diagrams.find(d => d.name === current).why) {
+    Object.assign(settings, { plate_figures: [current] });
+    keepWork();
+  }
+  plateControls();
+  $("#plate").showModal();
+  drawPlate();
+};
+
 // ── Settings panel ───────────────────────────────────────────────────────────
 // Each control writes in `settings`. `sync` holds what has to follow the answers of Python.
 
@@ -2127,7 +2206,8 @@ function ownField() {
     const six = current === "Matrice de nuages" ? " Au moins 2, et 6 au plus." : "";
     return el("div", { className: "field" }, el("div", { className: "label" }, "Éléments"),
       tags(info.elements, settings.elements, (v, on) => change({ elements: toggled(settings.elements, v, on) }, 300)),
-      el("p", {}, "Aucun choisi : choix automatique." + six));
+      el("p", {}, "Aucun choisi : choix automatique." + six),
+      six ? el("p", {}, "Au-dessus de la diagonale : r de Pearson et nombre d’analyses où les deux éléments sont mesurés. Sur des axes log, r est celui des logarithmes.") : null);
   }
   if (current === "ACP (biplot)") return check("Log-ratios centrés (clr)", "clr", undefined,
     "Des concentrations somment à 100 % : quand l’une monte, les autres baissent. Les log-ratios évitent ces fausses corrélations.");
@@ -2222,7 +2302,54 @@ function axesField() {
   return el("div", {}, first, check("X en échelle log", "xy_log_x"), formulaField("Axe Y", "xy_y", y), check("Y en échelle log", "xy_log_y"),
     el("div", { className: "field" }, swap), namesToType(first), FORMULA_NOTE(),
     selectField("Droite de régression", "xy_fit", [["Aucune", null], ["Tous les points", "all"], ...(settings.group ? [["Une par groupe", "group"]] : [])],
-      {}, { hint: "Avec au moins 3 points. L’équation et R² s’écrivent sur la figure." }));
+      {}, { hint: "Avec au moins 3 points. L’équation et R² s’écrivent sur la figure." }),
+    modelField());
+}
+
+const MODELS = [["Aucune", null], ["Mélange de deux compositions", "mix"], ["Cristallisation fractionnée", "crystals"], ["Fusion partielle", "melt"]];
+const MODEL_NOTES = {
+  mix: "Les rapports isotopiques sont pondérés par la teneur de leur élément. Un repère tous les 10 % de la seconde composition.",
+  crystals: "Loi de Rayleigh : C = C₀ F^(D − 1). Un repère par part cristallisée. D est le même tout au long.",
+  melt: "Fusion à l’équilibre : C = C₀ / (D + F (1 − D)). Un repère par part fondue." };
+
+/** The curve of a process next to the points. The fields follow what the axes ask for. */
+function modelField() {
+  const box = el("div", {}), said = el("p", { className: "note", ariaLive: "polite" });
+  let shown = null;
+  const show = () => {
+    const model = info.free.model, kind = settings.xy_model;
+    const key = JSON.stringify([kind, model && [model.poles, model.from, model.to, model.elements]]);
+    said.textContent = model?.why ? model.why + "." : MODEL_NOTES[kind] || "";
+    said.hidden = !kind;
+    if (key === shown || kind && !model) return;
+    shown = key;
+    if (!kind) return box.replaceChildren();
+    const pole = (label, setting, now) => {
+      const list = el("select", { onchange: () => change({ [setting]: list.value }) }, ...model.poles.map(([family, poles]) =>
+        el("optgroup", { label: family }, ...poles.map(([name, value]) => el("option", { value }, name)))));
+      list.value = now;
+      return field(label, list);
+    };
+    const coefficient = element => {
+      const input = el("input", { type: "number", min: 0, max: 10000, step: "any", placeholder: "Ex. 0,1", value: settings.xy_d[element] ?? "", oninput: () => {
+        const { [element]: gone, ...others } = settings.xy_d;
+        const value = input.valueAsNumber;
+        input.ariaInvalid = Boolean(input.value) && !(value >= 0);
+        change({ xy_d: value >= 0 ? { ...others, [element]: value } : others }, 400);
+      } });
+      return field(`D de ${element}`, input);
+    };
+    box.replaceChildren(...(kind === "mix" ? [pole("De", "xy_from", model.from), pole("À", "xy_to", model.to)]
+      : [pole("Composition de départ", "xy_from", model.from),
+        el("div", { className: "pairs" }, ...model.elements.map(coefficient)),
+        model.elements.length ? el("p", { className: "note" }, "D : coefficient de partage entre les minéraux et le liquide, moyenne de leurs proportions. Sous 1, l’élément reste dans le liquide.") : null,
+        range(kind === "crystals" ? "Cristallisé jusqu’à" : "Fondu jusqu’à", settings.xy_until, [0.05, 0.95, 0.05],
+          v => change({ xy_until: v }, 250), v => `${Math.round(100 * v)} %`)].filter(Boolean)));
+  };
+  sync.push(show);
+  const chosen = selectField("Courbe d’un modèle", "xy_model", MODELS);
+  show();
+  return el("div", {}, chosen, box, said);
 }
 
 function mapField() {

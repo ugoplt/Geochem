@@ -320,7 +320,7 @@ def test_no_sample_is_lost_beyond_eight_groups(twelve_groups):
     hist = histogram(df, group_col="Rock_type").axes[0]
     assert sum(p.get_height() for p in hist.patches) == len(df)
 
-    matrix = scatter_matrix(df, group_col="Rock_type").axes[1]
+    matrix = scatter_matrix(df, group_col="Rock_type").axes[3]          # under the diagonal
     assert sum(len(c.get_offsets()) for c in matrix.collections) == len(df)
 
     pca = pca_biplot(df, group_col="Rock_type").axes[0]
