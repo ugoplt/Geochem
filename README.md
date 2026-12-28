@@ -149,6 +149,7 @@ correspond au tableau ouvert passe en tête.
 | **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica`, `white_mica`, `sulfides` |
 | **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès), `folk_texture` (sable, silt, argile), `grain_curves`, `grain_cumulative`, `grain_sorting` (granulométrie) |
 | **Carte** | `sample_map` (latitude et longitude, ou mètres d'une grille), couleur par groupe ou par teneur |
+| **Laser** | `laser_signal` (signal brut au cours du temps, blanc de gaz et ablation repérés) |
 | **Coupes et carottes** | `depth_profile`, `strat_log` |
 | **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC), `usda_texture` (sable, limon, argile) |
 | **Environnement : eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance`, `drinking_water` (UE, OMS) |
@@ -957,9 +958,28 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | Scanner de carottes (Itrax) | position, coups en profil et en log seulement, mesures non valides retirées | exports réels |
 | ICP-MS MassHunter | en-têtes sur deux lignes, blancs et étalons retirés | fichier imité, pas d'export réel trouvé |
 | ICP-OES, ICP-MS, une ligne par élément | longueurs d'onde, gaz de cellule, tableau remis en colonnes | fichiers imités |
+| Ablation laser, signal brut | une figure du signal, blanc de gaz et ablation repérés | exports réels d'Agilent et de Qtegra |
 | WD-XRF, une feuille par échantillon | feuilles réunies | classeurs réels |
 
-Refusés, avec la marche à suivre : le signal du laser en coups par seconde (il faut d'abord le réduire), le rapport
+Le signal brut du laser (coups par seconde au cours du temps, un fichier par analyse) s'ouvre sur sa propre figure :
+
+```python
+from geochem.diagrams import laser_signal
+from geochem.laser import parts
+
+data = geochem.load("GRT-1.csv")                   # Agilent, Thermo : "Al27", "Lu175 -> 257"
+laser_signal(data.canonical_df(keep=data.unknown)).savefig("signal.png")
+parts(time, counts)                                # ((début, fin) du blanc de gaz, (début, fin) de l'ablation)
+```
+
+Le blanc de gaz et l'ablation sont trouvés d'après les isotopes qui montent le plus : un signal est en ablation quand il
+dépasse la moitié de sa montée, sur une échelle log. Les secondes de montée et de descente sont laissées de côté. Les
+dix isotopes qui montent le plus sont tracés, ou ceux que tu choisis. Plusieurs fichiers ouverts ensemble donnent un
+cadre chacun, 12 au plus. L'outil ne calcule pas de teneurs à partir du signal : c'est le travail d'iolite, LADR ou
+GLITTER. Essayé sur 13 fichiers réels, des dépôts publics [KJ.jl](https://github.com/pvermees/KJ.jl) et
+[DRUID](https://github.com/chengkaide/DRUID).
+
+Refusés, avec la marche à suivre : le rapport
 complet de la microsonde, et ses tableaux en mole %, atom %, K-ratio ou cations.
 
 Tout ce que l'outil a déduit ou retiré est écrit à la lecture. Sur la page, « Voir » permet de corriger, et de donner
@@ -1038,7 +1058,7 @@ python -m pytest                 # lecture des colonnes, unités, limites, appli
 python tests/stress_test.py      # banc de robustesse, quelques minutes
 ```
 
-Le banc passe **48 tableurs × 60 diagrammes = 2880 exécutions** (en-têtes sales,
+Le banc passe **plus de 5000 exécutions**, chaque diagramme sur une cinquantaine de tableurs (en-têtes sales,
 données trouées, limites de détection, zéros/négatifs, échantillon unique, Excel
 multi-feuilles, préambule, décimale européenne, unités dans les cellules, tableau
 transposé, fichier de 5000 lignes…). Chaque figure est exportée en PDF et en PNG, et
@@ -1063,6 +1083,7 @@ geochem/
   iron.py           fer total
   recognizer.py     chargement tableur + classement des colonnes
   instruments.py    exports bruts des logiciels d'appareils
+  laser.py          signal brut du laser : isotopes, blanc de gaz, ablation
   uncertainty.py    colonnes d'erreur, barres d'erreur, moyenne des mesures répétées
   highlight.py      zones surlignées
   style.py          style publication

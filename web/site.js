@@ -127,7 +127,7 @@ async function open(request, label, kept, diagram = kept?.diagram) {
     if (kept) await restore(kept);
     settings = info.settings;
     const read = info.columns.some(c => c.name), columns = el("button", { className: "link", onclick: showReading }, "Indiquer ce que sont les colonnes");
-    if (info.first && (read || kept)) showTool(options.renamed[diagram] || diagram);
+    if (info.first && (read || kept || info.first === SIGNAL)) showTool(options.renamed[diagram] || diagram);
     else if (info.first) openError("Aucune colonne reconnue. ", columns, " ou ",
       el("button", { className: "link", onclick: () => showTool(info.first) }, "tracer deux colonnes au choix"));
     else openError(read ? "Ce tableau est lu, mais aucun diagramme n’est possible : "
@@ -292,7 +292,8 @@ $("#sheet select").onchange = async e => {
 
 function showNotes() {
   const known = info.columns.filter(c => c.name || c.beside).length, all = info.columns.length;
-  $("#file-summary").textContent = `${plural(info.rows, "analyse")}, `
+  const isotopes = info.isotopes.length;
+  $("#file-summary").textContent = isotopes ? `${plural(info.rows, "mesure")}, ${plural(isotopes, "isotope")}` : `${plural(info.rows, "analyse")}, `
     + `${known} colonne${known > 1 ? "s reconnues" : " reconnue"}${known === all ? "" : ` sur ${all}`}`;
   $("#file-summary").title = "Voir ou corriger la lecture des colonnes";
   $("#file-summary").onclick = showReading;
@@ -2087,9 +2088,9 @@ function besidesLog(node) {
 }
 
 // Figures that draw no sample one by one, and among them those that no group changes
-const MAP = "Carte des échantillons", WEIGHTED = "Âge moyen pondéré";
-const WITHOUT_POINTS = ["Minéraux normatifs (CIPW)", "Boîtes à moustaches", "Histogrammes", "Matrice de corrélation", "Densité de points (2D)", "Dendrogramme"];
-const WITHOUT_GROUPS = ["Matrice de corrélation", "Densité de points (2D)"];
+const MAP = "Carte des échantillons", SIGNAL = "Signal du laser (temps)", WEIGHTED = "Âge moyen pondéré";
+const WITHOUT_POINTS = ["Minéraux normatifs (CIPW)", "Boîtes à moustaches", "Histogrammes", "Matrice de corrélation", "Densité de points (2D)", "Dendrogramme", SIGNAL];
+const WITHOUT_GROUPS = ["Matrice de corrélation", "Densité de points (2D)", SIGNAL];
 const OWN_COLORS = ["Minéraux normatifs (CIPW)", "Dendrogramme"];
 
 /** What only concerns the open diagram. */
@@ -2131,6 +2132,7 @@ function ownField() {
   if (current === "Triangle au choix") return cornersField();
   if (current === "Densité de points (2D)") return densityField();
   if (current === MAP) return mapField();
+  if (current === SIGNAL) return signalField();
   return null;
 }
 
@@ -2195,6 +2197,21 @@ function mapField() {
       settings.map_color, v => { change({ map_color: v }); buildPanel(); }), { hint: "Un élément donne une échelle de couleurs. Les petits points gris n’ont pas de valeur." }),
     settings.map_color ? selectField("Échelle", "map_scale", [["Automatique", null], ["Linéaire", "linear"], ["Log", "log"]]) : null,
     el("p", { className: "note" }, "Les côtes et les frontières viennent de Natural Earth. Elles n’apparaissent qu’au-dessus d’un degré, soit 100 km environ : plus près, elles seraient trop grossières."));
+}
+
+function signalField() {
+  const names = info.isotopes.map(c => {
+    const [isotope, after] = c.slice(0, -6).split(" -> ");                 // the mass after the cell, when it is another
+    return [after && !isotope.endsWith(after) ? `${isotope} → ${after}` : isotope, c];
+  });
+  return el("div", {},
+    el("div", { className: "field" }, el("div", { className: "label" }, "Isotopes"),
+      tags(names.map(([n]) => n), names.filter(([, c]) => settings.columns.includes(c)).map(([n]) => n),
+        (v, on) => change({ columns: toggled(settings.columns, names.find(([n]) => n === v)[1], on) }, 300)),
+      el("p", {}, "Aucun choisi : les dix qui montent le plus au-dessus du blanc de gaz.")),
+    paletteField(),
+    check("Blanc de gaz et ablation", "signal_parts", undefined, "Trouvés d’après la montée du signal. Les secondes où il monte ou descend sont laissées de côté."),
+    el("p", { className: "note" }, "Un pic isolé pendant l’ablation est souvent une inclusion. Ouvre plusieurs fichiers ensemble pour les comparer, 12 au plus."));
 }
 
 function densityField() {
@@ -2887,7 +2904,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "map_color", "map_scale", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "map_color", "map_scale", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "iso_re", "iso_os", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {
@@ -2963,7 +2980,7 @@ function buildPanel() {
   ].filter(Boolean);
   $("#set").replaceChildren(...(picked.length ? [history, ...pointCard()] : zoneAt !== null ? [history, ...zoneCard()] : [
     history,
-    ...(current === LOG ? [ownField(), findField(), removedField()] : [findField(), removedField(), ownField()]),
+    ...(current === LOG ? [ownField(), findField(), removedField()] : current === SIGNAL ? [ownField()] : [findField(), removedField(), ownField()]),
     materialsField(),
     ...(current === LOG ? [fold("Points et style", ...points)] : points),
     zonesFold(),

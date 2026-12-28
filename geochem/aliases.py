@@ -530,6 +530,8 @@ def recognize(raw: str) -> str | None:
         name = name[:method.start()]
     key = re.sub(r"_(mean|median)$", "", re.sub(r"\s+", "", name))
     key = re.sub(r"^\[([a-z]+)\]$", r"\1", key)                 # "[U]", a concentration
+    if mass := re.fullmatch(r"([a-z]{1,2})\[(\d{1,3})\]", key):  # "As [75]"
+        return _recognize_mass(mass[1] + mass[2]) if unit else None
     if key in _AMBIGUOUS:
         return None
     if unit not in (None, "wt%") and key in _ELEMENT_WORDS:

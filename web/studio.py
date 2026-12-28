@@ -60,6 +60,7 @@ from geochem.diagrams.zircon import delta_fmq, ti_in_zircon
 from geochem.hafnium import hafnium, has_hafnium
 from geochem.initial import BABI, EARTH_AGE, ND, SR, initial_ratios, missing_for_age
 from geochem.concordia import concordia_data, usable_points as upb_points
+from geochem.laser import channels
 from geochem.grain_size import distribution, has_grain_sizes, size_columns
 from geochem.texture import grain_columns, grain_shares
 from geochem.places import coordinates
@@ -107,6 +108,7 @@ EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
 MAP = "Carte des échantillons"
+SIGNAL = "Signal du laser (temps)"
 WEIGHTED = "Âge moyen pondéré"
 STEMS = "Nom sans son numéro"
 GRAINS = ("Courbes granulométriques", "Granulométrie cumulée", "Taille et tri des grains (Folk et Ward)")
@@ -301,7 +303,7 @@ def _rules(df) -> dict:
         **dict.fromkeys(("spec_bandwidth", "spec_bins"), lambda v: v is None or _within(0.01, 1000)(v)),
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
         **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y", "map_color"), lambda v: v is None or _readable(v, df)),
-        "mean_reject": _flag, "mean_order": _one_of("age", "table"),
+        "mean_reject": _flag, "signal_parts": _flag, "mean_order": _one_of("age", "table"),
         "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "map_scale": _one_of(None, "linear", "log"),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
@@ -359,7 +361,7 @@ def default_settings(df, group=None) -> dict:
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
         "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "map_color": None, "map_scale": None,
-        "mean_reject": True, "mean_order": "age", "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "tri_top": None, "tri_left": None, "tri_right": None,
+        "mean_reject": True, "signal_parts": True, "mean_order": "age", "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
         "curves": "", "layers": "", "beds": "", "facies": "", "ages": "", "log_columns": None, "log_facies_text": "auto", 
@@ -391,7 +393,7 @@ def clean_settings(given, defaults: dict, df) -> dict:
             given[key] = {RENAMED[k]: v for k, v in by_name.items() if k in RENAMED} | {k: v for k, v in by_name.items() if k not in RENAMED}
     kept = dict(defaults)
     kept |= {k: given[k] for k, usable in _rules(df).items() if k in given and usable(given[k])}
-    for key, known in (("elements", _chemistry_cols(df)), ("columns", profile_columns(df)), ("metals", METALS), ("formats", EXPORT_FORMATS)):
+    for key, known in (("elements", _chemistry_cols(df)), ("columns", [*profile_columns(df), *channels(df)]), ("metals", METALS), ("formats", EXPORT_FORMATS)):
         if isinstance(given.get(key), list):
             kept[key] = [v for v in known if v in given[key]]
     if isinstance(titles := given.get("titles"), dict):
@@ -685,7 +687,7 @@ class Studio:
         diagrams = [{"name": name, "family": family, "why": self.why_not(name, settings)}
                     for name, (_, family, _) in DIAGRAMS.items()]
         possible = [d["name"] for d in diagrams if d["why"] is None]
-        first = next((n for n in [HAFNIUM, *[WEIGHTED] * bool(df.attrs.get("other_dates")), *[SPECTRUM] * self._many_grains(df, settings), *self._mineral_figures(df), *FIRST, *["Terres rares, chondrite (McDonough & Sun)", "Boîtes à moustaches"] * bool(is_mineral(df)), *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
+        first = next((n for n in [SIGNAL, HAFNIUM, *[WEIGHTED] * bool(df.attrs.get("other_dates")), *[SPECTRUM] * self._many_grains(df, settings), *self._mineral_figures(df), *FIRST, *["Terres rares, chondrite (McDonough & Sun)", "Boîtes à moustaches"] * bool(is_mineral(df)), *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
         # what the table is for on top, and there it stays while the settings change
         self.main = self.main or first and DIAGRAMS[first][1]
         diagrams.sort(key=lambda d: d["family"] != self.main)
@@ -703,7 +705,7 @@ class Studio:
             "elements": [c for c in _chemistry_cols(df) if df[c].notna().any()],
             "numeric": _numeric_cols(df),
             "free": {"names": names_of(df), "xy": list(default_axes(df) or ()), "density": list(_auto_xy(df, None, None)), "corners": list(default_corners(df) or ())},
-            "columns_of_profile": profile_columns(df), "level_range": self._level_range(), "level_unit": self.dataset.level_unit or "",
+            "columns_of_profile": profile_columns(df), "isotopes": channels(df), "level_range": self._level_range(), "level_unit": self.dataset.level_unit or "",
             "profile_units": self._profile_units,
             "metals": metals_of(df, settings["background"]), "references": references_of(df),
             "limited": limited_metals(df),
@@ -820,10 +822,12 @@ class Studio:
                  "Écart (%)"], *numbers]
 
     @staticmethod
-    def _seen_by(name, s) -> dict:
+    def _seen_by(name, s, df=pd.DataFrame()) -> dict:
         """The settings for this diagram: the comparison keeps the reference materials, a map colored by an element has no groups."""
         if name == MAP and s["map_color"]:
             return {**s, "group": None}
+        if name == SIGNAL:                       # a panel per file
+            return {**s, "group": FILE if FILE in df.columns else None, "average": None, "errors": None}
         return {**s, "hide_materials": False, "average": None, "errors": None} if name == COMPARISON else s
 
     def usable(self, settings) -> dict:
@@ -1025,7 +1029,7 @@ class Studio:
 
     def why_not(self, name, settings) -> str | None:
         """Why this diagram cannot be drawn, in French, or None. Must agree with draw()."""
-        settings = self._seen_by(name, settings)
+        settings = self._seen_by(name, settings, self.df)
         df = self.table(settings)[0]
         if df.empty:
             return "Toutes les analyses sont retirées"
@@ -1093,6 +1097,8 @@ class Studio:
                 except FormulaError as e:
                     return _in_french(e)
             return None
+        if name == SIGNAL:
+            return None if channels(df) else "Il faut le signal brut du laser : un temps, et des isotopes en coups par seconde"
         if name in GRAINS:
             try:
                 spread = distribution(df)
@@ -1443,6 +1449,8 @@ class Studio:
         if name == SPECTRUM:
             kw |= {k: s[f"spec_{k}"] for k in ("by_group", "curve", "bandwidth", "cutoff", "discordance")}
             kw |= {"bin_width": s["spec_bins"], "name_peaks": s["spec_peaks"], "youngest": s["spec_youngest"]}
+        if name == SIGNAL:
+            kw |= {"isotopes": s["columns"], "colors": palette_colors(s["palette"], 8), "limits": s["signal_parts"]}
         if name == MAP:
             kw |= {"color": s["map_color"], "scale": s["map_scale"]}
         if name == AXES:
@@ -1461,7 +1469,7 @@ class Studio:
 
     @contextmanager
     def _figure(self, name, settings):
-        s = self._seen_by(name, self.usable(settings))
+        s = self._seen_by(name, self.usable(settings), self.df)
         df, _, rows, errors, _ = self._prepared(s)
         geochem.apply_publication_style()
         plt.rcParams["font.size"] = s["font_size"]

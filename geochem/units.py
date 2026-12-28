@@ -50,8 +50,8 @@ _BY_METHOD = re.compile(r"(?<=[a-z\d)])[\s_]+by[\s_]+(?:(?:lithium|sodium|na2o2)
                         r"|p?xrf|icp[-_]?(?:ms|oes|aes)|inaa|aas|fire[\s_-]*assay)$")
 # "Fe_ppm_m57", of iolite: "57fe_ppm"
 _ISOTOPE_LAST = re.compile(r"^([a-z]{1,2})((?:_[a-z%]+)?)_m(\d{1,3})$")
-# "%Fe", "Weight% SiO2" of CAMECA, and "ppm U" of SQUID
-_LEADING = re.compile(r"^(?:(wt\.?\s*%|(?:weight|mass)[\s_]*(?:%|percent)|%)\s*|(ppm|ppb|ppt|[mun]g/k?g)\s+)(?=\S)")
+# "%Fe", "Weight% SiO2" of CAMECA, "Wt: SiO2", and "ppm U" of SQUID
+_LEADING = re.compile(r"^(?:(wt\.?\s*%|(?:weight|mass)[\s_]*(?:%|percent)|%|wt(?=[\s_:]+(?:[a-z]{1,2}\d?o\d?|loi)\b))[\s_:]*|(ppm|ppb|ppt|[mun]g/k?g)\s+)(?=\S)")
 # "ng g⁻¹", "mg.kg-1", "µg·L−1", "mg kg^-1"
 _POWER = re.compile(r"(?<![a-z])([munp]?g|meq|[mu]mol)[\s.·•⋅∙*_]*(kg|g|t|l)\s*\^?\s*[-−–‐‑]\s*1(?!\d)")
 

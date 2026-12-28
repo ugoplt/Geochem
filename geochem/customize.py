@@ -270,7 +270,7 @@ def _free_the_points(fig: Figure, cfg: LegendConfig):
     having = [(ax, ax.get_legend()) for ax in axes if ax.get_legend()]
     if cfg.loc not in ("best", "outside") or not having or cfg.bbox_to_anchor is not None:
         return
-    if cfg.loc == "best" and not any(len(legend.get_texts()) > _MOST_INSIDE or _hides(ax, legend) for ax, legend in having):
+    if cfg.loc == "best" and not getattr(fig, "_legend_beside", False) and not any(len(legend.get_texts()) > _MOST_INSIDE or _hides(ax, legend) for ax, legend in having):
         return
     style = _legend_style(cfg)
     if len(axes) > 1:
