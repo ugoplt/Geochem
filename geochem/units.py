@@ -27,7 +27,7 @@ UNITS = (*TO_PPM, *AMOUNTS)
 
 # Spellings, once lowercased, with spaces and dots removed and "µ" written "u"
 _SPELLINGS = {
-    "wt%": ("wt%", "%wt", "wt", "%", "pct", "wtpct", "wt_percent", "wt_pct", "wtpercent", "weight%", "mass%", "weightpercent", "masspercent", "%m/m", "g/100g"),
+    "wt%": ("wt%", "%wt", "wt", "%", "pct", "wtpct", "wt_percent", "wt_pct", "wtpercent", "weight%", "mass%", "weightpercent", "masspercent", "%m/m", "g/100g", "percent"),
     "g/kg": ("g/kg", "mg/g", "g_per_kg", "mg_per_g"),
     "ppm": ("ppm", "mg/kg", "ug/g", "g/t", "mg_per_kg", "ug_per_g", "g_per_t"),
     "ppb": ("ppb", "ng/g", "ug/kg", "mg/t", "ug_per_kg", "microg_per_kg", "ng_per_g"),
@@ -39,7 +39,7 @@ _SPELLINGS = {
 _UNIT_OF = {s: unit for unit, spellings in _SPELLINGS.items() for s in spellings}
 
 _BRACKETED = re.compile(r"\s*[(\[]([^()\[\]]*)[)\]]")
-_TOKEN = (r"wt[_\s]?percent|wt[_\s]?pct|(?:mg|ug|microg|ng|g)_per_(?:kg|g|t|l)|[mun]gl(?!-)|m[kc]g/l|wt\.?\s*%|%\s*wt|wt|%|pct|ppm|ppb|ppt|"
+_TOKEN = (r"(?:wt|weight|mass)[_\s]?percent|percent|wt[_\s]?pct|(?:mg|ug|microg|ng|g)_per_(?:kg|g|t|l)|[mun]gl(?!-)|m[kc]g/l|wt\.?\s*%|%\s*wt|wt|%|pct|ppm|ppb|ppt|"
           r"g/100\s*g|(?:g|mg|ug|ng|meq|mmol|umol)(?:/l|[\s.]l-1)|g/kg|mg/g|mg/kg|ug/kg|ng/kg|ug/g|ng/g|pg/g|mg/t|g/t")
 # after a separator ("Sr_ppm", "Mg24_ppm_mean"), or glued for unambiguous ones ("SiO2%")
 _TRAILING = re.compile(rf"(?:[\s_,;-]+({_TOKEN})|(wt\.?\s*%|%|ppm|ppb))(?:_(?:mean|median))?$")
@@ -56,17 +56,38 @@ _LEADING = re.compile(r"^(?:(wt\.?\s*%|(?:weight|mass)[\s_]*(?:%|percent)|%)\s*|
 _POWER = re.compile(r"(?<![a-z])([munp]?g|meq|[mu]mol)[\s.·•⋅∙*_]*(kg|g|t|l)\s*\^?\s*[-−–‐‑]\s*1(?!\d)")
 
 
+# "milligrams per liter", "parts per billion"
+_IN_FULL = re.compile(r"(?<![a-z])(?:(milli|micro|nano|pico)?(gram|mole|equivalent)s?[\s_]+per[\s_]+(kilogram|gram|liter|litre|ton)(?:ne)?s?|parts[\s_]+per[\s_]+([mbt])[a-z]+)(?![a-z])")
+# "mg/L as HCO3", what the column is about anyway. As N, or as CaCO3, is another number
+_AS_ITSELF = re.compile(r"\s+as\s+(?:hco3|no3|so4)$")
+
+
+def _abbreviated(m) -> str:
+    if m[4]:
+        return "pp" + m[4]
+    prefix = {"milli": "m", "micro": "u", "nano": "n", "pico": "p", None: ""}[m[1]]
+    return prefix + {"gram": "g", "mole": "mol", "equivalent": "eq"}[m[2]] + "/" + {"kilogram": "kg", "gram": "g", "ton": "t"}.get(m[3], "l")
+
+
 def clean_text(text) -> str:
     """Lowercase, plain digits for ₂ and ⁸⁷, one single way to write "µ"."""
     s = unicodedata.normalize("NFKC", str(text)).strip().lower()
     # "µ" and the open "ɛ" of phonetics, typed for the Greek "ε"
     s = s.replace("\u03bc", "u").replace("\u00b5", "u").replace("\u025b", "\u03b5")
+    if "per" in s:
+        s = _IN_FULL.sub(_abbreviated, s)
     return _POWER.sub(r"\1/\2", s)
 
 
 def parse_unit(text) -> str | None:
     """'mg/kg' → 'ppm', '(wt. %)' → 'wt%', anything else → None."""
-    return _UNIT_OF.get(re.sub(r"[\s.()\[\]]", "", clean_text(text)))
+    return _UNIT_OF.get(re.sub(r"[\s.()\[\]]", "", _AS_ITSELF.sub("", clean_text(text))))
+
+
+def of_something_else(text) -> bool:
+    """True for "mg/L as N" and "mg/L as CaCO3"."""
+    unit, basis, _ = clean_text(text).partition(" as ")
+    return bool(basis) and parse_unit(text) is None and parse_unit(unit) is not None
 
 
 def written_unit(text) -> str | None:
@@ -82,8 +103,27 @@ def unit_in(header) -> str | None:
     return written_unit(_split(_ISOTOPE_LAST.sub(r"\3\1\2", clean_text(header)))[1] or "")
 
 
+# "Alkalinity (mg/L as CaCO3)", "Alk (as HCO3) mg/L"
+_ALKALINITY = re.compile(r"(?:(?:total|field|lab)[\s_]*)?alk(?:alinity)?(?=[\s_,(\[])(.*)$")
+_BASIS = re.compile(r"(?:[\s_(]+as)?[\s_(]+(hco3|caco3)(?![a-z0-9])")
+
+# "NO3-N (mg/L)", "Nitrate (mg/L as N)", "SO4-S": the mass of the nitrogen, or of the sulfur, alone
+_ION_NAME = re.compile(r"(?:nitrate|nitrite|ammonium|ammonia|sul(?:f|ph)ate)s?|no[23]|nh[34]|so4")
+_AS_ELEMENT = re.compile(r"[\s_]as[\s_]+([ns])(?![a-z0-9])|^(?:[-\s_](?=n)|-)([ns])(?![a-z0-9])")
+
+
 def split_unit(header) -> tuple[str, str | None]:
     """'Sr (mg/kg)' → ('sr', 'ppm'); 'Fe2O3(T)' → ('fe2o3(t)', None)."""
+    if alkalinity := _ALKALINITY.match(clean_text(header)):
+        basis = _BASIS.search(alkalinity[1])
+        unit = parse_unit(re.sub(r"[_,\s]", "", _BASIS.sub("", alkalinity[1])))
+        if unit and (basis or unit == "meq/L"):
+            return f"alkalinity as {basis[1] if basis else 'hco3'}", unit
+    if ion := _ION_NAME.match(clean_text(header)):
+        rest = ion.string[ion.end():]
+        if basis := _AS_ELEMENT.search(rest):
+            name, unit = _split(ion[0] + rest[:basis.start()] + rest[basis.end():])
+            return f"{name} as {basis[1] or basis[2]}", parse_unit(unit or "")
     name, unit = _split(_ISOTOPE_LAST.sub(r"\3\1\2", clean_text(header)))
     return _ISOTOPE_LAST.sub(r"\3\1\2", name), parse_unit(unit or "")
 

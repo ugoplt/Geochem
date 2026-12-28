@@ -441,7 +441,8 @@ pas pu être vérifié par ses auteurs, faute d'échantillons.
 ![Diagramme de Piper des eaux souterraines du Yucatán](docs/piper.png)
 
 **Eaux.** Les ions se lisent en `mg/L`, `µg/L`, `ng/L`, `meq/L`, `mmol/L` ou `µmol/L`, sous toutes leurs
-écritures (`HCO3-`, `SO₄²⁻`, `Calcium (Ca2+)`, `Chlorures`). Dans le tableau, une eau est en mg/L, compté
+écritures (`HCO3-`, `SO₄²⁻`, `Calcium (Ca2+)`, `Chlorures`, `milligrams per liter`). Les nitrates donnés en
+azote (`NO3-N`, `mg/L as N`) et l'alcalinité (`mg/L as CaCO3`) sont convertis. Dans le tableau, une eau est en mg/L, compté
 comme des ppm. La géométrie du Piper est recalculée depuis sa définition. Gibbs (1970) n'a pas donné
 d'équation pour les limites de ses trois domaines : ils sont nommés, pas tracés. Le bilan ionique
 retrouve celui publié pour 1647 eaux du Yucatán, à 0,002 % près en médiane.
