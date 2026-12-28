@@ -13,6 +13,7 @@ from dataclasses import dataclass, field, replace
 
 from . import instruments, uncertainty
 from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, oxide_fraction, recognize, recognize_dataframe, recognize_level
+from .places import degrees
 from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, of_something_else, parse_unit, split_unit, unit_in, written_unit
 
 # Which canonical names belong to which geochemical group
@@ -353,6 +354,10 @@ class RecognizedDataset:
         cells = self.df[of or raw_name]
         if column.canonical in LEVELS:
             return _middles(cells, file_comma)
+        if column.canonical in ("Latitude", "Longitude"):
+            places = degrees(cells)
+            # "Longitude W" with plain numbers
+            return -places if re.search(r"[\s_(°](?:w|west|ouest|o|s|south|sud)\)?$", clean_text(raw_name)) and not (places < 0).any() else places
         target = _canonical_unit(column.canonical)
         fraction = oxide_fraction(raw_name, column.canonical)
         if fraction != 1:

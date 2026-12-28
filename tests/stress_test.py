@@ -43,7 +43,7 @@ from geochem.diagrams import (
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter, xy, ternary,
-    a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
+    a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
     feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides,
     measured_vs_recommended, depth_profile, strat_log,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
@@ -74,7 +74,7 @@ ALL_DIAGRAMS = {
     "correlation": (correlation_heatmap, {}), "scatter_matrix": (scatter_matrix, {}),
     "pca": (pca_biplot, {}), "dendrogram": (dendrogram, {}),
     "density_scatter": (density_scatter, {}), "xy": (xy, {"fit": "all"}), "ternary": (ternary, {}),
-    **{fn.__name__: (fn, {}) for fn in (a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
+    **{fn.__name__: (fn, {}) for fn in (a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
     "reference_materials": (measured_vs_recommended, {}),
     "depth_profile": (depth_profile, {"marks": "3-5 : F"}),
     "strat_log": (strat_log, {"marks": "3-5 : F\nPb | 4 : I\nPb | 5 - 3 : II", "beds": "0-4 : sand, shells\n4-9 : clay, roots",
@@ -319,6 +319,11 @@ def gen_datasets():
     runs.iloc[3, 30:] = np.nan
     runs.insert(0, "SampleID", ["a", "a", "b", "c"])
     ds.append(("57_laser_grain_sizes", runs, {}))
+
+    # Places, in every way to write them, and one without
+    ds.append(("58_places", pd.DataFrame({
+        "Sample": [f"p{i}" for i in range(6)], "Site": ["n", "s"] * 3, "Latitude": ["44.5", "44\u00b045'N", "45,1", "-9999", "46 10 30 N", None],
+        "Longitude": ["3.1", "3\u00b030'E", "-1.5", "-9999", "2.0", "4"], "As (ppm)": [5, 900, "<1", 40, 0, 12], "Pb (ppm)": [10, 20, 30, 40, 50, 60]}), {"group": "Site"}))
 
     # Two cores with their depths, some of them missing, and minerals
     df = _base_frame(n=24)

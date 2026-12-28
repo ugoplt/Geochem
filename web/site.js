@@ -2087,6 +2087,7 @@ function besidesLog(node) {
 }
 
 // Figures that draw no sample one by one, and among them those that no group changes
+const MAP = "Carte des échantillons";
 const WITHOUT_POINTS = ["Minéraux normatifs (CIPW)", "Boîtes à moustaches", "Histogrammes", "Matrice de corrélation", "Densité de points (2D)", "Dendrogramme"];
 const WITHOUT_GROUPS = ["Matrice de corrélation", "Densité de points (2D)"];
 const OWN_COLORS = ["Minéraux normatifs (CIPW)", "Dendrogramme"];
@@ -2128,6 +2129,7 @@ function ownField() {
   if (current === "Deux axes au choix") return axesField();
   if (current === "Triangle au choix") return cornersField();
   if (current === "Densité de points (2D)") return densityField();
+  if (current === MAP) return mapField();
   return null;
 }
 
@@ -2184,6 +2186,14 @@ function axesField() {
     el("div", { className: "field" }, swap), namesToType(first), FORMULA_NOTE(),
     selectField("Droite de régression", "xy_fit", [["Aucune", null], ["Tous les points", "all"], ...(settings.group ? [["Une par groupe", "group"]] : [])],
       {}, { hint: "Avec au moins 3 points. L’équation et R² s’écrivent sur la figure." }));
+}
+
+function mapField() {
+  return el("div", {},
+    field("Couleur des points", select([[settings.group ? "Celle des groupes" : "La même pour tous", null], ...info.free.names.map(n => [n, n])],
+      settings.map_color, v => { change({ map_color: v }); buildPanel(); }), { hint: "Un élément donne une échelle de couleurs. Les petits points gris n’ont pas de valeur." }),
+    settings.map_color ? selectField("Échelle", "map_scale", [["Automatique", null], ["Linéaire", "linear"], ["Log", "log"]]) : null,
+    el("p", { className: "note" }, "Les côtes et les frontières viennent de Natural Earth. Elles n’apparaissent qu’au-dessus d’un degré, soit 100 km environ : plus près, elles seraient trop grossières."));
 }
 
 function densityField() {
@@ -2855,7 +2865,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "map_color", "map_scale", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "iso_re", "iso_os", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {

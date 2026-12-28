@@ -58,6 +58,7 @@ from geochem.initial import BABI, EARTH_AGE, ND, SR, initial_ratios, missing_for
 from geochem.concordia import concordia_data, usable_points as upb_points
 from geochem.grain_size import distribution, has_grain_sizes, size_columns
 from geochem.texture import grain_columns, grain_shares
+from geochem.places import coordinates
 from geochem.isochron import SYSTEMS, isochron_data, usable_points
 from geochem.markers import symbol_chart
 from geochem.recognizer import (
@@ -101,6 +102,7 @@ EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv
 
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
+MAP = "Carte des échantillons"
 GRAINS = ("Courbes granulométriques", "Granulométrie cumulée", "Taille et tri des grains (Folk et Ward)")
 CONCORDIAS = ("Concordia U-Pb (Wetherill)", "Concordia U-Pb (Tera-Wasserburg)")
 HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)"
@@ -288,8 +290,8 @@ def _rules(df) -> dict:
         "spec_cutoff": _within(1, EARTH_AGE), "spec_discordance": lambda v: v is None or _within(0.1, 100)(v),
         **dict.fromkeys(("spec_bandwidth", "spec_bins"), lambda v: v is None or _within(0.01, 1000)(v)),
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
-        **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y"), lambda v: v is None or _readable(v, df)),
-        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"),
+        **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y", "map_color"), lambda v: v is None or _readable(v, df)),
+        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "map_scale": _one_of(None, "linear", "log"),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
         "profile_unit": _one_of("file", *PROFILE_UNITS),
@@ -345,7 +347,7 @@ def default_settings(df, group=None) -> dict:
         "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003, "iso_re": 1.0, "iso_os": 1.0,
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
-        "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None,
+        "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "map_color": None, "map_scale": None,
         "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
@@ -747,7 +749,9 @@ class Studio:
 
     @staticmethod
     def _seen_by(name, s) -> dict:
-        """The settings for this diagram: the comparison keeps the reference materials."""
+        """The settings for this diagram: the comparison keeps the reference materials, a map colored by an element has no groups."""
+        if name == MAP and s["map_color"]:
+            return {**s, "group": None}
         return {**s, "hide_materials": False, "average": None, "errors": None} if name == COMPARISON else s
 
     def usable(self, settings) -> dict:
@@ -986,6 +990,18 @@ class Studio:
                 return "Il manque " + ", ".join(gone)
             if self._age(settings) is not None and not self._initial(df, settings)["report"]["done"]:
                 return "Aucune analyse n'a l'âge et les teneurs qu'il faut aux rapports initiaux"
+            return None
+        if name == MAP:
+            try:
+                coordinates(df)
+            except ValueError as e:
+                return "Il manque la latitude et la longitude" if "required" in str(e) and "two" not in str(e) else "Il faut au moins deux endroits différents"
+            if settings["map_color"]:
+                try:
+                    return None if read(settings["map_color"], df).values[coordinates(df)[0].notna()].notna().any() \
+                        else f"Aucun échantillon situé n'a de valeur de {settings['map_color']}"
+                except FormulaError as e:
+                    return _in_french(e)
             return None
         if name in GRAINS:
             try:
@@ -1333,6 +1349,8 @@ class Studio:
         if name == SPECTRUM:
             kw |= {k: s[f"spec_{k}"] for k in ("by_group", "curve", "bandwidth", "cutoff", "discordance")}
             kw |= {"bin_width": s["spec_bins"], "name_peaks": s["spec_peaks"], "youngest": s["spec_youngest"]}
+        if name == MAP:
+            kw |= {"color": s["map_color"], "scale": s["map_scale"]}
         if name == AXES:
             kw |= {k: s[f"xy_{k}"] for k in ("x", "y", "log_x", "log_y", "fit")}
         if name == "Altération météorique (A-CN-K, CIA)":
@@ -1363,7 +1381,7 @@ class Studio:
         except FormulaError as e:
             raise ValueError(_in_french(e)) from e
         try:
-            if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone") and name not in (*CONCORDIAS, SPECTRUM):
+            if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone") and name not in (*CONCORDIAS, SPECTRUM, MAP):
                 error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),
                            df, errors, s["errors"])
             customize(fig, self._config(name, df, rows, s))

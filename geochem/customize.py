@@ -345,7 +345,8 @@ def _point_apart(ax: Axes, group, i: int, style: dict, cfg: PlotConfig, looks: d
         path = marker_path(shape or "o", fill or "full")
     else:
         path = group.get_paths()[0]
-    color = looks["color"] or getattr(group, "_group_color", group.get_facecolor()[0])
+    color = looks["color"] or (tuple(group.to_rgba(group.get_array())[i]) if getattr(group, "_by_value", False)
+                               else getattr(group, "_group_color", group.get_facecolor()[0]))
     inside, line, width = marker_colors(color, shape or "o", fill or "full",
                                         looks["edgecolor"], cfg.marker_edgewidth)
     size = style["size"] * looks["small"] if "size" in style else group.get_sizes()[0]
@@ -406,9 +407,15 @@ def _apply_markers(ax: Axes, cfg: PlotConfig):
         fill = pick(coll, "fill", cfg.marker_fill)
         color = pick(coll, "color", cfg.marker_color)
         edge = pick(coll, "edgecolor", cfg.marker_edgecolor)
+        by_value = getattr(coll, "_by_value", False)           # full, in the colors of its scale
+        if by_value:
+            fill, color = "full" if shape or fill else None, None
         if shape or fill:
             coll.set_paths([marker_path(shape or "o", fill or "full")])
-        if shape or fill or color is not None or edge is not None:
+        if by_value:
+            coll.set_edgecolor(["none" if none else edge or "black" for none in np.ma.getmaskarray(np.ma.masked_invalid(coll.get_array()))])
+            coll.set_linewidth(0.8 if cfg.marker_edgewidth is None else cfg.marker_edgewidth)
+        elif shape or fill or color is not None or edge is not None:
             if color is None:       # an open symbol no longer holds its color inside
                 color = getattr(coll, "_group_color", None)
             own = color if color is not None else coll.get_facecolor()[0]

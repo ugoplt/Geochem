@@ -1951,3 +1951,27 @@ def test_grain_sizes_of_a_laser():
     assert places["panels"][0][2] == [] and {p[2] for p in places["points"]} == {0, 1, 2}      # curves, along sizes and not elements
     rocks = Studio.example("grand_canyon")
     assert "taille de grains" in rocks.why_not(d["first"], rocks.usable({}))
+
+
+PLACES = "Sample,Site,Latitude,Longitude,Cu ppm\na,n,44.1,3.0,10\nb,s,44.3,3.4,5000\nc,n,44.2,3.2,\nd,s,,,30\n"
+
+
+def test_the_map_is_colored_by_group_or_by_an_element():
+    name = "Carte des \u00e9chantillons"
+    places = table(PLACES)
+    s = {**places.settings, "group": "Site"}
+    assert places.why_not(name, places.usable(s)) is None
+    seen = places.show(name, s, 80)[1]
+    assert sorted(p[2] for p in seen["points"]) == [0, 1, 2] and seen["panels"][0] == ["Longitude", "Latitude"]
+    by_copper = {**s, "map_color": "Cu", "map_scale": "log"}
+    assert sorted(p[2] for p in places.show(name, by_copper, 80)[1]["points"]) == [0, 1, 2]
+    assert places.usable({**s, "map_color": "Zn"})["map_color"] is None
+    only = places.usable({**by_copper, "points": {"0": {"removed": True}, "1": {"removed": True}}})
+    assert "deux endroits" in places.why_not(name, only)
+    rocks = Studio.example("caucasus")
+    assert "latitude" in rocks.why_not(name, rocks.usable({}))
+
+
+def test_a_table_of_places_opens_on_the_map():
+    d = table("Sample,Lat,Long\na,44.1,3.0\nb,44.3,3.4\nc,44.2,3.2\n").describe()
+    assert d["first"] == "Carte des \u00e9chantillons"
