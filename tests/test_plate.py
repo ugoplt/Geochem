@@ -135,7 +135,14 @@ def test_a_name_longer_than_its_axis_is_whole():
     fig.dpi = 72
     fig.axes[0].set_ylabel("Sample / Primitive Mantle (Sun & McDonough 1989)", fontsize=12)
     page = np.asarray(Image.open(io.BytesIO(draw_plate([fig], "png", width=190, letters=None, dpi=150)[0])).convert("L"))
-    assert page[0].min() > 200 and page[-1].min() > 200
+    dark = np.argwhere(page <= 200)
+    lengths = {}
+    for dpi in (72, 132, 200, 264, 400):
+        fig.dpi = dpi
+        fig.draw_without_rendering()
+        box, whole = fig.axes[0].yaxis.label.get_window_extent(), fig.get_tightbbox()
+        lengths[dpi] = [round(float(v), 3) for v in (box.y0 / dpi, box.y1 / dpi, whole.y0, whole.y1)]
+    assert page[0].min() > 200 and page[-1].min() > 200, (page.shape, dark.min(0), dark.max(0), np.argwhere(page[[0, -1]] <= 200)[:12].tolist(), lengths)
 
 
 def test_the_page_does_not_depend_on_the_pixels_of_the_figures():
