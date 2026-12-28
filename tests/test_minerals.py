@@ -224,3 +224,13 @@ def test_one_legend_for_the_two_panels_of_the_amphiboles(recwarn):
     fig = amphibole(pd.DataFrame([dict(hydrated(**AMPHIBOLES[n]), Group=n) for n in names]), "Group")
     seen = [t.get_text() for box in [*fig.legends, *(ax.get_legend() for ax in fig.axes)] if box for t in box.get_texts()]
     assert sorted(seen) == sorted(names) and not recwarn.list
+
+
+def test_a_probe_that_gives_the_elements():
+    """Si, Al… in wt%, oxygen by difference: in ppm once read."""
+    oxides = pd.DataFrame([hydrated(95, **OTHERS["muscovite"][1]), hydrated(**AMPHIBOLES["Actinolite"]), FORMULAS["anorthite"][1]]).fillna(0)
+    per_oxide = {"SiO2": ("Si", 28.085), "Al2O3": ("Al", 2 * 26.982), "FeO": ("Fe", 55.845), "MgO": ("Mg", 24.305), "CaO": ("Ca", 40.078), "Na2O": ("Na", 2 * 22.990),
+                 "K2O": ("K", 2 * 39.098)}
+    elements = pd.DataFrame({e: oxides[o] * m / MASS[o] * 1e4 for o, (e, m) in per_oxide.items()})
+    assert mineral_of(elements).tolist() == ["Muscovite", "Amphibole", "Feldspar"]
+    assert mineral_of(elements.drop(columns="Si")).isna().all()

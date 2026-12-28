@@ -560,10 +560,11 @@ class Studio:
         for header, (element, how) in self.dataset.uncertainties.items():
             said = [f"{how.level}σ"] * bool(how.level) + ["en % de la valeur"] * how.relative
             beside.setdefault(header, f"Erreur de {element}" + (f" ({', '.join(said)})" if said else ""))
-        bare = self.dataset.without_unit
+        bare, fills = self.dataset.without_unit, self.dataset.fillers
         return [{"raw": str(c.raw_name), "name": c.canonical, "unit": c.unit or "", "used": c.raw_name in used or c.raw_name in beside,
                  **({"beside": beside[c.raw_name]} if c.raw_name in beside else {}),
                  **({"bare": bare[c.raw_name]} if c.raw_name in bare else {}),
+                 **({"fills": str(fills[c.raw_name])} if c.raw_name in fills else {}),
                  "changed": c.raw_name in self.changes,
                  "examples": [_written(v) for v in self.dataset.df[c.raw_name].dropna().head(3)]}
                 for c in self.dataset.columns if c.raw_name != self.dataset.origin_column]

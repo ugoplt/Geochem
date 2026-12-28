@@ -43,6 +43,8 @@ _TOKEN = (r"wt[_\s]?percent|wt[_\s]?pct|(?:mg|ug|microg|ng|g)_per_(?:kg|g|t|l)|m
           r"g/100\s*g|(?:g|mg|ug|ng|meq|mmol|umol)(?:/l|[\s.]l-1)|g/kg|mg/g|mg/kg|ug/kg|ng/kg|ug/g|ng/g|pg/g|mg/t|g/t")
 # after a separator ("Sr_ppm", "Mg24_ppm_mean"), or glued for unambiguous ones ("SiO2%")
 _TRAILING = re.compile(rf"(?:[\s_,;-]+({_TOKEN})|(wt\.?\s*%|%|ppm|ppb))(?:_(?:mean|median))?$")
+# "SiO2_%_ME_XRF26", "Dy_ppm_MS61L_REE": the code of the method, as ALS writes it
+_LAB_METHOD = re.compile(r"([\s_](?:%|pct|ppm|ppb|ppt))[\s_]+(?:[a-z]{1,4}[\s_-]+)?(?:\d?(?:xrf|icp|ms|aa|gra|vol|og|acd|ir)\d+[a-z]{0,3}|ogree|p?xrf|icp[-_]?(?:ms|oes|aes)?|inaa)(?:_ree)?$")
 # "Fe_ppm_m57", of iolite: "57fe_ppm"
 _ISOTOPE_LAST = re.compile(r"^([a-z]{1,2})((?:_[a-z%]+)?)_m(\d{1,3})$")
 # "%Fe", "Weight% SiO2" of CAMECA, and "ppm U" of SQUID
@@ -83,8 +85,14 @@ def split_unit(header) -> tuple[str, str | None]:
     return _ISOTOPE_LAST.sub(r"\3\1\2", name), parse_unit(unit or "")
 
 
+def names_a_method(header) -> bool:
+    """True for "SiO2_%_ME_XRF26" and "Zr_ICPMS"."""
+    return bool(_LAB_METHOD.search(clean_text(header)) or re.search(r"[_\s(](?:icp[-_]?(?:ms|oes|aes)?|p?xrf|inaa)\)?$", _split(clean_text(header))[0]))
+
+
 def _split(s: str) -> tuple[str, str | None]:
     """What is before and after the unit, and the unit as it is written."""
+    s = _LAB_METHOD.sub(r"\1", s)
     if s.endswith("_mass"):                      # mass %, beside the atomic %
         return s.removesuffix("_mass"), "wt%"
     for m in _BRACKETED.finditer(s):

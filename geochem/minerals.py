@@ -18,9 +18,13 @@ MASS = {"SiO2": 60.084, "TiO2": 79.866, "Al2O3": 101.961, "Cr2O3": 151.990, "FeO
 
 
 def _oxides(df: pd.DataFrame) -> pd.DataFrame:
-    """The oxides in wt%, all the iron as FeO, 0 for one that was not analyzed."""
+    """The oxides in wt%, all the iron as FeO, from the elements when there are no oxides, 0 for one that was not analyzed."""
     iron = total_feo(df)
     found = {oxide: iron if oxide == "FeO" else df.get(oxide) for oxide in OXIDES}
+    for oxide, (element, atoms, oxygens) in OXIDES.items():         # a probe may give the elements, in ppm here
+        if found[oxide] is None and element in df.columns:
+            whole = MASS[oxide]
+            found[oxide] = pd.to_numeric(df[element], errors="coerce") / 1e4 * whole / (whole - 15.999 * oxygens)
     return pd.DataFrame({oxide: 0.0 if v is None else pd.to_numeric(v, errors="coerce").fillna(0).clip(lower=0) for oxide, v in found.items()},
                         index=df.index)
 
@@ -50,7 +54,7 @@ def ferric(formula: pd.DataFrame, oxygens: float, ideal: float) -> pd.DataFrame:
 def _names(df: pd.DataFrame) -> np.ndarray:
     """mineral_of(), without its index."""
     names = np.full(len(df), None, dtype=object)
-    if not {"MgO", "CaO", "Al2O3"} & set(df.columns):
+    if not {"MgO", "CaO", "Al2O3", "Mg", "Ca", "Al"} & set(df.columns):
         return names
     total = _oxides(df).to_numpy().sum(axis=1)
     per_oxygen = {name: v.to_numpy() for name, v in cations(df, 1).items()}

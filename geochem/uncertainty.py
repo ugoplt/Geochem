@@ -33,15 +33,15 @@ class Uncertainty:
     unit: str | None = None        # when it has its own
 
 
-_LEVEL = r"[12]\s?-?(?:σ|sigma|sd|sem|se|s)(?![a-z])"
-_KIND = (r"%?rsd|err(?:or|eur)?s?(?![a-z])|uncert(?:ainty|ainties)?(?![a-z])|incertitudes?|st(?:andar)?d?[.\s]*dev(?:iation)?\.?"
+_LEVEL = r"[12]\s?-?(?:σ|sigma|sig|sd|sem|se|s)(?![a-z])"
+_KIND = (r"%?rsd|err(?:or|eur)?s?(?![a-z])|uncert(?:ainty|ainties)?(?![a-z])|unc(?![a-z])|incertitudes?|st(?:andar)?d?[.\s]*dev(?:iation)?\.?"
          r"|ecart[\s-]*type|±|\+/-|σ|sigma")
-_TOKEN = re.compile(rf"(?<![a-z])(?:{_KIND}|{_LEVEL})|(?<=[a-z\d_]{{2}})error[12]s|(?:(?<=[_\s]int)|(?<=[_\s]prop)){_LEVEL}")
+_TOKEN = re.compile(rf"(?<![a-z])(?:{_KIND}|{_LEVEL})|(?<=[a-z\d_]{{2}})error[12]s|(?<=age)unc(?![a-z])|(?:(?<=[_\s]int)|(?<=[_\s]prop)){_LEVEL}")
 _WEAK = re.compile(r"(?:^|(?<=[\s_./(\[-]))(?:sd|se|std)(?=[)\]]?$)")            # not the start of a name: "Se" is an element
 _AROUND = r"[\s_./:,()\[\]-]"
 # all that may follow the word itself
-_REST = re.compile(rf"(?:{_AROUND}|{_KIND}|{_LEVEL}|sd|se|std|int|prop(?:agated)?|rel(?:ative)?|abs(?:olute)?|absolue?|analytical|%|of|de|ma)*$")
-_VALUE = re.compile(rf"(?:{_AROUND}|\b(?:conc(?:entration)?|mean|average|value|result|moyenne|teneur|de|of|on)\b|_(?:mean|conc|average|value)(?![a-z]))+$")
+_REST = re.compile(rf"(?:{_AROUND}|{_KIND}|{_LEVEL}|sd|se|std|int|prop(?:agated)?|rel(?:ative)?|abs(?:olute)?|absolue?|analytical|%|perc(?:ent)?|of|de|ma)*$")
+_VALUE = re.compile(rf"(?:{_AROUND}|\b(?:conc(?:entration)?|mean|average|value|result|ratio|moyenne|teneur|de|of|on)\b|_(?:mean|conc|average|value|ratio)(?![a-z]))+$")
 
 
 def _plain(header) -> str:
@@ -75,7 +75,7 @@ def _parse(header) -> tuple[str, Uncertainty] | None:
             return None
         base, rest = re.sub(rf"[\s_]*[(\[]?{_LEVEL}[)\]]?$", "", rest[first.end():]), base + first[0]
     level = re.search(_LEVEL, text)
-    return base, Uncertainty("", int(level[0][0]) if level else None, bool(re.search(r"rsd|rel|%", rest)), unit)
+    return base, Uncertainty("", int(level[0][0]) if level else None, bool(re.search(r"rsd|rel|%|perc", rest)), unit)
 
 
 def find(dataset, every_column: bool = False) -> dict[str, tuple[str, Uncertainty]]:
@@ -139,9 +139,9 @@ def table(dataset, unsaid: int = 1) -> pd.DataFrame:
     1σ of each element of canonical_df(reset=False), in the same units and on the rows of
     dataset.df. `unsaid`: how many σ an error is worth when its header does not say.
     """
-    from .recognizer import DATED, _coerce_numeric
+    from .recognizer import DATED, UPB_RATIOS, _coerce_numeric
 
-    out = {}
+    out, share = {}, {}
     for raw, (element, how) in dataset.uncertainties.items():
         values = dataset._numbers(how.of)
         error = (_coerce_numeric(dataset.df[raw]) * values.abs() / 100 if how.relative
@@ -149,8 +149,14 @@ def table(dataset, unsaid: int = 1) -> pd.DataFrame:
         error = error / (how.level or unsaid)
         # nothing was measured below a limit: neither the value nor its error means anything
         out[element] = error.where((error > 0) & values.notna() & ~_below(dataset.df[how.of]) & ~_below(dataset.df[raw]))
-        if "/" in element and element not in DATED and not (error / values.abs()).median() < 0.05:
-            del out[element]                                    # "7" for 0.000007
+        if "/" in element and element not in DATED:
+            share[element] = (error / values.abs()).median(), how.relative
+    # "7" for 0.000007, or 2 for 2 %, without a word about it. Written so, the error of a small ratio
+    # would be larger than the ratio itself: when it is not, the errors of this dating are what they seem.
+    plain = any(share.get(ratio, (1, True))[0] < 0.15 and not share[ratio][1] for ratio in ("206Pb/238U", "207Pb/206Pb"))
+    for element, (part, relative) in share.items():
+        if not part < (0.3 if relative or plain and element in UPB_RATIOS else 0.05):
+            del out[element]
     return pd.DataFrame(out, index=dataset.df.index)
 
 

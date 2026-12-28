@@ -374,8 +374,8 @@ _UPB = {("206", "238"): "206Pb/238U", ("207", "235"): "207Pb/235U", ("238", "206
 UPB_AGES = ("206Pb/238U age", "207Pb/235U age", "207Pb/206Pb age")
 BEST_AGE = "Best age"
 _GRAIN_RE = r"(?:pb)?(20[67])(?:pb)?/?(?:u|pb)?(23[58]|206)(?:u|pb)?|([67])/?([586])"
-_GRAIN_AGE_RE = re.compile(rf"(?:final)?(?:apparent)?(?:(?:20)?[478]-?corr(?:ected)?)?(?:(?:age|date)s?(?:pb)?(?:{_GRAIN_RE})(?:ma)?|(?:{_GRAIN_RE})(?:(?:age|date)s?(?:mean)?(?:ma)?|ma))$")
-_BEST_AGE_RE = re.compile(r"(?:(?:best|preferred)(?:age|date)|(?:meilleur|bon)[aâ]ge|[aâ]geretenu)s?(?:ma)?$")
+_GRAIN_AGE_RE = re.compile(rf"(?:final)?(?:apparent)?(?:(?:pb)?(?:20)?[478](?:pb)?-?corr(?:ected)?)?(?:(?:age|date)s?(?:pb)?(?:{_GRAIN_RE})(?:ma)?|(?:{_GRAIN_RE})(?:(?:age|date)s?(?:mean)?(?:ma)?|ma))$")
+_BEST_AGE_RE = re.compile(r"(?:(?:best|preferred)(?:shrimp)?(?:age|date)|(?:meilleur|bon)[aâ]ge|[aâ]geretenu)s?(?:ma)?$")
 
 
 def recognize_grain_age(text: str) -> str | None:
@@ -387,6 +387,10 @@ def recognize_grain_age(text: str) -> str | None:
     top, bottom = [g for g in found.groups() if g][:2]
     return next((age for age in UPB_AGES if age.startswith(f"20{top[-1]}") and age.split("/")[1].startswith(
         {"5": "235", "8": "238", "6": "206"}[bottom[-1]])), None)
+
+
+# "207Pb_235Uc_Ratio", c for corrected
+_UNDERSCORED_RE = re.compile(r"(\d{3})(?:pb|u)_(\d{3})(?:pb|u)c?_(ratio|(?:age|date)s?)$")
 
 
 def _recognize_isotope_ratio(name: str) -> str | None:
@@ -430,7 +434,16 @@ def recognize(raw: str) -> str | None:
     name, unit = split_unit(raw)
     if re.match(r"(ec|conductivit[yeé]+)\s*[(\[]?\s*[um]?s[/.\s]*[cm]*m(-1)?[)\]]?$", name):
         return "EC"                                              # "EC (µS/cm)"
-    if grain := recognize_grain_age(clean_text(raw)):
+    if corrected := re.match(r"(?:pb)?20[478](?:pb)?[\s_-]*corr(?:ected)?[\s_]*(?=(?:pb)?20\d|(?:u)?23\d)", name):   # for common lead
+        rest = name[corrected.end():]
+        ratio = recognize(rest)
+        if ratio in _UPB.values() and not rest.endswith("age"):
+            return ratio
+    if (ratio := _UNDERSCORED_RE.match(name)) and ratio[3] == "ratio":
+        return _UPB.get((ratio[1], ratio[2]))
+    if re.match(r"loi[\s_(@]*\d{3,4}\s*(?:°?\s*c)?\)?$", name):          # "LOI 1000", the temperature
+        return "LOI"
+    if grain := recognize_grain_age(re.sub(r"(?<=\d{3}u)c(?=_)", "", clean_text(raw))):
         return grain
     if final := _FINAL_RE.match(name):
         return _UPB.get(final.groups())
