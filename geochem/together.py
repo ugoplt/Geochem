@@ -292,5 +292,5 @@ def load_together(paths, names: list[str] | None = None) -> RecognizedDataset:
         data.notes.append(f"Fichiers laissés de côté, ni les mêmes colonnes ni les mêmes échantillons : {', '.join(apart)}")
     data.notes += [f"« {name} » laissé de côté : {why}" for name, why in refused.items()]
     data.sheet, data.sheets, data.together = "", [], []
-    data.notes += r._isotope_notes(data) + r._limit_notes(data)
+    data.notes += r._isotope_notes(data) + r._limit_notes(data) + r._calculated_notes(data)
     return data

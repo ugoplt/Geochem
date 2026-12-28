@@ -430,7 +430,7 @@ def test_odd_values_are_named_in_french():
 
 def test_a_file_that_is_not_a_workbook_is_said_in_french():
     with pytest.raises(ValueError, match="n'est pas un vrai classeur Excel"):
-        table("pas un classeur", "t.xlsx")
+        table("\0\x01pas un classeur", "t.xlsx")
 
 
 def test_a_damaged_settings_file_keeps_what_is_valid(rocks):
@@ -2136,3 +2136,12 @@ def test_every_figure_can_be_asked_for_a_value():
     for d in rocks.describe(s)["diagrams"]:
         if d["why"] is None:
             assert rocks.draw(d["name"], s, dpi=40)[:4] == b"\x89PNG", d["name"]
+
+
+def test_a_table_of_elements_with_its_errors_in_the_cells():
+    elements = {"Si": 25e4, "Ti": 5e3, "Al": 8e4, "Fe": 4e4, "Mg": 2e4, "Ca": 3e4, "Na": 2e4, "K": 2e4, "Zr": 150}
+    rocks = table("Sample," + ",".join(f"{e} (ppm)" for e in elements) + "\n"
+                  + "\n".join(f"P{i}," + ",".join(f"{v * (1 + i / 40):.0f} ± {v * .03:.0f}" for v in elements.values()) for i in range(6)))
+    s = {**rocks.settings, "errors": 1}
+    seen = rocks.show("TAS", s, 80)[1]
+    assert len(seen["points"]) == 6 and seen["errors"][0][0] == pytest.approx(0.03 * 25 / 0.46743, rel=0.01)

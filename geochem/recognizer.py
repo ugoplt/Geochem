@@ -11,9 +11,10 @@ import pandas as pd
 from pathlib import Path
 from dataclasses import dataclass, field, replace
 
-from . import instruments, uncertainty
+from . import instruments, uncertainty, workbook
 from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, other_than_u_pb, oxide_fraction, recognize, recognize_dataframe, recognize_level
 from .places import degrees
+from .from_elements import SHARES, oxides_of
 from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, of_something_else, parse_unit, split_unit, unit_in, written_unit
 
 # Which canonical names belong to which geochemical group
@@ -104,10 +105,10 @@ class RecognizedDataset:
                                       else self.row_units.get(raw) or _detect_unit(name, raw),
                                       chosen=name is not None)
         fixed = replace(self, columns=list(columns.values()))
-        stale = _isotope_notes(self) + _limit_notes(self)
+        stale = _isotope_notes(self) + _limit_notes(self) + _calculated_notes(self)
         fixed.aside = [raw for raw in self.aside if raw not in changes]
         said = {_aside_note(self.aside): _aside_note(fixed.aside)} if self.aside else {}
-        fixed.notes = [said.get(n, n) for n in self.notes if n not in stale and said.get(n, n)] + _isotope_notes(fixed) + _limit_notes(fixed)
+        fixed.notes = [said.get(n, n) for n in self.notes if n not in stale and said.get(n, n)] + _isotope_notes(fixed) + _limit_notes(fixed) + _calculated_notes(fixed)
         return fixed
 
     def _best(self, found: dict[str, pd.Series]) -> str:
@@ -251,6 +252,7 @@ class RecognizedDataset:
         - coerces numeric columns, handling detection-limit markers
           ("<0.5"→0.25, "b.d.l."/"n.d."/"-"→NaN) and decimal commas
         - converts every concentration: oxides in wt%, elements in ppm
+        - adds the oxides of a rock given in elements only (attrs["from_elements"])
         """
         from collections import OrderedDict
         text_meta = {"Sample", "Rock_type"}
@@ -283,10 +285,12 @@ class RecognizedDataset:
             if ratio in data:
                 data |= self._companions(ratio, canon_to_raws[ratio], data[ratio], file_comma)[0]
         if any(name in data for name in (*UPB_RATIOS, *DATED)):
-            sigmas = uncertainty.table(self)
+            sigmas = uncertainty.table(self, calculated=False)
             data |= {name + ERROR: 2 * sigmas[name].reset_index(drop=True) for name in (*UPB_RATIOS, *DATED) if name in sigmas}
             data |= {ratio + CORRELATION: self._numbers(raw, file_comma).reset_index(drop=True)
                      for raw, ratio in self._upb_correlations().items()}
+
+        data |= (calculated := {} if self.water else oxides_of(data))
 
         # an unused "Ba" in % must not take the place of the Ba in ppm, nor a "MgO"
         # left out by read_as() be drawn as text
@@ -301,6 +305,8 @@ class RecognizedDataset:
         numeric_cols = [c for c in out.columns if c not in text_meta and c not in labels]
         if numeric_cols:
             out = out.dropna(axis=0, how="all", subset=numeric_cols)
+        if calculated:
+            out.attrs["from_elements"] = list(calculated)
         if self.water:
             out.attrs["water"] = True              # once in ppm, nothing else tells it from a rock
         if any(c.canonical == BEST_AGE and c.raw_name in self.df and other_than_u_pb(c.raw_name) for c in self.columns):
@@ -521,6 +527,29 @@ def _to_float(num: str, ambiguous: str) -> float:
 
 # "12.3 ± 0.4"; "¬±" and "Â±" when the file was read in another encoding
 _ITS_ERROR_RE = re.compile(r"(?<=\d)\s*(?:[¬Â]?±|\+/-).*$")
+
+
+def _errors_apart(df: pd.DataFrame) -> pd.DataFrame:
+    """'12.3 ± 0.4' in one cell: the error in a column of its own, after that of the value."""
+    split = {}
+    for c in df.columns:
+        if pd.api.types.is_numeric_dtype(df[c]):
+            continue
+        written = df[c].map(lambda v: isinstance(v, str) and bool(_ITS_ERROR_RE.search(v)))
+        if written.sum() >= max(2, 0.5 * df[c].notna().sum()):
+            errors = df[c].where(written).map(lambda v: re.split(r"[¬Â]?±|\+/-", v)[-1].strip(), na_action="ignore")
+            share = errors.dropna().str.contains("%").mean() > 0.5
+            split[c] = (f"{c} ± %" if share else f"{c} ±"), errors.str.replace("%", "").str.strip()
+    if not split:
+        return df
+    columns = {}
+    for c in df.columns:
+        columns[c] = df[c]
+        if c in split and split[c][0] not in df:
+            columns[split[c][0]] = split[c][1]
+    apart = pd.DataFrame(columns, index=df.index)
+    apart.attrs = df.attrs
+    return apart
 
 
 def _coerce_numeric(series: pd.Series, dl_fraction: float = 0.5, *,
@@ -1003,7 +1032,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     df = _titles_to_column(df) if upright is df else upright
     if refused := df.attrs.pop("refused", 0):
         notes.append(f"{refused} analyse{'s' * (refused > 1)} sous un titre « Rejected », rejetée{'s' * (refused > 1)} par les auteurs : laissée{'s' * (refused > 1)} de côté")
-    df = _clean_frame(df)
+    df = _errors_apart(_clean_frame(df))
     mapping = recognize_dataframe(df)
     mapping |= _ages_named_as_ratios(df, mapping)
 
@@ -1132,33 +1161,26 @@ def _only_words(ds: RecognizedDataset) -> bool:
     return any(re.search(r"[^\W\d_]{4}", str(v)) for raw in numbers for v in ds.df[raw].dropna())       # not "n.d."
 
 
-def _load_excel(path: Path, sheet: str | None = None) -> RecognizedDataset:
+def _load_excel(path: Path, sheet: str | None = None, kind: str = workbook.EXCEL) -> RecognizedDataset:
     """
     The sheet asked for, else the richest one, completed by the sheets that describe
     the same samples.
     """
     from . import together
 
-    # named, because the default engines depend on the pandas version
-    engine = "calamine" if path.suffix.lower() == ".xls" else "openpyxl"
     tables, reports, refused = {}, {}, None
-    with pd.ExcelFile(path, engine=engine) as xls:
-        for name in xls.sheet_names:
-            try:
-                raw = pd.read_excel(xls, sheet_name=name, header=None)
-            except AttributeError:               # a sheet that is only a chart
-                continue
-            if raw.empty:
-                continue
-            table = _sheet_table(raw)
-            single = instruments.one_row_per_analysis(table)
-            if single is not None and single.attrs.get(instruments.REPORT):
-                reports[name] = single
-                continue
-            try:
-                tables[name] = _recognize_table(table)
-            except ValueError as e:
-                refused = e
+    for name, raw in workbook.sheets(path, kind).items():
+        if raw.empty:
+            continue
+        table = _sheet_table(raw)
+        single = instruments.one_row_per_analysis(table)
+        if single is not None and single.attrs.get(instruments.REPORT):
+            reports[name] = single
+            continue
+        try:
+            tables[name] = _recognize_table(table)
+        except ValueError as e:
+            refused = e
     if reports:                                  # a sheet for each sample
         rows = pd.concat([single.assign(Sample=name) for name, single in reports.items()])
         main, rows.index = next(iter(reports)), range(-len(rows), 0)
@@ -1210,6 +1232,14 @@ def _load_excel(path: Path, sheet: str | None = None) -> RecognizedDataset:
 def _aside_note(columns: list[str]) -> str:
     return "Colonnes sans unité, laissées de côté : " + ", ".join(columns) \
         + f". Si ce sont des ppm, écris « {columns[0]} ppm » dans l'en-tête" if columns else ""
+
+
+def _calculated_notes(dataset: RecognizedDataset) -> list[str]:
+    names = {c.canonical for c in dataset.columns}
+    if not names & {"Si", "SiO2"} or not names & {element for element, _ in SHARES.values()}:
+        return []
+    found = dataset.canonical_df().attrs.get("from_elements")
+    return ["Oxydes calculés d'après les éléments : " + ", ".join(found) + (" (tout le fer compté en FeO)" if "FeOT" in found else "")] if found else []
 
 
 def _limit_notes(dataset: RecognizedDataset) -> list[str]:
@@ -1264,15 +1294,21 @@ def load(path: str | Path, sheet: str | None = None) -> RecognizedDataset:
     group of the next samples, and Excel files with majors and traces on separate sheets. `notes` says what was changed or left out.
     """
     dataset = _read(path, sheet)
-    dataset.notes += _isotope_notes(dataset) + _limit_notes(dataset)
+    dataset.notes += _isotope_notes(dataset) + _limit_notes(dataset) + _calculated_notes(dataset)
     return dataset
 
 
 def _read(path: str | Path, sheet: str | None = None) -> RecognizedDataset:
     """load(), without the remarks that depend on the whole table."""
     path = Path(path)
-    if path.suffix.lower() in (".xlsx", ".xls"):
-        dataset = _load_excel(path, sheet)
+    with open(path, "rb") as file:
+        start = file.read(4000)
+    kind = workbook.kind(start)
+    if kind == workbook.TEXT and path.suffix.lower() in (".xlsx", ".xls") and start[:2] not in (b"\xff\xfe", b"\xfe\xff") \
+            and (b"\0" in start or not re.search(rb"[\t;,]", start)):
+        raise ValueError("ce n'est pas un vrai classeur Excel. Ouvre-le dans ton tableur et enregistre-le en .xlsx ou en .csv")
+    if kind != workbook.TEXT:
+        dataset = _load_excel(path, sheet, kind)
     elif sheet is not None:
         raise ValueError("seul un classeur Excel a des feuilles")
     else:

@@ -84,13 +84,18 @@ async function need(name, load) {
   await load();
   loaded.add(name);
 }
+/** What it is, whatever its name: "PK" of .xlsx, or the first bytes of the old .xls. */
+const isWorkbook = data => {
+  const [a, b] = new Uint8Array((data ?? new ArrayBuffer(0)).slice(0, 2));
+  return a === 0x50 && b === 0x4b || a === 0xd0 && b === 0xcf;
+};
 const scipy = () => need("scipy", () => py.loadPackage("scipy", { messageCallback() {} }));
 const scipyFor = name => /^(Dendrogramme|Isochrone|Concordia|Spectre d'âges|Âge moyen)/.test(name) && scipy();
 
 const actions = {
   // name and data: a work kept before several files could be opened
   async open({ example, name, data, files = [{ name, data }] }) {
-    if (files.some(f => /\.xls[xm]?$/i.test(f.name || ""))) await need("excel", async () => {
+    if (files.some(f => isWorkbook(f.data))) await need("excel", async () => {
       await py.loadPackage(["micropip", "python-calamine"], { messageCallback() {} });
       await py.pyimport("micropip").install("openpyxl");
     });
