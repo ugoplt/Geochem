@@ -297,12 +297,40 @@ function showNotes() {
     + `${known} colonne${known > 1 ? "s reconnues" : " reconnue"}${known === all ? "" : ` sur ${all}`}`;
   $("#file-summary").title = "Voir ou corriger la lecture des colonnes";
   $("#file-summary").onclick = showReading;
-  $("#notes").hidden = !info.notes.length;
+  const notes = askUnit() ? info.notes.filter(n => !n.startsWith("Colonnes sans unité, laissées de côté")) : info.notes;
+  $("#notes").hidden = !notes.length;
   $("#notes").replaceChildren(
-    el("span", {}, info.notes.length > 1
-      ? `À la lecture : ${info.notes[0]} (et ${plural(info.notes.length - 1, "autre")})` : `À la lecture : ${info.notes[0]}`),
+    el("span", {}, notes.length > 1 ? `À la lecture : ${notes[0]} (et ${plural(notes.length - 1, "autre")})` : `À la lecture : ${notes[0]}`),
     el("button", { className: "link", onclick: showReading }, "Voir"),
     el("button", { className: "link", onclick: () => { $("#notes").hidden = true; } }, "Masquer"));
+}
+
+/** The columns of elements left aside because the file does not say their unit: one click gives it. True when it is asked. */
+function askUnit() {
+  const bare = info.columns.filter(c => c.bare && !c.name && !c.changed), box = $("#units");
+  box.hidden = bare.length < 2;
+  if (box.hidden) return false;
+  const give = async unit => {
+    const buttons = [...box.querySelectorAll("button")];
+    buttons.forEach(b => { b.disabled = true; });
+    try {
+      const wanted = { ...corrections(), ...Object.fromEntries(bare.map(c => [c.raw, { name: c.bare, unit }])) }, first = info.first;
+      info = await ask("read_as", { changes: JSON.stringify(wanted), settings: JSON.stringify(settings) });
+      settings = info.settings;
+      if (current === first) current = info.first;           // nobody chose the figure that was open
+      afterReading();
+      say(`${bare.length} colonnes lues en ${unit === "wt%" ? "%" : unit}. Pour y revenir, touche le nombre de colonnes reconnues, en haut.`);
+    } catch (e) {
+      say(e.message);
+      buttons.forEach(b => { b.disabled = false; });
+    }
+  };
+  box.replaceChildren(
+    el("span", {}, `${bare.length} éléments n’ont pas d’unité dans ton fichier (${bare.slice(0, 4).map(c => c.raw).join(", ")}${bare.length > 4 ? "…" : ""}). Ils sont en :`),
+    el("span", { className: "tags" }, ...[["ppm", "ppm"], ["ppb", "ppb"], ["%", "wt%"], ["mg/L", "mg/L"], ["µg/L", "µg/L"]].map(([label, unit]) =>
+      el("button", { type: "button", onclick: () => give(unit) }, label)),
+      el("button", { className: "link", onclick: showReading }, "Pas tous la même")));
+  return true;
 }
 
 /** The columns read otherwise than automatically: {header: {name, unit}} */

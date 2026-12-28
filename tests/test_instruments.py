@@ -431,3 +431,23 @@ def test_marks_of_what_is_missing_are_not_neodymium_and_sodium(tmp_path):
 @pytest.mark.parametrize("header", ["As [75]", "Pb [206]", "As [12]", "Wt sample", "wt: total sample", "Sample [12]", "Wt (g)"])
 def test_headers_that_only_look_like_them(header):
     assert recognize(header) in (None, "Sample") and split_unit(header)[1] is None
+
+
+ICPMS = ("sample name,vial,As [75],Cd [111],Cd [114],Pb [208]\nstandard check,1,9.8,9.7,9.9,9.6\npage 1 blank,2,0,0,0,0\n"
+         "Lab_Blank_2,3,0,0,0,0\nMont Blanc 3,4,1.5,0.2,0.21,12\nsoil 1,5,2.5,0.3,0.31,14\nsoil 2,6,3.5,0.4,0.41,16\n")
+
+
+def test_blanks_named_after_a_batch_go_but_not_a_place(read):
+    assert list(read(ICPMS).df["sample name"]) == ["Mont Blanc 3", "soil 1", "soil 2"]
+
+
+def test_the_note_on_units_goes_with_the_columns_corrected(read):
+    data = read(ICPMS)
+    said = lambda d: [n for n in d.notes if "sans unité" in n]
+    assert "As [75], Cd [111], Cd [114], Pb [208]" in said(data)[0]
+    assert "As" not in said(data.read_as({"As [75]": ("As", "ppb")}))[0].split(".")[0]
+    fixed = data.read_as({raw: (name, "ppb") for raw, name in data.without_unit.items()})
+    assert not said(fixed) and list(fixed.canonical_df()["As"]) == [0.0015, 0.0025, 0.0035]
+    assert any(n.startswith("3 lignes de blancs") for n in data.notes)
+    assert "1 ligne de blanc ou d'étalonnage retirée : page 1 blank" in read(ICPMS.replace("standard check", "s").replace("Lab_Blank_2", "t")).notes
+    assert said(data)                                             # the automatic reading is as it was
