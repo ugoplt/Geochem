@@ -122,3 +122,20 @@ def test_names_and_report(tmp_path):
     df.to_csv(tmp_path / "psa.csv", index=False)
     saved = auto_plot_all(geochem.load(tmp_path / "psa.csv"), tmp_path / "out", formats=("png",))
     assert {"grain_curves", "grain_cumulative", "grain_sorting", "folk_texture"} <= {p.name for p in saved}
+
+
+@pytest.mark.parametrize("name", ["#{}", "No. {}", "Sieve #{}", "{} mesh"])
+def test_american_sieves_and_their_pan(name):
+    numbers = (10, 18, 35, 60, 120, 230)                             # 2, 1, 0.5, 0.25, 0.125 and 0.063 mm
+    df = pd.DataFrame([[0.5, 2, 10, 20, 9, 3, 1]], columns=[*(name.format(n) for n in numbers), "pan"])
+    found = distribution(df)                                         # grams: the pan says that all of it is there
+    assert list(found.low) == [0, 63, 125, 250, 500, 1000, 2000] and list(found.high)[:3] == [63, 125, 250]
+    assert found.share.iloc[0].sum() == pytest.approx(100) and found.share.iloc[0, 0] == pytest.approx(100 / 45.5)
+
+
+def test_a_curve_apart_has_no_marker_at_each_size():
+    from geochem.customize import PlotConfig, customize
+    fig = grain_curves(laser())
+    customize(fig, PlotConfig(point_styles={"": {0: {"color": "red"}}}))
+    apart = next(line for line in fig.axes[0].lines if line.get_gid() == "point")
+    assert apart.get_marker() in ("None", None, "") and apart.get_color() == "red"

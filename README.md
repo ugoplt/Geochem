@@ -467,11 +467,11 @@ Un export de granulomètre laser ou une colonne de tamis, avec une colonne par t
 | En-tête | Lecture |
 |---|---|
 | `0.297`, `0.326`… (nombres seuls, en µm, ou en mm si aucun ne dépasse 64) | milieu de la classe, comme les lasers l'écrivent |
-| `63 µm`, `0.5 mm`, `4 phi`, `-1.00phi_2mm` | limite basse de la classe, ce que garde un tamis |
+| `63 µm`, `0.5 mm`, `4 phi`, `-1.00phi_2mm`, `#230` ou `230 mesh` (tamis ASTM) | limite basse de la classe, ce que garde un tamis |
 | `63-125 µm`, `<63 µm`, `>2 mm` | les limites écrites |
 
 Les valeurs sont des pourcentages, des parts de 1, des pourcentages cumulés (plus fins ou plus
-grossiers) ou des masses si l'en-tête le dit. `grain_curves` trace les fréquences, `grain_cumulative`
+grossiers) ou des masses, si l'en-tête le dit ou s'il y a le fond des tamis (`pan`). `grain_curves` trace les fréquences, `grain_cumulative`
 les courbes cumulées, `grain_sorting` la taille moyenne et le tri de Folk et Ward (1957). Le tableau
 à télécharger contient D10, D50, D90, la moyenne, le tri, l'asymétrie, l'acuité et leurs noms.
 La texture se déduit des mêmes colonnes quand le sable, le silt et l'argile ne sont pas donnés.

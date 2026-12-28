@@ -24,6 +24,13 @@ _ALONE_RE = re.compile(rf"(?<![\d.,]){_NUMBER.replace('[+-]?', '', 1)}\s*{_LENGT
 _BARE_RE = re.compile(rf"\s*{_NUMBER}\s*")
 _MASS_RE = re.compile(r"\((?:g|mg)\)|\[(?:g|mg)\]|mass|weight|masse|poids|[_ ]g$")
 
+_MESH_RE = re.compile(r"(?:#|\bno\.?\s*|\bn°\s*)(\d+)\b|\b(\d+)[\s_-]*mesh\b")
+_PAN_RE = re.compile(r"(?:bottom[\s_]*)?pan(?:[\s_]*(?:\(g\)|\(%\)|g|%))?|fond")
+# Openings of the American sieves (ASTM E11), in µm
+MESH = {4: 4750, 5: 4000, 6: 3350, 7: 2800, 8: 2360, 10: 2000, 12: 1700, 14: 1400, 16: 1180, 18: 1000, 20: 850, 25: 710, 30: 600, 35: 500,
+        40: 425, 45: 355, 50: 300, 60: 250, 70: 212, 80: 180, 100: 150, 120: 125, 140: 106, 170: 90, 200: 75, 230: 63, 270: 53, 325: 45,
+        400: 38, 450: 32, 500: 25, 635: 20}
+
 FEWEST = 5                  # classes
 FEWEST_BARE = 10            # numbers alone, with nothing that says what they are
 
@@ -81,6 +88,8 @@ def _class_of(header) -> tuple[float, float] | None:
         return 1000 * 2.0 ** -_number(m[1] or m[2]), None
     if m := _ALONE_RE.search(text):
         return _um(m[1], m[2]), None
+    if (m := _MESH_RE.search(text)) and (size := MESH.get(int(m[1] or m[2]))):
+        return float(size), None
     return None
 
 
@@ -93,6 +102,7 @@ def _classes(df) -> tuple[list, np.ndarray, np.ndarray, bool]:
         after = dict(zip(ends, [*ends[1:], np.inf]))
         kept = {c: (low, after[low]) for c, low in alone.items()}
         kept |= {c: limits for c, limits in found.items() if limits == (0.0, ends[0])}       # what is left under the sieves
+        kept |= {c: (0.0, ends[0]) for c in _pan(df)}
         return *_sorted(kept), True
     kept = {}
     for c, (low, high) in sorted(found.items(), key=lambda item: (item[1][1] or 0) - item[1][0]):
@@ -110,6 +120,11 @@ def _classes(df) -> tuple[list, np.ndarray, np.ndarray, bool]:
             limits = np.r_[1.5 * sizes[0] - 0.5 * sizes[1], (sizes[1:] + sizes[:-1]) / 2, 1.5 * sizes[-1] - 0.5 * sizes[-2]]
             return [bare[i] for i in order], np.exp(limits[:-1]), np.exp(limits[1:]), False
     return [], np.array([]), np.array([]), False
+
+
+def _pan(df) -> list:
+    """What went through every sieve."""
+    return [c for c in df.columns if _PAN_RE.fullmatch(clean_text(c))]
 
 
 def _sorted(kept):
@@ -138,7 +153,7 @@ def distribution(df: pd.DataFrame) -> Distribution:
     whole = values.sum(axis=1, min_count=1)
     filled = values.notna().any(axis=1)
     percent = whole.between(85, 105) | whole.between(0.85, 1.05)
-    if all(_MASS_RE.search(clean_text(c)) for c in columns):
+    if all(_MASS_RE.search(clean_text(c)) for c in columns) or set(_pan(df)) & set(columns):     # the pan: nothing is missing
         right = whole > 0
     elif percent.sum() >= 0.5 * given.sum() > 0:
         right = percent
