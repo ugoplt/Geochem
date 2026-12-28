@@ -31,6 +31,7 @@ import matplotlib.pyplot as plt
 import geochem
 from geochem import recognizer
 from geochem.customize import customize
+from geochem.grain_size import size_columns
 from geochem.texture import grain_columns
 from geochem.diagrams import (
     harker, tas, afm, k2o_sio2, anorthite_alkali, shand,
@@ -42,7 +43,7 @@ from geochem.diagrams import (
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter, xy, ternary,
-    a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
+    a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
     feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides,
     measured_vs_recommended, depth_profile, strat_log,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
@@ -73,7 +74,7 @@ ALL_DIAGRAMS = {
     "correlation": (correlation_heatmap, {}), "scatter_matrix": (scatter_matrix, {}),
     "pca": (pca_biplot, {}), "dendrogram": (dendrogram, {}),
     "density_scatter": (density_scatter, {}), "xy": (xy, {"fit": "all"}), "ternary": (ternary, {}),
-    **{fn.__name__: (fn, {}) for fn in (a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
+    **{fn.__name__: (fn, {}) for fn in (a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
     "reference_materials": (measured_vs_recommended, {}),
     "depth_profile": (depth_profile, {"marks": "3-5 : F"}),
     "strat_log": (strat_log, {"marks": "3-5 : F\nPb | 4 : I\nPb | 5 - 3 : II", "beds": "0-4 : sand, shells\n4-9 : clay, roots",
@@ -309,6 +310,15 @@ def gen_datasets():
         "Sample": [f"s{i}" for i in range(8)], "Unit": ["Beach", "Marsh"] * 4, "Gravel (%)": [0, 0, 5, 0, 0, 0, 0, 0],
         "Sand (%)": [95, 10, 60, 30, None, 3, 50, "n.d."], "Silt (%)": [3, 60, 25, 30, 40, 2, 30, 50], "Clay (%)": [2, 30, 10, 40, 20, 1, 20, 50],
         "Zr (ppm)": np.linspace(80, 300, 8)}), {"group": "Unit"}))
+
+    # A laser: one column per class, a run without values, one cut in the middle
+    sizes = np.geomspace(0.4, 1900, 60)
+    runs = np.array([np.exp(-((np.log2(sizes) - center) / width) ** 2) for center, width in ((8, 0.6), (5, 2), (4, 3), (7, 1))])
+    runs = pd.DataFrame(100 * runs / runs.sum(axis=1, keepdims=True), columns=[f"{size:.5g}" for size in sizes])
+    runs.iloc[2] = np.nan
+    runs.iloc[3, 30:] = np.nan
+    runs.insert(0, "SampleID", ["a", "a", "b", "c"])
+    ds.append(("57_laser_grain_sizes", runs, {}))
 
     # Two cores with their depths, some of them missing, and minerals
     df = _base_frame(n=24)
@@ -574,7 +584,7 @@ def _load(payload, kwargs) -> pd.DataFrame:
                                   group=recognizer._detect_group(canon),
                                   unit=recognizer._detect_unit(canon, raw))
             for raw, canon in recognizer.recognize_dataframe(df_raw).items()]
-    return recognizer.RecognizedDataset(df=df_raw, columns=cols).canonical_df(keep=grain_columns(df_raw))
+    return recognizer.RecognizedDataset(df=df_raw, columns=cols).canonical_df(keep=[*grain_columns(df_raw), *size_columns(df_raw)])
 
 
 def _run_scenario(job):

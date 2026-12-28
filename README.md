@@ -147,7 +147,7 @@ correspond au tableau ouvert passe en tête.
 | **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `rb_sr_isochron`, `sm_nd_isochron`, `lu_hf_isochron`, `re_os_isochron` |
 | **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
 | **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica`, `white_mica`, `sulfides` |
-| **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès), `folk_texture` (sable, silt, argile) |
+| **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès), `folk_texture` (sable, silt, argile), `grain_curves`, `grain_cumulative`, `grain_sorting` (granulométrie) |
 | **Coupes et carottes** | `depth_profile`, `strat_log` |
 | **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC), `usda_texture` (sable, limon, argile) |
 | **Environnement : eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance`, `drinking_water` (UE, OMS) |
@@ -459,6 +459,24 @@ Pour l'UE, plomb (10 µg/L) et chrome (50 µg/L) sont les limites en vigueur ; e
 tard le 12 janvier 2036. Na, Cl, SO₄, NH₄, Al, Fe et Mn y sont des indicateurs, marqués d'une étoile, pas des
 limites de santé. ⚠️ Une eau sous toutes ces limites n'est pas forcément potable : bactéries, pesticides et
 solvants ne sont pas vus ici. L'azote des nitrates (`NO3-N`) n'est pas lu comme du nitrate.
+
+### Granulométrie : courbes, D50, tri
+
+Un export de granulomètre laser ou une colonne de tamis, avec une colonne par taille de grains :
+
+| En-tête | Lecture |
+|---|---|
+| `0.297`, `0.326`… (nombres seuls, en µm, ou en mm si aucun ne dépasse 64) | milieu de la classe, comme les lasers l'écrivent |
+| `63 µm`, `0.5 mm`, `4 phi`, `-1.00phi_2mm` | limite basse de la classe, ce que garde un tamis |
+| `63-125 µm`, `<63 µm`, `>2 mm` | les limites écrites |
+
+Les valeurs sont des pourcentages, des parts de 1, des pourcentages cumulés (plus fins ou plus
+grossiers) ou des masses si l'en-tête le dit. `grain_curves` trace les fréquences, `grain_cumulative`
+les courbes cumulées, `grain_sorting` la taille moyenne et le tri de Folk et Ward (1957). Le tableau
+à télécharger contient D10, D50, D90, la moyenne, le tri, l'asymétrie, l'acuité et leurs noms.
+La texture se déduit des mêmes colonnes quand le sable, le silt et l'argile ne sont pas donnés.
+
+Sur un export Beckman Coulter publié par l'USGS, D10, D50 et D90 sont retrouvés à 0,2 % près.
 
 ### Texture : sable, silt, argile
 
