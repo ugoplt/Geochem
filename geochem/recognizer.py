@@ -414,12 +414,14 @@ def _best_column(found: dict[str, pd.Series]) -> str:
     """
     Which of the columns of the same element to use: the fullest, the first when equal.
     Initial isotope ratios go before the measured ones, unless they are mostly missing,
-    so that Sr and Nd are not taken at two different times.
+    so that Sr and Nd are not taken at two different times. A ratio of an ion probe corrected
+    for common lead goes before the total one.
     """
     counts = {raw: int(values.notna().sum()) for raw, values in found.items()}
     initial = [raw for raw in counts if _INITIAL_RE.search(clean_text(raw))
                and 2 * counts[raw] >= max(counts.values())]
-    return max(initial or counts, key=counts.get)
+    corrected = [raw for raw in counts if not re.match(r"total[\s_]*(?:pb|u)?2\d\d", clean_text(raw)) and counts[raw]]
+    return max(initial or corrected or counts, key=counts.get)
 
 
 # Ratios that make isochrons. canonical_df() adds what goes with them, under these names
@@ -496,6 +498,10 @@ def _to_float(num: str, ambiguous: str) -> float:
     return float(num.replace(",", ""))
 
 
+# "12.3 ± 0.4"; "¬±" and "Â±" when the file was read in another encoding
+_ITS_ERROR_RE = re.compile(r"(?<=\d)\s*(?:[¬Â]?±|\+/-).*$")
+
+
 def _coerce_numeric(series: pd.Series, dl_fraction: float = 0.5, *,
                     unit: str = "", target: str = "",
                     file_comma: str = "thousands") -> pd.Series:
@@ -510,6 +516,7 @@ def _coerce_numeric(series: pd.Series, dl_fraction: float = 0.5, *,
       - decimal commas ("49,2" → 49.2), thousands separators, stray spaces;
         "1,234" follows the rest of the column, then of the file (`file_comma`)
       - units written in the cell ("250 ppb"), which win over `unit`
+      - the error after the value ("12.3 ± 0.4"), left out
     """
     if pd.api.types.is_numeric_dtype(series):
         return series * factor(unit, target)
@@ -518,6 +525,7 @@ def _coerce_numeric(series: pd.Series, dl_fraction: float = 0.5, *,
     if plain.notna().equals(series.notna()):                 # nothing but numbers, as text
         return plain.astype(float) * factor(unit, target)
 
+    series = series.map(lambda v: _ITS_ERROR_RE.sub("", v) if isinstance(v, str) else v)
     roles = _comma_roles(series)
     ambiguous = roles.pop() if len(roles) == 1 else file_comma
 
@@ -583,7 +591,8 @@ def _score_columns(cols) -> int:
     although its unit, which may be on the next row, is needed to read it. "ND" and "NA",
     which often mark what was not measured, count once each however many they are.
     """
-    known = [str(c) for c in cols if recognize(str(c)) or recognize(f"{c} (ppm)")]
+    named = [c for c in cols if any(map(str.isalpha, str(c)))]       # quicker without the numbers
+    known = [str(c) for c in named if recognize(str(c)) or recognize(f"{c} (ppm)")]
     marks = [c for c in known if c.strip(" .").upper().replace(".", "") in ("ND", "NA")]
     return len(known) - len(marks) + len(set(marks))
 
@@ -666,6 +675,9 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
             continue
         # "sample surface" cut in two is not one more name
         if delim == r"\s+" and best and best[0][0] >= 3 and 2 * best[0][0] >= candidate[0][0]:
+            continue
+        # some words of a text, "copper" and "in", among many others
+        if delim == r"\s+" and 8 * len(words) < candidate[0][1]:
             continue
         # nor does a header with spaces make columns that the rows below do not have
         if delim == r"\s+" and best:
@@ -939,6 +951,13 @@ def _is_percent_of(first: pd.Series, second: pd.Series) -> bool:
     return bool(5e3 < ratio < 2e4)
 
 
+def _in_words(cells: pd.Series) -> bool:
+    """Text and no number, under "Copper" or "in": a list of deposits or of references, not analyses."""
+    cells = cells.dropna()
+    return len(cells) > 0 and cells.map(lambda v: isinstance(v, str)).all() \
+        and cells.str.contains(r"[^\W\d_]{4}").mean() > 0.5 and _coerce_numeric(cells).isna().all()
+
+
 def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     """One table: orientation, rows that are not samples, units, meaning of the columns."""
     above = df.attrs.pop("above", "")
@@ -1015,6 +1034,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
             if any(isinstance(v, float) and v.is_integer() for v in df[raw]):
                 df[raw] = pd.Series([int(v) if isinstance(v, float) and v.is_integer() else v for v in df[raw]],
                                     index=df.index, dtype=object)
+    mapping |= {raw: None for raw, canon in mapping.items() if _canonical_unit(canon) in ("wt%", "ppm") and _in_words(df[raw])}
     columns = [ColumnInfo(raw_name=raw, canonical=canonical, group=_detect_group(canonical),
                           unit=row_units.get(raw) or (every_unit.get(raw) if canonical in LEVELS else None)
                           or _detect_unit(canonical, raw))

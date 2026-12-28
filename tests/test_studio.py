@@ -1871,3 +1871,15 @@ def test_hafnium_of_zircons():
     assert "d'aujourd'hui" in today.why_not(name, today.usable({}))
     given = table("Sample,Age (Ma),eHf(t)\nA,500,-3\nB,600,-4\nC,700,-5\n")
     assert given.why_not(name, given.usable({})) is None
+
+
+def test_first_figure_of_monazites_and_of_dated_hafnium():
+    phosphates = "Spot,La ppm,Ce ppm,Nd ppm,Sm ppm,Gd ppm,Yb ppm,Lu ppm,SiO2,CaO,MgO,Al2O3\n" + "\n".join(f"m{i},130000,21700{i},110000,18000,30000,500,60,1.{i},0.3,0.1,0.1" for i in range(5))
+    assert Studio.read("m.csv", phosphates.encode()).describe()["first"].startswith("Terres rares")
+    zircons = "Grain,Best age (Ma),176Hf/177Hf,176Lu/177Hf\n" + "\n".join(f"z{i},{500 + 10 * i},0.2824{i % 10},0.001" for i in range(80))
+    assert Studio.read("z.csv", zircons.encode()).describe()["first"] == "Manteau ou croûte recyclée (εHf, âge)"
+
+
+def test_a_table_without_rows_says_so():
+    with pytest.raises(ValueError, match="pas de lignes"):
+        Studio.read("vide.csv", b"Sample,SiO2,MgO\n")

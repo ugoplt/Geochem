@@ -514,6 +514,8 @@ class Studio:
 
     @classmethod
     def _opened(cls, dataset):
+        if dataset.df.empty:
+            raise ValueError("Ce tableau n'a pas de lignes de valeurs sous ses en-têtes.")
         numbers = sum(bool(_coerce_numeric(dataset.df[c.raw_name]).notna().any()) for c in dataset.columns)
         if all(c.group in ("metadata", "unknown") for c in dataset.columns) and numbers < 2 \
                 and not any(c.canonical in DATED for c in dataset.columns):
@@ -590,7 +592,7 @@ class Studio:
         diagrams = [{"name": name, "family": family, "why": self.why_not(name, settings)}
                     for name, (_, family, _) in DIAGRAMS.items()]
         possible = [d["name"] for d in diagrams if d["why"] is None]
-        first = next((n for n in [*[SPECTRUM] * self._many_grains(df, settings), *self._mineral_figures(df), *FIRST, *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
+        first = next((n for n in [HAFNIUM, *[SPECTRUM] * self._many_grains(df, settings), *self._mineral_figures(df), *FIRST, *["Terres rares, chondrite (McDonough & Sun)"] * bool(is_mineral(df)), *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
         # what the table is for on top, and there it stays while the settings change
         self.main = self.main or first and DIAGRAMS[first][1]
         diagrams.sort(key=lambda d: d["family"] != self.main)
