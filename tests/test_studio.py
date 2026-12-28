@@ -26,7 +26,7 @@ from stress_test import _load, gen_datasets
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
 import accueil                                                            # noqa: E402
-from studio import CONCORDIAS, EXAMPLES, OPTIONS, ROCK_PLACES, SPECTRUM, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
+from studio import CONCORDIAS, EXAMPLES, MINERALS, OPTIONS, RECOGNIZED, ROCK_PLACES, SPECTRUM, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -258,10 +258,10 @@ def test_every_example_is_credited():
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     credits = (ROOT / "examples" / "published" / "README.md").read_text(encoding="utf-8")
     dois = re.findall(r"https://doi.org/(10\.\S+)", credits)
-    assert len(dois) == 9 and all(f"https://doi.org/{doi}" in page for doi in dois)
+    assert len(dois) == 10 and all(f"https://doi.org/{doi}" in page for doi in dois)
     assert set(accueil.SHOWN) == {
-        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus"}
-    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus"):
+        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan"}
+    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan"):
         assert name in (ROOT / "web" / "site.js").read_text(encoding="utf-8")
 
 
@@ -1687,6 +1687,59 @@ def test_the_calculated_values_of_one_sample(rocks):
     assert found["TAS"] == rocks.calculated(rocks.settings)[1][rocks.calculated(rocks.settings)[0].index("TAS")] and float(found["Mg#"]) > 0
     zircons = Studio.example("zircons")
     assert {"T Ti-in-zircon", "ΔFMQ"} <= {name for name, *_ in zircons.sample_calculated(3, zircons.settings)}
+
+
+# ── Minéraux ─────────────────────────────────────────────────────────────────
+
+PROBE = """Point,Mineral,SiO2,TiO2,Al2O3,Cr2O3,FeO,MnO,MgO,NiO,CaO,Na2O,K2O
+p1,cpx,51.5,0.6,3.1,0.4,6.8,0.2,16.1,0.02,20.8,0.3,0
+p2,opx,54.8,0.2,1.8,0.3,11.2,0.25,29.6,0.05,1.7,0.03,0
+p3,plg,51.2,0.05,30.8,0,0.5,0,0.1,0,13.9,3.6,0.1
+p4,chr,0.05,0.8,22.5,38.4,24.8,0.3,12.4,0.15,0,0,0
+"""
+
+
+def test_a_table_of_minerals_opens_on_the_most_frequent_one():
+    probe = table(PROBE)
+    seen = probe.describe()
+    assert seen["first"] == "Nom des pyroxènes (En-Fs-Wo)" and seen["diagrams"][0]["family"] == "Minéraux (microsonde)"
+    why = {d["name"]: d["why"] for d in seen["diagrams"]}
+    assert why["Nom des feldspaths (An-Ab-Or)"] is None and why["Olivines (NiO, forstérite)"] == "Réservé aux analyses d’olivines (oxydes en %)"
+    assert len(drawn(probe, "Nom des pyroxènes (En-Fs-Wo)", group="Mineral").axes[0].collections) >= 2
+
+
+def test_minerals_are_colored_by_their_own_column():
+    assert table(PROBE).settings["group"] == "Mineral"
+    assert table(PROBE.replace("Mineral", "Phase analysée")).settings["group"] == "Phase analysée"
+    assert table("Sample,Mineral,SiO2,Na2O,K2O\na,x,50,2,1\nb,x,60,3,2\nc,y,60,3,2\n").settings["group"] is None
+
+
+def test_minerals_without_a_column_that_names_them_are_recognized():
+    bare = "\n".join(",".join(line.split(",")[:1] + line.split(",")[2:]) for line in PROBE.splitlines()) + "\n"
+    probe = table(bare)
+    assert probe.settings["group"] == RECOGNIZED and RECOGNIZED in probe.describe()["group_options"]
+    assert [g["name"] for g in probe.describe()["groups"]] == ["Feldspar", "Pyroxene", "Spinel"]
+    assert RECOGNIZED not in probe.describe()["names_cols"] and [c["raw"] for c in probe.columns][:2] == ["Point", "SiO2"]
+    head = probe.calculated(probe.settings)[0]
+    assert head[2] == "Mineral (calculated)" and RECOGNIZED not in head       # once is enough
+    assert RECOGNIZED not in table(PROBE).df.columns                          # the file already says it
+
+
+ROCK_FIGURES = ("TAS", "K₂O vs SiO₂", "AFM", "Indice de Shand", "MALI (Frost 2001)", "Ferreux ou magnésien (Frost)",
+                "Altération hydrothermale (AI, CCPI)", "Grès (Pettijohn)")
+
+
+@pytest.mark.parametrize("name", ROCK_FIGURES)
+def test_minerals_are_not_classified_as_rocks(name, rocks):
+    probe = table(PROBE)
+    assert probe.why_not(name, probe.settings) == "Réservé aux roches totales"
+    with pytest.raises(ValueError):
+        probe.draw(name, probe.settings)
+    assert rocks.why_not(name, rocks.settings) is None
+
+
+def test_a_rock_is_not_shown_as_a_mineral(rocks):
+    assert all(rocks.why_not(n, rocks.settings) for n in MINERALS)
 
 
 # ── Altération, grès, séries ─────────────────────────────────────────────────

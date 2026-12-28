@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from .iron import iron_in_sum
+from .recognizer import MAJOR_OXIDES
 
 
 # Physically plausible ranges. Oxides in wt%, isotopes as ratios, traces ppm.
@@ -96,24 +97,32 @@ def _numeric_cols(df: pd.DataFrame) -> list[str]:
 
 
 def _flag_impossible(df, cols, flags):
+    # 38 % of Cr2O3 is no error in an analysis that adds up to 100: it is a chromite
+    consistent = _oxide_total(df).between(94, 104)
     for col in cols:
         lo, hi = PLAUSIBLE_RANGES.get(col, (_NONNEG_DEFAULT_MIN, np.inf))
         s = df[col]
         mask = s.notna() & ((s < lo) | (s > hi))
+        if col in MAJOR_OXIDES:
+            mask &= ~(consistent & (s >= lo) & (s <= 100))
         for idx in df.index[mask]:
             flags.append({"row": idx, "column": col, "value": df.at[idx, col],
                           "reason": "impossible value"})
         yield col, mask
 
 
-def _flag_total(df, total_range, flags):
+def _oxide_total(df) -> pd.Series:
+    """The sum of the oxides, NaN when there are too few to be an analysis of the major elements."""
     have = [c for c in MAJOR_OXIDES_FOR_TOTAL if c in df.columns]
-    if len(have) < 4:                       # not really a major-element analysis
-        return pd.Series(False, index=df.index)
+    if len(have) < 4:
+        return pd.Series(np.nan, index=df.index)
     total = df[have].sum(axis=1, min_count=1)
     iron = iron_in_sum(df)
-    if iron is not None:
-        total = total.add(iron, fill_value=0)
+    return total if iron is None else total.add(iron, fill_value=0)
+
+
+def _flag_total(df, total_range, flags):
+    total = _oxide_total(df)
     lo, hi = total_range
     mask = total.notna() & ((total < lo) | (total > hi))
     for idx in df.index[mask]:

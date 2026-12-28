@@ -27,7 +27,7 @@ UNITS = (*TO_PPM, *AMOUNTS)
 
 # Spellings, once lowercased, with spaces and dots removed and "µ" written "u"
 _SPELLINGS = {
-    "wt%": ("wt%", "%wt", "wt", "%", "pct", "wtpct", "wt_percent", "wt_pct", "wtpercent", "weight%", "mass%", "%m/m", "g/100g"),
+    "wt%": ("wt%", "%wt", "wt", "%", "pct", "wtpct", "wt_percent", "wt_pct", "wtpercent", "weight%", "mass%", "weightpercent", "masspercent", "%m/m", "g/100g"),
     "g/kg": ("g/kg", "mg/g", "g_per_kg", "mg_per_g"),
     "ppm": ("ppm", "mg/kg", "ug/g", "g/t", "mg_per_kg", "ug_per_g", "g_per_t"),
     "ppb": ("ppb", "ng/g", "ug/kg", "mg/t", "ug_per_kg", "microg_per_kg", "ng_per_g"),
@@ -45,8 +45,8 @@ _TOKEN = (r"wt[_\s]?percent|wt[_\s]pct|(?:mg|ug|microg|ng|g)_per_(?:kg|g|t|l)|m[
 _TRAILING = re.compile(rf"(?:[\s_,;-]+({_TOKEN})|(wt\.?\s*%|%|ppm|ppb))(?:_(?:mean|median))?$")
 # "Fe_ppm_m57", of iolite: "57fe_ppm"
 _ISOTOPE_LAST = re.compile(r"^([a-z]{1,2})((?:_[a-z%]+)?)_m(\d{1,3})$")
-# "%Fe", and "ppm U" of SQUID
-_LEADING = re.compile(r"^(?:(wt\.?\s*%|%)\s*|(ppm|ppb|ppt|[mun]g/k?g)\s+)(?=\S)")
+# "%Fe", "Weight% SiO2" of CAMECA, and "ppm U" of SQUID
+_LEADING = re.compile(r"^(?:(wt\.?\s*%|(?:weight|mass)[\s_]*(?:%|percent)|%)\s*|(ppm|ppb|ppt|[mun]g/k?g)\s+)(?=\S)")
 # "ng g⁻¹", "mg.kg-1", "µg·L−1", "mg kg^-1"
 _POWER = re.compile(r"(?<![a-z])([munp]?g|meq|[mu]mol)[\s.·•⋅∙*_]*(kg|g|t|l)\s*\^?\s*[-−–‐‑]\s*1(?!\d)")
 

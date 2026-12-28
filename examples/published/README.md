@@ -88,3 +88,13 @@ Données de l'USGS, domaine public. Grains de forages du gisement, de roches mé
 sédiments de ruisseau. Changements : les valeurs sous la limite de détection, notées `-20`,
 sont écrites `<20` ; en-têtes raccourcis ; `Stream_Sediment` écrit `Sediment`.
 Neuf grains ont Eu = 0 dans la source : les diagrammes qui prennent son logarithme les laissent de côté.
+
+## `matan_minerals.csv` : 1612 minéraux de laves du centre volcanique de Matan (Arabie saoudite)
+
+> Stelten, M.E., Downs, D.T., 2022, Electron microprobe data for plagioclase, olivine, pyroxene, and
+> spinel in volcanic rocks from the Matan volcanic center located within the Harrat Rahat volcanic
+> field, Kingdom of Saudi Arabia: U.S. Geological Survey data release, https://doi.org/10.5066/P9ENRS8U
+
+Données de l'USGS, domaine public. Changements : `n/a` devient une case vide, les lignes vides de la
+fin et quelques colonnes sont retirées. `BDL` veut dire sous la limite de détection. XAn, XAb, XOr et
+XFo sont ceux des auteurs : les tests y comparent les formules calculées ici.

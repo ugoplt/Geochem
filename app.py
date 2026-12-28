@@ -59,6 +59,7 @@ CLR = "Log-ratios centrés (clr)"
 EXAMPLES = {"Roches totales": ("Rock_type", "Classification des roches"),
             "Grand Canyon": ("Group", "Classification des roches"),
             "Arizona": ("Rock_type", "Classification des roches"),
+            "Minéraux de Matan (USGS)": ("Mineral phase", "Minéraux (microsonde)"),
             "Ophiolite d'Oman": ("Rock_type", "Classification des roches"),
             "Isochrones d'Arizona": ("Sample", "Datation"),
             "Zircons U-Pb d'Anshan": ("Sample", "Datation"),
@@ -88,6 +89,8 @@ PUBLISHED = {
                         "[doi:10.5281/zenodo.15604505](https://doi.org/10.5281/zenodo.15604505)"),
     "Apatites de Taurus (USGS)": ("taurus_apatite.csv", "429 grains d'un porphyre et de ses alentours : Kelley et al. (2022), "
                                   "[doi:10.5066/P99KTPHU](https://doi.org/10.5066/P99KTPHU)"),
+    "Minéraux de Matan (USGS)": ("matan_minerals.csv", "1612 analyses à la microsonde : Stelten & Downs (2022), "
+                                 "[doi:10.5066/P9ENRS8U](https://doi.org/10.5066/P9ENRS8U)"),
     "Ophiolite d'Oman": ("oman_ophiolite.csv", "66 roches : VanTongeren et al. (2021), CC0, "
                          "[doi:10.5061/dryad.c59zw3r6v](https://doi.org/10.5061/dryad.c59zw3r6v)"),
 }

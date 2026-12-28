@@ -10,6 +10,7 @@ from .diagrams.major import TAS_FIELDS
 from .diagrams.sediments import cia
 from .diagrams.zircon import delta_fmq, ti_in_zircon
 from .formula import FormulaError, read
+from .minerals import described
 
 # {column: formula}, see formula.py
 ROCK = {"Mg#": "Mg#", "Fe*": "FeOT/(FeOT + MgO)", "Na2O + K2O": "Na2O + K2O", "A/CNK": "A/CNK", "A/NK": "A/NK", "CIA": "CIA", "AI": "AI", "CCPI": "CCPI"}
@@ -33,10 +34,10 @@ def tas_name(silica: pd.Series, alkalis: pd.Series) -> pd.Series:
 def calculated(df: pd.DataFrame, carbonates: bool = False) -> pd.DataFrame:
     """One row per row of df, one column per value that at least one analysis allows. carbonates : see sediments.cia()."""
     zircon = _is_zircon(df)
-    mineral = zircon or is_apatite(df)
-    found = {}
     if df.attrs.get("water"):
         return pd.DataFrame(index=df.index)
+    found = {} if zircon else described(df)
+    mineral = zircon or is_apatite(df) or bool(found)
     if not mineral and {"SiO2", "Na2O", "K2O"} <= set(df):
         found["TAS"] = tas_name(df["SiO2"], df["Na2O"] + df["K2O"])
     for name, formula in {**({} if mineral else ROCK), **RARE_EARTHS, **RATIOS}.items():

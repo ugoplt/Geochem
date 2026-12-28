@@ -18,6 +18,7 @@ from .diagrams import (
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
     measured_vs_recommended, depth_profile, strat_log, xy, ternary,
+    feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet,
     a_cn_k, alteration_box, herron, pettijohn, miyashiro, fe_number, ti_v, jensen,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
@@ -80,6 +81,13 @@ DIAGRAMS = {
     "Type de gisement (apatite)":                  (apatite_deposit, "Fertilité et gisements", {}),
     "Porphyre ou skarn (apatite)":                 (apatite_porphyry, "Fertilité et gisements", {}),
     "Halogènes F-Cl-OH (apatite)":                 (apatite_halogens, "Fertilité et gisements", {}),
+
+    "Nom des feldspaths (An-Ab-Or)":               (feldspar, "Minéraux (microsonde)", {}),
+    "Nom des pyroxènes (En-Fs-Wo)":                (pyroxene, "Minéraux (microsonde)", {}),
+    "Olivines (NiO, forstérite)":                  (olivine, "Minéraux (microsonde)", {}),
+    "Nom des spinelles (Cr-Al-Fe³⁺)":              (spinel_trivalent, "Minéraux (microsonde)", {}),
+    "Spinelles (Cr#, Mg#)":                        (spinel_cr_mg, "Minéraux (microsonde)", {}),
+    "Grenats (pyrope, almandin, grossulaire)":     (garnet, "Minéraux (microsonde)", {}),
 
     "Altération météorique (A-CN-K, CIA)":         (a_cn_k, "Altération et roches sédimentaires", {}),
     "Grès et argilites (Herron)":                  (herron, "Altération et roches sédimentaires", {}),

@@ -103,6 +103,7 @@ const EXAMPLES = {
   anshan: "Zircons U-Pb d’Anshan, Chine (Wang et al., 2026)",
   caucasus: "Zircons détritiques du Grand Caucase (Vasey et al., 2023)",
   taurus: "Apatites du porphyre de Taurus, Alaska (Kelley et al., 2022)",
+  matan: "Minéraux des volcans de Matan, Arabie (Stelten & Downs, 2022)",
   zircons: "Zircons d’Alaska (Kreiner & Vazquez, 2022)",
   stockholm: "Carottes de sédiments (Paul et al., 2024)",
   yucatan: "Eaux souterraines du Yucatán (Narvaez-Montoya et al., 2025)",
@@ -434,7 +435,7 @@ function showList() {
 const bare = text => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // what one may type for a figure whose name does not say it
 const ALSO = [[/^Terres rares/, "ree"], [/^Spider/, "multi-elements araignee"], [/^Contexte des granites/, "pearce tectonique"], [/^TAS/, "classification total alkali silica"],
-  [/^Piper/, "eau"], [/^A-CN-K|A-CN-K/, "weathering nesbitt"], [/zircon/, "u-pb"], [/^Deux axes|^Triangle/, "x y ratio rapport ternaire formule"], [/^Contexte des basaltes/, "shervais tectonique"],
+  [/^Piper/, "eau"], [/feldspaths/, "plagioclase albite anorthite orthose"], [/pyroxènes/, "augite diopside enstatite pigeonite quadrilatere"], [/pinelles/, "chromite magnetite"], [/^A-CN-K|A-CN-K/, "weathering nesbitt"], [/zircon/, "u-pb"], [/^Deux axes|^Triangle/, "x y ratio rapport ternaire formule"], [/^Contexte des basaltes/, "shervais tectonique"],
   [/^Altération hydro/, "large box plot vms"], [/^Indice de Shand/, "a/cnk aluminosite"], [/^Biplot|ACP|PCA/, "acp pca"]];
 
 function filterList() {
@@ -2256,6 +2257,12 @@ const FIGURE_NOTES = {
   "Contexte des basaltes (Ti, V)": "Chaque ligne est un rapport Ti/V. Arcs : 10 à 20. Dorsales et arrière-arcs : 20 à 50. Basaltes alcalins : 50 à 100. À lire avec une autre figure, les domaines se recouvrent.",
   "Altération hydrothermale (AI, CCPI)": "Pour des volcanites près d’un amas sulfuré. Une roche altérée part du centre vers le minéral qui s’y forme : séricite, chlorite, carbonate ou albite.",
   "Grès et argilites (Herron)": "Fait pour des roches sédimentaires. Une roche magmatique y tombe aussi quelque part, sans que ce nom ait un sens.",
+  "Nom des feldspaths (An-Ab-Or)": "Seuls les feldspaths de ton tableau sont tracés, reconnus à leur formule. Limites simplifiées d’après Deer, Howie & Zussman.",
+  "Nom des pyroxènes (En-Fs-Wo)": "Seuls les pyroxènes à Ca, Mg et Fe sont tracés, les sodiques sont laissés de côté. Tout le fer est compté avec Fs, comme le manganèse. Limites à 5, 20 et 45 % de Wo.",
+  "Olivines (NiO, forstérite)": "Fo et Ni baissent ensemble quand le magma cristallise. Les olivines du manteau sont vers Fo 90.",
+  "Nom des spinelles (Cr-Al-Fe³⁺)": "Fe³⁺ n’est pas mesuré à la microsonde : il est calculé pour équilibrer les charges (Droop 1987). Une petite erreur sur l’analyse le change beaucoup.",
+  "Spinelles (Cr#, Mg#)": "Mg# diminue vers la droite. Fe²⁺ est ce qui reste quand Fe³⁺ est calculé pour équilibrer les charges (Droop 1987).",
+  "Grenats (pyrope, almandin, grossulaire)": "Le spessartine (Mn) compte avec l’almandin, l’andradite avec le grossulaire.",
   "Grès (Pettijohn)": "Fait pour des grès. Une roche magmatique y tombe aussi quelque part, sans que ce nom ait un sens.",
   "Spectre d'âges U-Pb (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
   "Contexte des granites (Rb, Y + Nb)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",

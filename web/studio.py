@@ -11,7 +11,7 @@ import sys
 import tempfile
 import zipfile
 from contextlib import contextmanager
-from functools import lru_cache
+from functools import lru_cache, wraps
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,6 +36,7 @@ from geochem.catalog import (
 from geochem.customize import PlotConfig, all_offsets, customize
 from geochem.diagrams.apatite import deposit_pairs, discriminant, elements_of, halogen_sites, percent_as_ppm, with_metals
 from geochem.diagrams.fertility import _is_zircon, is_apatite
+from geochem.diagrams.fertility import is_mineral as _is_mineral
 from geochem.diagrams.major import HARKER_Y_COLS, total_feo
 from geochem.diagrams.normalization import (
     NMORB_SUN1989, PRIMITIVE_MANTLE_SUN1989, REE_ORDER, SPIDER_ORDER_PM,
@@ -76,6 +77,8 @@ from geochem.diagrams.sediments import alteration_indices, herron_places, pettij
 from geochem.diagrams.series import MAX_SIO2, fe_number_places, jensen_places, miyashiro_places, ti_v_places
 from geochem.calculated import calculated
 from geochem.formula import FormulaError, names_of, read
+from geochem.minerals import feldspar_shares, garnet_shares, olivine_places, pyroxene_shares, spinel_places
+from geochem import minerals
 from geochem.diagrams.thresholds import GUIDELINES, SEDIMENT, limited_metals, over_limit
 from geochem.diagrams.water import MAJOR, charge_balance, is_water
 
@@ -88,7 +91,8 @@ COLOR = re.compile("#[0-9a-fA-F]{6}")
 EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv",
             "oman": "oman_ophiolite.csv", "stockholm": "stockholm_sediments.csv",
             "yucatan": "yucatan_groundwater.csv", "taurus": "taurus_apatite.csv",
-            "arizona_micas": "arizona_micas.csv", "anshan": "anshan_zircons.csv", "caucasus": "caucasus_detrital.csv"}
+            "arizona_micas": "arizona_micas.csv", "anshan": "anshan_zircons.csv", "caucasus": "caucasus_detrital.csv",
+            "matan": "matan_minerals.csv"}
 
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
@@ -143,6 +147,29 @@ ROCK_PLACES = {
     "Altération météorique (A-CN-K, CIA)": (weathering_places, ("Al2O3", "CaO", "Na2O", "K2O")),
     "Grès et argilites (Herron)": (herron_places, ("SiO2", "Al2O3", "K2O", IRON)),
     "Grès (Pettijohn)": (pettijohn_places, ("SiO2", "Al2O3", "Na2O", "K2O")),
+}
+def _once(answer):
+    """answer(df), kept for the last table: every figure of the list asks, and an open table never changes."""
+    last = [None, None]
+
+    @wraps(answer)
+    def kept(df):
+        if last[0] is not df:
+            last[:] = df, answer(df)
+        return last[1]
+    return kept
+
+
+is_mineral, mostly_minerals, mineral_of = map(_once, (_is_mineral, minerals.mostly_minerals, minerals.mineral_of))
+
+# {figure: (mineral, what gives its points, message)}
+MINERALS = {
+    "Nom des feldspaths (An-Ab-Or)": ("Feldspar", feldspar_shares, "de feldspaths"),
+    "Nom des pyroxènes (En-Fs-Wo)": ("Pyroxene", pyroxene_shares, "de pyroxènes"),
+    "Olivines (NiO, forstérite)": ("Olivine", olivine_places, "d’olivines"),
+    "Nom des spinelles (Cr-Al-Fe³⁺)": ("Spinel", None, "de spinelles"),
+    "Spinelles (Cr#, Mg#)": ("Spinel", spinel_places, "de spinelles"),
+    "Grenats (pyrope, almandin, grossulaire)": ("Garnet", garnet_shares, "de grenats"),
 }
 WHOLE_ROCK = ("Nb/Y vs Zr/Y", "Zr/TiO₂ vs Nb/Y", "Th/Yb vs Nb/Yb (Pearce)", "La/Yb vs Nb/Yb", "Cr vs Ni", "Zr vs Nb",
               "Sr/Y vs Y", "(La/Yb)N vs Y", "Sr/Y vs (La/Yb)N")
@@ -276,9 +303,19 @@ def _comes_back(df) -> bool:
     return bool(dated) and "Sample" in df and df["Sample"].nunique() > 1 and bool(df["Sample"].value_counts().median() >= 10)
 
 
+# The column added to a table of minerals that does not say which is which
+RECOGNIZED = "Minéral reconnu"
+
+
+def _mineral_columns(df) -> list:
+    return [c for c in group_columns(df) if re.search(r"miner|minér|phase", str(c), re.I)]
+
+
 def default_settings(df, group=None) -> dict:
     crowded = len(df) > CROWDED
     dated = len(set(UPB_RATIOS + DATED[:-1]) & set(df.columns)) > 1          # the ellipses are what is read, not the points
+    if group is None and mostly_minerals(df):
+        group = next(iter(_mineral_columns(df)), None)
     return {
         "group": group, "palette": "Okabe-Ito", "shape": "varied", "fill": "full",
         "color": "#0072B2", "size": 12 if dated else 25 if crowded else 50, "alpha": 0.75 if crowded else 1.0,
@@ -356,7 +393,7 @@ FILTER = ("points", "hide_materials", "impossible", "totals", "total_min", "tota
 
 def name_columns(df) -> list:
     # the sheet or the file of a sample is not its name
-    text = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c]) and c not in (SHEET, FILE)]
+    text = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c]) and c not in (SHEET, FILE, RECOGNIZED)]
     # a column that says the same thing on every line, "Type" or "Method", names nothing
     return sorted(text, key=lambda c: (c != "Sample", df[c].nunique() < 2))
 
@@ -391,6 +428,8 @@ class Studio:
         self.build = build or (lambda data: data.canonical_df(
             keep=[c for c in data.unknown if c not in data.uncertainties], reset=False))
         df = self.build(dataset) if df is None else df
+        if mostly_minerals(df) and not _mineral_columns(df):
+            df = df.assign(**{RECOGNIZED: mineral_of(df)})
         self.automatic, self.changes, self.group = dataset, {}, group
         self.dataset, self.df, self.rows = dataset, df.reset_index(drop=True), list(df.index)
         df = self.df
@@ -523,6 +562,14 @@ class Studio:
                  "examples": [_written(v) for v in self.dataset.df[c.raw_name].dropna().head(3)]}
                 for c in self.dataset.columns if c.raw_name != self.dataset.origin_column]
 
+    @staticmethod
+    def _mineral_figures(df) -> list[str]:
+        """The figures of the minerals of this table, those of the most frequent one first."""
+        if not mostly_minerals(df):
+            return []
+        often = list(mineral_of(df).value_counts().index)
+        return sorted((n for n, (mineral, *_) in MINERALS.items() if mineral in often), key=lambda n: often.index(MINERALS[n][0]))
+
     def describe(self, settings=None) -> dict:
         """What the page shows around the figure, as plain JSON."""
         settings = self.usable(settings)
@@ -534,7 +581,7 @@ class Studio:
         diagrams = [{"name": name, "family": family, "why": self.why_not(name, settings)}
                     for name, (_, family, _) in DIAGRAMS.items()]
         possible = [d["name"] for d in diagrams if d["why"] is None]
-        first = next((n for n in [*[SPECTRUM] * self._many_grains(df, settings), *FIRST, *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
+        first = next((n for n in [*[SPECTRUM] * self._many_grains(df, settings), *self._mineral_figures(df), *FIRST, *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
         # what the table is for on top, and there it stays while the settings change
         self.main = self.main or first and DIAGRAMS[first][1]
         diagrams.sort(key=lambda d: d["family"] != self.main)
@@ -620,7 +667,8 @@ class Studio:
     def calculated(self, settings) -> list[list[str]]:
         """Header, then one line per analysis kept: where it is, its name, its group, what is calculated from it."""
         s, df, rows, found = self._calculated(settings)
-        names, group = self._names(s), s["group"] if s["group"] != self._names_column(s) else None
+        # the mineral recognized is among what is calculated
+        names, group = self._names(s), s["group"] if s["group"] not in (self._names_column(s), RECOGNIZED) else None
 
         def written(value):
             return "" if pd.isna(value) else value if isinstance(value, str) else np.format_float_positional(
@@ -875,7 +923,7 @@ class Studio:
         if name == "AFM":
             gone = [c for c in ("Na2O", "K2O", "MgO") if c not in df.columns]
             gone += ["fer total"] if total_feo(df) is None else []
-            return "Il manque " + ", ".join(gone) if gone else None
+            return "Il manque " + ", ".join(gone) if gone else "Réservé aux roches totales" if is_mineral(df) else None
         if name.startswith("Terres rares"):
             norm = STANDARDS[settings["norm_ree"]].values if name == REE_OTHER else REE_ORDER
             enough = sum(c in df.columns and c in norm for c in REE_ORDER) >= 3
@@ -912,12 +960,14 @@ class Studio:
             return None
         if name in ROCK_PLACES:
             return self._why_no_rock(*ROCK_PLACES[name], df)
+        if name in MINERALS:
+            return self._why_no_mineral(*MINERALS[name], df)
         if name in GRANITES:
             return missing(*GRANITES[name]) or self._why_no_granite(GRANITES[name], df)
         if name in APATITES or name == HALOGENS:
             return self._why_no_apatite(name, with_metals(df))
         if name in WHOLE_ROCK:
-            mineral = _is_zircon(df) or is_apatite(df) and name not in ("Sr/Y vs Y", "(La/Yb)N vs Y")
+            mineral = is_mineral(df) if name not in ("Sr/Y vs Y", "(La/Yb)N vs Y") else _is_zircon(df)
             return missing(*NEEDS[name]) or ("Réservé aux roches totales" if mineral else None)
         if family == "Environnement : eaux":
             gone = [c for c in NEEDS[name] if c not in df.columns or df[c].isna().all()]
@@ -928,7 +978,21 @@ class Studio:
             return None if charge_balance(df).notna().any() else "Il faut une eau où tous les ions majeurs sont mesurés"
         if family == "Statistiques":
             return self._why_no_statistics(name, df, settings)
-        return missing(*NEEDS[name])
+        return missing(*NEEDS[name]) or ("Réservé aux roches totales" if family == "Classification des roches" and is_mineral(df) else None)
+
+    @staticmethod
+    def _why_no_mineral(mineral, places, whose, df):
+        if not mostly_minerals(df) or not (mineral_of(df) == mineral).any():
+            return f"Réservé aux analyses {whose} (oxydes en %)"
+        if places is olivine_places and not {"NiO", "Ni"} & set(df):
+            return "Il manque NiO"
+        try:
+            found = places(df) if places else None
+        except ValueError:
+            found = [pd.Series(dtype=float)]
+        if places and found[0].isna().all():
+            return {"Pyroxene": "Pas de pyroxène Ca-Mg-Fe", "Olivine": "Aucune olivine avec du nickel", "Spinel": "Aucun spinelle avec Cr ou Al"}.get(mineral, f"Aucune analyse {whose}")
+        return None
 
     @staticmethod
     def _why_no_rock(places, needed, df):
@@ -937,7 +1001,7 @@ class Studio:
 
         if gone := [name for name in needed if not there(name)]:
             return "Il manque " + ", ".join(gone)
-        if _is_zircon(df) or is_apatite(df):
+        if _is_zircon(df) or is_apatite(df) or places is not weathering_places and is_mineral(df):
             return "Réservé aux roches totales"
         if places is ti_v_places and "SiO2" in df.columns and df["SiO2"].min() > MAX_SIO2:
             return "Réservé aux basaltes : SiO₂ trop haut"
@@ -949,7 +1013,7 @@ class Studio:
 
     @staticmethod
     def _why_no_granite(needed, df):
-        if _is_zircon(df) or is_apatite(df):
+        if is_mineral(df):
             return "Réservé aux roches totales"
         if "SiO2" in df.columns and df["SiO2"].max() < MIN_SIO2:
             return "Réservé aux granites : SiO₂ trop bas"

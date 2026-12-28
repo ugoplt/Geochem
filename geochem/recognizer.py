@@ -939,6 +939,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
         notes.append("Colonnes sans unité, laissées de côté : " + ", ".join(masses)
                      + f". Si ce sont des ppm, écris « {masses[0]} ppm » dans l'en-tête")
     if names is not None and mapping[names] is None and _names_samples(df, names) \
+            and not df[names].dropna().astype(str).str.fullmatch(r"\s*\d+\s*/\s*\d+\s*\.?\s*").all() \
             and len(df) == df[names].notna().sum():
         mapping[names] = "Sample"
     if "Sample" not in mapping.values() and (written := instruments.column_of_names(df)) is not None:

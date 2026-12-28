@@ -12,7 +12,7 @@ import pandas as pd
 
 from ..iron import total_fe2o3, total_feo
 from ..style import mark_reference
-from .fertility import _require_whole_rock
+from .fertility import _is_zircon, _require_whole_rock, is_apatite
 from .free import by_group, triangle
 
 _MASS = {"Al2O3": 101.961, "CaO": 56.077, "Na2O": 61.979, "K2O": 94.195, "P2O5": 141.943}
@@ -88,7 +88,8 @@ def fields(ax, polygons, places=None, fontsize=8):
 def weathering_places(df, carbonates=False):
     """Al2O3, CaO* + Na2O and K2O, in moles. ValueError without any analysis to draw."""
     _need(df, "Al2O3", "CaO", "Na2O", "K2O")
-    _require_whole_rock(df)
+    if _is_zircon(df) or is_apatite(df):          # the other minerals are the corners of the triangle
+        raise ValueError("This is a whole-rock diagram, and these are analyses of a mineral")
     a, ca, na, k = (df[oxide] / _MASS[oxide] for oxide in ("Al2O3", "CaO", "Na2O", "K2O"))
     if "P2O5" in df.columns:                       # apatite holds 10/3 Ca per P2O5
         ca = (ca - 10 / 3 * df["P2O5"].fillna(0) / _MASS["P2O5"]).clip(lower=0)

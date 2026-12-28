@@ -9,6 +9,7 @@ import pandas as pd
 
 from ..iron import total_fe2o3, total_feo
 from ..style import mark_reference, shared_legend
+from .fertility import _require_whole_rock
 
 
 # ── Harker diagrams ────────────────────────────────────────────────────────────
@@ -135,6 +136,7 @@ def alkaline_boundary(sio2):
 def tas(df: pd.DataFrame, group_col: str = None,
         show_boundary: bool = True, figsize=(9, 7)) -> plt.Figure:
     """Total Alkali vs Silica (TAS) classification diagram (Le Bas et al. 1986)."""
+    _require_whole_rock(df)
     if "SiO2" not in df.columns:
         raise ValueError("SiO2 required for TAS")
     if "Na2O" not in df.columns or "K2O" not in df.columns:
@@ -197,6 +199,7 @@ def afm_to_xy(a, f, m):
 
 def afm(df: pd.DataFrame, group_col: str = None, figsize=(7, 7)) -> plt.Figure:
     """AFM ternary diagram (alkalis – total iron as FeO – MgO), Irvine & Baragar (1971)."""
+    _require_whole_rock(df)
     iron = total_feo(df)
     if not all(c in df.columns for c in ["Na2O", "K2O", "MgO"]) or iron is None:
         raise ValueError("Na2O, K2O, MgO and an iron oxide required for AFM")
@@ -256,6 +259,7 @@ K2O_BANDS = {
 
 def k2o_sio2(df: pd.DataFrame, group_col: str = None, figsize=(7, 5)) -> plt.Figure:
     """K₂O vs SiO₂ magmatic series (Peccerillo & Taylor 1976; limits: Rickwood 1989)."""
+    _require_whole_rock(df)
     if "SiO2" not in df.columns or "K2O" not in df.columns:
         raise ValueError("SiO2 and K2O required")
 
@@ -298,6 +302,7 @@ def alumina_saturation(df: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
 
 def shand(df: pd.DataFrame, group_col: str = None, figsize=(7, 5)) -> plt.Figure:
     """Shand index: A/CNK vs A/NK — peraluminous/metaluminous/peralkaline."""
+    _require_whole_rock(df)
     needed = ["Al2O3", "CaO", "Na2O", "K2O"]
     if not all(c in df.columns for c in needed):
         raise ValueError(f"Required: {needed}")
@@ -348,6 +353,7 @@ def mali_boundary(name, sio2):
 def anorthite_alkali(df: pd.DataFrame, group_col: str = None,
                      figsize=(7, 5)) -> plt.Figure:
     """(Na₂O+K₂O−CaO) vs SiO₂ — Frost et al. (2001) MALI index."""
+    _require_whole_rock(df)
     needed = ["SiO2", "Na2O", "K2O", "CaO"]
     if not all(c in df.columns for c in needed):
         raise ValueError(f"Required: {needed}")
