@@ -15,6 +15,8 @@ from .stats import (
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
 )
 from .free import xy, ternary
+from .sediments import a_cn_k, alteration_box, herron, pettijohn
+from .series import miyashiro, fe_number, ti_v, jensen
 from .profile import depth_profile
 from .strat import strat_log
 from .environment import enrichment_factor, geoaccumulation, contamination

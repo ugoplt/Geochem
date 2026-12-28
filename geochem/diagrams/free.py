@@ -46,7 +46,8 @@ def default_corners(df: pd.DataFrame) -> tuple[str, str, str] | None:
     return tuple(three[:3]) if three else None
 
 
-def _dots(ax, df, x, y, group_col):
+def by_group(ax, df, x, y, group_col):
+    """Every row as a point, one color per group."""
     if group_col and group_col in df.columns:
         for name, rows in df.groupby(group_col):
             ax.scatter(x[rows.index], y[rows.index], label=name, s=35, zorder=5)
@@ -108,7 +109,7 @@ def xy(df: pd.DataFrame, group_col: str = None, x: str = None, y: str = None, lo
 
     fig, ax = plt.subplots(figsize=figsize)
     grouped = bool(group_col) and group_col in df.columns
-    _dots(ax, df, a, b, group_col)
+    by_group(ax, df, a, b, group_col)
     if axes := "x" * log_x + "y" * log_y:
         log_scale(ax, axes)
     if fit:
@@ -142,6 +143,33 @@ def xy(df: pd.DataFrame, group_col: str = None, x: str = None, y: str = None, lo
     return fig
 
 
+def triangle(top: str, left: str, right: str, figsize=(7, 7), grid: bool = True):
+    """(figure, axes, where(top, left, right) → x, y) of an empty triangle, its corners named."""
+    fig, ax = plt.subplots(figsize=figsize)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    height = np.sqrt(3) / 2
+    ax.add_patch(plt.Polygon([[0, 0], [1, 0], [0.5, height]], fill=False, edgecolor="black", lw=1))
+    for share in (0.2, 0.4, 0.6, 0.8) if grid else ():
+        rest = 1 - share
+        for ends in (([share, share], [rest, 0], [0, rest]), ([rest, 0], [share, share], [0, rest]),
+                     ([rest, 0], [0, rest], [share, share])):
+            ax.plot(*afm_to_xy(*np.array(ends)), color="0.85", lw=0.6, zorder=1)
+    ax.text(0.5, height + 0.02, top, ha="center", va="bottom", fontsize=11)
+    ax.text(0, -0.03, left, ha="center", va="top", fontsize=11)
+    ax.text(1, -0.03, right, ha="center", va="top", fontsize=11)
+    ax.set_xlim(-0.12, 1.12)
+    ax.set_ylim(-0.12, height + 0.08)
+
+    def where(t, l, r):
+        whole = t + l + r
+        if isinstance(whole, pd.Series):
+            t, l, r = (v.where(whole > 0) for v in (t, l, r))
+        return afm_to_xy(l, t, r)
+
+    return fig, ax, where
+
+
 def ternary(df: pd.DataFrame, group_col: str = None, top: str = None, left: str = None, right: str = None,
             figsize=(7, 7)) -> plt.Figure:
     """Three shares of a sum: ternary(df, top="FeOT", left="Na2O+K2O", right="MgO")."""
@@ -160,24 +188,9 @@ def ternary(df: pd.DataFrame, group_col: str = None, top: str = None, left: str 
     if shares.isna().any(axis=1).all():
         raise FormulaError("together", "No sample has the three values")
 
-    fig, ax = plt.subplots(figsize=figsize)
-    ax.set_aspect("equal")
-    ax.axis("off")
-    height = np.sqrt(3) / 2
-    ax.add_patch(plt.Polygon([[0, 0], [1, 0], [0.5, height]], fill=False, edgecolor="black", lw=1))
-    for share in (0.2, 0.4, 0.6, 0.8):
-        rest = 1 - share
-        for ends in (([share, share], [rest, 0], [0, rest]), ([rest, 0], [share, share], [0, rest]),
-                     ([rest, 0], [0, rest], [share, share])):
-            ax.plot(*afm_to_xy(*np.array(ends)), color="0.85", lw=0.6, zorder=1)
-    ax.text(0.5, height + 0.02, found[0].name, ha="center", va="bottom", fontsize=11)
-    ax.text(0, -0.03, found[1].name, ha="center", va="top", fontsize=11)
-    ax.text(1, -0.03, found[2].name, ha="center", va="top", fontsize=11)
+    fig, ax, where = triangle(*(f.name for f in found), figsize)
     mark_reference(ax)
-    places = afm_to_xy(shares[1], shares[0], shares[2])
-    _dots(ax, df, *places, group_col)
-    ax.set_xlim(-0.12, 1.12)
-    ax.set_ylim(-0.12, height + 0.08)
+    by_group(ax, df, *where(shares[0], shares[1], shares[2]), group_col)
     ax.set_title(" – ".join(f.name for f in (found[1], found[0], found[2])))
     fig.tight_layout()
     return fig

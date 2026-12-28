@@ -6,8 +6,9 @@ import pytest
 
 from geochem.diagrams import density_scatter, ternary, xy
 from geochem.diagrams.free import default_axes
+from geochem.diagrams.sediments import alteration_indices, cia
 from geochem.diagrams.normalization import CHONDRITE_MCDONOUGH1995 as CHONDRITE
-from geochem.formula import Formula, read
+from geochem.formula import Formula, FormulaError, read
 
 ROCKS = pd.DataFrame({
     "Sample": list("abcd"), "Kind": ["x", "x", "y", "y"], "SiO2": [50., 60, 70, 75], "TiO2": [1., 0.8, 0.5, 0.2],
@@ -37,6 +38,7 @@ def of(text, df=ROCKS):
     ("SiO₂", ROCKS["SiO2"]), ("sio2", ROCKS["SiO2"]),
     ("87Sr/86Sr", ROCKS["87Sr/86Sr"]),
     ("Mica (%)", [1, 2.5, 4, np.nan]),
+    ("CIA", cia(ROCKS)), ("AI", alteration_indices(ROCKS)[0]), ("CCPI", alteration_indices(ROCKS)[1]),
     ("log(La)", np.log10(ROCKS["La"])),
     ("-La", -ROCKS["La"]),
     ("LaN", ROCKS["La"] / CHONDRITE["La"]), ("La_N", ROCKS["La"] / CHONDRITE["La"]),
@@ -52,6 +54,11 @@ def test_what_is_typed_is_computed(text, expected):
 def test_a_normalized_ratio_and_a_zero_below():
     values = of("(La/Yb)N")
     assert values[0] == pytest.approx(5 / 3 * CHONDRITE["Yb"] / CHONDRITE["La"]) and np.isnan(values[3])
+
+
+def test_an_index_that_cannot_be_computed_is_missing():
+    with pytest.raises(FormulaError, match="no CIA"):
+        read("CIA", ROCKS.assign(Al2O3=np.nan))
 
 
 def test_an_oxide_from_its_element():

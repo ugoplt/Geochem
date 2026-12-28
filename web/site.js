@@ -412,16 +412,17 @@ function showList() {
     rows.push(el("button", { "data-name": name, onclick: () => choose(name) }, ...lines(name)));
     groups.at(-1).append(el("option", { value: name }, name));
   }
-  const wasOpen = $("#list details")?.open, top = $("#list").scrollTop;
+  const wasOpen = $("#list details")?.open && !$("#find").value, top = $("#list").scrollTop;
   if (others.length) rows.push(el("details", { open: Boolean(wasOpen) },
     el("summary", {}, plural(others.length, "indisponible")),
     ...[...new Set(others.map(d => d.family))].flatMap(f => [el("h3", {}, f),
-      el("ul", {}, ...others.filter(d => d.family === f).map(d => el("li", {}, el("b", {}, d.name), d.why)))])));
+      el("ul", {}, ...others.filter(d => d.family === f).map(d => el("li", { "data-name": d.name }, el("b", {}, d.name), d.why)))])));
   // rebuilding would take the focus away while the arrow keys are used
   const key = JSON.stringify(info.diagrams);
   if ($("#list").dataset.key !== key) {
     $("#list").dataset.key = key;
-    $("#list").replaceChildren(...rows);
+    $("#figures").replaceChildren(...rows);
+    filterList();
     $("#list").scrollTop = top;
     $("#pick-select").replaceChildren(...groups);
   }
@@ -429,6 +430,48 @@ function showList() {
   $("#all").textContent = `Tout télécharger (${possible.length})`;
   markCurrent();
 }
+
+const bare = text => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// what one may type for a figure whose name does not say it
+const ALSO = [[/^Terres rares/, "ree"], [/^Spider/, "multi-elements araignee"], [/^Contexte des granites/, "pearce tectonique"], [/^TAS/, "classification total alkali silica"],
+  [/^Piper/, "eau"], [/^A-CN-K|A-CN-K/, "weathering nesbitt"], [/zircon/, "u-pb"], [/^Deux axes|^Triangle/, "x y ratio rapport ternaire formule"], [/^Contexte des basaltes/, "shervais tectonique"],
+  [/^Altération hydro/, "large box plot vms"], [/^Indice de Shand/, "a/cnk aluminosite"], [/^Biplot|ACP|PCA/, "acp pca"]];
+
+function filterList() {
+  const words = bare($("#find").value).split(/\s+/).filter(Boolean);
+  const fits = (name, family) => {
+    const text = bare([name, family, ...ALSO.filter(([re]) => re.test(name)).map(([, more]) => more)].join(" "));
+    return words.every(w => text.includes(w));
+  };
+  let some = false;
+  const pass = (nodes, title, name) => {
+    let head = null;
+    for (const node of nodes) {
+      if (node.matches(title)) { head = node; head.hidden = words.length > 0; continue; }
+      for (const item of name(node)) {
+        const seen = fits(item.dataset.name, head.textContent);
+        item.hidden = !seen;
+        if (seen) { head.hidden = false; some = true; }
+      }
+    }
+  };
+  pass([...$("#figures").children].filter(n => n.matches("h2, button")), "h2", n => [n]);
+  const others = $("#figures details");
+  if (others) {
+    const before = some;
+    some = false;
+    pass([...others.children].filter(n => n.matches("h3, ul")), "h3", n => [...n.children]);
+    others.hidden = words.length > 0 && !some;
+    if (words.length) others.open = some && !before;
+    some ||= before;
+  }
+  $("#none").hidden = some;
+}
+$("#find").oninput = filterList;
+$("#find").onkeydown = e => {
+  if (e.key === "Escape" && $("#find").value) { $("#find").value = ""; filterList(); e.stopPropagation(); }
+  if (e.key === "Enter") $("#figures > button:not([hidden])")?.click();
+};
 
 function markCurrent() {
   for (const b of $$("#list button")) {
@@ -450,7 +493,7 @@ function choose(name) {
 $("#pick-select").onchange = e => choose(e.target.value);
 $("#list").onkeydown = e => {
   const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-  const all = $$("#list button"), next = all[all.indexOf(e.target) + move];
+  const all = $$("#list button:not([hidden])"), next = all[all.indexOf(e.target) + move];
   if (!move || !next) return;
   e.preventDefault();
   next.focus();
@@ -1969,7 +2012,12 @@ function coordinatesOf(row) {
 function valuesOf(row) {
   const all = el("div", {}, el("p", {}, "Lecture…"));
   ask("sample", { row, settings: JSON.stringify(settings) }).then(found => all.replaceChildren(valueTable(found)), e => all.replaceChildren(el("p", {}, e.message)));
-  return el("div", { className: "values" }, el("h3", {}, info.members[row] ? "Moyenne ± écart-type" : "Dans le fichier"), all);
+  const own = el("div", { className: "values", hidden: true });
+  ask("sample_calculated", { row, settings: JSON.stringify(settings) }).then(found => {
+    own.hidden = !found.length;
+    own.replaceChildren(el("h3", {}, "Calculé"), valueTable(found));
+  }, () => {});
+  return el("div", {}, own, el("div", { className: "values" }, el("h3", {}, info.members[row] ? "Moyenne ± écart-type" : "Dans le fichier"), all));
 }
 
 /** Finds a sample by its name or its line, also when it is hidden under others. */
@@ -2062,6 +2110,9 @@ function ownField() {
     "Une eau est neutre : si cations et anions diffèrent de plus de 5 %, l’analyse est à revoir, ou un ion n’a pas été mesuré."));
   if (current.startsWith("Isochrone")) return isochronField();
   if (current.startsWith("Concordia")) return concordiaField();
+  if (current === "Altération météorique (A-CN-K, CIA)") return el("div", {}, el("p", { className: "note" },
+    "La hauteur d’un point est son indice d’altération (CIA) : vers 50 pour une roche fraîche, 100 quand il ne reste que des argiles et de l’alumine."),
+    check("Sédiment avec carbonates", "cia_carbonates", undefined, "Limite CaO à Na2O (McLennan 1993), pour ne pas compter le calcium de la calcite."));
   if (current === "Deux axes au choix") return axesField();
   if (current === "Triangle au choix") return cornersField();
   if (current === "Densité de points (2D)") return densityField();
@@ -2199,6 +2250,13 @@ function drinkingField() {
 const FIELD_NOTE = "Chaque ellipse contient environ 95 % des grains d’un groupe de l’article. Un grain hors des ellipses est courant : sur le porphyre de Taurus, 28 des 94 grains de forage tombent dans le champ des porphyres.";
 const GRANITE_NOTE = "Pour des granites, avec plus de 5 % de quartz. Un granite post-collision peut tomber dans plusieurs champs, et la figure montre la source du magma autant que son contexte. ";
 const FIGURE_NOTES = {
+  "Tholéiitique ou calco-alcalin (Miyashiro)": "Au-dessus de la ligne, le magma s’enrichit en fer (tholéiitique). En dessous, il est calco-alcalin. Les ordonnées passent en échelle log si une roche n’a presque plus de MgO.",
+  "Ferreux ou magnésien (Frost)": "Les granites ferreux viennent souvent d’un magma sec et réduit, les magnésiens d’un magma d’arc, plus riche en eau. Limite de Frost & Frost (2008).",
+  "Volcanites, cations (Jensen)": "Pour des volcanites subalcalines, surtout anciennes et métamorphisées. (T) tholéiitique, (CA) calco-alcalin.",
+  "Contexte des basaltes (Ti, V)": "Chaque ligne est un rapport Ti/V. Arcs : 10 à 20. Dorsales et arrière-arcs : 20 à 50. Basaltes alcalins : 50 à 100. À lire avec une autre figure, les domaines se recouvrent.",
+  "Altération hydrothermale (AI, CCPI)": "Pour des volcanites près d’un amas sulfuré. Une roche altérée part du centre vers le minéral qui s’y forme : séricite, chlorite, carbonate ou albite.",
+  "Grès et argilites (Herron)": "Fait pour des roches sédimentaires. Une roche magmatique y tombe aussi quelque part, sans que ce nom ait un sens.",
+  "Grès (Pettijohn)": "Fait pour des grès. Une roche magmatique y tombe aussi quelque part, sans que ce nom ait un sens.",
   "Spectre d'âges U-Pb (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
   "Contexte des granites (Rb, Y + Nb)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
   "Contexte des granites (Nb, Y)": GRANITE_NOTE + "Arc et collision ne sont pas séparés ici. Tirets : limite haute des granites de dorsale anormale.",
@@ -2522,6 +2580,17 @@ function accuracyField() {
     } }, "Voir le tableau des écarts"));
 }
 
+async function showCalculated() {
+  const { rows: [head, ...rows], file } = await ask("calculated", { settings: JSON.stringify(settings) });
+  if (head.length < 4 && !rows.some(r => r.length > 2 && r.at(-1))) return dialog(el("h2", {}, "Valeurs calculées"), el("p", {}, "Rien à calculer avec les colonnes de ce tableau."));
+  const shown = rows.slice(0, 200);
+  dialog(el("h2", {}, "Valeurs calculées"),
+    el("p", {}, `${plural(rows.length, "analyse")}${rows.length > shown.length ? `, les ${shown.length} premières ici` : ""}. `,
+      el("button", { className: "link", onclick: () => save(file, "valeurs_calculees.csv") }, "Télécharger (.csv)")),
+    el("div", { className: "wide long" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map(h => el("th", {}, h)))),
+      el("tbody", {}, ...shown.map(r => el("tr", {}, ...r.map(c => el("td", {}, c))))))));
+}
+
 /** The analyses of glasses and minerals of known composition, among the samples. */
 function materialsField() {
   const box = check("Retirer les matériaux de référence", "hide_materials", undefined, " ");
@@ -2751,7 +2820,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "cia_carbonates", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {
@@ -2846,6 +2915,9 @@ function buildPanel() {
         ["En bas à droite", "lower right"], ["En bas à gauche", "lower left"]])),
       rangeField("Taille de la légende", "legend_size", [6, 16, 1])),
     cleaningFold(),
+    fold("Valeurs calculées", el("div", { className: "field" },
+      el("p", {}, "Nom dans le TAS, Mg#, A/CNK, CIA, (La/Yb)N, Eu/Eu*, températures des zircons… selon les colonnes de ton tableau."),
+      el("button", { className: "plain", onclick: showCalculated }, "Voir et télécharger"))),
     fold("Fichiers",
       el("div", { className: "field" }, el("div", { className: "label" }, "Formats"),
         tags(options.formats, settings.formats, (v, on) => {

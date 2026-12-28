@@ -69,6 +69,16 @@ def _europium(df):
     return eu_ratio(df)
 
 
+def _weathering(df):
+    from .diagrams.sediments import cia
+    return cia(df)
+
+
+def _alteration(df):
+    from .diagrams.sediments import alteration_indices
+    return alteration_indices(df)
+
+
 def _cerium(df):
     from .diagrams.normalization import CHONDRITE_MCDONOUGH1995 as norm
     return df["Ce"] / norm["Ce"] / np.sqrt(df["La"] / norm["La"] * df["Pr"] / norm["Pr"])
@@ -80,6 +90,9 @@ INDICES = {
     "A/CNK": (("Al2O3", "CaO", "Na2O", "K2O"), lambda df: _saturation(df)[0]),
     "A/NK": (("Al2O3", "CaO", "Na2O", "K2O"), lambda df: _saturation(df)[1]),
     "Eu/Eu*": (("Eu", "Sm", "Gd"), _europium),
+    "CIA": (("Al2O3", "CaO", "Na2O", "K2O"), _weathering),
+    "AI": (("MgO", "K2O", "Na2O", "CaO"), lambda df: _alteration(df)[0]),
+    "CCPI": (("MgO", "K2O", "Na2O", "CaO", "iron"), lambda df: _alteration(df)[1]),
     "Ce/Ce*": (("Ce", "La", "Pr"), _cerium),
 }
 
@@ -92,7 +105,10 @@ def _column(df, name) -> tuple[pd.Series, str | None] | None:
     """The values of a name and their unit, None when the table does not give it."""
     if name in INDICES:
         needed, how = INDICES[name]
-        return (how(df), "") if all(_has(df, n) for n in needed) else None
+        try:
+            return (how(df), "") if all(_has(df, n) for n in needed) else None
+        except ValueError:                         # columns without any value
+            return None
     if name in ("FeOT", "Fe2O3T") and _has(df, "iron"):
         return (total_feo if name == "FeOT" else total_fe2o3)(df), "wt%"
     water = "mg/L" if df.attrs.get("water") else "ppm"

@@ -1,0 +1,56 @@
+"""What is usually calculated from an analysis, in one table: names, indices, ratios, temperatures."""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+from matplotlib.path import Path
+
+from .diagrams.fertility import _is_zircon, is_apatite
+from .diagrams.major import TAS_FIELDS
+from .diagrams.sediments import cia
+from .diagrams.zircon import delta_fmq, ti_in_zircon
+from .formula import FormulaError, read
+
+# {column: formula}, see formula.py
+ROCK = {"Mg#": "Mg#", "Fe*": "FeOT/(FeOT + MgO)", "Na2O + K2O": "Na2O + K2O", "A/CNK": "A/CNK", "A/NK": "A/NK", "CIA": "CIA", "AI": "AI", "CCPI": "CCPI"}
+RARE_EARTHS = {"(La/Yb)N": "(La/Yb)N", "(La/Sm)N": "(La/Sm)N", "(Gd/Yb)N": "(Gd/Yb)N", "Eu/Eu*": "Eu/Eu*", "Ce/Ce*": "Ce/Ce*", "La/Yb": "La/Yb"}
+RATIOS = {name: name for name in ("Sr/Y", "Rb/Sr", "Th/U", "Nb/Ta", "Zr/Hf", "Zr/Y", "Nb/Y", "Th/Yb", "Nb/Yb", "Ti/V")}
+OF_A_ROCK = {"Nb/Ta", "Zr/Hf", "Zr/Y", "Nb/Y", "Th/Yb", "Nb/Yb", "Ti/V", "Rb/Sr"}
+
+
+def tas_name(silica: pd.Series, alkalis: pd.Series) -> pd.Series:
+    """The field of the TAS where each analysis falls, NaN outside all of them."""
+    names = pd.Series(np.nan, index=silica.index, dtype=object)
+    some = silica.notna() & alkalis.notna()
+    places = np.column_stack([silica[some], alkalis[some]])
+    for name, corners in TAS_FIELDS.items():
+        # a hair to the left and below: a limit belongs to the field on its right
+        inside = Path([*corners, corners[0]]).contains_points(places + 1e-9) if len(places) else []
+        names.loc[names[some].index[np.asarray(inside, bool)]] = name
+    return names
+
+
+def calculated(df: pd.DataFrame, carbonates: bool = False) -> pd.DataFrame:
+    """One row per row of df, one column per value that at least one analysis allows. carbonates : see sediments.cia()."""
+    zircon = _is_zircon(df)
+    mineral = zircon or is_apatite(df)
+    found = {}
+    if df.attrs.get("water"):
+        return pd.DataFrame(index=df.index)
+    if not mineral and {"SiO2", "Na2O", "K2O"} <= set(df):
+        found["TAS"] = tas_name(df["SiO2"], df["Na2O"] + df["K2O"])
+    for name, formula in {**({} if mineral else ROCK), **RARE_EARTHS, **RATIOS}.items():
+        if mineral and name in OF_A_ROCK:
+            continue
+        try:
+            found[name] = read(formula, df).values
+        except FormulaError:
+            pass
+    if carbonates and "CIA" in found:
+        found["CIA"] = cia(df, True)
+    if zircon:
+        if "Ti" in df:
+            found["T Ti-in-zircon (°C)"] = ti_in_zircon(df["Ti"])
+        if {"Ce", "U", "Ti"} <= set(df):
+            found["ΔFMQ"] = delta_fmq(df)
+    return pd.DataFrame(found, index=df.index).dropna(axis=1, how="all")
