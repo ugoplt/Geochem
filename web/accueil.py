@@ -4,7 +4,7 @@ lines of the table as it is written, and the figure drawn from it by the tool it
 
     python web/accueil.py            writes web/exemples.js and web/vues/
 
-Run it again when an example, or the look of these nine diagrams, changes.
+Run it again when an example, or the look of these diagrams, changes.
 """
 import csv
 import json
@@ -34,6 +34,8 @@ SHOWN = {
                 ["Ti_ppm", "Ce_ppm", "U_ppm"]),
     "taurus": ("Type de gisement d’après l’apatite", "Type de gisement (apatite)", ["Sample", "Description"],
                ["Mn (ppm)", "Sr (ppm)", "Y (ppm)", "La (ppm)", "Ce (ppm)"]),
+    "matan": ("Minéraux à la microsonde", "Nom des pyroxènes (En-Fs-Wo)", ["Sample Name", "Mineral phase"],
+              ["SiO2", "Al2O3", "FeO", "Fe2O3", "CaO", "Na2O", "MgO"]),
     "stockholm": ("Profil le long d’une carotte", "Profil en profondeur", ["Site"],
                   ["Sediment depth (cm)", "Pb (mg/kg)", "Cd (mg/kg)", "Cu (mg/kg)", "Zn (mg/kg)"]),
     "yucatan": ("Classification des eaux", "Piper", ["Sample", "Zone", "pH"],

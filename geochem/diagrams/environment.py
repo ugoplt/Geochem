@@ -18,7 +18,7 @@ import pandas as pd
 from ..iron import total_feo
 from ..recognizer import PB6U8, PB7U5, U8PB6
 from ..style import mark_reference
-from .fertility import _is_zircon, is_apatite
+from .fertility import is_mineral
 from .patterns import plot_patterns
 from .water import is_water
 
@@ -110,7 +110,7 @@ def _bottom(df, values: pd.Series, group_col) -> pd.Series:
 
 def not_a_soil(df: pd.DataFrame) -> bool:
     """Water, or grains of zircon or apatite: a U-Pb ratio is not measured on a soil."""
-    return is_water(df) or _is_zircon(df) or is_apatite(df) or bool({PB6U8, U8PB6, PB7U5} & set(df.columns))
+    return is_water(df) or is_mineral(df) or bool({PB6U8, U8PB6, PB7U5} & set(df.columns))
 
 
 def indices(df: pd.DataFrame, index: str, background: str = "UCC_Rudnick2003", reference: str = "Al",

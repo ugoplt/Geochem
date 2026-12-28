@@ -400,7 +400,7 @@ def not_analyses(df: pd.DataFrame, names: list[str]) -> pd.Series:
 
 # where the software writes what the user typed, the best first
 _NAMES = ("samplename", "sampleid", "comment", "comments", "commentaire", "commentaires", "label", "object", "objet",
-          "spot", "spotname", "refusuario", "userref", "analysis", "analyse", "analysisname", "point", "filename", "sourcefile")
+          "spot", "spotname", "refusuario", "userref", "analysis", "analyse", "analysisname", "point", "filename", "sourcefile", "datasetpoint")
 
 
 def column_of_names(df: pd.DataFrame) -> str | None:

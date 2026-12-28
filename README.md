@@ -146,6 +146,7 @@ correspond au tableau ouvert passe en tête.
 | **Contexte tectonique** | `th_yb_nb_yb`, `ti_v` (basaltes, Shervais 1982), et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
 | **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `rb_sr_isochron`, `sm_nd_isochron` |
 | **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
+| **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet` |
 | **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès) |
 | **Coupes et carottes** | `depth_profile`, `strat_log` |
 | **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC) |
@@ -173,6 +174,11 @@ elles sont dans les réglages, sur la fiche de chaque point et dans le ZIP (`val
 from geochem.calculated import calculated
 calculated(dataset.df).to_csv("valeurs_calculees.csv")
 ```
+
+**Minéraux** : dans un tableau d'analyses à la microsonde (oxydes en %), `mineral_of()` reconnaît les
+feldspaths, pyroxènes, olivines, spinelles et grenats d'après leur formule structurale. Chaque figure ne
+montre que son minéral. Un tableau qui ne nomme pas ses minéraux reçoit sur la page une colonne « Minéral reconnu » pour les colorer. Le fer ferrique des spinelles et des grenats est calculé par bilan de charges
+(Droop 1987), avec toutes les erreurs de l'analyse dedans.
 
 Les figures **Contexte des granites** placent une analyse parmi quatre contextes : arc
 volcanique (VAG), syn-collision (syn-COLG), intraplaque (WPG) et dorsale (ORG), d'après
@@ -858,6 +864,7 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 |---|---|---|
 | Ablation laser, GLITTER | bloc des teneurs, limites de détection comprises ; numéros d'ordre ôtés des noms | un export réel (GLITTER 4.4.4) |
 | Ablation laser, tableaux d'iolite ou de LADR | en-têtes `Fe_ppm_m57`, `57Fe`, colonnes `_LOD` | tableaux publiés qui gardent ces en-têtes |
+| Microsonde CAMECA | en-têtes `Weight% SiO2`, noms pris dans « Comment », atomes % et limites de détection laissés de côté | en-têtes imités |
 | Microsonde JEOL | tableau récapitulatif en mass %, noms pris dans « Comment », lignes Minimum, Maximum, Average et Sigma retirées | exports réels |
 | pXRF Olympus Vanta | en-têtes en français ou en anglais | un export réel |
 | pXRF Niton | colonne « Units » | un export réel |

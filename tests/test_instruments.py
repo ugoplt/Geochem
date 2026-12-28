@@ -400,3 +400,12 @@ def test_a_sheet_per_season_is_not_one_table(tmp_path):
         pd.DataFrame(table | {"Na mg/L": [8, 9, 9], "St.Dev.": [1, 1, 1]}).to_excel(book, sheet_name="Winter", index=False)
     data = geochem.load(path)
     assert data.sheet == "Summer" and "Na" not in data.canonical_df() and "St.Dev." not in data.df
+
+
+def test_the_unit_may_come_before_the_oxide(read):
+    """The summary of the CAMECA software."""
+    data = read("DataSet/Point;Weight% SiO2;Weight% MgO;Mass percent FeO;Atomic% Si;Det.Lim ppm Si;Comment;X\n"
+                "1 / 1 . ;40,1;48,2;11,3;14,1;250;ol_1;100\n1 / 2 . ;40,0;48,1;11,2;14,0;260;ol_2;110\n")
+    table = data.canonical_df()
+    assert list(table["SiO2"]) == [40.1, 40.0] and list(table["FeO"]) == [11.3, 11.2] and "Si" not in table
+    assert list(table["Sample"]) == ["ol_1", "ol_2"]                  # what the user typed, not the number of the point

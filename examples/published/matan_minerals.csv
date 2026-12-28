@@ -1,0 +1,1613 @@
+Sample Name,Analysis Name,Mineral phase,Context,SiO2,TiO2,Al2O3,FeO*,FeO,Fe2O3,CaO,Na2O,K2O,MnO,MgO,NiO,Cr2O3,V2O3,Total,XAn,XAb,XOr,XFo
+R14DC044,R14DC044-GM-PLAG1,Plagioclase,Groundmass,53.3,,28.6,0.66,,,11.7,4.4,0.3,,,,,,99.0,58,40,1.5,
+R14DC044,R14DC044-GM-PLAG2,Plagioclase,Groundmass,54.2,,28.2,0.81,,,11.1,4.7,0.3,,,,,,99.3,56,43,1.8,
+R14DC044,R14DC044-GM-PLAG3,Plagioclase,Groundmass,53.4,,28.6,0.71,,,11.6,4.4,0.2,,,,,,98.9,59,40,1.5,
+R14DC044,R14DC044-GM-PLAG4,Plagioclase,Groundmass,53.6,,28.4,0.90,,,11.4,4.6,0.3,,,,,,99.2,57,41,1.7,
+R14DC044,R14DC044-GM-PLAG5,Plagioclase,Groundmass,54.3,,27.6,0.74,,,10.7,4.8,0.4,,,,,,98.5,54,44,2.1,
+R14DC044,R14DC044-GM-PLAG6,Plagioclase,Groundmass,53.5,,28.4,0.81,,,11.5,4.5,0.3,,,,,,99.0,58,41,1.7,
+R14DC044,R14DC044-GM-PLAG7,Plagioclase,Groundmass,53.9,,28.1,0.67,,,11.3,4.6,0.3,,,,,,98.9,56,42,1.8,
+R14DC044,R14DC044-GM-PLAG8,Plagioclase,Groundmass,54.5,,27.6,0.78,,,10.8,4.8,0.3,,,,,,98.8,54,44,1.9,
+R14DC044,R14DC044-GM-PLAG9,Plagioclase,Groundmass,65.6,,20.2,0.45,,,1.9,7.8,3.8,,,,,,99.8,9.1,69,22,
+R14DC044,R14DC044-GM-PLAG10,Plagioclase,Groundmass,53.5,,28.5,0.67,,,11.8,4.6,0.3,,,,,,99.4,58,41,1.5,
+R14DC044,R14DC044-GM-PLAG11,Plagioclase,Groundmass,51.7,,29.4,0.74,,,12.8,3.9,0.2,,,,,,98.7,64,35,1.3,
+R14DC044,R14DC044-GM-PLAG12,Plagioclase,Groundmass,52.0,,29.3,0.58,,,12.8,3.9,0.2,,,,,,98.8,64,35,1.0,
+R16DD192,R16DD192-GM-PLAG1,Plagioclase,Groundmass,53.5,,29.1,0.65,,,11.8,4.8,0.3,,,,,,100.2,56,42,1.8,
+R16DD192,R16DD192-GM-PLAG2,Plagioclase,Groundmass,50.9,,29.4,0.68,,,13.0,4.0,0.2,,,,,,98.2,64,35,1.3,
+R16DD192,R16DD192-GM-PLAG3,Plagioclase,Groundmass,52.8,,29.0,0.41,,,12.1,4.5,0.2,,,,,,99.0,59,39,1.4,
+R16DD192,R16DD192-GM-PLAG4,Plagioclase,Groundmass,51.4,,28.9,0.66,,,12.6,4.3,0.2,,,,,,98.1,61,38,1.3,
+R16DD192,R16DD192-GM-PLAG5,Plagioclase,Groundmass,51.4,,29.9,0.62,,,12.9,4.0,0.2,,,,,,99.0,63,36,1.3,
+R16DD192,R16DD192-GM-PLAG6,Plagioclase,Groundmass,51.0,,29.6,0.64,,,12.8,4.1,0.2,,,,,,98.3,63,36,1.1,
+R16DD192,R16DD192-GM-PLAG7,Plagioclase,Groundmass,51.0,,29.7,0.52,,,13.1,3.8,0.2,,,,,,98.3,65,34,1.1,
+R16DD192,R16DD192-GM-PLAG8,Plagioclase,Groundmass,55.0,,27.9,0.35,,,10.4,5.3,0.3,,,,,,99.3,51,47,1.7,
+R16DD192,R16DD192-GM-PLAG9,Plagioclase,Groundmass,53.0,,29.4,0.54,,,12.4,4.6,0.3,,,,,,100.2,59,39,1.5,
+R16DD192,R16DD192-GM-PLAG10,Plagioclase,Groundmass,52.1,,30.2,0.56,,,13.1,4.0,0.2,,,,,,100.2,64,35,1.2,
+R16DD192,R16DD192-GM-PLAG11,Plagioclase,Groundmass,52.9,,29.4,0.60,,,12.0,4.4,0.3,,,,,,99.6,59,39,1.5,
+R16DD192,R16DD192-GM-PLAG12,Plagioclase,Groundmass,52.8,,28.9,0.66,,,11.9,4.7,0.3,,,,,,99.3,57,41,1.5,
+R16DD192,R16DD192-GM-PLAG13,Plagioclase,Groundmass,52.1,,29.6,0.67,,,12.6,4.3,0.2,,,,,,99.5,61,38,1.4,
+R16DD192,R16DD192-GM-PLAG14,Plagioclase,Groundmass,52.2,,29.2,0.72,,,12.7,4.1,0.2,,,,,,99.1,62,36,1.3,
+R16DD192,R16DD192-GM-PLAG15,Plagioclase,Groundmass,51.8,,29.7,0.64,,,13.0,4.0,0.2,,,,,,99.3,63,35,1.3,
+R14TS090,R14TS090-GM-PLAG1,Plagioclase,Groundmass,50.0,,29.7,0.54,,,12.5,3.7,0.2,,,,,,96.6,64,35,0.9,
+R14TS090,R14TS090-GM-PLAG2,Plagioclase,Groundmass,53.8,,18.3,4.40,,,12.5,4.7,0.4,,,,,,94.1,58,40,2.0,
+R14TS090,R14TS090-GM-PLAG3,Plagioclase,Groundmass,50.6,,30.9,0.56,,,13.5,3.4,0.1,,,,,,99.1,68,31,0.8,
+R14TS090,R14TS090-GM-PLAG4,Plagioclase,Groundmass,52.3,,29.6,0.72,,,12.3,4.2,0.2,,,,,,99.3,61,38,1.2,
+R14TS090,R14TS090-GM-PLAG5,Plagioclase,Groundmass,55.0,,25.8,1.71,,,9.3,5.5,0.7,,,,,,98.0,46,49,4.2,
+R14TS090,R14TS090-GM-PLAG6,Plagioclase,Groundmass,53.0,,29.2,0.94,,,11.9,4.5,0.2,,,,,,99.7,58,40,1.3,
+R14TS090,R14TS090-GM-PLAG7,Plagioclase,Groundmass,58.6,,25.0,0.82,,,6.7,7.2,0.9,,,,,,99.2,32,63,5.1,
+R14TS090,R14TS090-GM-PLAG8,Plagioclase,Groundmass,53.1,,28.1,0.92,,,10.3,5.3,0.4,,,,,,98.1,50,47,2.4,
+R14TS090,R14TS090-GM-PLAG9,Plagioclase,Groundmass,55.3,,26.3,0.64,,,8.4,6.2,0.5,,,,,,97.3,41,55,3.2,
+R14TS090,R14TS090-GM-PLAG10,Plagioclase,Groundmass,50.4,,29.9,0.53,,,12.5,3.9,0.1,,,,,,97.3,63,36,0.8,
+R16DD200,R16DD200-GM-PLAG1,Plagioclase,Groundmass,50.6,,30.3,0.50,,,13.7,3.6,0.1,,,,,,98.8,67,32,0.8,
+R16DD200,R16DD200-GM-PLAG2,Plagioclase,Groundmass,51.4,,29.9,0.48,,,13.2,3.9,0.2,,,,,,99.1,65,34,1.0,
+R16DD200,R16DD200-GM-PLAG3,Plagioclase,Groundmass,51.4,,29.8,0.41,,,12.1,3.9,0.2,,,,,,97.8,63,36,1.1,
+R16DD200,R16DD200-GM-PLAG4,Plagioclase,Groundmass,52.8,,29.0,0.45,,,12.0,4.6,0.2,,,,,,99.1,59,40,1.1,
+R16DD200,R16DD200-GM-PLAG5,Plagioclase,Groundmass,52.1,,29.6,0.43,,,12.5,4.0,0.2,,,,,,98.8,63,36,1.0,
+R16DD200,R16DD200-GM-PLAG6,Plagioclase,Groundmass,51.8,,30.3,0.51,,,13.3,4.0,0.2,,,,,,100.1,64,35,0.9,
+R16DD200,R16DD200-GM-PLAG7,Plagioclase,Groundmass,51.9,,29.2,0.42,,,12.5,4.1,0.2,,,,,,98.3,62,37,1.0,
+R16DD200,R16DD200-GM-PLAG8,Plagioclase,Groundmass,51.8,,30.4,0.45,,,13.2,4.0,0.1,,,,,,100.0,64,35,0.8,
+R16DD200,R16DD200-GM-PLAG9,Plagioclase,Groundmass,51.9,,30.1,0.44,,,13.3,3.9,0.2,,,,,,99.8,65,35,0.9,
+R16DD200,R16DD200-GM-PLAG10,Plagioclase,Groundmass,51.8,,30.3,0.49,,,12.9,4.1,0.2,,,,,,99.8,63,36,1.0,
+R16DD200,R16DD200-GM-PLAG11,Plagioclase,Groundmass,51.6,,30.0,0.53,,,13.1,3.9,0.1,,,,,,99.2,64,35,0.8,
+R16DD200,R16DD200-GM-PLAG12,Plagioclase,Groundmass,52.8,,29.8,0.46,,,12.5,4.7,0.2,,,,,,100.5,59,40,1.1,
+R16DD200,R16DD200-GM-PLAG13,Plagioclase,Groundmass,51.6,,30.3,0.55,,,13.2,3.9,0.1,,,,,,99.7,65,35,0.8,
+R16DD200,R16DD200-GM-PLAG14,Plagioclase,Groundmass,52.3,,29.8,0.45,,,12.9,4.0,0.2,,,,,,99.7,63,36,1.0,
+R16DD200,R16DD200-GM-PLAG15,Plagioclase,Groundmass,52.5,,29.8,0.46,,,12.6,4.3,0.2,,,,,,99.9,61,38,1.0,
+R16DD221,R16DD221-GM-PLAG1,Plagioclase,Groundmass,52.1,,29.9,0.66,,,12.9,4.2,0.1,,,,,,99.9,62,37,0.8,
+R16DD221,R16DD221-GM-PLAG2,Plagioclase,Groundmass,51.3,,30.0,0.82,,,13.2,3.7,0.2,,,,,,99.2,66,33,1.2,
+R16DD221,R16DD221-GM-PLAG3,Plagioclase,Groundmass,51.1,,30.0,0.66,,,13.1,3.9,0.2,,,,,,99.0,64,35,0.9,
+R16DD221,R16DD221-GM-PLAG4,Plagioclase,Groundmass,51.8,,29.3,0.59,,,12.8,4.0,0.2,,,,,,98.7,63,36,1.0,
+R16DD221,R16DD221-GM-PLAG5,Plagioclase,Groundmass,51.6,,30.0,0.65,,,13.3,3.8,0.1,,,,,,99.5,65,34,0.8,
+R16DD221,R16DD221-GM-PLAG6,Plagioclase,Groundmass,51.7,,29.6,0.74,,,13.1,3.9,0.2,,,,,,99.2,64,35,1.1,
+R16DD221,R16DD221-GM-PLAG7,Plagioclase,Groundmass,52.7,,28.7,0.75,,,12.1,4.5,0.2,,,,,,99.0,59,40,1.3,
+R16DD221,R16DD221-GM-PLAG8,Plagioclase,Groundmass,50.9,,29.2,0.66,,,12.9,4.0,0.1,,,,,,97.8,64,36,0.7,
+R16DD221,R16DD221-GM-PLAG9,Plagioclase,Groundmass,52.3,,29.4,0.60,,,12.7,4.3,0.1,,,,,,99.4,62,37,0.8,
+R16DD221,R16DD221-PH-PLAG10C,Plagioclase,Phenocryst 10 Core,52.5,,29.6,0.34,,,12.4,4.4,0.2,,,,,,99.4,60,39,0.9,
+R16DD221,R16DD221-PH-PLAG10R,Plagioclase,Phenocryst 10 Rim,53.1,,28.6,0.46,,,11.9,4.7,0.2,,,,,,99.0,58,41,1.1,
+R14TS141,R14TS141-GM-PLAG1,Plagioclase,Groundmass,49.4,,32.2,0.54,,,15.8,2.7,0.1,,,,,,100.7,76,23,0.3,
+R14TS141,R14TS141-GM-PLAG2,Plagioclase,Groundmass,50.7,,30.9,0.74,,,14.4,3.4,0.1,,,,,,100.2,70,30,0.4,
+R14TS141,R14TS141-GM-PLAG3,Plagioclase,Groundmass,51.7,,30.2,0.85,,,13.2,4.0,0.1,,,,,,100.1,64,35,0.8,
+R14TS141,R14TS141-GM-PLAG4,Plagioclase,Groundmass,51.3,,29.6,1.07,,,13.0,3.9,0.2,,,,,,99.1,64,35,1.0,
+R14TS141,R14TS141-GM-PLAG5,Plagioclase,Groundmass,50.4,,30.9,0.72,,,14.8,3.1,0.1,,,,,,100.0,72,27,0.4,
+R14TS141,R14TS141-GM-PLAG6,Plagioclase,Groundmass,48.8,,31.9,0.58,,,15.7,2.5,0.1,,,,,,99.6,77,22,0.3,
+R14TS141,R14TS141-GM-PLAG7,Plagioclase,Groundmass,50.9,,30.4,0.67,,,14.2,3.3,0.1,,,,,,99.6,70,30,0.4,
+R14TS141,R14TS141-GM-PLAG8,Plagioclase,Groundmass,50.6,,30.9,0.53,,,14.7,3.1,0.1,,,,,,99.9,72,28,0.4,
+R14TS141,R14TS141-GM-PLAG9,Plagioclase,Groundmass,49.7,,31.4,0.59,,,15.0,3.1,0.1,,,,,,99.9,72,27,0.5,
+R14TS141,R14TS141-GM-PLAG10,Plagioclase,Groundmass,50.0,,31.1,0.59,,,14.8,3.1,0.1,,,,,,99.7,72,27,0.5,
+R14AC102,R14AC102-GM-PLAG1,Plagioclase,Groundmass,51.5,,29.8,0.59,,,13.2,3.9,0.1,,,,,,99.1,65,34,0.7,
+R14AC102,R14AC102-GM-PLAG2,Plagioclase,Groundmass,50.8,,30.4,0.61,,,13.9,3.7,0.1,,,,,,99.5,67,32,0.7,
+R14AC102,R14AC102-GM-PLAG3,Plagioclase,Groundmass,51.2,,29.7,0.60,,,13.1,4.1,0.1,,,,,,98.8,63,36,0.8,
+R14AC102,R14AC102-GM-PLAG4,Plagioclase,Groundmass,50.8,,30.3,0.63,,,14.0,3.4,0.1,,,,,,99.2,69,31,0.7,
+R14AC102,R14AC102-GM-PLAG5,Plagioclase,Groundmass,51.4,,30.0,0.63,,,13.4,3.8,0.1,,,,,,99.3,66,34,0.8,
+R14AC102,R14AC102-GM-PLAG6,Plagioclase,Groundmass,50.5,,30.6,0.55,,,14.0,3.5,0.1,,,,,,99.3,68,31,0.6,
+R14AC102,R14AC102-GM-PLAG7,Plagioclase,Groundmass,51.5,,30.0,0.60,,,13.4,3.8,0.1,,,,,,99.4,66,33,0.7,
+R14AC102,R14AC102-GM-PLAG8,Plagioclase,Groundmass,51.9,,29.5,0.61,,,13.0,4.1,0.1,,,,,,99.2,63,36,0.8,
+R14AC102,R14AC102-GM-PLAG9,Plagioclase,Groundmass,51.1,,30.1,0.62,,,13.3,3.8,0.1,,,,,,99.0,65,34,0.7,
+R14AC102,R14AC102-GM-PLAG10,Plagioclase,Groundmass,51.2,,30.2,0.57,,,13.3,3.7,0.1,,,,,,99.1,66,33,0.7,
+R14AC69,MW5B-R1,Plagioclase,Phenocryst Rim,53.0,,28.0,0.38,,,11.3,5.0,0.3,,,,,,98.0,55,44,1.6,
+R14AC69,MW5B-R2,Plagioclase,Phenocryst Rim,53.6,,28.1,0.34,,,11.2,4.8,0.3,,,,,,98.3,55,43,1.7,
+R14AC69,MW5B-R4,Plagioclase,Phenocryst Rim,52.9,,27.6,0.36,,,11.1,5.1,0.3,,,,,,97.4,53,45,1.7,
+R14AC69,MW5B-R5,Plagioclase,Phenocryst Rim,53.0,,27.6,0.35,,,10.8,5.1,0.3,,,,,,97.2,53,45,1.9,
+R14AC69,MW5B-C1,Plagioclase,Phenocryst Core,52.6,,27.8,0.37,,,11.1,4.9,0.3,,,,,,97.1,55,44,1.7,
+R14AC69,MW5B-C2,Plagioclase,Phenocryst Core,53.8,,27.5,0.44,,,10.7,5.4,0.3,,,,,,98.1,51,47,1.7,
+R14AC69,MW5B-C3,Plagioclase,Phenocryst Core,53.0,,27.8,0.31,,,11.1,5.2,0.3,,,,,,97.7,53,45,1.6,
+R14AC69,MW5B-C4,Plagioclase,Phenocryst Core,54.5,,26.9,0.30,,,9.9,5.8,0.3,,,,,,97.7,47,51,1.9,
+R14AC69,MW5B-C5,Plagioclase,Phenocryst Core,52.9,,27.9,0.33,,,11.1,5.0,0.3,,,,,,97.5,54,44,1.7,
+R14AC69,MW5B-R1,Plagioclase,Phenocryst Rim,53.1,,30.1,0.36,,,12.9,4.2,0.3,,,,,,101.0,62,37,1.5,
+R14AC69,MW5B-R2,Plagioclase,Phenocryst Rim,53.5,,30.2,0.43,,,12.6,4.1,0.2,,,,,,101.0,62,37,1.3,
+R14AC69,MW5B-R3,Plagioclase,Phenocryst Rim,55.1,,28.8,0.38,,,11.0,5.0,0.3,,,,,,100.6,54,44,1.7,
+R14AC69,MW5B-R4,Plagioclase,Phenocryst Rim,51.8,,29.7,0.38,,,12.7,4.2,0.2,,,,,,99.0,62,37,1.2,
+R14AC69,MW5B-R5,Plagioclase,Phenocryst Rim,52.5,,29.6,0.36,,,12.6,4.4,0.2,,,,,,99.7,61,38,1.2,
+R14AC69,MW5B-C1,Plagioclase,Phenocryst Core,52.7,,30.1,0.31,,,12.9,4.0,0.2,,,,,,100.2,63,36,1.4,
+R14AC69,MW5B-C2,Plagioclase,Phenocryst Core,50.6,,30.0,0.37,,,12.6,4.3,0.2,,,,,,98.1,61,38,1.3,
+R14AC69,MW5B-C3,Plagioclase,Phenocryst Core,51.4,,29.8,0.36,,,12.7,4.1,0.2,,,,,,98.6,62,36,1.3,
+R14AC69,MW5B-C4,Plagioclase,Phenocryst Core,51.7,,29.6,0.36,,,12.7,4.2,0.2,,,,,,98.8,62,37,1.2,
+R14AC69,MW5B-C5,Plagioclase,Phenocryst Core,51.5,,29.8,0.34,,,12.7,4.0,0.2,,,,,,98.5,63,36,1.3,
+R14AC69,MW5B-R1,Plagioclase,Phenocryst Rim,51.8,,30.7,0.42,,,13.4,4.0,0.2,,,,,,100.5,64,35,1.1,
+R14AC69,MW5B-R2,Plagioclase,Phenocryst Rim,52.4,,30.5,0.37,,,13.2,3.8,0.2,,,,,,100.5,65,34,1.4,
+R14AC69,MW5B-R3,Plagioclase,Phenocryst Rim,53.0,,29.9,0.34,,,12.4,4.2,0.2,,,,,,100.0,61,38,1.4,
+R14AC69,MW5B-R4,Plagioclase,Phenocryst Rim,52.1,,29.7,0.35,,,12.5,4.4,0.2,,,,,,99.3,60,38,1.4,
+R14AC69,MW5B-R5,Plagioclase,Phenocryst Rim,51.4,,30.3,0.33,,,13.2,3.9,0.2,,,,,,99.3,64,35,1.0,
+R14AC69,MW5B-C1,Plagioclase,Phenocryst Core,52.2,,30.3,0.34,,,12.9,4.1,0.2,,,,,,100.0,63,36,1.2,
+R14AC69,MW5B-C2,Plagioclase,Phenocryst Core,51.6,,30.4,0.27,,,13.6,4.0,0.2,,,,,,100.1,65,34,1.0,
+R14AC69,MW5B-C3,Plagioclase,Phenocryst Core,51.5,,30.2,0.31,,,13.5,3.7,0.2,,,,,,99.4,66,33,1.4,
+R14AC69,MW5B-C4,Plagioclase,Phenocryst Core,51.1,,30.4,0.36,,,13.6,3.9,0.2,,,,,,99.6,65,34,1.2,
+R14AC69,MW5B-C5,Plagioclase,Phenocryst Core,51.1,,29.9,0.34,,,13.5,4.0,0.2,,,,,,99.0,64,34,1.1,
+R14AC69,MW5B-R1,Plagioclase,Phenocryst Rim,53.7,,29.3,0.35,,,12.1,4.6,0.3,,,,,,100.4,58,40,1.4,
+R14AC69,MW5B-R2,Plagioclase,Phenocryst Rim,52.9,,28.1,0.37,,,11.6,4.4,0.3,,,,,,97.7,58,40,1.8,
+R14AC69,MW5B-R3,Plagioclase,Phenocryst Rim,52.7,,29.1,0.44,,,12.5,4.2,0.2,,,,,,99.1,62,37,1.2,
+R14AC69,MW5B-R4,Plagioclase,Phenocryst Rim,52.2,,29.0,0.31,,,12.1,4.5,0.3,,,,,,98.4,59,40,1.5,
+R14AC69,MW5B-R5,Plagioclase,Phenocryst Rim,53.7,,28.9,0.33,,,11.6,4.8,0.3,,,,,,99.6,56,42,1.6,
+R14AC69,MW5B-C1,Plagioclase,Phenocryst Core,53.4,,28.9,0.34,,,12.1,4.8,0.3,,,,,,99.8,57,41,1.5,
+R14AC69,MW5B-C2,Plagioclase,Phenocryst Core,53.1,,29.1,0.40,,,12.2,4.7,0.2,,,,,,99.7,58,40,1.4,
+R14AC69,MW5B-C3,Plagioclase,Phenocryst Core,52.7,,29.0,0.38,,,12.2,4.3,0.3,,,,,,98.9,60,38,1.6,
+R14AC69,MW5B-C4,Plagioclase,Phenocryst Core,52.3,,29.1,0.31,,,12.3,4.4,0.2,,,,,,98.6,60,39,1.4,
+R14AC69,MW5B-C5,Plagioclase,Phenocryst Core,52.7,,28.7,0.42,,,12.0,4.6,0.3,,,,,,98.7,58,40,1.5,
+R14AC69,MW5B-R1,Plagioclase,Phenocryst Rim,53.0,,29.4,0.35,,,12.5,4.4,0.3,,,,,,100.0,60,39,1.4,
+R14AC69,MW5B-R2,Plagioclase,Phenocryst Rim,53.7,,30.2,0.46,,,12.7,4.4,0.2,,,,,,101.7,61,38,1.3,
+R14AC69,MW5B-R4,Plagioclase,Phenocryst Rim,52.9,,29.3,0.38,,,12.4,4.4,0.2,,,,,,99.6,60,39,1.4,
+R14AC69,MW5B-R5,Plagioclase,Phenocryst Rim,53.2,,29.7,0.34,,,12.4,4.5,0.3,,,,,,100.4,60,39,1.5,
+R14AC69,MW5B-C1,Plagioclase,Phenocryst Core,52.9,,29.5,0.44,,,12.4,4.4,0.2,,,,,,99.8,60,39,1.4,
+R14AC69,MW5B-C2,Plagioclase,Phenocryst Core,52.6,,29.7,0.44,,,12.3,4.4,0.2,,,,,,99.6,60,38,1.4,
+R14AC69,MW5B-C3,Plagioclase,Phenocryst Core,52.8,,29.8,0.50,,,12.6,4.5,0.2,,,,,,100.4,60,39,1.3,
+R14AC69,MW5B-C4,Plagioclase,Phenocryst Core,52.2,,29.6,0.38,,,12.4,4.5,0.2,,,,,,99.3,60,39,1.3,
+R14AC69,MW5B-C5,Plagioclase,Phenocryst Core,52.8,,29.4,0.34,,,12.5,4.6,0.3,,,,,,99.9,59,39,1.5,
+R14AC69,MW5B-R1,Plagioclase,Phenocryst Rim,53.9,,27.9,0.28,,,10.9,5.0,0.3,,,,,,98.3,53,45,1.9,
+R14AC69,MW5B-R2,Plagioclase,Phenocryst Rim,52.7,,27.0,0.35,,,10.9,4.9,0.4,,,,,,96.3,54,44,2.1,
+R14AC69,MW5B-R3,Plagioclase,Phenocryst Rim,50.9,,28.9,0.45,,,12.7,4.1,0.3,,,,,,97.4,62,37,1.6,
+R14AC69,MW5B-R4,Plagioclase,Phenocryst Rim,52.0,,27.5,0.42,,,11.5,4.9,0.3,,,,,,96.6,55,43,1.8,
+R14AC69,MW5B-R5,Plagioclase,Phenocryst Rim,53.2,,27.4,0.35,,,10.9,5.5,0.3,,,,,,97.7,51,47,1.8,
+R14AC69,MW5B-C1,Plagioclase,Phenocryst Core,52.9,,27.3,0.37,,,10.9,5.2,0.3,,,,,,97.0,53,46,1.7,
+R14AC69,MW5B-C2,Plagioclase,Phenocryst Core,52.5,,27.2,0.31,,,10.9,5.3,0.3,,,,,,96.5,52,46,1.7,
+R14AC69,MW5B-C3,Plagioclase,Phenocryst Core,52.7,,27.5,0.38,,,10.7,5.1,0.3,,,,,,96.7,52,46,1.8,
+R14AC69,MW5B-C4,Plagioclase,Phenocryst Core,52.0,,27.5,0.31,,,10.9,5.2,0.3,,,,,,96.2,53,45,2.0,
+R14AC69,MW5B-C5,Plagioclase,Phenocryst Core,52.0,,27.4,0.42,,,11.1,5.2,0.3,,,,,,96.4,53,45,1.8,
+R14AC69,MW5B-R1,Plagioclase,Phenocryst Rim,51.4,,29.0,0.40,,,12.6,4.3,0.2,,,,,,97.9,61,38,1.3,
+R14AC69,MW5B-R2,Plagioclase,Phenocryst Rim,51.1,,29.4,0.29,,,12.5,4.3,0.2,,,,,,97.8,61,38,1.4,
+R14AC69,MW5B-R5,Plagioclase,Phenocryst Rim,51.4,,28.1,0.33,,,11.6,4.7,0.3,,,,,,96.4,57,42,1.5,
+R14AC69,MW5B-C2,Plagioclase,Phenocryst Core,50.1,,28.3,0.33,,,12.3,4.4,0.2,,,,,,95.6,60,39,1.3,
+R14AC101,R14AC101-GM-PLAG1,Plagioclase,Groundmass,55.7,,26.6,0.69,,,9.9,5.5,0.4,,,,,,98.8,49,49,2.1,
+R14AC101,R14AC101-GM-PLAG2,Plagioclase,Groundmass,56.1,,26.1,1.02,,,9.3,6.0,0.4,,,,,,98.9,45,53,2.3,
+R14AC101,R14AC101-GM-PLAG3,Plagioclase,Groundmass,63.3,,22.1,0.80,,,3.9,8.0,1.7,,,,,,99.8,19,71,9.7,
+R14AC101,R14AC101-GM-PLAG4,Plagioclase,Groundmass,57.5,,26.1,0.87,,,9.0,6.0,0.6,,,,,,100.1,44,53,3.3,
+R14AC101,R14AC101-GM-PLAG5,Plagioclase,Groundmass,65.0,,21.2,0.37,,,2.5,7.6,3.2,,,,,,99.9,13,69,19,
+R14AC101,R14AC101-GM-PLAG6,Plagioclase,Groundmass,55.6,,27.6,0.73,,,10.2,5.2,0.4,,,,,,99.7,51,47,2.2,
+R14AC101,R14AC101-GM-PLAG7,Plagioclase,Groundmass,63.6,,22.0,0.43,,,3.5,7.9,2.2,,,,,,99.6,17,70,13,
+R14AC101,R14AC101-GM-PLAG8,Plagioclase,Groundmass,56.3,,27.3,0.58,,,9.7,5.7,0.4,,,,,,100.0,47,51,2.3,
+R14AC101,R14AC101-GM-PLAG9,Plagioclase,Groundmass,55.4,,27.7,0.61,,,10.3,5.0,0.4,,,,,,99.4,52,46,2.3,
+R14AC101,R14AC101-GM-PLAG10,Plagioclase,Groundmass,53.4,,28.8,0.77,,,11.5,4.5,0.3,,,,,,99.3,58,41,1.5,
+R14AC101,R14AC101-GM-PLAG11,Plagioclase,Groundmass,54.2,,28.3,0.83,,,11.1,4.9,0.3,,,,,,99.6,55,43,1.7,
+R14AC101,R14AC101-GM-PLAG12,Plagioclase,Groundmass,55.9,,27.5,0.67,,,10.0,5.4,0.3,,,,,,99.8,49,49,2.0,
+R16MS092,R16MS092-GM-PLAG8,Plagioclase,Groundmass,53.5,,29.3,0.68,,,11.9,4.5,0.3,,,,,,100.2,58,40,1.6,
+R16MS092,R16MS092-GM-PLAG9,Plagioclase,Groundmass,53.1,,30.3,0.88,,,12.8,4.2,0.2,,,,,,101.5,62,37,1.4,
+R16MS092,R16MS092-GM-PLAG10,Plagioclase,Groundmass,52.0,,30.3,0.91,,,13.3,4.1,0.2,,,,,,100.8,64,35,1.0,
+R16MS092,R16MS092-GM-PLAG11,Plagioclase,Groundmass,53.4,,29.5,0.59,,,12.0,4.7,0.2,,,,,,100.4,58,41,1.4,
+R16MS092,R16MS092-GM-PLAG12,Plagioclase,Groundmass,53.8,,29.4,0.73,,,11.9,4.9,0.3,,,,,,101.0,57,42,1.5,
+R16MS092,R16MS092-GM-PLAG13,Plagioclase,Groundmass,53.3,,29.3,0.71,,,12.2,4.4,0.3,,,,,,100.2,59,39,1.5,
+R16MS092,R16MS092-GM-PLAG14,Plagioclase,Groundmass,54.6,,28.8,0.72,,,11.4,5.0,0.3,,,,,,100.8,55,44,1.5,
+R16MS092,R16MS092-GM-PLAG15,Plagioclase,Groundmass,53.7,,29.5,0.75,,,11.9,4.9,0.3,,,,,,101.1,57,42,1.5,
+R16MS092,R16MS092-PH-PLAG2,Plagioclase,Phenocryst,52.3,,29.7,0.39,,,12.4,4.4,0.2,,,,,,99.4,60,38,1.3,
+R16MS092,R16MS092-PH-PLAG4,Plagioclase,Phenocryst,55.3,,28.0,0.33,,,10.4,5.5,0.3,,,,,,99.8,50,48,1.7,
+R16MS092,R16MS092-PH-PLAG5,Plagioclase,Phenocryst,52.9,,29.3,0.37,,,12.2,4.6,0.2,,,,,,99.6,59,40,1.1,
+R16MS092,R16MS092-PH-PLAG6,Plagioclase,Phenocryst,53.5,,29.2,0.39,,,11.8,4.8,0.2,,,,,,99.9,57,42,1.3,
+R16MS092,R16MS092-PH-PLAG7,Plagioclase,Phenocryst,53.9,,29.3,0.42,,,11.6,4.7,0.2,,,,,,100.1,57,42,1.2,
+R16MS092,R16MS092-PH-PLAG1-C-R-Trans-1,Plagioclase,Phenocryst 1 Core to Rim Line 1,53.5,,29.2,0.49,,,11.8,4.7,0.2,,,,,,99.9,57,41,1.3,
+R16MS092,R16MS092-PH-PLAG1-C-R-Trans-2,Plagioclase,Phenocryst 1 Core to Rim Line 2,53.8,,29.3,0.41,,,11.7,4.7,0.3,,,,,,100.2,57,41,1.4,
+R16MS092,R16MS092-PH-PLAG1-C-R-Trans-3,Plagioclase,Phenocryst 1 Core to Rim Line 3,53.8,,28.9,0.40,,,11.7,4.8,0.3,,,,,,99.9,57,42,1.5,
+R16MS092,R16MS092-PH-PLAG1-C-R-Trans-4,Plagioclase,Phenocryst 1 Core to Rim Line 4,53.8,,29.2,0.38,,,11.6,4.9,0.3,,,,,,100.2,56,43,1.5,
+R16MS092,R16MS092-PH-PLAG1-C-R-Trans-5,Plagioclase,Phenocryst 1 Core to Rim Line 5,53.2,,29.3,0.41,,,11.8,4.7,0.3,,,,,,99.7,57,42,1.5,
+R16MS092,R16MS092-PH-PLAG1-C-R-Trans-6,Plagioclase,Phenocryst 1 Core to Rim Line 6,53.4,,28.9,0.48,,,11.5,4.8,0.3,,,,,,99.4,56,42,1.6,
+R16MS092,R16MS092-PH-PLAG1-C-R-Trans-7,Plagioclase,Phenocryst 1 Core to Rim Line 7,53.2,,29.4,0.42,,,12.0,4.9,0.3,,,,,,100.2,57,42,1.4,
+R16MS092,R16MS092-PH-PLAG1-C-R-Trans-8,Plagioclase,Phenocryst 1 Core to Rim Line 8,53.5,,29.4,0.50,,,12.1,4.7,0.2,,,,,,100.4,58,41,1.3,
+R16MS092,R16MS092-PH-PLAG1-C-R-Trans-9,Plagioclase,Phenocryst 1 Core to Rim Line 9,53.4,,29.5,0.53,,,11.9,4.6,0.3,,,,,,100.2,58,40,1.5,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-1,Plagioclase,Phenocryst 3 Core to Rim Line 1,52.4,,29.3,0.43,,,11.8,4.6,0.2,,,,,,98.7,58,41,1.3,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-2,Plagioclase,Phenocryst 3 Core to Rim Line 2,52.9,,29.3,0.32,,,11.9,4.7,0.2,,,,,,99.3,57,41,1.3,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-3,Plagioclase,Phenocryst 3 Core to Rim Line 3,53.6,,29.3,0.34,,,11.8,4.8,0.2,,,,,,100.0,57,42,1.3,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-4,Plagioclase,Phenocryst 3 Core to Rim Line 4,53.3,,29.0,0.36,,,11.5,4.9,0.3,,,,,,99.4,56,43,1.4,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-5,Plagioclase,Phenocryst 3 Core to Rim Line 5,54.0,,29.1,0.36,,,11.3,5.1,0.2,,,,,,100.1,55,44,1.2,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-6,Plagioclase,Phenocryst 3 Core to Rim Line 6,54.2,,28.9,0.34,,,11.5,5.1,0.2,,,,,,100.2,55,44,1.3,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-7,Plagioclase,Phenocryst 3 Core to Rim Line 7,54.2,,28.9,0.38,,,11.3,4.8,0.3,,,,,,99.9,55,43,1.5,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-8,Plagioclase,Phenocryst 3 Core to Rim Line 8,53.7,,29.1,0.49,,,11.3,5.2,0.3,,,,,,100.1,54,45,1.4,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-9,Plagioclase,Phenocryst 3 Core to Rim Line 9,53.5,,28.9,0.36,,,11.4,4.9,0.2,,,,,,99.3,55,43,1.4,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-10,Plagioclase,Phenocryst 3 Core to Rim Line 10,53.2,,28.7,0.34,,,11.4,5.0,0.2,,,,,,98.8,55,44,1.4,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-11,Plagioclase,Phenocryst 3 Core to Rim Line 11,53.1,,29.1,0.44,,,11.2,5.2,0.3,,,,,,99.3,54,45,1.6,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-12,Plagioclase,Phenocryst 3 Core to Rim Line 12,53.2,,28.9,0.42,,,11.4,5.2,0.2,,,,,,99.3,54,45,1.4,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-13,Plagioclase,Phenocryst 3 Core to Rim Line 13,53.6,,28.7,0.43,,,11.3,5.1,0.2,,,,,,99.3,54,44,1.4,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-14,Plagioclase,Phenocryst 3 Core to Rim Line 14,53.3,,28.9,0.43,,,11.3,5.1,0.3,,,,,,99.3,54,44,1.4,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-15,Plagioclase,Phenocryst 3 Core to Rim Line 15,53.8,,28.9,0.30,,,11.3,4.8,0.3,,,,,,99.4,56,43,1.6,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-16,Plagioclase,Phenocryst 3 Core to Rim Line 16,53.9,,29.0,0.40,,,11.3,5.1,0.3,,,,,,100.0,54,44,1.4,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-17,Plagioclase,Phenocryst 3 Core to Rim Line 17,53.9,,28.9,0.32,,,11.2,5.0,0.3,,,,,,99.6,55,44,1.4,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-18,Plagioclase,Phenocryst 3 Core to Rim Line 18,54.0,,29.1,0.40,,,11.6,5.2,0.2,,,,,,100.5,55,44,1.3,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-19,Plagioclase,Phenocryst 3 Core to Rim Line 19,53.8,,28.8,0.47,,,11.2,4.9,0.3,,,,,,99.5,55,44,1.5,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-20,Plagioclase,Phenocryst 3 Core to Rim Line 20,54.0,,28.9,0.35,,,11.1,5.3,0.3,,,,,,100.0,53,46,1.5,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-21,Plagioclase,Phenocryst 3 Core to Rim Line 21,53.5,,28.7,0.36,,,11.1,4.9,0.3,,,,,,98.9,55,44,1.5,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-22,Plagioclase,Phenocryst 3 Core to Rim Line 22,53.7,,28.9,0.50,,,11.4,5.1,0.3,,,,,,99.9,54,44,1.5,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-23,Plagioclase,Phenocryst 3 Core to Rim Line 23,53.6,,28.9,0.40,,,11.3,5.0,0.3,,,,,,99.5,55,43,1.6,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-24,Plagioclase,Phenocryst 3 Core to Rim Line 24,53.5,,28.8,0.44,,,11.4,5.0,0.2,,,,,,99.3,55,44,1.4,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-25,Plagioclase,Phenocryst 3 Core to Rim Line 25,53.2,,29.2,0.43,,,11.5,4.9,0.2,,,,,,99.4,56,43,1.2,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-26,Plagioclase,Phenocryst 3 Core to Rim Line 26,53.4,,28.8,0.62,,,11.6,4.8,0.2,,,,,,99.4,56,42,1.4,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-27,Plagioclase,Phenocryst 3 Core to Rim Line 27,53.5,,28.9,0.31,,,11.7,5.0,0.2,,,,,,99.6,56,43,1.3,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-28,Plagioclase,Phenocryst 3 Core to Rim Line 28,53.7,,29.3,0.23,,,12.0,4.7,0.2,,,,,,100.1,58,41,1.4,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-29,Plagioclase,Phenocryst 3 Core to Rim Line 29,53.5,,29.6,0.41,,,12.0,4.6,0.2,,,,,,100.3,59,40,1.2,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-30,Plagioclase,Phenocryst 3 Core to Rim Line 30,53.0,,29.6,0.39,,,12.0,4.5,0.2,,,,,,99.7,59,40,1.2,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-31,Plagioclase,Phenocryst 3 Core to Rim Line 31,53.1,,29.3,0.41,,,12.0,4.6,0.2,,,,,,99.6,58,40,1.3,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-32,Plagioclase,Phenocryst 3 Core to Rim Line 32,53.1,,29.3,0.34,,,12.2,4.8,0.2,,,,,,99.9,58,41,1.2,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-33,Plagioclase,Phenocryst 3 Core to Rim Line 33,53.3,,29.2,0.34,,,11.7,4.7,0.2,,,,,,99.4,57,41,1.3,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-34,Plagioclase,Phenocryst 3 Core to Rim Line 34,53.1,,29.2,0.44,,,12.1,4.5,0.2,,,,,,99.5,59,40,1.2,
+R16MS092,R16MS092-PH-PLAG3-C-R-Trans-35,Plagioclase,Phenocryst 3 Core to Rim Line 35,52.4,,29.5,0.91,,,12.4,4.4,0.2,,,,,,99.8,60,38,1.4,
+R16MS094,R16MS094-GM-PLAG9,Plagioclase,Groundmass,55.0,,28.3,0.81,,,11.0,5.0,0.3,,,,,,100.4,54,45,1.6,
+R16MS094,R16MS094-GM-PLAG10,Plagioclase,Groundmass,58.3,,26.3,0.52,,,8.1,6.8,0.4,,,,,,100.4,39,59,2.1,
+R16MS094,R16MS094-GM-PLAG11,Plagioclase,Groundmass,53.2,,29.8,0.66,,,12.2,4.5,0.2,,,,,,100.6,59,40,1.0,
+R16MS094,R16MS094-GM-PLAG12,Plagioclase,Groundmass,54.0,,28.0,0.83,,,11.1,5.1,0.3,,,,,,99.3,54,44,1.8,
+R16MS094,R16MS094-GM-PLAG13,Plagioclase,Groundmass,53.1,,29.2,0.70,,,11.7,4.9,0.3,,,,,,99.9,56,43,1.5,
+R16MS094,R16MS094-PH-PLAG2,Plagioclase,Phenocryst,52.9,,29.8,0.62,,,12.3,4.5,0.2,,,,,,100.3,59,39,1.3,
+R16MS094,R16MS094-PH-PLAG3,Plagioclase,Phenocryst,52.3,,29.5,0.85,,,12.5,4.3,0.2,,,,,,99.7,61,38,1.2,
+R16MS094,R16MS094-PH-PLAG5,Plagioclase,Phenocryst,55.6,,28.0,0.35,,,9.7,5.9,0.4,,,,,,100.0,47,51,2.2,
+R16MS094,R16MS094-PH-PLAG6,Plagioclase,Phenocryst,56.8,,27.7,0.37,,,9.6,6.1,0.4,,,,,,101.0,45,52,2.0,
+R16MS094,R16MS094-PH-PLAG7,Plagioclase,Phenocryst,53.3,,29.7,0.48,,,12.3,4.5,0.2,,,,,,100.5,60,39,1.2,
+R16MS094,R16MS094-PH-PLAG8C,Plagioclase,Phenocryst Core,57.2,,26.1,0.45,,,8.2,6.8,0.5,,,,,,99.3,39,59,2.6,
+R16MS094,R16MS094-PH-PLAG8R,Plagioclase,Phenocryst Rim,51.9,,29.5,0.74,,,12.7,4.3,0.2,,,,,,99.3,61,37,1.3,
+R16MS094,R16MS094-PH-PLAG1-C-R-Trans-1,Plagioclase,Phenocryst 1 Core to Rim Line 1,60.5,,24.9,0.26,,,6.3,7.9,0.4,,,,,,100.3,30,68,2.2,
+R16MS094,R16MS094-PH-PLAG1-C-R-Trans-2,Plagioclase,Phenocryst 1 Core to Rim Line 2,52.5,,29.8,0.69,,,12.5,4.2,0.2,,,,,,99.9,61,38,1.3,
+R16MS094,R16MS094-PH-PLAG1-C-R-Trans-3,Plagioclase,Phenocryst 1 Core to Rim Line 3,54.6,,28.1,0.72,,,10.8,5.3,0.3,,,,,,99.8,52,46,1.8,
+R16MS094,R16MS094-PH-PLAG1-C-R-Trans-4,Plagioclase,Phenocryst 1 Core to Rim Line 4,54.7,,16.9,7.35,,,10.0,5.3,1.1,,,,,,95.4,48,46,6.3,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-1,Plagioclase,Phenocryst 4 Core to Rim Line 1,55.9,,27.6,0.29,,,9.6,6.0,0.4,,,,,,99.8,46,52,2.4,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-2,Plagioclase,Phenocryst 4 Core to Rim Line 2,58.1,,26.2,0.25,,,8.0,6.7,0.6,,,,,,99.9,39,58,3.1,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-3,Plagioclase,Phenocryst 4 Core to Rim Line 3,56.3,,27.4,0.26,,,9.4,5.9,0.4,,,,,,99.7,46,52,2.5,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-4,Plagioclase,Phenocryst 4 Core to Rim Line 4,56.3,,27.6,0.25,,,9.6,5.8,0.5,,,,,,100.1,46,51,2.6,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-5,Plagioclase,Phenocryst 4 Core to Rim Line 5,56.1,,27.6,0.22,,,9.8,5.9,0.4,,,,,,100.0,47,51,2.2,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-6,Plagioclase,Phenocryst 4 Core to Rim Line 6,56.9,,26.8,0.22,,,9.0,6.5,0.5,,,,,,99.9,42,55,2.8,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-7,Plagioclase,Phenocryst 4 Core to Rim Line 7,57.4,,27.0,0.28,,,8.7,6.3,0.5,,,,,,100.2,42,55,2.7,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-8,Plagioclase,Phenocryst 4 Core to Rim Line 8,56.8,,26.9,0.25,,,9.1,6.5,0.5,,,,,,100.1,43,55,2.5,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-9,Plagioclase,Phenocryst 4 Core to Rim Line 9,56.0,,27.7,0.25,,,9.6,6.0,0.4,,,,,,100.0,46,52,2.2,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-10,Plagioclase,Phenocryst 4 Core to Rim Line 10,56.0,,27.8,0.27,,,9.7,6.0,0.4,,,,,,100.2,46,52,2.2,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-11,Plagioclase,Phenocryst 4 Core to Rim Line 11,56.3,,27.7,0.27,,,9.6,5.9,0.4,,,,,,100.2,46,52,2.1,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-12,Plagioclase,Phenocryst 4 Core to Rim Line 12,56.1,,27.6,0.27,,,9.6,5.8,0.4,,,,,,99.8,47,51,2.4,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-13,Plagioclase,Phenocryst 4 Core to Rim Line 13,56.2,,27.7,0.22,,,9.9,6.0,0.4,,,,,,100.4,47,51,2.1,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-14,Plagioclase,Phenocryst 4 Core to Rim Line 14,57.1,,27.4,0.37,,,9.2,6.2,0.5,,,,,,100.8,44,54,2.6,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-15,Plagioclase,Phenocryst 4 Core to Rim Line 15,57.6,,27.0,0.25,,,8.7,6.5,0.5,,,,,,100.6,41,56,2.8,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-16,Plagioclase,Phenocryst 4 Core to Rim Line 16,57.7,,26.9,0.31,,,8.6,6.6,0.5,,,,,,100.6,41,56,2.9,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-17,Plagioclase,Phenocryst 4 Core to Rim Line 17,58.1,,26.5,0.29,,,8.5,6.5,0.5,,,,,,100.4,41,56,2.8,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-18,Plagioclase,Phenocryst 4 Core to Rim Line 18,59.7,,26.9,0.30,,,8.2,6.7,0.6,,,,,,102.4,39,58,3.1,
+R16MS094,R16MS094-PH-PLAG4-C-R-Trans-19,Plagioclase,Phenocryst 4 Core to Rim Line 19,59.0,,26.5,0.34,,,7.9,6.9,0.5,,,,,,101.1,37,59,3.1,
+R16MS095,R16MS095-GM-PLAG9,Plagioclase,Groundmass,54.5,,28.8,0.89,,,11.3,4.9,0.4,,,,,,100.8,55,43,2.1,
+R16MS095,R16MS095-GM-PLAG10,Plagioclase,Groundmass,55.6,,28.4,0.69,,,10.9,5.3,0.4,,,,,,101.3,52,46,2.1,
+R16MS095,R16MS095-GM-PLAG11,Plagioclase,Groundmass,54.6,,29.0,0.67,,,11.4,5.0,0.3,,,,,,101.0,55,43,1.7,
+R16MS095,R16MS095-GM-PLAG12,Plagioclase,Groundmass,53.1,,30.0,0.62,,,12.4,4.3,0.2,,,,,,100.6,60,38,1.3,
+R16MS095,R16MS095-GM-PLAG13,Plagioclase,Groundmass,53.7,,28.8,0.86,,,11.5,4.6,0.3,,,,,,99.8,57,41,1.8,
+R16MS095,R16MS095-GM-PLAG14,Plagioclase,Groundmass,54.8,,28.9,0.72,,,11.2,5.1,0.3,,,,,,101.0,54,44,1.8,
+R16MS095,R16MS095-GM-PLAG15,Plagioclase,Groundmass,53.7,,29.2,0.71,,,11.9,4.8,0.3,,,,,,100.6,57,42,1.6,
+R16MS095,R16MS095-PH-PLAG1,Plagioclase,Phenocryst,55.2,,28.7,0.43,,,10.8,5.2,0.3,,,,,,100.6,53,46,1.7,
+R16MS095,R16MS095-PH-PLAG2,Plagioclase,Phenocryst,56.9,,27.1,0.58,,,9.3,6.4,0.4,,,,,,100.7,43,54,2.2,
+R16MS095,R16MS095-PH-PLAG3,Plagioclase,Phenocryst,56.5,,28.1,0.65,,,9.8,5.7,0.3,,,,,,101.1,48,50,2.0,
+R16MS095,R16MS095-PH-PLAG4,Plagioclase,Phenocryst,54.7,,28.6,0.41,,,10.9,5.4,0.3,,,,,,100.3,52,47,1.8,
+R16MS095,R16MS095-PH-PLAG5,Plagioclase,Phenocryst,54.3,,29.2,0.46,,,11.6,4.7,0.3,,,,,,100.6,57,42,1.8,
+R16MS095,R16MS095-PH-PLAG6,Plagioclase,Phenocryst,66.4,,20.6,0.18,,,1.3,7.4,5.3,,,,,,101.2,6.3,64,30,
+R16MS095,R16MS095-PH-PLAG7-C-R-Trans-1,Plagioclase,Phenocryst 7 Core to Rim Line 1,54.2,,29.2,0.34,,,11.5,4.9,0.3,,,,,,100.4,56,43,1.5,
+R16MS095,R16MS095-PH-PLAG7-C-R-Trans-2,Plagioclase,Phenocryst 7 Core to Rim Line 2,54.3,,29.2,0.36,,,11.4,5.1,0.3,,,,,,100.7,54,44,1.6,
+R16MS095,R16MS095-PH-PLAG7-C-R-Trans-3,Plagioclase,Phenocryst 7 Core to Rim Line 3,54.5,,29.2,0.42,,,11.3,5.1,0.3,,,,,,100.8,54,44,1.6,
+R16MS095,R16MS095-PH-PLAG7-C-R-Trans-4,Plagioclase,Phenocryst 7 Core to Rim Line 4,54.6,,29.0,0.42,,,11.2,5.1,0.3,,,,,,100.6,54,44,1.7,
+R16MS095,R16MS095-PH-PLAG7-C-R-Trans-5,Plagioclase,Phenocryst 7 Core to Rim Line 5,54.6,,29.1,0.34,,,11.2,4.9,0.3,,,,,,100.4,55,44,1.8,
+R16MS095,R16MS095-PH-PLAG7-C-R-Trans-6,Plagioclase,Phenocryst 7 Core to Rim Line 6,55.1,,28.8,0.38,,,11.0,5.3,0.3,,,,,,100.9,53,46,1.5,
+R16MS095,R16MS095-PH-PLAG7-C-R-Trans-7,Plagioclase,Phenocryst 7 Core to Rim Line 7,55.3,,28.6,0.41,,,10.7,5.3,0.3,,,,,,100.6,52,46,1.7,
+R16MS095,R16MS095-PH-PLAG7-C-R-Trans-8,Plagioclase,Phenocryst 7 Core to Rim Line 8,54.7,,28.6,0.33,,,10.8,5.3,0.3,,,,,,100.0,52,46,1.7,
+R16MS095,R16MS095-PH-PLAG7-C-R-Trans-9,Plagioclase,Phenocryst 7 Core to Rim Line 9,55.2,,28.1,0.38,,,10.3,5.2,0.4,,,,,,99.6,51,47,2.0,
+R16MS095,R16MS095-PH-PLAG7-C-R-Trans-10,Plagioclase,Phenocryst 7 Core to Rim Line 10,54.1,,29.3,0.60,,,11.8,4.8,0.3,,,,,,100.9,57,42,1.6,
+R16MS095,R16MS095-PH-PLAG8-C-R-Trans-1,Plagioclase,Phenocryst 8 Core to Rim Line 1,53.9,,29.8,0.46,,,12.3,4.7,0.2,,,,,,101.4,58,40,1.2,
+R16MS095,R16MS095-PH-PLAG8-C-R-Trans-2,Plagioclase,Phenocryst 8 Core to Rim Line 2,53.6,,29.8,0.35,,,12.1,4.6,0.2,,,,,,100.7,59,40,1.3,
+R16MS095,R16MS095-PH-PLAG8-C-R-Trans-3,Plagioclase,Phenocryst 8 Core to Rim Line 3,53.9,,29.9,0.39,,,12.1,4.6,0.3,,,,,,101.2,59,40,1.4,
+R16MS095,R16MS095-PH-PLAG8-C-R-Trans-4,Plagioclase,Phenocryst 8 Core to Rim Line 4,53.9,,29.7,0.40,,,12.1,4.6,0.3,,,,,,101.0,59,40,1.4,
+R16MS095,R16MS095-PH-PLAG8-C-R-Trans-5,Plagioclase,Phenocryst 8 Core to Rim Line 5,53.8,,29.7,0.47,,,12.1,4.6,0.3,,,,,,101.0,58,40,1.6,
+R16MS095,R16MS095-PH-PLAG8-C-R-Trans-6,Plagioclase,Phenocryst 8 Core to Rim Line 6,54.0,,29.6,0.57,,,12.2,4.6,0.3,,,,,,101.3,58,40,1.4,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-1,Plagioclase,Phenocryst 31 Rim to Core Line 1,55.0,,27.5,0.37,,,10.4,5.5,0.3,,,,,,99.1,50,48,1.6,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-2,Plagioclase,Phenocryst 31 Rim to Core Line 2,54.9,,27.4,0.41,,,10.4,5.3,0.3,,,,,,98.7,51,47,1.8,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-3,Plagioclase,Phenocryst 31 Rim to Core Line 3,54.0,,28.0,0.40,,,11.0,5.0,0.3,,,,,,98.7,54,45,1.7,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-4,Plagioclase,Phenocryst 31 Rim to Core Line 4,53.7,,29.0,0.42,,,11.9,4.7,0.2,,,,,,99.9,57,41,1.4,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-5,Plagioclase,Phenocryst 31 Rim to Core Line 5,54.2,,28.1,0.43,,,11.0,5.2,0.3,,,,,,99.2,53,45,1.6,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-6,Plagioclase,Phenocryst 31 Rim to Core Line 6,54.6,,27.8,0.39,,,10.8,5.5,0.3,,,,,,99.4,51,47,1.8,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-7,Plagioclase,Phenocryst 31 Rim to Core Line 7,54.4,,28.3,0.44,,,11.0,5.3,0.3,,,,,,99.7,52,46,1.7,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-8,Plagioclase,Phenocryst 31 Rim to Core Line 8,54.9,,27.8,0.32,,,10.9,5.6,0.3,,,,,,99.8,51,48,1.6,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-9,Plagioclase,Phenocryst 31 Rim to Core Line 9,57.1,,26.2,0.26,,,8.8,6.5,0.4,,,,,,99.3,41,56,2.4,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-10,Plagioclase,Phenocryst 31 Rim to Core Line 10,57.0,,26.1,0.28,,,8.7,6.6,0.5,,,,,,99.2,41,56,2.7,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-11,Plagioclase,Phenocryst 31 Rim to Core Line 11,57.3,,26.4,0.34,,,8.8,6.5,0.4,,,,,,99.7,42,56,2.3,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-12,Plagioclase,Phenocryst 31 Rim to Core Line 12,57.3,,26.2,0.32,,,8.9,6.4,0.4,,,,,,99.5,42,55,2.5,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-13,Plagioclase,Phenocryst 31 Rim to Core Line 13,57.7,,26.5,0.26,,,8.7,6.5,0.4,,,,,,100.1,41,56,2.5,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-14,Plagioclase,Phenocryst 31 Rim to Core Line 14,57.8,,26.3,0.31,,,8.6,6.5,0.4,,,,,,99.9,41,56,2.4,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-15,Plagioclase,Phenocryst 31 Rim to Core Line 15,57.3,,26.5,0.32,,,8.8,6.4,0.4,,,,,,99.7,42,55,2.4,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-16,Plagioclase,Phenocryst 31 Rim to Core Line 16,56.8,,26.6,0.38,,,9.0,6.3,0.4,,,,,,99.5,43,54,2.4,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-17,Plagioclase,Phenocryst 31 Rim to Core Line 17,57.4,,26.5,0.37,,,9.0,6.6,0.5,,,,,,100.4,42,55,2.6,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-18,Plagioclase,Phenocryst 31 Rim to Core Line 18,57.0,,26.6,0.32,,,9.0,6.2,0.4,,,,,,99.5,43,55,2.2,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-19,Plagioclase,Phenocryst 31 Rim to Core Line 19,57.3,,26.8,0.32,,,9.1,6.4,0.4,,,,,,100.3,43,55,2.4,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-20,Plagioclase,Phenocryst 31 Rim to Core Line 20,56.9,,26.5,0.37,,,8.9,6.5,0.4,,,,,,99.6,42,55,2.4,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-21,Plagioclase,Phenocryst 31 Rim to Core Line 21,56.8,,26.3,0.28,,,8.8,6.4,0.4,,,,,,99.0,42,55,2.5,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-22,Plagioclase,Phenocryst 31 Rim to Core Line 22,56.7,,26.3,0.31,,,8.9,6.4,0.4,,,,,,99.0,43,55,2.3,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-23,Plagioclase,Phenocryst 31 Rim to Core Line 23,56.8,,26.7,0.33,,,9.0,6.3,0.4,,,,,,99.5,43,55,2.5,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-24,Plagioclase,Phenocryst 31 Rim to Core Line 24,57.1,,26.4,0.33,,,8.9,6.3,0.4,,,,,,99.4,43,55,2.3,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-25,Plagioclase,Phenocryst 31 Rim to Core Line 25,57.1,,26.3,0.30,,,8.8,6.3,0.5,,,,,,99.3,42,55,2.6,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-26,Plagioclase,Phenocryst 31 Rim to Core Line 26,56.9,,26.5,0.30,,,8.9,6.4,0.4,,,,,,99.4,43,55,2.2,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-27,Plagioclase,Phenocryst 31 Rim to Core Line 27,57.2,,26.5,0.36,,,9.1,6.4,0.4,,,,,,100.0,43,55,2.3,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-28,Plagioclase,Phenocryst 31 Rim to Core Line 28,57.0,,26.7,0.25,,,9.1,6.0,0.4,,,,,,99.5,44,53,2.4,
+R14AC21,R14AC021-PH-PLAG31-R-C-Trans-29,Plagioclase,Phenocryst 31 Rim to Core Line 29,56.5,,26.9,0.35,,,9.1,6.2,0.4,,,,,,99.5,44,54,2.4,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-1,Plagioclase,Phenocryst 32 Rim to Core Line 1,58.9,,25.2,0.60,,,7.4,7.2,0.6,,,,,,99.9,35,61,3.4,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-2,Plagioclase,Phenocryst 32 Rim to Core Line 2,57.8,,25.9,0.26,,,8.1,6.8,0.5,,,,,,99.4,39,58,3.0,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-3,Plagioclase,Phenocryst 32 Rim to Core Line 3,58.4,,25.4,0.36,,,7.6,6.8,0.6,,,,,,99.2,37,60,3.5,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-4,Plagioclase,Phenocryst 32 Rim to Core Line 4,54.9,,27.9,0.47,,,10.7,5.2,0.3,,,,,,99.5,52,46,1.7,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-5,Plagioclase,Phenocryst 32 Rim to Core Line 5,55.5,,27.6,0.41,,,10.4,5.5,0.3,,,,,,99.7,50,48,1.8,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-6,Plagioclase,Phenocryst 32 Rim to Core Line 6,54.5,,27.2,0.45,,,10.3,5.4,0.3,,,,,,98.2,50,48,2.0,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-7,Plagioclase,Phenocryst 32 Rim to Core Line 7,52.6,,28.0,0.56,,,11.5,4.4,0.2,,,,,,97.3,58,40,1.4,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-8,Plagioclase,Phenocryst 32 Rim to Core Line 8,55.0,,27.9,0.42,,,10.6,5.2,0.3,,,,,,99.4,52,46,1.8,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-9,Plagioclase,Phenocryst 32 Rim to Core Line 9,54.5,,27.9,0.37,,,10.8,5.3,0.3,,,,,,99.2,52,46,1.9,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-10,Plagioclase,Phenocryst 32 Rim to Core Line 10,57.8,,26.0,0.33,,,8.1,6.5,0.5,,,,,,99.2,40,58,2.7,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-11,Plagioclase,Phenocryst 32 Rim to Core Line 11,56.7,,27.0,0.30,,,9.5,6.1,0.4,,,,,,100.0,45,53,2.3,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-12,Plagioclase,Phenocryst 32 Rim to Core Line 12,56.9,,27.1,0.29,,,9.2,6.2,0.4,,,,,,100.1,44,54,2.0,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-13,Plagioclase,Phenocryst 32 Rim to Core Line 13,57.3,,26.3,0.33,,,8.8,6.5,0.4,,,,,,99.6,42,56,2.3,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-14,Plagioclase,Phenocryst 32 Rim to Core Line 14,57.4,,26.5,0.34,,,8.9,6.4,0.5,,,,,,100.0,42,55,2.6,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-15,Plagioclase,Phenocryst 32 Rim to Core Line 15,57.2,,26.3,0.37,,,8.7,6.3,0.4,,,,,,99.3,42,55,2.5,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-16,Plagioclase,Phenocryst 32 Rim to Core Line 16,57.1,,26.7,0.39,,,8.9,6.1,0.4,,,,,,99.6,43,54,2.6,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-17,Plagioclase,Phenocryst 32 Rim to Core Line 17,57.0,,26.5,0.34,,,9.1,6.2,0.4,,,,,,99.5,44,54,2.5,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-18,Plagioclase,Phenocryst 32 Rim to Core Line 18,57.0,,26.8,0.38,,,8.9,6.1,0.4,,,,,,99.6,43,54,2.4,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-19,Plagioclase,Phenocryst 32 Rim to Core Line 19,56.9,,26.6,0.28,,,9.1,6.2,0.4,,,,,,99.5,44,54,2.2,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-20,Plagioclase,Phenocryst 32 Rim to Core Line 20,56.7,,26.8,0.33,,,9.2,5.9,0.4,,,,,,99.3,45,53,2.2,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-21,Plagioclase,Phenocryst 32 Rim to Core Line 21,57.1,,26.4,0.28,,,9.0,6.2,0.4,,,,,,99.4,43,54,2.4,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-22,Plagioclase,Phenocryst 32 Rim to Core Line 22,56.5,,26.5,0.37,,,9.0,6.2,0.4,,,,,,99.0,43,54,2.5,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-23,Plagioclase,Phenocryst 32 Rim to Core Line 23,57.4,,26.0,0.34,,,8.6,6.5,0.5,,,,,,99.3,41,57,2.6,
+R14AC21,R14AC021-PH-PLAG32-R-C-Trans-24,Plagioclase,Phenocryst 32 Rim to Core Line 24,57.2,,26.4,0.32,,,9.0,6.3,0.4,,,,,,99.6,43,55,2.4,
+R14AC021,R14AC021-PLG1,Plagioclase,Groundmass,57.4,,26.7,BDL,,,8.5,6.7,0.4,,,,,,99.7,40,57,2.4,
+R14AC021,R14AC021-PLG2,Plagioclase,Groundmass,60.3,,25.1,BDL,,,6.3,7.8,0.8,,,,,,100.3,30,66,4.2,
+R14AC021,R14AC021-PLG3,Plagioclase,Groundmass,60.9,,24.9,BDL,,,6.2,7.7,0.8,,,,,,100.5,30,66,4.6,
+R14AC021,R14AC021-PLG4,Plagioclase,Groundmass,57.7,,26.7,BDL,,,8.3,6.4,0.4,,,,,,99.5,40,57,2.5,
+R14AC021,R14AC021-PLG5,Plagioclase,Groundmass,59.9,,25.2,BDL,,,6.5,7.7,0.6,,,,,,99.9,30,66,3.4,
+R14AC021,R14AC021-PLG6,Plagioclase,Groundmass,58.9,,25.8,BDL,,,7.6,7.1,0.4,,,,,,99.8,37,61,2.0,
+R14AC021,R14AC021-PLG7,Plagioclase,Groundmass,58.4,,26.8,BDL,,,8.0,7.0,0.4,,,,,,100.6,38,60,2.1,
+R14AC021,R14AC021-PLG8,Plagioclase,Groundmass,58.2,,26.1,BDL,,,8.0,6.7,0.5,,,,,,99.5,39,59,2.7,
+R14AC021,R14AC021-PLG9,Plagioclase,Groundmass,58.4,,26.4,BDL,,,7.6,7.1,0.4,,,,,,99.9,36,62,2.0,
+R14AC021,R14AC021-PLG10,Plagioclase,Groundmass,64.5,,22.4,BDL,,,3.3,9.2,1.2,,,,,,100.6,15,78,6.8,
+R14AC021,R14AC021-PLG11,Plagioclase,Groundmass,62.9,,23.0,BDL,,,4.2,8.8,1.0,,,,,,99.9,20,75,5.8,
+R14AC021,R14AC021-PLG12,Plagioclase,Groundmass,58.0,,26.5,BDL,,,8.2,6.7,0.5,,,,,,99.9,39,58,2.8,
+R14AC021,R14AC021-PLG13,Plagioclase,Groundmass,59.5,,25.6,BDL,,,6.8,7.2,0.7,,,,,,99.8,33,63,4.2,
+R14AC021,R14AC021-PLG14,Plagioclase,Groundmass,57.8,,26.5,BDL,,,7.9,6.8,0.4,,,,,,99.4,38,60,2.1,
+R14AC021,R14AC021-PLG15,Plagioclase,Groundmass,58.4,,26.3,BDL,,,7.5,6.9,0.4,,,,,,99.5,37,61,2.1,
+R14AC021,R14AC021-PLG16,Plagioclase,Groundmass,59.1,,25.8,BDL,,,7.3,7.3,0.5,,,,,,100.0,35,63,2.5,
+R14AC021,R14AC021-PLG17,Plagioclase,Groundmass,58.4,,26.4,BDL,,,7.9,6.9,0.4,,,,,,100.0,38,60,2.2,
+R14AC021,R14AC021-PLG18,Plagioclase,Groundmass,66.6,,20.1,BDL,,,0.9,7.8,5.3,,,,,,100.7,4.1,66,30,
+R14AC021,R14AC021-PLG19,Plagioclase,Groundmass,59.4,,25.7,BDL,,,7.0,7.4,0.6,,,,,,100.1,33,63,3.5,
+R14AC021,R14AC021-PLG20,Plagioclase,Groundmass,58.7,,26.2,BDL,,,7.7,7.0,0.5,,,,,,100.1,37,60,3.0,
+R14AC021,R14AC021-PLG21,Plagioclase,Groundmass,58.3,,26.5,BDL,,,7.7,7.1,0.5,,,,,,100.1,36,61,2.7,
+R14AC021,R14AC021-PLG22,Plagioclase,Groundmass,60.9,,24.4,BDL,,,5.7,8.0,0.5,,,,,,99.5,27,70,3.0,
+R14AC021,R14AC021-PLG23,Plagioclase,Groundmass,60.0,,24.4,BDL,,,6.1,7.8,0.6,,,,,,98.9,29,67,3.5,
+R14AC021,R14AC021-PLG24,Plagioclase,Groundmass,65.3,,20.1,BDL,,,0.9,7.5,5.3,,,,,,99.1,4.3,65,30,
+R14AC021,R14AC021-PLG25,Plagioclase,Groundmass,57.6,,26.6,BDL,,,8.2,6.6,0.3,,,,,,99.3,40,58,1.7,
+R14AC021,R14AC021-PLG26,Plagioclase,Groundmass,59.8,,25.5,BDL,,,6.8,7.5,0.5,,,,,,100.1,33,65,2.7,
+R14AC021,R14AC021-PLG27,Plagioclase,Groundmass,66.3,,19.6,BDL,,,0.7,6.7,7.0,,,,,,100.3,3.1,57,40,
+R14AC021,R14AC021-PLG28,Plagioclase,Groundmass,58.2,,26.1,BDL,,,7.8,7.1,0.5,,,,,,99.7,37,61,2.6,
+R14AC021,R14AC021-PLG29,Plagioclase,Groundmass,57.3,,26.6,BDL,,,8.3,6.6,0.4,,,,,,99.2,40,57,2.5,
+R14AC021,R14AC021-PLG30,Plagioclase,Groundmass,58.4,,26.4,BDL,,,7.8,7.0,0.6,,,,,,100.2,37,60,3.4,
+R14AC20,MW4-R1,Plagioclase,Phenocryst Rim,59.0,,25.7,0.25,,,8.7,6.1,0.5,,,,,,100.3,43,54,3.1,
+R14AC20,MW4-R2,Plagioclase,Phenocryst Rim,58.3,,25.4,0.27,,,8.6,6.5,0.5,,,,,,99.6,41,56,2.7,
+R14AC20,MW4-R3,Plagioclase,Phenocryst Rim,59.0,,25.7,0.25,,,7.7,6.7,0.7,,,,,,100.1,37,59,3.9,
+R14AC20,MW4-R4,Plagioclase,Phenocryst Rim,57.7,,25.9,0.38,,,8.6,6.3,0.6,,,,,,99.5,41,55,3.4,
+R14AC20,MW4-R5,Plagioclase,Phenocryst Rim,58.7,,25.0,0.31,,,7.6,6.5,0.7,,,,,,98.8,38,58,3.9,
+R14AC20,MW4-C1,Plagioclase,Phenocryst Core,58.8,,25.5,0.27,,,7.8,6.7,0.7,,,,,,99.8,38,58,3.9,
+R14AC20,MW4-C2,Plagioclase,Phenocryst Core,58.7,,25.2,0.25,,,7.3,6.9,0.8,,,,,,99.2,35,60,4.6,
+R14AC20,MW4-C3,Plagioclase,Phenocryst Core,58.7,,25.4,0.23,,,7.3,6.9,0.8,,,,,,99.3,35,60,4.4,
+R14AC20,MW4-C4,Plagioclase,Phenocryst Core,58.4,,25.6,0.21,,,7.6,6.7,0.6,,,,,,99.1,37,59,3.7,
+R14AC20,MW4-C5,Plagioclase,Phenocryst Core,57.7,,25.6,0.24,,,7.9,6.4,0.6,,,,,,98.4,39,57,3.7,
+R14AC20,MW4-R1,Plagioclase,Phenocryst Rim,59.7,,25.0,0.29,,,7.3,6.6,0.8,,,,,,99.7,36,59,4.7,
+R14AC20,MW4-R2,Plagioclase,Phenocryst Rim,59.5,,25.4,0.23,,,7.2,6.7,0.8,,,,,,99.8,36,60,4.4,
+R14AC20,MW4-R3,Plagioclase,Phenocryst Rim,64.4,,21.9,0.37,,,3.2,8.3,1.9,,,,,,100.1,15,73,11,
+R14AC20,MW4-R4,Plagioclase,Phenocryst Rim,59.6,,25.6,0.27,,,7.6,6.8,0.7,,,,,,100.6,37,60,3.7,
+R14AC20,MW4-R5,Plagioclase,Phenocryst Rim,59.9,,25.2,0.27,,,7.5,6.9,0.7,,,,,,100.5,36,60,4.0,
+R14AC20,MW4-C1,Plagioclase,Phenocryst Core,60.6,,24.9,0.22,,,6.9,7.2,0.8,,,,,,100.6,33,62,4.3,
+R14AC20,MW4-C2,Plagioclase,Phenocryst Core,59.3,,25.5,0.28,,,7.5,6.6,0.7,,,,,,99.9,37,59,3.8,
+R14AC20,MW4-C3,Plagioclase,Phenocryst Core,59.2,,25.6,0.20,,,7.7,6.5,0.6,,,,,,99.8,38,58,3.6,
+R14AC20,MW4-C4,Plagioclase,Phenocryst Core,59.2,,25.9,0.25,,,7.6,6.8,0.7,,,,,,100.5,37,60,3.7,
+R14AC20,MW4-C5,Plagioclase,Phenocryst Core,59.3,,25.7,0.26,,,7.6,6.7,0.7,,,,,,100.3,37,59,3.8,
+R14AC20,MW4-R1,Plagioclase,Phenocryst Rim,57.3,,26.7,0.27,,,9.5,5.9,0.5,,,,,,100.2,46,52,2.7,
+R14AC20,MW4-R2,Plagioclase,Phenocryst Rim,66.5,,21.1,0.27,,,2.3,8.6,3.0,,,,,,101.8,11,73,17,
+R14AC20,MW4-R3,Plagioclase,Phenocryst Rim,57.3,,26.7,0.27,,,9.7,5.5,0.5,,,,,,100.0,48,49,2.7,
+R14AC20,MW4-R4,Plagioclase,Phenocryst Rim,57.6,,26.1,0.26,,,8.5,6.2,0.5,,,,,,99.2,42,55,3.1,
+R14AC20,MW4-R5,Plagioclase,Phenocryst Rim,55.8,,27.6,0.35,,,9.9,5.3,0.4,,,,,,99.4,49,48,2.5,
+R14AC20,MW4-C1,Plagioclase,Phenocryst Core,56.9,,27.0,0.35,,,9.1,5.8,0.5,,,,,,99.7,45,52,2.9,
+R14AC20,MW4-C2,Plagioclase,Phenocryst Core,56.6,,27.4,0.36,,,9.5,6.0,0.5,,,,,,100.4,46,52,2.7,
+R14AC20,MW4-C3,Plagioclase,Phenocryst Core,56.4,,27.9,0.22,,,10.1,5.5,0.4,,,,,,100.5,49,49,2.1,
+R14AC20,MW4-C4,Plagioclase,Phenocryst Core,59.8,,24.9,0.49,,,7.1,6.7,0.7,,,,,,99.7,35,60,4.4,
+R14AC20,MW4-C5,Plagioclase,Phenocryst Core,66.2,,20.0,0.34,,,1.4,7.4,4.5,,,,,,99.8,6.8,66,27,
+R14AC20,MW4-R1,Plagioclase,Phenocryst Rim,59.2,,25.9,0.23,,,7.7,6.7,0.7,,,,,,100.4,37,59,4.0,
+R14AC20,MW4-R2,Plagioclase,Phenocryst Rim,66.5,,19.4,0.25,,,0.6,6.6,6.2,,,,,,99.6,3.1,60,37,
+R14AC20,MW4-R3,Plagioclase,Phenocryst Rim,60.1,,26.0,0.20,,,7.6,6.6,0.7,,,,,,101.2,37,59,3.9,
+R14AC20,MW4-R4,Plagioclase,Phenocryst Rim,64.1,,23.7,0.40,,,4.7,8.0,1.3,,,,,,102.2,23,70,7.4,
+R14AC20,MW4-R5,Plagioclase,Phenocryst Rim,65.7,,20.6,0.36,,,1.9,7.6,3.8,,,,,,100.0,10,68,22,
+R14AC20,MW4-C1,Plagioclase,Phenocryst Core,58.7,,26.0,0.26,,,7.9,6.8,0.6,,,,,,100.3,38,59,3.5,
+R14AC20,MW4-C2,Plagioclase,Phenocryst Core,58.4,,25.8,0.25,,,8.0,6.6,0.6,,,,,,99.7,38,58,3.5,
+R14AC20,MW4-C3,Plagioclase,Phenocryst Core,58.0,,25.9,0.27,,,8.0,6.5,0.6,,,,,,99.3,39,57,3.6,
+R14AC20,MW4-C4,Plagioclase,Phenocryst Core,58.5,,25.7,0.18,,,7.7,6.5,0.7,,,,,,99.3,38,58,4.0,
+R14AC20,MW4-C5,Plagioclase,Phenocryst Core,59.0,,25.2,0.24,,,7.1,6.7,0.7,,,,,,98.9,35,61,4.2,
+R14AC20,MW4-R1,Plagioclase,Phenocryst Rim,60.3,,25.5,0.24,,,6.9,7.2,0.8,,,,,,100.9,33,62,4.6,
+R14AC20,MW4-R2,Plagioclase,Phenocryst Rim,59.9,,25.4,0.21,,,6.9,7.1,0.9,,,,,,100.4,33,62,5.3,
+R14AC20,MW4-R3,Plagioclase,Phenocryst Rim,64.6,,20.9,0.33,,,2.0,7.4,4.3,,,,,,99.5,10,65,25,
+R14AC20,MW4-R4,Plagioclase,Phenocryst Rim,58.6,,24.1,0.16,,,6.3,7.4,0.9,,,,,,97.5,30,65,5.2,
+R14AC20,MW4-R5,Plagioclase,Phenocryst Rim,58.2,,25.0,0.18,,,7.1,7.0,0.7,,,,,,98.2,35,61,4.1,
+R14AC20,MW4-C1,Plagioclase,Phenocryst Core,59.0,,24.5,0.20,,,6.2,6.0,0.9,,,,,,96.8,34,60,6.1,
+R14AC20,MW4-C2,Plagioclase,Phenocryst Core,59.6,,24.5,0.24,,,6.3,7.3,1.0,,,,,,98.9,30,64,5.5,
+R14AC20,MW4-C3,Plagioclase,Phenocryst Core,59.4,,24.2,0.20,,,6.1,7.6,0.9,,,,,,98.4,29,66,5.1,
+R14AC20,MW4-C4,Plagioclase,Phenocryst Core,58.5,,25.0,0.25,,,7.0,7.1,0.9,,,,,,98.8,33,62,4.9,
+R14AC20,MW4-C5,Plagioclase,Phenocryst Core,59.9,,24.2,0.19,,,6.1,7.7,1.0,,,,,,99.1,29,66,5.8,
+R14AC20,MW4-R1,Plagioclase,Phenocryst Rim,56.9,,27.7,0.24,,,9.4,5.5,0.5,,,,,,100.2,47,50,2.7,
+R14AC20,MW4-R2,Plagioclase,Phenocryst Rim,64.0,,20.4,0.36,,,2.2,8.0,3.3,,,,,,98.3,11,70,19,
+R14AC20,MW4-R3,Plagioclase,Phenocryst Rim,54.0,,28.2,0.38,,,10.9,5.4,0.3,,,,,,99.2,52,47,1.6,
+R14AC20,MW4-R4,Plagioclase,Phenocryst Rim,56.0,,27.9,0.30,,,10.1,5.8,0.4,,,,,,100.5,48,50,2.3,
+R14AC20,MW4-R5,Plagioclase,Phenocryst Rim,56.4,,27.6,0.37,,,9.8,5.7,0.4,,,,,,100.3,48,50,2.3,
+R14AC20,MW4-C1,Plagioclase,Phenocryst Core,55.2,,27.7,0.43,,,9.9,5.9,0.4,,,,,,99.5,47,51,2.3,
+R14AC20,MW4-C2,Plagioclase,Phenocryst Core,55.0,,27.2,0.36,,,9.9,5.6,0.4,,,,,,98.5,48,49,2.4,
+R14AC20,MW4-C3,Plagioclase,Phenocryst Core,55.1,,27.4,0.37,,,9.9,5.5,0.4,,,,,,98.7,49,49,2.3,
+R14AC20,MW4-C4,Plagioclase,Phenocryst Core,56.7,,26.3,0.31,,,8.5,6.4,0.6,,,,,,98.8,41,56,3.3,
+R14AC20,MW4-C5,Plagioclase,Phenocryst Core,55.1,,27.4,0.31,,,10.1,5.8,0.4,,,,,,99.1,48,50,2.5,
+R14AC20,MW4-R1,Plagioclase,Phenocryst Rim,59.3,,25.6,0.16,,,7.2,7.1,0.7,,,,,,100.1,35,62,3.7,
+R14AC20,MW4-R2,Plagioclase,Phenocryst Rim,59.8,,25.2,0.32,,,6.9,7.1,0.7,,,,,,100.0,33,63,4.2,
+R14AC20,MW4-R3,Plagioclase,Phenocryst Rim,58.0,,25.3,0.18,,,7.4,6.7,0.7,,,,,,98.3,36,59,4.3,
+R14AC20,MW4-R4,Plagioclase,Phenocryst Rim,59.0,,24.5,0.40,,,6.4,7.3,0.8,,,,,,98.4,31,64,4.5,
+R14AC20,MW4-R5,Plagioclase,Phenocryst Rim,58.8,,25.3,0.28,,,7.0,7.0,0.8,,,,,,99.2,34,61,4.6,
+R14AC20,MW4-C1,Plagioclase,Phenocryst Core,58.7,,25.0,0.27,,,6.8,7.3,0.8,,,,,,98.9,33,63,4.4,
+R14AC20,MW4-C2,Plagioclase,Phenocryst Core,58.4,,24.9,0.29,,,6.9,7.2,0.8,,,,,,98.5,33,63,4.4,
+R14AC20,MW4-C3,Plagioclase,Phenocryst Core,58.5,,25.2,0.22,,,7.2,7.1,0.8,,,,,,99.0,35,61,4.3,
+R14AC20,MW4-C5,Plagioclase,Phenocryst Core,58.0,,25.6,0.17,,,7.1,6.9,0.7,,,,,,98.5,35,61,4.1,
+R14AC20,MW4-R1,Plagioclase,Phenocryst Rim,57.2,,27.2,0.27,,,9.3,6.0,0.4,,,,,,100.4,45,52,2.5,
+R14AC20,MW4-R2,Plagioclase,Phenocryst Rim,57.3,,27.0,0.32,,,9.1,5.9,0.5,,,,,,100.1,45,52,3.1,
+R14AC20,MW4-R3,Plagioclase,Phenocryst Rim,57.3,,26.7,0.49,,,8.8,6.2,0.6,,,,,,100.1,43,54,3.3,
+R14AC20,MW4-R4,Plagioclase,Phenocryst Rim,54.2,,27.7,0.31,,,10.5,5.2,0.4,,,,,,98.3,52,46,2.2,
+R14AC20,MW4-R5,Plagioclase,Phenocryst Rim,54.7,,27.8,0.35,,,10.6,5.3,0.4,,,,,,99.2,51,47,2.1,
+R14AC20,MW4-C1,Plagioclase,Phenocryst Core,54.9,,27.9,0.36,,,10.2,5.4,0.4,,,,,,99.2,50,48,2.1,
+R14AC20,MW4-C2,Plagioclase,Phenocryst Core,54.8,,27.5,0.34,,,10.2,5.6,0.4,,,,,,98.8,49,49,2.3,
+R14AC20,MW4-C3,Plagioclase,Phenocryst Core,55.5,,27.1,0.26,,,9.6,5.6,0.4,,,,,,98.5,47,50,2.5,
+R14AC20,MW4-C4,Plagioclase,Phenocryst Core,55.4,,27.3,0.32,,,9.7,5.8,0.4,,,,,,98.9,47,50,2.5,
+R14AC20,MW4-C5,Plagioclase,Phenocryst Core,55.8,,27.0,0.40,,,9.6,5.7,0.6,,,,,,99.1,47,50,3.2,
+R14AC20,MW4-R1,Plagioclase,Phenocryst Rim,57.7,,26.4,0.30,,,8.3,6.7,0.6,,,,,,100.0,39,57,3.2,
+R14AC20,MW4-R2,Plagioclase,Phenocryst Rim,58.3,,26.6,0.34,,,8.3,6.7,0.5,,,,,,100.7,39,58,2.7,
+R14AC20,MW4-R3,Plagioclase,Phenocryst Rim,64.4,,21.0,0.39,,,2.3,8.3,3.2,,,,,,99.6,11,71,18,
+R14AC20,MW4-R4,Plagioclase,Phenocryst Rim,58.8,,25.1,0.27,,,7.0,6.9,0.9,,,,,,99.0,34,61,5.0,
+R14AC20,MW4-R5,Plagioclase,Phenocryst Rim,58.7,,25.0,0.18,,,7.0,7.4,0.7,,,,,,99.0,33,63,4.0,
+R14AC20,MW4-C1,Plagioclase,Phenocryst Core,58.5,,25.2,0.23,,,7.2,7.2,0.8,,,,,,99.1,34,61,4.6,
+R14AC20,MW4-C2,Plagioclase,Phenocryst Core,58.3,,25.4,0.23,,,7.2,7.0,0.7,,,,,,98.8,35,61,4.0,
+R14AC20,MW4-C3,Plagioclase,Phenocryst Core,58.5,,25.2,0.21,,,7.2,7.3,0.7,,,,,,99.1,34,62,3.9,
+R14AC20,MW4-C4,Plagioclase,Phenocryst Core,58.7,,25.3,0.20,,,7.1,7.2,0.7,,,,,,99.2,34,62,4.1,
+R14AC20,MW4-C5,Plagioclase,Phenocryst Core,58.7,,25.1,0.20,,,7.3,7.0,0.7,,,,,,99.0,35,61,3.9,
+R14AC20,MW4-R1,Plagioclase,Phenocryst Rim,54.5,,27.6,0.34,,,10.3,5.5,0.4,,,,,,98.6,50,48,2.2,
+R14AC20,MW4-R2,Plagioclase,Phenocryst Rim,63.8,,21.9,0.31,,,3.2,9.0,1.6,,,,,,99.8,15,76,8.8,
+R14AC20,MW4-R3,Plagioclase,Phenocryst Rim,55.4,,26.7,0.41,,,9.4,5.9,0.4,,,,,,98.2,46,52,2.4,
+R14AC20,MW4-R4,Plagioclase,Phenocryst Rim,54.7,,27.1,0.31,,,9.6,5.7,0.4,,,,,,97.8,47,51,2.5,
+R14AC20,MW4-R5,Plagioclase,Phenocryst Rim,54.8,,26.7,0.32,,,9.5,5.8,0.4,,,,,,97.5,47,51,2.2,
+R14AC20,MW4-C1,Plagioclase,Phenocryst Core,55.8,,26.6,0.34,,,9.2,6.1,0.4,,,,,,98.4,44,53,2.5,
+R14AC20,MW4-C2,Plagioclase,Phenocryst Core,55.5,,26.5,0.25,,,9.2,5.9,0.4,,,,,,97.8,45,53,2.3,
+R14AC20,MW4-C3,Plagioclase,Phenocryst Core,55.8,,26.8,0.29,,,9.3,6.1,0.4,,,,,,98.7,45,53,2.3,
+R14AC20,MW4-C4,Plagioclase,Phenocryst Core,55.4,,26.8,0.41,,,9.4,6.0,0.4,,,,,,98.4,45,52,2.4,
+R14AC20,MW4-C5,Plagioclase,Phenocryst Core,56.4,,27.1,0.32,,,9.4,5.8,0.4,,,,,,99.4,46,51,2.4,
+R16DD109,R15DD109-GM-PLAG1,Plagioclase,Groundmass,61.5,,23.8,0.26,,,4.7,8.1,1.1,,,,,,99.5,23,71,6.5,
+R16DD109,R15DD109-GM-PLAG2,Plagioclase,Groundmass,62.3,,23.5,0.46,,,4.7,8.0,0.9,,,,,,99.9,23,72,5.0,
+R16DD109,R15DD109-GM-PLAG3,Plagioclase,Groundmass,62.6,,23.1,0.32,,,4.7,8.5,1.1,,,,,,100.3,22,72,6.0,
+R16DD109,R15DD109-GM-PLAG4,Plagioclase,Groundmass,61.6,,24.1,0.25,,,5.6,7.8,0.9,,,,,,100.3,27,68,5.3,
+R16DD109,R15DD109-GM-PLAG5,Plagioclase,Groundmass,62.8,,23.3,0.24,,,4.4,8.2,1.3,,,,,,100.2,21,71,7.5,
+R16DD109,R15DD109-GM-PLAG6,Plagioclase,Groundmass,62.2,,23.7,0.30,,,5.0,8.5,1.0,,,,,,100.7,23,72,5.3,
+R16DD109,R15DD109-GM-PLAG7,Plagioclase,Groundmass,61.9,,23.5,0.44,,,5.1,8.4,0.7,,,,,,100.0,24,72,4.0,
+R16DD109,R15DD109-GM-PLAG8,Plagioclase,Groundmass,61.2,,23.9,0.28,,,5.4,7.8,1.0,,,,,,99.6,26,68,5.7,
+R16DD109,R15DD109-GM-PLAG9,Plagioclase,Groundmass,63.6,,22.6,0.39,,,3.7,8.7,1.4,,,,,,100.4,18,75,7.7,
+R16DD109,R15DD109-GM-PLAG10,Plagioclase,Groundmass,62.8,,23.3,0.22,,,4.4,8.2,1.2,,,,,,100.1,21,72,6.8,
+R16DD109,R15DD109-GM-PLAG11,Plagioclase,Groundmass,61.2,,24.0,0.29,,,5.3,7.8,0.9,,,,,,99.5,26,69,5.4,
+R16DD109,R15DD109-GM-PLAG12,Plagioclase,Groundmass,61.6,,23.7,0.29,,,5.0,8.3,0.9,,,,,,99.8,24,71,5.3,
+R16DD109,R15DD109-GM-PLAG13,Plagioclase,Groundmass,62.2,,23.9,0.28,,,5.2,8.0,1.0,,,,,,100.6,25,69,5.8,
+R16DD109,R15DD109-GM-PLAG14,Plagioclase,Groundmass,61.4,,24.2,0.28,,,5.6,8.0,0.9,,,,,,100.4,26,69,4.9,
+R16DD109,R15DD109-GM-PLAG15,Plagioclase,Groundmass,61.9,,23.2,0.21,,,4.7,7.9,1.1,,,,,,99.0,23,71,6.2,
+R14TS070,R14TS070-GM-PLAG1,Plagioclase,Groundmass,66.0,,19.9,0.43,,,1.3,8.6,3.7,,,,,,99.9,6.3,73,21,
+R14TS070,R14TS070-GM-PLAG2,Plagioclase,Groundmass,66.4,,19.6,0.58,,,0.9,7.9,5.1,,,,,,100.5,4.3,67,29,
+R14TS070,R14TS070-GM-PLAG3,Plagioclase,Groundmass,65.7,,20.0,0.18,,,1.1,8.1,4.5,,,,,,99.6,5.3,69,25,
+R14TS070,R14TS070-GM-PLAG4,Plagioclase,Groundmass,66.1,,18.9,0.34,,,0.5,7.4,5.9,,,,,,99.1,2.4,64,34,
+R14TS070,R14TS070-GM-PLAG5,Plagioclase,Groundmass,62.6,,21.1,0.48,,,3.9,8.9,1.8,,,,,,98.8,18,73,10,
+R14TS070,R14TS070-GM-PLAG6,Plagioclase,Groundmass,66.3,,20.2,0.15,,,1.3,8.6,4.0,,,,,,100.6,6.1,72,22,
+R14TS070,R14TS070-GM-PLAG7,Plagioclase,Groundmass,65.3,,18.4,0.62,,,0.3,7.3,5.6,,,,,,97.5,1.5,65,33,
+R14TS070,R14TS070-GM-PLAG8,Plagioclase,Groundmass,66.8,,19.4,0.38,,,0.7,7.9,5.5,,,,,,100.7,3.2,66,30,
+R14TS070,R14TS070-GM-PLAG9,Plagioclase,Groundmass,65.6,,19.5,0.45,,,1.0,8.1,4.8,,,,,,99.5,4.5,69,27,
+R14TS070,R14TS070-GM-PLAG10,Plagioclase,Groundmass,65.7,,20.1,0.28,,,1.0,8.1,4.4,,,,,,99.6,4.9,70,25,
+R14TS070,R14TS070-GM-PLAG11,Plagioclase,Groundmass,65.4,,20.0,0.36,,,1.1,8.4,4.3,,,,,,99.6,5.3,71,24,
+R14TS070,R14TS070-GM-PLAG12,Plagioclase,Groundmass,65.9,,19.8,0.36,,,1.1,8.1,4.6,,,,,,99.9,5.0,69,26,
+R14TS070,R14TS070-GM-PLAG13,Plagioclase,Groundmass,64.3,,21.6,0.30,,,2.7,8.8,2.4,,,,,,100.1,12,74,13,
+R14TS070,R14TS070-GM-PLAG14,Plagioclase,Groundmass,66.0,,18.9,0.42,,,0.6,7.7,5.7,,,,,,99.3,3.0,65,32,
+R14TS070,R14TS070-GM-PLAG15,Plagioclase,Groundmass,64.0,,21.7,0.42,,,2.8,9.2,1.7,,,,,,99.8,13,77,10,
+R14TS070,R14TS070-GM-PLAG16,Plagioclase,Groundmass,64.0,,21.7,0.21,,,3.0,8.4,2.3,,,,,,99.6,14,73,13,
+R14TS070,R14TS070-GM-PLAG17,Plagioclase,Groundmass,64.8,,20.9,0.28,,,2.0,8.0,3.7,,,,,,99.7,9.4,70,21,
+R14TS070,R14TS070-GM-PLAG18,Plagioclase,Groundmass,64.5,,21.5,0.20,,,2.6,8.1,3.2,,,,,,100.1,12,70,18,
+R14TS070,R14TS070-GM-PLAG19,Plagioclase,Groundmass,64.9,,20.7,0.16,,,2.0,8.1,3.8,,,,,,99.7,10,69,21,
+R14TS070,R14TS070-GM-PLAG20,Plagioclase,Groundmass,64.6,,20.5,0.18,,,2.0,7.7,4.2,,,,,,99.2,9.4,67,24,
+R14TS070,R14TS070-GM-PLAG21,Plagioclase,Groundmass,64.0,,22.4,BDL,,,3.4,8.3,2.4,,,,,,100.5,16,71,13,
+R14TS070,R14TS070-GM-PLAG22,Plagioclase,Groundmass,66.9,,19.3,BDL,,,0.5,7.1,6.1,,,,,,99.9,2.2,62,35,
+R14TS070,R14TS070-GM-PLAG23,Plagioclase,Groundmass,65.6,,20.1,BDL,,,0.9,8.2,3.8,,,,,,98.6,4.5,73,22,
+R14TS070,R14TS070-GM-PLAG24,Plagioclase,Groundmass,66.2,,21.0,BDL,,,1.7,7.7,4.3,,,,,,100.9,8.0,67,25,
+R14TS070,R14TS070-GM-PLAG25,Plagioclase,Groundmass,65.8,,20.1,BDL,,,1.2,7.8,4.6,,,,,,99.5,6.0,68,26,
+R14TS070,R14TS070-GM-PLAG26,Plagioclase,Groundmass,64.4,,22.2,BDL,,,3.1,8.6,2.1,,,,,,100.4,15,73,12,
+R14TS070,R14TS070-GM-PLAG27,Plagioclase,Groundmass,66.4,,19.6,BDL,,,0.8,7.8,4.8,,,,,,99.4,3.8,68,28,
+R14TS070,R14TS070-GM-PLAG28,Plagioclase,Groundmass,64.7,,20.2,BDL,,,1.1,7.6,4.6,,,,,,98.2,5.2,68,27,
+R14TS070,R14TS070-GM-PLAG29,Plagioclase,Groundmass,65.1,,20.4,BDL,,,1.6,7.4,4.5,,,,,,99.0,8.0,66,26,
+R14TS070,R14TS070-GM-PLAG30,Plagioclase,Groundmass,63.6,,22.2,BDL,,,3.3,8.9,1.2,,,,,,99.2,16,77,6.7,
+R14TS070,R14TS070-GM-PLAG31,Plagioclase,Groundmass,65.7,,19.7,BDL,,,0.8,7.5,5.7,,,,,,99.4,3.9,64,32,
+R14TS070,R14TS070-GM-PLAG32,Plagioclase,Groundmass,64.9,,21.5,BDL,,,2.3,8.2,2.8,,,,,,99.7,11,72,16,
+R14TS070,R14TS070-GM-PLAG33,Plagioclase,Groundmass,66.3,,19.8,BDL,,,1.2,7.7,4.4,,,,,,99.4,5.9,68,26,
+R14TS070,R14TS070-GM-PLAG34,Plagioclase,Groundmass,66.5,,20.1,BDL,,,1.2,8.4,4.2,,,,,,100.4,5.5,71,23,
+R14TS070,R14TS070-GM-PLAG35,Plagioclase,Groundmass,66.1,,20.5,BDL,,,1.5,7.8,4.3,,,,,,100.2,7.2,68,25,
+R14TS070,R14TS070-GM-PLAG36,Plagioclase,Groundmass,65.0,,21.6,BDL,,,2.4,8.1,3.3,,,,,,100.4,11,70,19,
+R14TS070,R14TS070-GM-PLAG37,Plagioclase,Groundmass,65.4,,20.6,BDL,,,1.7,8.0,3.6,,,,,,99.3,8.5,71,21,
+R14TS070,R14TS070-GM-PLAG38,Plagioclase,Groundmass,65.5,,21.1,BDL,,,2.2,8.2,3.3,,,,,,100.3,10,71,19,
+R14TS070,R14TS070-PLG12-CORE-LINE1,Plagioclase,Phenocryst Core Line 1,64.9,,21.5,BDL,,,2.5,7.9,3.4,,,,,,100.2,12,69,19,
+R14TS070,R14TS070-PLG12-LINE2,Plagioclase,Phenocryst Line 2,64.5,,21.6,BDL,,,2.4,7.8,3.7,,,,,,100.0,12,68,21,
+R14TS070,R14TS070-PLG12-LINE3,Plagioclase,Phenocryst Line 3,64.9,,21.6,BDL,,,2.7,8.1,3.4,,,,,,100.7,13,68,19,
+R14TS070,R14TS070-PLG12-LINE4,Plagioclase,Phenocryst Line 4,64.6,,21.5,BDL,,,2.4,7.6,3.5,,,,,,99.6,12,68,21,
+R14TS070,R14TS070-PLG12-LINE5,Plagioclase,Phenocryst Line 5,64.4,,21.7,BDL,,,2.6,7.6,3.4,,,,,,99.7,13,68,20,
+R14TS070,R14TS070-PLG12-LINE6,Plagioclase,Phenocryst Line 6,64.6,,21.3,BDL,,,2.5,7.7,3.7,,,,,,99.8,12,67,21,
+R14TS070,R14TS070-PLG12-LINE7,Plagioclase,Phenocryst Line 7,64.7,,21.7,BDL,,,2.7,7.9,3.4,,,,,,100.4,13,68,19,
+R14TS070,R14TS070-PLG12-LINE8,Plagioclase,Phenocryst Line 8,64.8,,21.5,BDL,,,2.5,7.6,3.8,,,,,,100.2,12,66,22,
+R14TS070,R14TS070-PLG12-LINE9,Plagioclase,Phenocryst Line 9,64.3,,21.3,BDL,,,2.6,7.5,3.6,,,,,,99.3,13,67,21,
+R14TS070,R14TS070-PLG12-LINE10,Plagioclase,Phenocryst Line 10,63.6,,22.8,BDL,,,3.9,7.7,2.7,,,,,,100.7,19,66,15,
+R14TS070,R14TS070-PLG12-LINE11,Plagioclase,Phenocryst Line 11,63.8,,22.0,BDL,,,3.1,8.2,2.3,,,,,,99.4,15,71,13,
+R14TS070,R14TS070-PLG12-LINE12,Plagioclase,Phenocryst Line 12,64.6,,21.4,BDL,,,2.5,7.7,3.7,,,,,,99.9,12,67,21,
+R14TS070,R14TS070-PLG12-LINE13,Plagioclase,Phenocryst Line 13,64.7,,21.5,BDL,,,2.5,7.5,3.8,,,,,,100.0,12,66,22,
+R14TS070,R14TS070-PLG12-LINE14,Plagioclase,Phenocryst Line 14,61.7,,23.5,BDL,,,4.9,7.8,1.3,,,,,,99.2,24,69,7.6,
+R14TS070,R14TS070-PLG12-LINE15,Plagioclase,Phenocryst Line 15,64.2,,21.9,BDL,,,3.0,7.8,2.9,,,,,,99.8,15,69,17,
+R14TS070,R14TS070-PLG12-LINE16,Plagioclase,Phenocryst Line 16,64.6,,21.6,BDL,,,2.6,7.7,3.5,,,,,,100.0,13,67,20,
+R14TS070,R14TS070-PLG12-LINE17,Plagioclase,Phenocryst Line 17,65.4,,21.1,BDL,,,2.1,7.6,3.9,,,,,,100.1,10,67,22,
+R14TS070,R14TS070-PLG12-LINE18,Plagioclase,Phenocryst Line 18,64.8,,21.1,BDL,,,2.1,7.3,3.8,,,,,,99.1,11,66,23,
+R14TS070,R14TS070-PLG12-LINE19,Plagioclase,Phenocryst Line 19,65.4,,20.8,BDL,,,1.8,7.7,4.4,,,,,,100.1,8.8,66,25,
+R14TS070,R14TS070-PLG12-LINE20,Plagioclase,Phenocryst Line 20,65.3,,20.6,BDL,,,1.8,7.5,4.5,,,,,,99.7,8.6,65,26,
+R14TS070,R14TS070-PLG12-LINE21,Plagioclase,Phenocryst Line 21,65.3,,20.6,BDL,,,1.7,7.7,4.7,,,,,,100.0,8.2,66,26,
+R14TS070,R14TS070-PLG12-LINE22,Plagioclase,Phenocryst Line 22,65.6,,20.8,BDL,,,1.8,7.6,4.6,,,,,,100.4,8.3,66,26,
+R14TS070,R14TS070-PLG12-LINE23,Plagioclase,Phenocryst Line 23,65.5,,20.6,BDL,,,1.8,7.6,4.3,,,,,,99.8,8.5,67,25,
+R14TS070,R14TS070-PLG12-LINE24,Plagioclase,Phenocryst Line 24,65.9,,20.7,BDL,,,1.7,7.6,4.4,,,,,,100.3,8.3,66,25,
+R14TS070,R14TS070-PLG12-LINE25,Plagioclase,Phenocryst Line 25,65.2,,21.1,BDL,,,2.2,7.9,4.0,,,,,,100.4,10,68,22,
+R14TS070,R14TS070-PLG12-LINE26,Plagioclase,Phenocryst Line 26,64.7,,21.5,BDL,,,2.2,7.7,3.6,,,,,,99.7,11,68,21,
+R14TS070,R14TS070-PLG12-LINE27,Plagioclase,Phenocryst Line 27,65.1,,21.4,BDL,,,2.5,8.1,3.5,,,,,,100.6,12,69,20,
+R14TS070,R14TS070-PLG12-LINE28,Plagioclase,Phenocryst Line 28,65.3,,21.0,BDL,,,2.0,7.8,3.9,,,,,,100.0,10,68,22,
+R14TS070,R14TS070-PLG12-LINE29,Plagioclase,Phenocryst Rim Line 29,64.5,,19.5,BDL,,,0.7,6.3,6.1,,,,,,97.1,3.6,59,37,
+R14TS070,R14TS070-PLG14-CORE-LINE1,Plagioclase,Phenocryst Core Line 1,64.5,,21.7,BDL,,,2.7,8.3,2.3,,,,,,99.5,13,73,13,
+R14TS070,R14TS070-PLG14-LINE2,Plagioclase,Phenocryst Line 2,65.3,,20.3,BDL,,,1.1,7.2,5.4,,,,,,99.3,5,63,31,
+R14TS070,R14TS070-PLG14-LINE3,Plagioclase,Phenocryst Rim Line 3,64.4,,22.0,BDL,,,2.9,8.4,2.2,,,,,,99.9,14,73,13,
+R14AC17,AC17-P1-1,Plagioclase,Phenocryst Rim to Core Line 1,67.3,,18.4,0.95,,,BDL,8.9,4.5,,,,,,100.1,0.0,75,25,
+R14AC17,AC17-P1-2,Plagioclase,Phenocryst Rim to Core Line 2,67.6,,18.5,0.80,,,BDL,8.3,5.2,,,,,,100.4,0.0,71,29,
+R14AC17,AC17-P1-3,Plagioclase,Phenocryst Rim to Core Line 3,67.1,,18.5,0.61,,,BDL,6.8,7.3,,,,,,100.3,0.0,59,41,
+R14AC17,AC17-P1-4,Plagioclase,Phenocryst Rim to Core Line 4,66.5,,18.3,0.63,,,BDL,5.2,9.4,,,,,,100.0,0.0,45,55,
+R14AC17,AC17-P1-5,Plagioclase,Phenocryst Rim to Core Line 5,66.6,,18.3,0.46,,,BDL,6.0,8.3,,,,,,99.7,0.0,52,48,
+R14AC17,AC17-P1-6,Plagioclase,Phenocryst Rim to Core Line 6,67.3,,18.6,0.44,,,BDL,7.5,6.3,,,,,,100.1,0.0,64,36,
+R14AC17,AC17-P1-7,Plagioclase,Phenocryst Rim to Core Line 7,67.4,,18.7,0.39,,,BDL,8.7,4.7,,,,,,99.9,0.0,74,26,
+R14AC17,AC17-P1-8,Plagioclase,Phenocryst Rim to Core Line 8,67.7,,18.8,0.41,,,BDL,8.5,4.6,,,,,,100.0,0.0,74,26,
+R14AC17,AC17-P1-9,Plagioclase,Phenocryst Rim to Core Line 9,67.5,,18.8,0.35,,,BDL,8.3,5.0,,,,,,100.0,0.0,72,28,
+R14AC17,AC17-P1-10,Plagioclase,Phenocryst Rim to Core Line 10,67.2,,18.7,0.40,,,BDL,7.9,6.1,,,,,,100.3,0.0,66,34,
+R14AC17,AC17-P1-14,Plagioclase,Phenocryst Rim to Core Line 14,67.9,,18.7,0.44,,,BDL,6.8,7.1,,,,,,100.9,0.0,59,41,
+R14AC17,AC17-P1-15,Plagioclase,Phenocryst Rim to Core Line 15,67.0,,18.6,0.41,,,BDL,7.5,6.5,,,,,,100.0,0.0,64,36,
+R14AC17,AC17-P1-16,Plagioclase,Phenocryst Rim to Core Line 16,66.9,,18.4,0.43,,,BDL,6.9,7.2,,,,,,99.8,0.0,59,41,
+R14AC17,AC17-P1-17,Plagioclase,Phenocryst Rim to Core Line 17,67.1,,18.6,0.39,,,BDL,6.6,7.4,,,,,,100.1,0.0,57,43,
+R14AC17,AC17-P1-18,Plagioclase,Phenocryst Rim to Core Line 18,66.8,,18.6,0.52,,,BDL,6.6,7.7,,,,,,100.2,0.0,56,43,
+R14AC17,AC17-P1-19,Plagioclase,Phenocryst Rim to Core Line 19,66.6,,18.4,0.43,,,BDL,5.1,9.4,,,,,,99.9,0.0,45,55,
+R14AC17,AC17-P1-20,Plagioclase,Phenocryst Rim to Core Line 20,67.8,,18.9,0.31,,,BDL,4.9,9.8,,,,,,101.7,0.0,43,57,
+R14AC17,AC17-P1-22,Plagioclase,Phenocryst Rim to Core Line 22,65.3,,18.1,0.31,,,BDL,5.2,8.1,,,,,,97.0,0.0,49,50,
+R14AC17,AC17-P1-23,Plagioclase,Phenocryst Rim to Core Line 23,66.3,,18.6,0.37,,,BDL,6.0,7.5,,,,,,98.8,0.0,55,45,
+R14AC17,AC17-P1-24,Plagioclase,Phenocryst Rim to Core Line 24,65.6,,18.0,0.34,,,BDL,6.1,7.5,,,,,,97.5,0.0,55,44,
+R14AC17,AC17-P1-25,Plagioclase,Phenocryst Rim to Core Line 25,66.8,,18.6,0.38,,,BDL,6.8,6.7,,,,,,99.3,0.0,61,39,
+R14AC17,AC17-P1-26,Plagioclase,Phenocryst Rim to Core Line 26,67.6,,18.8,0.37,,,BDL,8.8,4.1,,,,,,99.7,0.0,77,23,
+R14AC17,AC17-P1-27,Plagioclase,Phenocryst Rim to Core Line 27,67.9,,18.9,0.30,,,BDL,9.6,3.9,,,,,,100.6,0.0,79,21,
+R14AC17,AC17-P2-1,Plagioclase,Phenocryst Rim to Core Line 1,67.0,,18.5,0.60,,,BDL,7.6,6.5,,,,,,100.2,0.0,64,36,
+R14AC17,AC17-P2-2,Plagioclase,Phenocryst Rim to Core Line 2,67.0,,18.3,0.66,,,BDL,6.9,7.2,,,,,,100.1,0.0,59,41,
+R14AC17,AC17-P2-3,Plagioclase,Phenocryst Rim to Core Line 3,66.4,,18.2,0.68,,,BDL,6.3,8.0,,,,,,99.6,0.0,54,46,
+R14AC17,AC17-P2-4,Plagioclase,Phenocryst Rim to Core Line 4,66.6,,18.5,0.64,,,BDL,6.3,8.3,,,,,,100.3,0.0,54,46,
+R14AC17,AC17-P2-5,Plagioclase,Phenocryst Rim to Core Line 5,66.8,,18.3,0.57,,,BDL,5.9,8.4,,,,,,100.0,0.0,52,48,
+R14AC17,AC17-P2-6,Plagioclase,Phenocryst Rim to Core Line 6,66.7,,18.3,0.63,,,BDL,6.1,8.6,,,,,,100.3,0.0,52,48,
+R14AC17,AC17-P2-7,Plagioclase,Phenocryst Rim to Core Line 7,66.4,,18.3,0.61,,,BDL,5.5,8.7,,,,,,99.5,0.0,49,51,
+R14AC17,AC17-P2-8,Plagioclase,Phenocryst Rim to Core Line 8,66.6,,18.4,0.58,,,BDL,6.0,8.4,,,,,,100.0,0.0,52,48,
+R14AC17,AC17-P2-9,Plagioclase,Phenocryst Rim to Core Line 9,66.2,,18.0,0.59,,,BDL,5.4,9.1,,,,,,99.3,0.0,47,53,
+R14AC17,AC17-P2-10,Plagioclase,Phenocryst Rim to Core Line 10,66.5,,18.3,0.57,,,BDL,5.7,9.0,,,,,,100.1,0.0,49,51,
+R14AC17,AC17-P2-11,Plagioclase,Phenocryst Rim to Core Line 11,66.7,,18.2,0.51,,,BDL,6.0,8.6,,,,,,100.0,0.0,52,48,
+R14AC17,AC17-P2-12,Plagioclase,Phenocryst Rim to Core Line 12,66.5,,18.4,0.45,,,BDL,5.9,8.8,,,,,,100.1,0.0,50,49,
+R14AC17,AC17-P2-13,Plagioclase,Phenocryst Rim to Core Line 13,66.7,,18.4,0.44,,,BDL,6.1,8.4,,,,,,100.0,0.0,53,47,
+R14AC17,AC17-P2-14,Plagioclase,Phenocryst Rim to Core Line 14,67.1,,18.6,0.36,,,BDL,7.1,6.7,,,,,,99.9,0.0,62,38,
+R14AC17,AC17-P2-15,Plagioclase,Phenocryst Rim to Core Line 15,67.1,,18.5,0.37,,,BDL,8.6,5.0,,,,,,99.6,0.0,72,28,
+R14AC17,AC17-P2-16,Plagioclase,Phenocryst Rim to Core Line 16,67.7,,18.8,0.37,,,BDL,8.6,4.9,,,,,,100.4,0.0,73,27,
+R14AC17,AC17-P2-17,Plagioclase,Phenocryst Rim to Core Line 17,67.6,,18.9,0.32,,,BDL,8.8,4.4,,,,,,100.0,0.0,75,25,
+R14AC17,AC17-P2-18,Plagioclase,Phenocryst Rim to Core Line 18,67.9,,18.7,0.45,,,BDL,9.0,4.2,,,,,,100.3,0.0,77,23,
+R14AC17,AC17-P2-19,Plagioclase,Phenocryst Rim to Core Line 19,66.9,,18.5,0.48,,,BDL,6.7,7.4,,,,,,100.0,0.0,58,42,
+R14AC17,AC17-P2-20,Plagioclase,Phenocryst Rim to Core Line 20,66.7,,18.5,0.36,,,BDL,6.1,8.3,,,,,,100.0,0.0,53,47,
+R14AC17,AC17-P2-21,Plagioclase,Phenocryst Rim to Core Line 21,67.2,,18.5,0.45,,,BDL,6.0,8.3,,,,,,100.5,0.0,52,48,
+R14AC17,AC17-P2-22,Plagioclase,Phenocryst Rim to Core Line 22,67.0,,18.6,0.47,,,BDL,6.3,8.1,,,,,,100.5,0.0,54,46,
+R14AC17,AC17-P2-23,Plagioclase,Phenocryst Rim to Core Line 23,67.4,,18.5,0.35,,,BDL,7.6,6.0,,,,,,99.9,0.0,66,34,
+R14AC17,AC17-P2-24,Plagioclase,Phenocryst Rim to Core Line 24,67.3,,18.6,0.33,,,BDL,8.1,5.6,,,,,,99.9,0.0,69,31,
+R14AC17,AC17-P2-25,Plagioclase,Phenocryst Rim to Core Line 25,66.6,,18.6,0.38,,,BDL,6.2,8.1,,,,,,99.9,0.0,54,46,
+R14AC17,AC17-P2-26,Plagioclase,Phenocryst Rim to Core Line 26,66.4,,18.4,0.28,,,BDL,5.7,8.8,,,,,,99.6,0.0,50,50,
+R14AC17,AC17-P2-27,Plagioclase,Phenocryst Rim to Core Line 27,66.8,,18.4,0.40,,,BDL,5.7,9.0,,,,,,100.3,0.0,49,51,
+R14AC17,AC17-P2-28,Plagioclase,Phenocryst Rim to Core Line 28,66.5,,18.3,0.34,,,BDL,5.6,8.9,,,,,,99.6,0.0,49,51,
+R14AC17,AC17-P2-29,Plagioclase,Phenocryst Rim to Core Line 29,65.5,,18.1,0.40,,,BDL,5.2,9.2,,,,,,98.4,0.0,46,54,
+R14AC17,AC17-P2-30,Plagioclase,Phenocryst Rim to Core Line 30,66.1,,18.2,0.29,,,BDL,5.2,9.5,,,,,,99.3,0.0,45,55,
+R14AC17,AC17-P2-31,Plagioclase,Phenocryst Rim to Core Line 31,66.5,,18.5,0.33,,,BDL,5.5,9.1,,,,,,99.9,0.0,48,52,
+R14AC17,AC17-P2-32,Plagioclase,Phenocryst Rim to Core Line 32,66.4,,18.4,0.34,,,BDL,5.7,9.0,,,,,,99.8,0.0,49,51,
+R14AC17,AC17-P2-33,Plagioclase,Phenocryst Rim to Core Line 33,66.5,,18.4,0.40,,,BDL,5.5,9.1,,,,,,99.9,0.0,48,52,
+R14AC17,AC17-P2-34,Plagioclase,Phenocryst Rim to Core Line 34,66.5,,18.5,0.47,,,BDL,5.3,9.5,,,,,,100.3,0.0,46,54,
+R14AC17,AC17-P2-35,Plagioclase,Phenocryst Rim to Core Line 35,66.3,,18.2,0.37,,,BDL,5.2,9.5,,,,,,99.6,0.0,45,55,
+R14AC17,AC17-P2-36,Plagioclase,Phenocryst Rim to Core Line 36,66.6,,18.5,0.37,,,BDL,5.2,9.3,,,,,,100.0,0.0,46,54,
+R14AC17,AC17-P2-37,Plagioclase,Phenocryst Rim to Core Line 37,66.4,,18.4,0.37,,,BDL,5.3,9.3,,,,,,99.8,0.0,47,53,
+R14AC17,AC17-P2-38,Plagioclase,Phenocryst Rim to Core Line 38,66.5,,18.4,0.39,,,BDL,5.0,9.9,,,,,,100.2,0.0,44,56,
+R14AC17,AC17-P2-39,Plagioclase,Phenocryst Rim to Core Line 39,66.8,,18.4,0.43,,,BDL,5.2,9.6,,,,,,100.4,0.0,45,55,
+R14AC17,AC17-P2-40,Plagioclase,Phenocryst Rim to Core Line 40,66.0,,18.5,0.42,,,BDL,5.0,9.8,,,,,,99.7,0.0,44,56,
+R14AC17,AC17-P2-41,Plagioclase,Phenocryst Rim to Core Line 41,66.4,,18.4,0.44,,,BDL,5.0,10.0,,,,,,100.2,0.0,43,57,
+R14AC17,AC17-P2-42,Plagioclase,Phenocryst Rim to Core Line 42,66.4,,18.4,0.38,,,BDL,4.8,10.0,,,,,,100.0,0.0,42,58,
+R14AC17,AC17-P2-43,Plagioclase,Phenocryst Rim to Core Line 43,66.4,,18.4,0.44,,,BDL,5.3,9.7,,,,,,100.2,0.0,46,54,
+R14AC17,AC17-P2-44,Plagioclase,Phenocryst Rim to Core Line 44,66.7,,18.4,0.43,,,BDL,5.2,9.9,,,,,,100.6,0.0,44,56,
+R14AC17,AC17-P2-45,Plagioclase,Phenocryst Rim to Core Line 45,66.3,,18.3,0.39,,,BDL,5.1,9.7,,,,,,99.8,0.0,45,55,
+R14AC17,AC17-P2-46,Plagioclase,Phenocryst Rim to Core Line 46,66.5,,18.3,0.34,,,BDL,5.3,9.7,,,,,,100.1,0.0,45,55,
+R14AC17,AC17-P2-47,Plagioclase,Phenocryst Rim to Core Line 47,66.2,,18.4,0.52,,,BDL,5.1,9.7,,,,,,99.9,0.0,44,56,
+R14AC17,AC17-P2-48,Plagioclase,Phenocryst Rim to Core Line 48,65.6,,18.1,0.47,,,BDL,5.1,9.6,,,,,,98.9,0.0,44,55,
+R14AC17,AC17-P2-49,Plagioclase,Phenocryst Rim to Core Line 49,66.2,,18.4,0.43,,,BDL,5.2,9.4,,,,,,99.6,0.0,45,55,
+R14AC17,AC17-P2-50,Plagioclase,Phenocryst Rim to Core Line 50,65.1,,18.0,0.38,,,BDL,5.2,9.6,,,,,,98.3,0.0,45,55,
+R14AC17,AC17-P2-52,Plagioclase,Phenocryst Rim to Core Line 52,67.1,,18.6,0.44,,,BDL,7.1,6.7,,,,,,99.9,0.0,62,38,
+R14AC17,AC17-P2-53,Plagioclase,Phenocryst Rim to Core Line 53,67.7,,18.8,0.30,,,BDL,8.9,4.6,,,,,,100.3,0.0,75,25,
+R14AC17,AC17-P2-54,Plagioclase,Phenocryst Rim to Core Line 54,67.9,,19.0,0.33,,,BDL,9.0,4.7,,,,,,100.9,0.0,74,25,
+R14AC17,AC17-P2-55,Plagioclase,Phenocryst Rim to Core Line 55,66.0,,18.6,0.39,,,BDL,8.9,4.0,,,,,,97.9,0.0,77,23,
+R14AC17,AC17-P2-56,Plagioclase,Phenocryst Rim to Core Line 56,67.6,,18.7,0.29,,,BDL,8.6,4.5,,,,,,99.7,0.0,74,26,
+R14AC17,AC17-P2-57,Plagioclase,Phenocryst Rim to Core Line 57,67.6,,18.9,0.29,,,BDL,8.8,4.6,,,,,,100.2,0.0,75,25,
+R14AC17,AC17-P2-58,Plagioclase,Phenocryst Rim to Core Line 58,68.0,,18.9,0.32,,,BDL,8.6,4.5,,,,,,100.3,0.0,74,26,
+R14AC17,AC17-P2-59,Plagioclase,Phenocryst Rim to Core Line 59,67.7,,18.7,0.34,,,BDL,8.6,4.2,,,,,,99.5,0.0,76,24,
+R14AC17,AC17-P2-60,Plagioclase,Phenocryst Rim to Core Line 60,67.7,,18.8,0.33,,,BDL,8.7,4.6,,,,,,100.1,0.0,74,26,
+R14AC17,AC17-P2-61,Plagioclase,Phenocryst Rim to Core Line 61,67.9,,18.9,0.31,,,BDL,8.8,4.9,,,,,,100.8,0.0,73,27,
+R14AC17,AC17-P2-62,Plagioclase,Phenocryst Rim to Core Line 62,67.7,,18.8,0.31,,,BDL,8.7,4.8,,,,,,100.3,0.0,73,27,
+R14AC17,AC17-P2-63,Plagioclase,Phenocryst Rim to Core Line 63,67.8,,18.8,0.31,,,BDL,8.6,4.5,,,,,,100.0,0.0,74,26,
+R14AC17,AC17-P2-64,Plagioclase,Phenocryst Rim to Core Line 64,67.6,,19.0,0.41,,,BDL,8.8,4.4,,,,,,100.2,0.0,75,25,
+R14AC17,AC17-P3,Plagioclase,Groundmass,67.3,,18.7,0.33,,,BDL,9.8,3.2,,,,,,99.3,0.0,82,18,
+R14AC17,AC17-P4,Plagioclase,Groundmass,68.7,,19.2,0.40,,,BDL,9.5,3.7,,,,,,101.5,0.0,80,20,
+R14AC17,AC17-P5,Plagioclase,Groundmass,67.9,,19.0,0.51,,,BDL,9.8,3.4,,,,,,100.6,0.0,81,19,
+R14AC17,AC17-P6,Plagioclase,Groundmass,66.9,,18.8,0.58,,,BDL,10.0,2.6,,,,,,98.9,0.0,86,14,
+R14AC17,AC17-P7,Plagioclase,Groundmass,67.0,,18.7,0.61,,,BDL,9.5,3.5,,,,,,99.3,0.0,81,19,
+R14AC17,AC17-P8,Plagioclase,Groundmass,66.8,,18.6,0.40,,,BDL,7.8,5.7,,,,,,99.3,0.0,67,33,
+R14AC17,AC17-P9,Plagioclase,Groundmass,67.6,,18.9,0.46,,,BDL,10.4,2.9,,,,,,100.3,0.0,84,16,
+R14AC17,AC17-P10,Plagioclase,Groundmass,66.1,,18.4,0.46,,,BDL,6.1,8.2,,,,,,99.3,0.0,53,47,
+R14AC17,AC17-P11,Plagioclase,Groundmass,66.9,,18.7,0.59,,,BDL,9.4,3.5,,,,,,99.1,0.0,80,20,
+R14AC17,AC17-P12,Plagioclase,Groundmass,67.6,,18.7,0.50,,,BDL,9.5,3.5,,,,,,99.8,0.0,80,20,
+R14AC17,AC17-P13,Plagioclase,Groundmass,66.6,,18.9,0.19,,,0.2,7.3,6.5,,,,,,99.7,1.2,62,37,
+R14AC17,AC17-P14,Plagioclase,Groundmass,66.9,,19.1,0.24,,,0.3,7.0,6.8,,,,,,100.3,1.6,60,38,
+R14AC17,AC17-P15,Plagioclase,Groundmass,66.5,,18.9,0.21,,,0.3,6.8,6.9,,,,,,99.6,1.3,59,40,
+R14AC17,AC17-P16,Plagioclase,Groundmass,67.3,,18.9,0.20,,,0.2,7.1,6.6,,,,,,100.3,1.0,62,37,
+R14AC17,AC17-P17,Plagioclase,Groundmass,66.8,,19.1,0.21,,,0.2,7.2,6.6,,,,,,100.1,1.0,62,37,
+R14AC17,AC17-P18,Plagioclase,Groundmass,67.7,,19.3,0.21,,,0.2,7.4,6.7,,,,,,101.5,1.1,62,37,
+R14AC17,AC17-P19,Plagioclase,Groundmass,66.5,,18.9,0.17,,,0.3,7.0,6.6,,,,,,99.5,1.5,61,37,
+R14AC17,AC17-P20,Plagioclase,Groundmass,66.5,,18.6,0.55,,,0.1,5.7,8.7,,,,,,100.2,0.6,50,50,
+R14AC17,AC17-P21,Plagioclase,Groundmass,66.6,,18.8,0.32,,,0.2,6.1,7.9,,,,,,99.9,1.2,53,45,
+R14AC17,AC17-P22,Plagioclase,Groundmass,66.1,,18.4,0.57,,,0.1,5.8,8.8,,,,,,99.8,0.6,50,50,
+R14AC17,AC17-P23-B1,Plagioclase,Phenocryst Bright Zone 1,66.1,,18.2,0.50,,,BDL,5.7,8.9,,,,,,99.4,0.0,50,50,
+R14AC17,AC17-P23-B2,Plagioclase,Phenocryst Bright Zone 2,65.5,,18.2,0.58,,,BDL,5.7,8.6,,,,,,98.6,0.0,50,50,
+R14AC17,AC17-P23-B3,Plagioclase,Phenocryst Bright Zone 3,66.1,,18.2,0.57,,,BDL,5.7,8.9,,,,,,99.5,0.0,49,51,
+R14AC17,AC17-P23-B4,Plagioclase,Phenocryst Bright Zone 4,66.2,,18.3,0.63,,,BDL,5.8,8.8,,,,,,99.7,0.0,50,50,
+R14AC17,AC17-P23-B5,Plagioclase,Phenocryst Bright Zone 5,66.2,,18.0,0.73,,,BDL,6.2,8.0,,,,,,99.1,0.0,54,46,
+R14AC17,AC17-23-D1,Plagioclase,Phenocryst Dark Zone 1,67.2,,18.8,0.74,,,BDL,9.9,2.8,,,,,,99.4,0.0,84,16,
+R14AC17,AC17-23-D2,Plagioclase,Phenocryst Dark Zone 2,66.9,,18.6,0.69,,,BDL,9.1,4.1,,,,,,99.4,0.0,77,23,
+R14AC17,AC17-23-D3,Plagioclase,Phenocryst Dark Zone 3,67.5,,18.7,0.64,,,BDL,9.3,3.7,,,,,,99.8,0.0,79,21,
+R14AC17,AC17-23-D4,Plagioclase,Phenocryst Dark Zone 4,67.1,,18.7,0.36,,,BDL,9.5,3.7,,,,,,99.4,0.0,79,21,
+R14AC17,AC17-23-D5,Plagioclase,Phenocryst Dark Zone 5,67.0,,18.7,0.37,,,BDL,8.8,4.6,,,,,,99.5,0.0,74,25,
+R14AC17,AC17-P24-B1,Plagioclase,Phenocryst Bright Zone 1,66.6,,18.5,0.65,,,BDL,7.0,7.0,,,,,,99.8,0.0,60,40,
+R14AC17,AC17-P24-B2,Plagioclase,Phenocryst Bright Zone 2,66.8,,18.4,0.66,,,BDL,7.0,6.8,,,,,,99.7,0.0,61,39,
+R14AC17,AC17-P24-B3,Plagioclase,Phenocryst Bright Zone 3,67.1,,18.4,0.57,,,BDL,6.9,7.5,,,,,,100.5,0.0,58,42,
+R14AC17,AC17-P24-B4,Plagioclase,Phenocryst Bright Zone 4,67.3,,18.6,0.61,,,BDL,6.5,7.9,,,,,,100.9,0.0,56,44,
+R14AC17,AC17-P24-B5,Plagioclase,Phenocryst Bright Zone 5,66.6,,18.5,0.57,,,BDL,6.1,8.3,,,,,,100.1,0.0,53,47,
+R14AC17,AC17-P24-D1,Plagioclase,Phenocryst Dark Zone 1,67.3,,18.8,0.42,,,BDL,8.5,5.2,,,,,,100.2,0.0,71,29,
+R14AC17,AC17-P24-D2,Plagioclase,Phenocryst Dark Zone 2,67.5,,18.9,0.39,,,BDL,9.2,4.1,,,,,,100.1,0.0,77,23,
+R14AC17,AC17-P24-D3,Plagioclase,Phenocryst Dark Zone 3,67.6,,18.9,0.38,,,BDL,9.3,3.9,,,,,,100.1,0.0,78,22,
+R14AC17,AC17-P24-D4,Plagioclase,Phenocryst Dark Zone 4,67.5,,18.8,0.36,,,BDL,9.1,3.8,,,,,,99.6,0.0,78,22,
+R14AC17,AC17-P24-D5,Plagioclase,Phenocryst Dark Zone 5,67.1,,19.0,0.41,,,BDL,9.2,4.1,,,,,,99.8,0.0,77,23,
+R14AC17,AC17-P25-B1,Plagioclase,Phenocryst Bright Zone 1,65.4,,18.1,0.71,,,BDL,6.6,7.4,,,,,,98.2,0.0,58,42,
+R14AC17,AC17-P25-B2,Plagioclase,Phenocryst Bright Zone 2,65.4,,18.3,0.67,,,BDL,6.0,8.7,,,,,,99.1,0.0,51,49,
+R14AC17,AC17-P25-B3,Plagioclase,Phenocryst Bright Zone 3,65.2,,18.2,0.67,,,BDL,6.9,6.7,,,,,,97.7,0.0,61,39,
+R14AC17,AC17-P25-B4,Plagioclase,Phenocryst Bright Zone 4,65.9,,18.4,0.42,,,BDL,6.7,7.6,,,,,,99.0,0.0,57,43,
+R14AC17,AC17-P25-B5,Plagioclase,Phenocryst Bright Zone 5,65.3,,18.3,0.51,,,BDL,5.8,8.3,,,,,,98.2,0.0,51,49,
+R14AC17,AC17-P25-D1,Plagioclase,Phenocryst Dark Zone 1,67.1,,19.0,0.39,,,BDL,10.3,3.0,,,,,,99.8,0.0,84,16,
+R14AC17,AC17-P25-D2,Plagioclase,Phenocryst Dark Zone 2,66.8,,18.6,0.43,,,BDL,9.3,3.6,,,,,,98.7,0.0,80,20,
+R14AC17,AC17-P25-D3,Plagioclase,Phenocryst Dark Zone 3,68.3,,19.1,0.41,,,BDL,10.2,2.9,,,,,,100.9,0.0,84,16,
+R14AC17,AC17-P25-D5,Plagioclase,Phenocryst Dark Zone 5,67.1,,18.8,0.41,,,BDL,10.0,3.0,,,,,,99.3,0.0,83,16,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,65.9,,19.0,0.19,,,0.2,6.2,8.1,,,,,,99.6,0.8,53,46,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,64.4,,19.2,0.18,,,0.3,8.3,4.4,,,,,,96.8,1.4,73,25,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,63.8,,19.0,0.15,,,0.2,7.5,6.4,,,,,,97.1,1.1,63,36,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,64.2,,18.9,0.22,,,0.3,7.6,5.8,,,,,,97.0,1.2,66,33,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,63.6,,18.6,0.16,,,0.1,6.4,7.6,,,,,,96.5,0.3,56,44,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,63.9,,18.7,0.22,,,0.1,6.2,8.0,,,,,,97.1,0.5,54,46,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,67.1,,19.7,0.31,,,0.2,7.5,6.1,,,,,,100.9,0.9,65,35,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,67.4,,19.4,0.17,,,0.2,6.3,8.0,,,,,,101.5,1.1,54,45,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,67.4,,19.8,0.25,,,0.6,8.5,4.2,,,,,,100.8,2.6,73,24,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,66.6,,19.8,0.18,,,0.6,8.1,4.5,,,,,,99.8,2.9,71,26,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,65.6,,18.7,0.68,,,0.3,7.7,5.6,,,,,,98.6,1.6,66,32,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,67.5,,19.1,0.20,,,0.2,6.0,8.3,,,,,,101.3,0.9,52,47,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,67.0,,19.4,0.18,,,0.3,6.7,7.0,,,,,,100.6,1.3,58,40,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,67.2,,19.4,0.20,,,0.4,7.2,6.0,,,,,,100.4,1.8,63,35,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,67.2,,19.4,0.16,,,0.4,7.3,6.2,,,,,,100.7,1.7,63,35,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,67.5,,19.3,0.17,,,0.2,6.2,7.9,,,,,,101.3,1.1,54,45,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,67.5,,19.6,0.32,,,0.2,7.9,5.7,,,,,,101.2,0.9,67,32,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,67.4,,19.1,0.36,,,0.1,6.7,7.1,,,,,,100.8,0.5,58,41,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,67.2,,19.2,0.14,,,0.2,6.7,7.0,,,,,,100.4,1.0,59,40,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,67.0,,19.5,0.28,,,0.4,7.8,5.3,,,,,,100.3,1.8,68,30,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,67.7,,19.1,0.46,,,0.1,7.3,6.2,,,,,,100.9,0.5,64,36,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,67.1,,19.3,0.15,,,0.2,7.1,6.9,,,,,,100.8,1.0,61,38,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,66.6,,18.9,0.20,,,0.1,6.2,7.6,,,,,,99.6,0.7,55,44,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,66.7,,19.1,0.14,,,0.2,6.5,7.4,,,,,,100.0,0.8,57,42,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,67.3,,19.2,0.20,,,0.2,7.3,6.6,,,,,,100.8,1.0,62,37,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,66.9,,19.0,0.12,,,0.2,6.8,7.2,,,,,,100.2,1.0,59,40,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,67.0,,18.8,0.28,,,0.1,5.5,8.6,,,,,,100.3,0.7,49,50,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,66.7,,19.5,0.26,,,0.5,8.2,4.3,,,,,,99.5,2.5,73,25,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,66.2,,19.0,0.29,,,0.3,8.0,5.2,,,,,,99.0,1.3,69,29,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,66.3,,19.7,0.26,,,0.4,9.2,3.7,,,,,,99.6,1.8,78,21,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,67.4,,19.5,0.29,,,0.3,8.6,4.7,,,,,,100.8,1.4,73,26,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,66.1,,19.3,0.17,,,0.5,8.7,4.2,,,,,,99.0,2.5,74,24,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,65.6,,19.1,0.21,,,0.4,7.9,5.5,,,,,,98.7,1.9,67,31,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,66.2,,19.4,0.27,,,0.5,8.3,4.3,,,,,,99.0,2.3,73,25,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,66.6,,19.1,0.17,,,0.5,8.8,3.9,,,,,,99.1,2.5,76,22,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,66.2,,19.4,0.29,,,0.5,8.6,4.4,,,,,,99.4,2.5,73,25,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,67.4,,18.7,0.25,,,0.2,7.6,6.1,,,,,,100.3,1.0,65,34,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,67.1,,19.2,0.40,,,0.4,8.1,4.8,,,,,,100.0,2.0,71,28,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,66.4,,19.3,0.21,,,0.5,8.9,4.1,,,,,,99.4,2.5,75,23,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,66.3,,19.3,0.21,,,0.6,8.4,4.1,,,,,,98.9,2.8,73,24,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,66.7,,19.0,0.17,,,0.2,6.3,8.0,,,,,,100.4,1.1,54,45,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,66.3,,19.0,0.25,,,0.2,5.9,8.3,,,,,,100.0,1.2,51,47,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,66.8,,19.1,0.23,,,0.2,6.3,8.1,,,,,,100.7,0.9,54,45,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,66.6,,18.9,0.22,,,0.2,5.9,8.3,,,,,,100.1,0.9,52,47,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,66.5,,18.9,0.20,,,0.2,5.7,8.4,,,,,,99.9,1.1,50,49,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,64.8,,18.8,0.18,,,0.2,5.9,7.7,,,,,,97.6,0.9,54,46,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,64.6,,18.9,0.17,,,0.2,7.3,6.0,,,,,,97.2,1.1,64,35,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,66.4,,19.4,0.28,,,0.2,8.8,4.4,,,,,,99.5,0.9,75,24,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,66.7,,18.9,0.37,,,0.3,7.8,5.2,,,,,,99.3,1.4,69,30,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,66.4,,18.8,0.28,,,0.1,7.3,6.1,,,,,,99.0,0.7,64,35,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,64.8,,18.7,0.23,,,0.1,6.7,7.2,,,,,,97.7,0.7,58,41,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,65.3,,19.4,0.18,,,0.3,9.0,3.8,,,,,,98.0,1.4,77,22,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,64.6,,19.4,0.15,,,0.4,7.9,5.0,,,,,,97.5,2.0,69,29,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,65.1,,19.4,0.20,,,0.5,8.6,4.1,,,,,,97.9,2.3,74,23,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,65.0,,19.2,0.30,,,0.4,7.7,5.3,,,,,,97.9,2.0,67,31,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,65.6,,19.2,0.15,,,0.3,7.2,6.3,,,,,,98.8,1.4,63,36,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,64.9,,18.7,0.12,,,0.2,6.1,7.6,,,,,,97.6,0.8,54,45,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,67.4,,19.1,0.30,,,0.3,7.1,6.3,,,,,,100.5,1.3,62,36,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,66.6,,19.4,0.50,,,0.2,7.5,5.8,,,,,,100.0,0.9,66,33,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,66.3,,19.1,0.18,,,0.1,6.2,8.0,,,,,,99.9,0.3,54,46,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,64.6,,18.7,0.20,,,0.1,6.0,8.5,,,,,,98.1,0.4,52,48,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,64.6,,18.8,0.22,,,0.2,5.6,8.8,,,,,,98.2,0.8,49,50,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,64.6,,18.9,0.18,,,0.1,5.6,8.7,,,,,,98.1,0.6,49,50,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,64.8,,18.9,0.21,,,0.2,6.0,8.2,,,,,,98.3,0.9,52,47,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,65.2,,19.1,0.21,,,0.2,6.0,8.1,,,,,,98.8,1.1,52,47,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,66.2,,19.5,0.33,,,0.3,7.2,5.3,,,,,,98.8,1.4,66,32,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,67.0,,18.9,0.22,,,0.2,6.3,7.2,,,,,,99.8,1.1,56,43,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,65.6,,19.8,0.19,,,0.7,8.8,3.6,,,,,,98.7,3.2,77,20,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,66.3,,18.9,0.16,,,0.2,6.4,7.3,,,,,,99.3,1.1,57,42,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,66.5,,19.3,0.18,,,0.2,6.6,7.5,,,,,,100.3,1.0,57,42,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,64.9,,18.9,0.14,,,0.2,6.4,7.5,,,,,,98.0,0.9,56,43,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,65.0,,19.0,0.13,,,0.2,6.3,7.7,,,,,,98.3,0.8,55,44,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,64.6,,19.0,0.17,,,0.2,6.3,7.6,,,,,,97.9,1.1,55,44,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,64.3,,18.8,0.19,,,0.2,6.2,7.7,,,,,,97.4,0.9,55,45,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,64.4,,19.0,0.18,,,0.2,5.9,8.0,,,,,,97.7,0.9,53,47,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,66.6,,18.8,0.16,,,0.1,7.2,6.1,,,,,,99.0,0.7,64,35,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,63.9,,18.7,0.21,,,0.3,5.8,8.2,,,,,,97.1,1.3,51,48,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,65.3,,19.3,0.18,,,0.5,7.9,5.4,,,,,,98.6,2.4,67,30,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,65.7,,19.1,0.19,,,0.1,7.3,6.6,,,,,,99.0,0.5,62,37,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,66.9,,18.9,0.20,,,0.2,7.4,6.0,,,,,,99.6,0.7,65,35,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,64.0,,18.7,0.19,,,0.1,7.5,6.1,,,,,,96.6,0.7,65,35,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,63.8,,18.8,0.17,,,0.1,7.0,6.9,,,,,,96.8,0.4,61,39,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,63.5,,18.5,0.15,,,0.1,6.6,7.4,,,,,,96.3,0.4,58,42,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,64.3,,18.9,0.18,,,0.2,7.6,6.1,,,,,,97.3,1.0,65,34,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,64.4,,18.7,0.16,,,0.1,7.0,7.2,,,,,,97.6,0.3,59,40,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,67.0,,19.4,0.27,,,0.2,8.1,5.0,,,,,,100.0,1.1,70,29,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,66.1,,18.8,0.23,,,0.2,7.2,6.5,,,,,,99.0,0.7,63,37,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,65.0,,18.8,0.33,,,0.3,8.0,4.4,,,,,,96.8,1.4,72,26,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,57.0,,16.7,8.68,,,1.2,7.2,4.6,,,,,,95.4,6.2,66,28,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,65.7,,18.7,0.19,,,0.2,6.1,8.0,,,,,,98.9,0.8,53,46,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,65.6,,18.9,0.17,,,0.2,6.1,8.2,,,,,,99.2,0.9,53,47,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,66.0,,18.6,0.18,,,0.2,5.9,8.2,,,,,,99.1,0.8,52,48,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,65.3,,19.0,0.22,,,0.3,6.5,7.0,,,,,,98.3,1.4,57,41,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,66.0,,19.0,0.19,,,0.2,6.5,7.4,,,,,,99.3,1.1,56,42,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,66.6,,19.0,0.12,,,0.3,6.5,7.2,,,,,,99.7,1.5,57,41,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,57.5,,17.6,7.79,,,1.1,7.0,4.4,,,,,,95.4,5.9,67,28,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,66.6,,19.4,0.25,,,0.4,7.4,5.7,,,,,,99.8,1.8,65,33,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,65.8,,18.5,0.23,,,0.2,5.9,7.8,,,,,,98.4,0.9,53,46,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,66.1,,19.3,0.23,,,0.5,7.2,6.0,,,,,,99.3,2.4,63,34,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,65.8,,19.0,0.22,,,0.2,6.1,7.6,,,,,,98.9,0.9,55,44,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,65.7,,18.9,0.16,,,0.2,6.1,7.7,,,,,,98.8,1.0,54,45,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,65.3,,18.7,0.15,,,0.2,6.1,7.9,,,,,,98.4,1.0,54,45,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,66.6,,18.9,0.13,,,0.2,6.1,7.9,,,,,,99.8,1.0,53,46,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,66.1,,19.0,0.22,,,0.2,6.1,7.8,,,,,,99.4,1.0,54,45,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,67.3,,18.9,0.13,,,0.2,6.1,7.7,,,,,,100.3,0.7,54,45,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,66.4,,19.5,0.25,,,0.5,7.5,5.6,,,,,,99.8,2.6,65,32,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,66.4,,18.8,0.19,,,0.3,5.8,8.0,,,,,,99.5,1.3,52,47,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,63.6,,18.6,1.25,,,0.4,8.6,4.0,,,,,,96.5,1.9,75,23,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,65.6,,19.0,0.22,,,0.2,6.3,7.3,,,,,,98.6,1.2,56,43,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,64.5,,19.5,0.14,,,0.5,7.7,4.9,,,,,,97.2,2.3,69,29,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,64.6,,18.9,0.19,,,0.2,6.5,7.1,,,,,,97.5,1.2,57,41,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,65.3,,19.2,0.20,,,0.4,7.7,5.4,,,,,,98.2,2.0,67,31,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,63.8,,18.8,0.21,,,0.3,7.1,6.2,,,,,,96.4,1.4,63,36,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,64.7,,18.9,0.21,,,0.4,7.1,6.1,,,,,,97.4,2.1,63,35,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,66.0,,19.0,0.22,,,0.3,7.8,5.1,,,,,,98.4,1.6,69,30,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,67.1,,19.4,0.15,,,0.4,8.1,4.7,,,,,,99.9,1.8,71,27,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,67.0,,19.7,0.36,,,0.4,8.7,4.6,,,,,,100.8,1.9,73,25,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,66.3,,18.9,0.20,,,0.3,7.1,6.6,,,,,,99.4,1.3,61,37,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,66.6,,18.9,0.29,,,0.3,7.1,6.3,,,,,,99.5,1.3,62,37,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,64.5,,18.8,0.23,,,0.2,5.7,7.9,,,,,,97.3,0.9,52,47,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,65.9,,19.1,0.16,,,0.3,6.4,7.3,,,,,,99.2,1.3,56,43,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,65.0,,18.8,0.20,,,0.2,5.8,8.2,,,,,,98.2,0.8,52,48,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,65.7,,18.8,0.20,,,0.1,5.8,8.5,,,,,,99.1,0.5,51,49,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,65.9,,18.8,0.12,,,0.1,5.7,8.7,,,,,,99.3,0.5,50,50,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,67.3,,18.8,0.44,,,0.3,7.4,5.7,,,,,,99.9,1.3,65,33,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,66.8,,19.1,0.30,,,0.1,7.8,5.7,,,,,,99.8,0.5,67,32,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,65.6,,18.5,0.26,,,0.2,7.2,5.6,,,,,,97.4,1.0,65,34,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,66.1,,18.9,0.22,,,0.2,7.2,6.5,,,,,,99.1,1.0,62,37,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,65.9,,19.0,0.26,,,0.4,7.4,5.6,,,,,,98.6,2.1,66,32,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,65.9,,18.7,0.23,,,0.2,6.0,8.2,,,,,,99.2,0.9,52,47,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,65.7,,18.8,0.19,,,0.2,5.6,8.6,,,,,,99.1,0.8,49,50,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,65.3,,18.8,0.19,,,0.2,5.4,9.0,,,,,,98.9,0.8,47,52,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,65.9,,18.9,0.22,,,0.3,6.3,7.4,,,,,,99.0,1.3,56,43,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,65.6,,18.7,0.21,,,0.2,5.7,8.3,,,,,,98.7,0.9,50,49,
+R14AC91,MW3-R1,Plagioclase,Phenocryst Rim,67.1,,19.1,0.17,,,0.2,5.6,8.5,,,,,,100.7,0.8,50,50,
+R14AC91,MW3-R2,Plagioclase,Phenocryst Rim,67.3,,19.0,0.15,,,0.1,6.1,7.8,,,,,,100.5,0.5,54,46,
+R14AC91,MW3-R3,Plagioclase,Phenocryst Rim,66.1,,18.5,0.29,,,0.1,5.9,8.6,,,,,,99.5,0.5,51,49,
+R14AC91,MW3-R4,Plagioclase,Phenocryst Rim,66.0,,18.9,0.22,,,0.2,5.9,7.9,,,,,,99.1,1.1,53,46,
+R14AC91,MW3-R5,Plagioclase,Phenocryst Rim,65.7,,18.9,0.16,,,0.4,6.1,7.5,,,,,,98.8,1.8,54,44,
+R14AC91,MW3-C1,Plagioclase,Phenocryst Core,66.1,,18.7,0.26,,,0.2,5.7,8.4,,,,,,99.4,0.8,50,49,
+R14AC91,MW3-C2,Plagioclase,Phenocryst Core,66.3,,18.7,0.18,,,0.2,6.4,7.5,,,,,,99.3,0.8,56,43,
+R14AC91,MW3-C3,Plagioclase,Phenocryst Core,66.0,,19.1,0.13,,,0.4,6.3,7.2,,,,,,99.1,2.1,56,42,
+R14AC91,MW3-C4,Plagioclase,Phenocryst Core,66.6,,18.9,0.20,,,0.2,5.9,7.9,,,,,,99.7,1.0,52,47,
+R14AC91,MW3-C5,Plagioclase,Phenocryst Core,66.9,,18.8,0.21,,,0.2,6.2,8.3,,,,,,100.6,0.7,53,47,
+R14AC086,R14AC086-PLG1,Plagioclase,Groundmass,64.7,,19.1,BDL,,,0.2,6.9,5.8,,,,,,96.7,1.1,64,35,
+R14AC086,R14AC086-PLG2,Plagioclase,Groundmass,66.5,,19.4,BDL,,,0.4,8.2,4.7,,,,,,99.2,1.8,71,27,
+R14AC086,R14AC086-PLG3,Plagioclase,Groundmass,65.2,,19.4,BDL,,,0.6,6.5,6.9,,,,,,98.6,2.8,57,40,
+R14AC086,R14AC086-PLG4,Plagioclase,Groundmass,66.0,,19.1,BDL,,,0.2,7.5,6.2,,,,,,99.0,0.9,64,35,
+R14AC086,R14AC086-PLG5,Plagioclase,Groundmass,66.7,,19.8,BDL,,,0.5,8.5,4.2,,,,,,99.7,2.2,74,24,
+R14AC086,R14AC086-PLG6,Plagioclase,Groundmass,66.0,,19.2,BDL,,,0.3,7.1,6.4,,,,,,99.0,1.3,62,37,
+R14AC086,R14AC086-PLG7,Plagioclase,Groundmass,66.2,,19.0,BDL,,,0.2,6.3,7.5,,,,,,99.2,0.9,56,43,
+R14AC086,R14AC086-PLG8,Plagioclase,Groundmass,66.3,,19.7,BDL,,,0.6,8.7,3.8,,,,,,99.1,2.7,76,22,
+R14AC086,R14AC086-PLG9,Plagioclase,Groundmass,66.2,,19.2,BDL,,,0.2,7.2,6.6,,,,,,99.4,1.0,62,37,
+R14AC086,R14AC086-PLG10,Plagioclase,Groundmass,66.4,,19.2,BDL,,,0.2,7.8,5.7,,,,,,99.3,0.8,67,32,
+R14AC086,R14AC086-PLG12,Plagioclase,Groundmass,66.7,,19.3,BDL,,,0.3,7.4,6.1,,,,,,99.8,1.4,64,35,
+R14AC086,R14AC086-PLG13,Plagioclase,Groundmass,67.0,,19.5,BDL,,,0.3,8.0,5.0,,,,,,99.8,1.4,70,29,
+R14AC086,R14AC086-PLG14,Plagioclase,Groundmass,65.8,,19.0,BDL,,,0.2,7.1,6.5,,,,,,98.6,1.1,62,37,
+R14AC086,R14AC086-PLG15,Plagioclase,Groundmass,66.7,,19.1,BDL,,,0.1,7.0,6.7,,,,,,99.6,0.5,61,38,
+R14AC086,R14AC086-PLG16,Plagioclase,Groundmass,66.1,,19.2,BDL,,,0.2,7.5,5.8,,,,,,98.8,0.9,66,33,
+R14AC086,R14AC086-PLG17,Plagioclase,Groundmass,65.7,,19.0,BDL,,,0.2,6.6,7.5,,,,,,99.0,0.8,57,42,
+R14AC086,R14AC086-PLG18,Plagioclase,Groundmass,66.5,,19.2,BDL,,,0.1,7.0,6.9,,,,,,99.7,0.7,60,39,
+R14AC086,R14AC086-PLG19,Plagioclase,Groundmass,65.9,,19.0,BDL,,,0.2,6.9,6.7,,,,,,98.7,0.9,61,39,
+R14AC086,R14AC086-PLG20,Plagioclase,Groundmass,65.0,,19.0,BDL,,,0.1,5.6,8.3,,,,,,98.0,0.7,50,49,
+R14AC086,R14AC086-PLG21,Plagioclase,Groundmass,65.6,,19.3,BDL,,,0.3,7.2,6.3,,,,,,98.7,1.4,63,36,
+R14AC086,R14AC086-PLG23,Plagioclase,Groundmass,66.1,,18.9,BDL,,,0.2,7.2,6.3,,,,,,98.7,0.8,63,36,
+R14AC086,R14AC086-PLG24,Plagioclase,Groundmass,66.4,,19.2,BDL,,,0.3,6.6,7.0,,,,,,99.5,1.5,58,40,
+R14AC086,R14AC086-PLG25,Plagioclase,Groundmass,66.2,,19.1,BDL,,,0.2,6.6,7.5,,,,,,99.6,0.7,57,43,
+R14AC086,R14AC086-PLG26,Plagioclase,Groundmass,66.4,,19.1,BDL,,,0.1,6.7,7.3,,,,,,99.6,0.5,58,42,
+R14AC086,R14AC086-PLG27,Plagioclase,Groundmass,66.3,,19.0,BDL,,,0.2,6.9,7.2,,,,,,99.6,0.8,59,40,
+R14AC086,R14AC086-PLG28,Plagioclase,Groundmass,66.7,,19.4,BDL,,,0.3,8.6,4.3,,,,,,99.3,1.5,74,25,
+R14AC086,R14AC086-PLG29,Plagioclase,Groundmass,65.7,,19.6,BDL,,,0.5,7.3,5.8,,,,,,98.9,2.5,64,33,
+R14AC086,R14AC086-PLG30,Plagioclase,Groundmass,66.3,,19.2,BDL,,,0.2,7.2,6.6,,,,,,99.5,0.7,62,37,
+R16DD238,R16DD238-PH-PLAG1,Plagioclase,Phenocryst,67.4,,19.0,0.20,,,0.1,8.9,3.7,,,,,,99.3,0.5,78,21,
+R16DD238,R16DD238-PH-PLAG2,Plagioclase,Phenocryst,68.1,,18.9,0.37,,,0.2,9.8,2.4,,,,,,99.8,0.8,85,14,
+R16DD238,R16DD238-PH-PLAG3,Plagioclase,Phenocryst,67.0,,18.6,0.32,,,BDL,5.8,8.4,,,,,,100.1,0.0,51,49,
+R16DD238,R16DD238-PH-PLAG4,Plagioclase,Phenocryst,67.5,,18.7,0.31,,,0.1,8.8,4.0,,,,,,99.4,0.6,77,23,
+R16DD238,R16DD238-PH-PLAG5,Plagioclase,Phenocryst,67.4,,18.6,0.29,,,0.2,8.1,4.8,,,,,,99.4,0.7,72,28,
+R16DD238,R16DD238-PH-PLAG6,Plagioclase,Phenocryst,67.3,,18.4,0.37,,,0.1,7.3,5.8,,,,,,99.3,0.7,65,34,
+R16DD238,R16DD238-PH-PLAG7,Plagioclase,Phenocryst,67.9,,18.4,0.24,,,0.1,8.2,5.0,,,,,,99.8,0.4,71,29,
+R16DD238,R16DD238-PH-PLAG8,Plagioclase,Phenocryst,67.3,,18.7,0.20,,,0.1,7.8,5.3,,,,,,99.4,0.6,69,31,
+R16DD238,R16DD238-PH-PLAG9,Plagioclase,Phenocryst,68.3,,19.0,0.20,,,0.1,8.9,3.9,,,,,,100.4,0.6,77,22,
+R16DD238,R16DD238-PH-PLAG10,Plagioclase,Phenocryst,68.1,,19.2,0.26,,,0.2,8.8,3.9,,,,,,100.5,0.9,77,22,
+R16DD238,R16DD238-PH-PLAG11,Plagioclase,Phenocryst,68.1,,19.0,0.16,,,0.1,8.2,4.6,,,,,,100.2,0.5,73,27,
+R16DD238,R16DD238-PH-PLAG12,Plagioclase,Phenocryst,67.4,,18.8,0.20,,,BDL,7.4,6.1,,,,,,99.9,0.0,65,35,
+R16DD238,R16DD238-PH-PLAG13,Plagioclase,Phenocryst,67.4,,18.8,0.16,,,0.1,8.4,4.8,,,,,,99.7,0.4,73,27,
+R16DD238,R16DD238-PH-PLAG14C-R-LINE1,Plagioclase,Phenocryst Core to Rim Line 1,67.6,,18.8,0.29,,,0.2,8.5,3.8,,,,,,99.2,1.1,76,23,
+R16DD238,R16DD238-PH-PLAG14C-R-LINE2,Plagioclase,Phenocryst Core to Rim Line 2,67.6,,18.4,0.17,,,0.1,8.0,4.7,,,,,,99.0,0.6,72,27,
+R16DD238,R16DD238-PH-PLAG14C-R-LINE3,Plagioclase,Phenocryst Core to Rim Line 3,66.2,,18.3,0.26,,,0.1,6.2,7.2,,,,,,98.3,0.3,56,43,
+R16DD238,R16DD238-PH-PLAG14C-R-LINE4,Plagioclase,Phenocryst Core to Rim Line 4,67.1,,18.4,0.23,,,0.1,7.1,5.9,,,,,,98.8,0.3,65,35,
+R16DD238,R16DD238-PH-PLAG14C-R-LINE5,Plagioclase,Phenocryst Core to Rim Line 5,67.8,,18.3,0.37,,,BDL,7.6,5.6,,,,,,99.7,0.0,67,33,
+R16DD238,R16DD238-PH-PLAG15C-R-LINE1,Plagioclase,Phenocryst Core to Rim Line 1,66.8,,18.8,0.21,,,0.1,7.5,5.3,,,,,,98.7,0.6,68,32,
+R16DD238,R16DD238-PH-PLAG15C-R-LINE2,Plagioclase,Phenocryst Core to Rim Line 2,66.6,,18.4,0.15,,,0.1,8.6,4.2,,,,,,98.1,0.3,76,24,
+R16DD238,R16DD238-PH-PLAG15C-R-LINE3,Plagioclase,Phenocryst Core to Rim Line 3,67.4,,18.7,0.12,,,0.2,8.1,4.6,,,,,,99.1,0.8,72,27,
+R16DD238,R16DD238-PH-PLAG15C-R-LINE4,Plagioclase,Phenocryst Core to Rim Line 4,67.0,,18.6,0.18,,,0.2,8.3,3.9,,,,,,98.2,0.9,76,23,
+R16DD238,R16DD238-PH-PLAG15C-R-LINE5,Plagioclase,Phenocryst Core to Rim Line 5,67.3,,18.9,0.26,,,0.1,7.5,5.1,,,,,,99.2,0.7,68,31,
+R16DD238,R16DD238-PH-PLAG15C-R-LINE6,Plagioclase,Phenocryst Core to Rim Line 6,67.0,,18.8,0.31,,,0.1,8.5,4.3,,,,,,99.0,0.3,75,25,
+R16DD238,R16DD238-PH-PLAG15C-R-LINE7,Plagioclase,Phenocryst Core to Rim Line 7,66.7,,18.4,0.41,,,BDL,6.2,7.4,,,,,,99.1,0.0,56,44,
+R14DC044,R14DC044-GM-OLIV-1R,Olivine,Groundmass 1 Rim,35.8,,,34.7,,,0.4,,,0.7,28.9,BDL,,,100.5,,,,59
+R14DC044,R14DC044-GM-OLIV1C,Olivine,Groundmass 1 Core,37.7,,,23.9,,,0.2,,,0.3,37.3,0.1,,,99.5,,,,73
+R14DC044,R14DC044-GM-OLIV-2R,Olivine,Groundmass 2 Rim,36.6,,,30.2,,,0.4,,,0.5,32.4,0.1,,,100.2,,,,65
+R14DC044,R14DC044-GM-OLIV-2C,Olivine,Groundmass 2 Core,37.2,,,27.7,,,0.3,,,0.4,35.1,0.1,,,100.8,,,,69
+R14DC044,R14DC044-GM-OLIV3R,Olivine,Groundmass 3 Rim,35.6,,,34.7,,,0.5,,,0.7,28.8,0.1,,,100.4,,,,59
+R14DC044,R14DC044-GM-OLIV4C,Olivine,Groundmass 4 Core,36.7,,,28.4,,,0.3,,,0.5,33.7,0.1,,,99.7,,,,68
+R14DC044,R14DC044-GM-OLIV5R,Olivine,Groundmass 5 Rim,36.6,,,29.7,,,0.3,,,0.5,32.5,BDL,,,99.6,,,,66
+R14DC044,R14DC044-GM-OLIV5C,Olivine,Groundmass 5 Core,37.4,,,27.3,,,0.3,,,0.4,35.5,0.1,,,101.0,,,,70
+R14DC044,R14DC044-GM-OLIV6R,Olivine,Groundmass 6 Rim,36.1,,,31.6,,,0.4,,,0.6,30.6,0.1,,,99.4,,,,63
+R14DC044,R14DC044-GM-OLIV6C,Olivine,Groundmass 6 Core,37.2,,,27.0,,,0.3,,,0.4,34.4,0.1,,,99.4,,,,69
+R14DC044,R14DC044-GM-OLIV7R,Olivine,Groundmass 7 Rim,36.1,,,32.3,,,0.4,,,0.6,30.5,BDL,,,99.9,,,,62
+R14DC044,R14DC044-GM-OLIV7C,Olivine,Groundmass 7 Core,36.4,,,30.4,,,0.3,,,0.5,31.5,BDL,,,99.1,,,,64
+R16DD192,R16DD192-GM-OLIV1,Olivine,Groundmass,36.7,,,27.3,,,0.3,,,0.5,34.3,BDL,,,99.1,,,,69
+R16DD192,R16DD192-GM-OLIV2,Olivine,Groundmass,37.3,,,25.9,,,0.3,,,0.4,35.2,0.1,,,99.2,,,,70
+R16DD192,R16DD192-GM-OLIV3,Olivine,Groundmass,36.8,,,26.7,,,0.3,,,0.5,35.0,0.1,,,99.4,,,,70
+R16DD192,R16DD192-GM-OLIV4,Olivine,Groundmass,37.2,,,26.3,,,0.3,,,0.4,35.0,BDL,,,99.2,,,,70
+R16DD192,R16DD192-GM-OLIV5,Olivine,Groundmass,37.3,,,28.3,,,0.3,,,0.5,34.1,BDL,,,100.5,,,,68
+R16DD192,R16DD192-GM-OLIV6,Olivine,Groundmass,37.0,,,28.4,,,0.3,,,0.5,34.3,0.1,,,100.6,,,,68
+R16DD192,R16DD192-GM-OLIV7,Olivine,Groundmass,37.7,,,26.0,,,0.2,,,0.3,36.1,0.1,,,100.4,,,,71
+R16DD192,R16DD192-GM-OLIV8,Olivine,Groundmass,36.6,,,33.0,,,0.4,,,0.6,31.2,0.1,,,101.9,,,,62
+R16DD192,R16DD192-GM-OLIV9,Olivine,Groundmass,36.7,,,29.3,,,0.3,,,0.4,34.7,0.1,,,101.5,,,,68
+R16DD192,R16DD192-GM-OLIV10,Olivine,Groundmass,36.8,,,27.9,,,0.3,,,0.5,35.3,0.1,,,100.9,,,,69
+R16DD192,R16DD192-GM-OLIV11,Olivine,Groundmass,37.7,,,26.5,,,0.3,,,0.4,35.2,0.1,,,100.2,,,,70
+R16DD192,R16DD192-GM-OLIV12,Olivine,Groundmass,37.5,,,26.7,,,0.3,,,0.4,35.8,0.1,,,100.8,,,,70
+R16DD192,R16DD192-GM-OLIV13,Olivine,Groundmass,37.3,,,25.0,,,0.2,,,0.4,37.4,0.1,,,100.4,,,,72
+R16DD192,R16DD192-GM-OLIV14,Olivine,Groundmass,37.2,,,25.3,,,0.2,,,0.4,37.4,0.1,,,100.6,,,,72
+R16DD192,R16DD192-GM-OLIV15,Olivine,Groundmass,37.6,,,26.7,,,0.2,,,0.4,35.8,0.1,,,100.8,,,,70
+R16DD192,R16DD192-GM-OLIV16,Olivine,Groundmass,35.9,,,33.5,,,0.5,,,0.6,30.8,BDL,,,101.3,,,,62
+R14TS090,R14TS090-GM-OLIV1,Olivine,Groundmass,39.8,,,19.7,,,0.2,,,0.3,40.2,0.2,,,100.4,,,,78
+R14TS090,R14TS090-GM-OLIV2,Olivine,Groundmass,38.1,,,24.7,,,0.3,,,0.4,34.4,0.1,,,98.0,,,,71
+R14TS090,R14TS090-GM-OLIV3,Olivine,Groundmass,37.4,,,23.4,,,5.1,,,0.4,30.7,0.1,,,97.1,,,,70
+R14TS090,R14TS090-GM-OLIV4,Olivine,Groundmass,38.0,,,25.0,,,0.3,,,0.4,34.6,0.2,,,98.5,,,,71
+R14TS090,R14TS090-GM-OLIV5,Olivine,Groundmass,39.0,,,21.2,,,0.2,,,0.3,37.3,0.2,,,98.2,,,,76
+R14TS090,R14TS090-PH-OLIV6C,Olivine,Phenocryst 6 Core,39.4,,,12.6,,,0.3,,,0.2,46.3,0.4,,,99.2,,,,87
+R16DD200,R16DD200-GM-OLIV1,Olivine,Groundmass,38.5,,,25.0,,,0.3,,,0.4,36.2,0.1,,,100.5,,,,72
+R16DD200,R16DD200-GM-OLIV2,Olivine,Groundmass,39.7,,,20.0,,,0.2,,,0.2,40.2,0.2,,,100.5,,,,78
+R16DD200,R16DD200-GM-OLIV3,Olivine,Groundmass,39.5,,,19.4,,,0.2,,,0.2,40.9,0.2,,,100.4,,,,79
+R16DD200,R16DD200-GM-OLIV4,Olivine,Groundmass,38.7,,,23.9,,,0.3,,,0.4,36.2,0.1,,,99.6,,,,73
+R16DD200,R16DD200-GM-OLIV5,Olivine,Groundmass,38.0,,,27.5,,,0.4,,,0.4,33.8,0.1,,,100.2,,,,68
+R16DD200,R16DD200-GM-OLIV6,Olivine,Groundmass,38.8,,,23.2,,,0.3,,,0.3,37.2,0.1,,,99.9,,,,74
+R16DD200,R16DD200-GM-OLIV7,Olivine,Groundmass,38.7,,,22.4,,,0.2,,,0.3,37.5,0.2,,,99.3,,,,75
+R16DD200,R16DD200-GM-OLIV8,Olivine,Groundmass,39.1,,,21.4,,,0.3,,,0.3,39.0,0.2,,,100.3,,,,76
+R16DD200,R16DD200-GM-OLIV9,Olivine,Groundmass,39.2,,,19.9,,,0.2,,,0.3,40.1,0.2,,,99.9,,,,78
+R16DD200,R16DD200-GM-OLIV10,Olivine,Groundmass,38.1,,,27.2,,,0.3,,,0.5,33.9,0.2,,,100.2,,,,69
+R16DD200,R16DD200-GM-OLIV11,Olivine,Groundmass,39.0,,,19.9,,,0.2,,,0.3,40.3,0.2,,,99.9,,,,78
+R16DD200,R16DD200-GM-OLIV12,Olivine,Groundmass,39.0,,,20.7,,,0.2,,,0.3,39.6,0.2,,,100.0,,,,77
+R16DD200,R16DD200-GM-OLIV13,Olivine,Groundmass,38.5,,,20.4,,,0.2,,,0.3,40.4,0.2,,,100.0,,,,78
+R16DD200,R16DD200-GM-OLIV14,Olivine,Groundmass,38.8,,,21.0,,,0.2,,,0.3,39.7,0.2,,,100.2,,,,77
+R16DD200,R16DD200-GM-OLIV15,Olivine,Groundmass,39.1,,,20.1,,,0.2,,,0.3,40.1,0.2,,,100.0,,,,78
+R16DD221,R16DD221-GM-OLIV1,Olivine,Groundmass,37.2,,,24.5,,,0.3,,,0.3,37.5,0.1,,,99.9,,,,73
+R16DD221,R16DD221-GM-OLIV2,Olivine,Groundmass,37.7,,,22.3,,,0.2,,,0.3,39.1,0.2,,,99.8,,,,75
+R16DD221,R16DD221-GM-OLIV3,Olivine,Groundmass,37.7,,,21.8,,,0.2,,,0.3,39.6,0.2,,,99.8,,,,76
+R16DD221,R16DD221-GM-OLIV4,Olivine,Groundmass,37.9,,,21.2,,,0.2,,,0.3,39.2,0.2,,,99.0,,,,77
+R16DD221,R16DD221-GM-OLIV5,Olivine,Groundmass,38.4,,,22.6,,,0.2,,,0.3,38.6,0.2,,,100.3,,,,75
+R16DD221,R16DD221-GM-OLIV6,Olivine,Groundmass,37.6,,,21.8,,,0.2,,,0.3,39.2,0.2,,,99.3,,,,76
+R16DD221,R16DD221-GM-OLIV7,Olivine,Groundmass,37.6,,,22.9,,,0.2,,,0.4,38.1,0.2,,,99.4,,,,75
+R16DD221,R16DD221-GM-OLIV8,Olivine,Groundmass,37.4,,,21.7,,,0.2,,,0.3,39.2,0.2,,,99.0,,,,76
+R16DD221,R16DD221-GM-OLIV9,Olivine,Groundmass,38.1,,,21.9,,,0.2,,,0.3,39.4,0.2,,,100.1,,,,76
+R16DD221,R16DD221-GM-OLIV10,Olivine,Groundmass,38.5,,,22.6,,,0.2,,,0.3,37.9,BDL,,,99.5,,,,75
+R16DD221,R16DD221-GM-OLIV11,Olivine,Groundmass,38.5,,,23.1,,,0.2,,,0.3,38.4,0.1,,,100.6,,,,75
+R16DD221,R16DD221-GM-OLIV12,Olivine,Groundmass,36.5,,,34.6,,,0.5,,,0.6,28.5,0.1,,,100.8,,,,59
+R14TS141,R14TS141-GM-OLIV1,Olivine,Groundmass,37.8,,,24.1,,,0.3,,,0.3,37.6,0.2,,,100.3,,,,73
+R14TS141,R14TS141-GM-OLIV2,Olivine,Groundmass,38.5,,,20.8,,,0.3,,,0.3,40.5,0.2,,,100.6,,,,77
+R14TS141,R14TS141-GM-OLIV3,Olivine,Groundmass,38.6,,,19.8,,,0.3,,,0.3,41.3,0.2,,,100.5,,,,79
+R14TS141,R14TS141-GM-OLIV4,Olivine,Groundmass,38.2,,,23.0,,,0.3,,,0.3,38.2,0.2,,,100.2,,,,74
+R14TS141,R14TS141-GM-OLIV5,Olivine,Groundmass,38.4,,,22.6,,,0.3,,,0.4,39.2,0.2,,,101.1,,,,75
+R14TS141,R14TS141-GM-OLIV6,Olivine,Groundmass,39.2,,,18.7,,,0.3,,,0.2,41.8,0.2,,,100.4,,,,80
+R14TS141,R14TS141-GM-OLIV7,Olivine,Groundmass,38.9,,,18.7,,,0.3,,,0.2,41.7,0.3,,,100.1,,,,80
+R14TS141,R14TS141-GM-OLIV8,Olivine,Groundmass,38.3,,,23.0,,,0.3,,,0.3,38.7,0.2,,,100.8,,,,75
+R14TS141,R14TS141-GM-OLIV9,Olivine,Groundmass,37.8,,,25.2,,,0.4,,,0.4,36.8,0.1,,,100.7,,,,72
+R14TS141,R14TS141-GM-OLIV10,Olivine,Groundmass,38.3,,,25.0,,,0.3,,,0.4,37.0,0.1,,,101.1,,,,72
+R14TS141,R14TS141-GM-OLIV11C,Olivine,Groundmass 20 Core,39.8,,,15.0,,,0.3,,,0.2,44.9,0.3,,,100.5,,,,84
+R14TS141,R14TS141-GM-OLIV11R,Olivine,Groundmass 20 Rim,38.2,,,24.6,,,0.4,,,0.3,37.3,0.1,,,100.9,,,,73
+R14AC102,R14AC102-GM-OLIV1,Olivine,Groundmass,37.9,,,23.5,,,0.3,,,0.4,37.6,0.1,,,99.8,,,,74
+R14AC102,R14AC102-GM-OLIV2,Olivine,Groundmass,38.0,,,20.9,,,0.3,,,0.3,39.8,0.1,,,99.4,,,,77
+R14AC102,R14AC102-GM-OLIV3,Olivine,Groundmass,38.1,,,21.6,,,0.2,,,0.3,39.3,0.1,,,99.6,,,,76
+R14AC102,R14AC102-GM-OLIV4,Olivine,Groundmass,37.7,,,22.6,,,0.2,,,0.4,38.6,0.1,,,99.6,,,,75
+R14AC102,R14AC102-GM-OLIV5,Olivine,Groundmass,37.7,,,22.4,,,0.3,,,0.3,38.5,0.2,,,99.4,,,,75
+R14AC102,R14AC102-GM-OLIV6,Olivine,Groundmass,37.7,,,21.0,,,0.2,,,0.3,39.9,0.1,,,99.2,,,,77
+R14AC102,R14AC102-GM-OLIV7,Olivine,Groundmass,37.8,,,24.0,,,0.3,,,0.4,37.6,0.1,,,100.2,,,,73
+R14AC102,R14AC102-GM-OLIV8,Olivine,Groundmass,38.1,,,21.5,,,0.3,,,0.3,39.4,0.1,,,99.7,,,,76
+R14AC102,R14AC102-GM-OLIV9,Olivine,Groundmass,38.3,,,21.3,,,0.3,,,0.3,39.0,0.1,,,99.3,,,,76
+R14AC102,R14AC102-GM-OLIV10,Olivine,Groundmass,38.4,,,20.7,,,0.2,,,0.3,39.9,0.1,,,99.6,,,,77
+R14AC102,R14AC102-GM-OLIV11,Olivine,Groundmass,36.9,,,31.1,,,0.5,,,0.5,31.2,BDL,,,100.2,,,,64
+R14AC102,R14AC102-GM-OLIV12,Olivine,Groundmass,37.3,,,27.4,,,0.4,,,0.4,34.1,0.1,,,99.7,,,,69
+R14AC102,R14AC102-GM-OLIV13,Olivine,Groundmass,36.9,,,28.6,,,0.5,,,0.4,33.4,0.2,,,100.0,,,,67
+R14AC102,R14AC102-GM-OLIV14,Olivine,Groundmass,37.0,,,27.9,,,0.5,,,0.5,33.8,0.1,,,99.8,,,,68
+R14AC102,R14AC102-GM-OLIV15,Olivine,Groundmass,37.6,,,27.1,,,0.4,,,0.4,34.7,0.1,,,100.3,,,,69
+R14AC102,R14AC102-GM-OLIV16,Olivine,Groundmass,37.5,,,27.7,,,0.4,,,0.4,34.2,0.1,,,100.3,,,,68
+R14AC102,R14AC102-GM-OLIV17,Olivine,Groundmass,37.3,,,29.5,,,0.5,,,0.5,32.6,0.1,,,100.5,,,,66
+R14AC102,R14AC102-GM-OLIV18,Olivine,Groundmass,37.2,,,27.6,,,0.4,,,0.5,34.3,0.1,,,100.1,,,,69
+R14AC102,R14AC102-GM-OLIV19,Olivine,Groundmass,37.3,,,29.0,,,0.5,,,0.5,32.7,0.1,,,100.1,,,,66
+R14AC102,R14AC102-GM-OLIV20,Olivine,Groundmass,37.4,,,28.9,,,0.5,,,0.5,33.0,0.1,,,100.4,,,,67
+R14AC18,MW2-R1,Olivine,Phenocryst Rim,40.2,,,11.6,,,0.3,,,0.1,45.9,0.4,,,98.5,,,,87
+R14AC18,MW2-R2,Olivine,Phenocryst Rim,39.7,,,11.4,,,0.3,,,0.2,45.4,0.4,,,97.4,,,,87
+R14AC18,MW2-R3,Olivine,Phenocryst Rim,38.3,,,17.9,,,0.2,,,0.3,39.7,0.2,,,96.6,,,,80
+R14AC18,MW2-R4,Olivine,Phenocryst Rim,38.9,,,11.8,,,0.3,,,0.2,45.8,0.4,,,97.4,,,,87
+R14AC18,MW2-R5,Olivine,Phenocryst Rim,39.2,,,12.0,,,0.3,,,0.2,46.0,0.4,,,98.1,,,,87
+R14AC18,MW2-C1,Olivine,Phenocryst Core,38.8,,,11.9,,,0.3,,,0.2,46.5,0.3,,,98.0,,,,87
+R14AC18,MW2-C2,Olivine,Phenocryst Core,39.1,,,11.7,,,0.3,,,0.2,46.2,0.3,,,97.8,,,,87
+R14AC18,MW2-C3,Olivine,Phenocryst Core,39.0,,,11.8,,,0.3,,,0.2,46.2,0.4,,,97.9,,,,87
+R14AC18,MW2-C4,Olivine,Phenocryst Core,38.7,,,11.9,,,0.3,,,0.2,46.2,0.3,,,97.6,,,,87
+R14AC18,MW2-C5,Olivine,Phenocryst Core,38.8,,,11.9,,,0.3,,,0.2,46.1,0.3,,,97.6,,,,87
+R14AC18,MW2-R1,Olivine,Phenocryst Rim,39.4,,,11.7,,,0.3,,,0.2,45.1,0.2,,,96.9,,,,87
+R14AC18,MW2-R2,Olivine,Phenocryst Rim,39.7,,,11.6,,,0.3,,,0.2,45.9,0.3,,,98.0,,,,87
+R14AC18,MW2-R3,Olivine,Phenocryst Rim,38.8,,,12.1,,,0.3,,,0.2,46.1,0.2,,,97.7,,,,87
+R14AC18,MW2-R4,Olivine,Phenocryst Rim,38.2,,,11.8,,,0.3,,,0.1,46.2,0.3,,,96.9,,,,87
+R14AC18,MW2-C1,Olivine,Phenocryst Core,38.5,,,12.0,,,0.3,,,0.2,46.2,0.3,,,97.5,,,,87
+R14AC18,MW2-C2,Olivine,Phenocryst Core,38.5,,,11.9,,,0.3,,,0.2,46.7,0.4,,,98.0,,,,87
+R14AC18,MW2-C3,Olivine,Phenocryst Core,38.4,,,11.6,,,0.3,,,0.2,46.6,0.3,,,97.4,,,,88
+R14AC18,MW2-C4,Olivine,Phenocryst Core,38.7,,,11.9,,,0.3,,,0.2,46.6,0.3,,,98.0,,,,87
+R14AC18,MW2-C5,Olivine,Phenocryst Core,38.8,,,11.5,,,0.3,,,0.2,46.5,0.3,,,97.6,,,,88
+R14AC18,MW2-R1,Olivine,Phenocryst Rim,38.8,,,14.6,,,0.2,,,0.2,44.4,0.2,,,98.4,,,,84
+R14AC18,MW2-R2,Olivine,Phenocryst Rim,38.8,,,15.8,,,0.2,,,0.2,42.7,0.2,,,97.9,,,,83
+R14AC18,MW2-R3,Olivine,Phenocryst Rim,38.9,,,14.5,,,0.3,,,0.2,42.3,0.1,,,96.3,,,,84
+R14AC18,MW2-R4,Olivine,Phenocryst Rim,38.1,,,16.1,,,0.2,,,0.2,42.7,0.2,,,97.5,,,,82
+R14AC18,MW2-R5,Olivine,Phenocryst Rim,38.6,,,15.6,,,0.2,,,0.2,42.8,0.1,,,97.5,,,,83
+R14AC18,MW2-C1,Olivine,Phenocryst Core,38.7,,,16.3,,,0.2,,,0.2,43.2,0.1,,,98.7,,,,82
+R14AC18,MW2-C2,Olivine,Phenocryst Core,38.2,,,16.8,,,0.2,,,0.2,43.2,0.1,,,98.7,,,,82
+R14AC18,MW2-C3,Olivine,Phenocryst Core,37.8,,,16.3,,,0.2,,,0.2,43.0,0.2,,,97.7,,,,82
+R14AC18,MW2-C4,Olivine,Phenocryst Core,38.0,,,16.4,,,0.2,,,0.2,43.1,0.1,,,98.0,,,,82
+R14AC18,MW2-C5,Olivine,Phenocryst Core,38.1,,,16.6,,,0.2,,,0.3,43.0,0.2,,,98.4,,,,82
+R14AC18,MW2-R1,Olivine,Phenocryst Rim,39.2,,,12.1,,,0.3,,,0.2,45.7,0.3,,,97.8,,,,87
+R14AC18,MW2-R2,Olivine,Phenocryst Rim,39.4,,,11.8,,,0.3,,,0.2,45.5,0.3,,,97.5,,,,87
+R14AC18,MW2-R3,Olivine,Phenocryst Rim,39.3,,,12.9,,,0.3,,,0.2,45.6,0.3,,,98.6,,,,86
+R14AC18,MW2-R4,Olivine,Phenocryst Rim,39.2,,,12.0,,,0.3,,,0.2,46.5,0.4,,,98.6,,,,87
+R14AC18,MW2-R5,Olivine,Phenocryst Rim,39.8,,,11.5,,,0.2,,,0.2,46.4,0.4,,,98.5,,,,88
+R14AC18,MW2-C1,Olivine,Phenocryst Core,39.5,,,11.6,,,0.3,,,0.2,46.6,0.3,,,98.5,,,,88
+R14AC18,MW2-C2,Olivine,Phenocryst Core,39.4,,,11.4,,,0.3,,,0.2,46.6,0.3,,,98.2,,,,88
+R14AC18,MW2-C3,Olivine,Phenocryst Core,40.2,,,11.9,,,0.3,,,0.1,47.2,0.4,,,100.1,,,,88
+R14AC18,MW2-C4,Olivine,Phenocryst Core,39.9,,,11.6,,,0.3,,,0.2,46.5,0.3,,,98.8,,,,88
+R14AC18,MW2-C5,Olivine,Phenocryst Core,39.6,,,11.8,,,0.2,,,0.2,46.5,0.4,,,98.7,,,,87
+R14AC18,MW2-R1,Olivine,Phenocryst Rim,40.1,,,15.2,,,0.3,,,0.2,43.7,0.2,,,99.7,,,,83
+R14AC18,MW2-R2,Olivine,Phenocryst Rim,39.8,,,11.8,,,0.3,,,0.1,45.4,0.3,,,97.7,,,,87
+R14AC18,MW2-R3,Olivine,Phenocryst Rim,39.6,,,12.2,,,0.3,,,0.2,45.9,0.3,,,98.5,,,,87
+R14AC18,MW2-R4,Olivine,Phenocryst Rim,39.2,,,12.0,,,0.3,,,0.2,46.3,0.4,,,98.4,,,,87
+R14AC18,MW2-R5,Olivine,Phenocryst Rim,39.8,,,12.3,,,0.3,,,0.2,46.9,0.3,,,99.8,,,,87
+R14AC18,MW2-C1,Olivine,Phenocryst Core,39.5,,,12.4,,,0.3,,,0.2,46.9,0.3,,,99.6,,,,87
+R14AC18,MW2-C2,Olivine,Phenocryst Core,39.0,,,12.5,,,0.3,,,0.2,46.8,0.3,,,99.1,,,,87
+R14AC18,MW2-C3,Olivine,Phenocryst Core,39.1,,,12.4,,,0.3,,,0.2,46.8,0.3,,,99.1,,,,87
+R14AC18,MW2-C4,Olivine,Phenocryst Core,38.9,,,12.4,,,0.3,,,0.2,46.8,0.3,,,98.9,,,,87
+R14AC18,MW2-C5,Olivine,Phenocryst Core,38.7,,,11.8,,,0.3,,,0.2,46.3,0.3,,,97.6,,,,87
+R14AC18,MW2-R1,Olivine,Phenocryst Rim,39.7,,,14.2,,,0.3,,,0.2,43.6,0.2,,,98.2,,,,84
+R14AC18,MW2-R2,Olivine,Phenocryst Rim,39.6,,,14.9,,,0.3,,,0.2,43.2,0.2,,,98.4,,,,84
+R14AC18,MW2-R3,Olivine,Phenocryst Rim,39.5,,,15.4,,,0.3,,,0.2,43.4,0.3,,,99.1,,,,83
+R14AC18,MW2-R4,Olivine,Phenocryst Rim,39.5,,,14.6,,,0.3,,,0.2,44.0,0.2,,,98.8,,,,84
+R14AC18,MW2-R5,Olivine,Phenocryst Rim,39.3,,,17.1,,,0.2,,,0.3,42.1,0.2,,,99.2,,,,81
+R14AC18,MW2-C1,Olivine,Phenocryst Core,39.7,,,14.9,,,0.3,,,0.2,44.5,0.2,,,99.8,,,,84
+R14AC18,MW2-C2,Olivine,Phenocryst Core,39.4,,,15.0,,,0.3,,,0.2,44.6,0.3,,,99.8,,,,84
+R14AC18,MW2-C3,Olivine,Phenocryst Core,39.6,,,14.6,,,0.3,,,0.2,44.2,0.2,,,99.1,,,,84
+R14AC18,MW2-C4,Olivine,Phenocryst Core,39.1,,,14.3,,,0.3,,,0.2,44.5,0.3,,,98.7,,,,85
+R14AC18,MW2-C5,Olivine,Phenocryst Core,38.3,,,14.7,,,0.3,,,0.2,44.5,0.2,,,98.2,,,,84
+R14AC18,MW2-R1,Olivine,Phenocryst Rim,38.5,,,17.9,,,0.2,,,0.3,41.4,0.3,,,98.6,,,,80
+R14AC18,MW2-R2,Olivine,Phenocryst Rim,40.1,,,11.9,,,0.3,,,0.2,45.1,0.3,,,97.9,,,,87
+R14AC18,MW2-R3,Olivine,Phenocryst Rim,38.7,,,19.6,,,0.3,,,0.3,39.4,0.2,,,98.5,,,,78
+R14AC18,MW2-R4,Olivine,Phenocryst Rim,39.2,,,13.1,,,0.3,,,0.2,43.9,0.2,,,96.9,,,,86
+R14AC18,MW2-R5,Olivine,Phenocryst Rim,39.6,,,12.9,,,0.3,,,0.2,45.1,0.3,,,98.4,,,,86
+R14AC18,MW2-C1,Olivine,Phenocryst Core,39.6,,,12.2,,,0.3,,,0.2,45.7,0.3,,,98.3,,,,87
+R14AC18,MW2-C2,Olivine,Phenocryst Core,39.8,,,12.3,,,0.3,,,0.2,45.6,0.3,,,98.5,,,,87
+R14AC18,MW2-C3,Olivine,Phenocryst Core,40.0,,,12.0,,,0.3,,,0.2,45.4,0.2,,,98.1,,,,87
+R14AC18,MW2-C4,Olivine,Phenocryst Core,39.9,,,12.3,,,0.3,,,0.2,45.5,0.3,,,98.5,,,,87
+R14AC18,MW2-C5,Olivine,Phenocryst Core,39.8,,,12.4,,,0.3,,,0.2,45.5,0.2,,,98.4,,,,87
+R14AC18,MW2-R1,Olivine,Phenocryst Rim,39.2,,,13.0,,,0.3,,,0.2,45.9,0.2,,,98.8,,,,86
+R14AC18,MW2-R2,Olivine,Phenocryst Rim,37.5,,,20.0,,,0.2,,,0.3,39.7,0.1,,,97.8,,,,78
+R14AC18,MW2-R3,Olivine,Phenocryst Rim,38.4,,,13.2,,,0.3,,,0.3,45.9,0.3,,,98.4,,,,86
+R14AC18,MW2-R4,Olivine,Phenocryst Rim,38.0,,,15.2,,,0.2,,,0.3,44.0,0.2,,,97.9,,,,84
+R14AC18,MW2-R5,Olivine,Phenocryst Rim,38.4,,,15.9,,,0.3,,,0.3,43.7,0.3,,,98.9,,,,83
+R14AC18,MW2-C1,Olivine,Phenocryst Core,38.2,,,12.4,,,0.3,,,0.2,47.3,0.4,,,98.8,,,,87
+R14AC18,MW2-C2,Olivine,Phenocryst Core,38.1,,,12.4,,,0.3,,,0.2,47.0,0.3,,,98.3,,,,87
+R14AC18,MW2-C3,Olivine,Phenocryst Core,39.1,,,12.4,,,0.2,,,0.2,46.9,0.3,,,99.1,,,,87
+R14AC18,MW2-C4,Olivine,Phenocryst Core,38.6,,,12.5,,,0.3,,,0.2,46.7,0.3,,,98.6,,,,87
+R14AC18,MW2-C5,Olivine,Phenocryst Core,38.6,,,12.2,,,0.3,,,0.2,46.8,0.4,,,98.5,,,,87
+R14AC18,MW2-R1,Olivine,Phenocryst Rim,39.5,,,12.3,,,0.3,,,0.2,45.6,0.3,,,98.2,,,,87
+R14AC18,MW2-R2,Olivine,Phenocryst Rim,39.6,,,12.3,,,0.3,,,0.2,45.1,0.3,,,97.8,,,,87
+R14AC18,MW2-R3,Olivine,Phenocryst Rim,39.3,,,12.6,,,0.3,,,0.2,45.9,0.2,,,98.5,,,,86
+R14AC18,MW2-R4,Olivine,Phenocryst Rim,38.9,,,12.5,,,0.3,,,0.2,47.0,0.2,,,99.1,,,,87
+R14AC18,MW2-R5,Olivine,Phenocryst Rim,38.7,,,12.3,,,0.3,,,0.2,47.2,0.3,,,99.0,,,,87
+R14AC18,MW2-C1,Olivine,Phenocryst Core,38.8,,,12.2,,,0.3,,,0.2,46.5,0.2,,,98.2,,,,87
+R14AC18,MW2-C2,Olivine,Phenocryst Core,38.6,,,12.3,,,0.3,,,0.2,46.8,0.2,,,98.4,,,,87
+R14AC18,MW2-C3,Olivine,Phenocryst Core,38.4,,,11.9,,,0.3,,,0.2,46.3,0.2,,,97.3,,,,87
+R14AC18,MW2-C4,Olivine,Phenocryst Core,38.7,,,12.4,,,0.3,,,0.2,46.7,0.3,,,98.6,,,,87
+R14AC18,MW2-C5,Olivine,Phenocryst Core,39.1,,,12.4,,,0.3,,,0.2,46.4,0.3,,,98.7,,,,87
+R14AC18,MW2-R1,Olivine,Phenocryst Rim,39.6,,,14.6,,,0.2,,,0.2,44.4,0.2,,,99.2,,,,84
+R14AC18,MW2-R2,Olivine,Phenocryst Rim,40.2,,,14.5,,,0.3,,,0.2,43.3,0.2,,,98.7,,,,84
+R14AC18,MW2-R3,Olivine,Phenocryst Rim,39.3,,,16.0,,,0.2,,,0.2,41.4,0.1,,,97.2,,,,82
+R14AC18,MW2-R4,Olivine,Phenocryst Rim,39.1,,,14.9,,,0.3,,,0.2,42.2,0.2,,,96.9,,,,83
+R14AC18,MW2-R5,Olivine,Phenocryst Rim,38.5,,,19.8,,,0.3,,,0.3,39.7,0.2,,,98.8,,,,78
+R14AC18,MW2-C1,Olivine,Phenocryst Core,38.9,,,16.4,,,0.2,,,0.2,42.4,0.2,,,98.3,,,,82
+R14AC18,MW2-C2,Olivine,Phenocryst Core,38.8,,,17.0,,,0.2,,,0.3,42.4,0.2,,,98.9,,,,81
+R14AC18,MW2-C3,Olivine,Phenocryst Core,38.8,,,16.5,,,0.2,,,0.3,42.6,0.2,,,98.6,,,,82
+R14AC18,MW2-C4,Olivine,Phenocryst Core,38.5,,,16.5,,,0.2,,,0.3,42.3,0.2,,,98.0,,,,82
+R14AC18,MW2-C5,Olivine,Phenocryst Core,38.8,,,16.4,,,0.2,,,0.2,42.6,0.2,,,98.4,,,,82
+R14AC18,MW2-R1,Olivine,Phenocryst Rim,39.3,,,21.1,,,0.3,,,0.4,38.6,0.2,,,99.9,,,,76
+R14AC18,MW2-R2,Olivine,Phenocryst Rim,40.0,,,14.7,,,0.3,,,0.2,42.5,0.3,,,98.0,,,,84
+R14AC18,MW2-R3,Olivine,Phenocryst Rim,38.6,,,19.2,,,0.3,,,0.3,38.3,0.3,,,97.0,,,,78
+R14AC18,MW2-R4,Olivine,Phenocryst Rim,39.4,,,14.8,,,0.3,,,0.2,42.9,0.3,,,97.9,,,,84
+R14AC18,MW2-R5,Olivine,Phenocryst Rim,39.2,,,18.7,,,0.3,,,0.4,40.5,0.2,,,99.3,,,,79
+R14AC18,MW2-C1,Olivine,Phenocryst Core,38.8,,,15.0,,,0.3,,,0.2,44.1,0.2,,,98.6,,,,84
+R14AC18,MW2-C2,Olivine,Phenocryst Core,39.1,,,14.8,,,0.3,,,0.2,43.9,0.1,,,98.4,,,,84
+R14AC18,MW2-C3,Olivine,Phenocryst Core,38.8,,,15.1,,,0.3,,,0.3,43.5,0.2,,,98.2,,,,83
+R14AC18,MW2-C4,Olivine,Phenocryst Core,39.5,,,14.9,,,0.3,,,0.3,44.1,0.1,,,99.2,,,,84
+R14AC18,MW2-C5,Olivine,Phenocryst Core,39.4,,,15.1,,,0.3,,,0.2,43.5,0.2,,,98.7,,,,84
+R14AC18,MW2-R1,Olivine,Phenocryst Rim,40.7,,,12.8,,,0.3,,,0.2,45.0,0.4,,,99.4,,,,86
+R14AC18,MW2-R2,Olivine,Phenocryst Rim,41.4,,,12.0,,,0.3,,,0.2,45.0,0.3,,,99.2,,,,87
+R14AC18,MW2-R3,Olivine,Phenocryst Rim,38.4,,,24.5,,,0.3,,,0.4,34.7,0.1,,,98.4,,,,71
+R14AC18,MW2-R4,Olivine,Phenocryst Rim,40.1,,,11.9,,,0.3,,,0.2,45.0,0.4,,,97.9,,,,87
+R14AC18,MW2-R5,Olivine,Phenocryst Rim,40.3,,,11.9,,,0.3,,,0.2,45.5,0.3,,,98.5,,,,87
+R14AC18,MW2-C1,Olivine,Phenocryst Core,39.9,,,11.7,,,0.3,,,0.2,45.9,0.4,,,98.4,,,,87
+R14AC18,MW2-C2,Olivine,Phenocryst Core,39.8,,,11.6,,,0.3,,,0.2,45.7,0.4,,,98.0,,,,87
+R14AC18,MW2-C3,Olivine,Phenocryst Core,39.9,,,12.0,,,0.2,,,0.2,46.1,0.4,,,98.8,,,,87
+R14AC18,MW2-C4,Olivine,Phenocryst Core,39.5,,,11.6,,,0.3,,,0.2,45.7,0.4,,,97.7,,,,87
+R14AC18,MW2-C5,Olivine,Phenocryst Core,40.1,,,11.7,,,0.3,,,0.2,45.7,0.4,,,98.4,,,,87
+R14AC101,R14AC101-GM-OLIV1,Olivine,Groundmass,35.6,,,37.9,,,0.4,,,0.8,26.7,BDL,,,101.4,,,,55
+R14AC101,R14AC101-GM-OLIV2,Olivine,Groundmass,34.6,,,40.4,,,0.5,,,0.9,24.1,BDL,,,100.5,,,,51
+R14AC101,R14AC101-GM-OLIV3,Olivine,Groundmass,36.7,,,29.9,,,0.2,,,0.5,33.2,0.1,,,100.6,,,,66
+R14AC101,R14AC101-GM-OLIV4,Olivine,Groundmass,35.9,,,35.3,,,0.4,,,0.8,28.5,0.1,,,101.0,,,,58
+R14AC101,R14AC101-GM-OLIV5,Olivine,Groundmass,36.1,,,33.7,,,0.3,,,0.6,29.8,0.1,,,100.6,,,,61
+R14AC101,R14AC101-GM-OLIV6,Olivine,Groundmass,36.1,,,34.2,,,0.4,,,0.7,29.1,0.1,,,100.6,,,,60
+R14AC101,R14AC101-GM-OLIV7,Olivine,Groundmass,35.8,,,32.4,,,0.3,,,0.6,30.7,0.1,,,99.9,,,,62
+R14AC101,R14AC101-GM-OLIV8,Olivine,Groundmass,35.4,,,36.2,,,0.4,,,0.8,27.0,0.1,,,99.9,,,,57
+R14AC101,R14AC101-GM-OLIV9,Olivine,Groundmass,36.4,,,32.9,,,0.3,,,0.6,30.7,0.1,,,101.0,,,,62
+R14AC101,R14AC101-GM-OLIV10,Olivine,Groundmass,35.6,,,37.0,,,0.4,,,0.8,27.0,BDL,,,100.8,,,,56
+R14AC101,R14AC101-GM-OLIV11,Olivine,Groundmass,36.4,,,33.8,,,0.3,,,0.6,29.8,BDL,,,100.9,,,,61
+R14AC101,R14AC101-GM-OLIV12,Olivine,Groundmass,35.9,,,36.4,,,0.4,,,0.8,27.0,BDL,,,100.5,,,,56
+R16MS092,R16MS092-GM-OLIV1,Olivine,Groundmass,39.1,,,20.1,,,0.3,,,0.3,39.7,0.1,,,99.6,,,,78
+R16MS092,R16MS092-GM-OLIV2,Olivine,Groundmass,38.1,,,27.4,,,0.4,,,0.5,35.1,0.1,,,101.6,,,,69
+R16MS092,R16MS092-GM-OLIV3,Olivine,Groundmass,39.0,,,21.7,,,0.2,,,0.3,39.7,0.1,,,101.0,,,,76
+R16MS092,R16MS092-GM-OLIV4,Olivine,Groundmass,37.5,,,27.8,,,0.5,,,0.5,33.9,0.1,,,100.3,,,,68
+R16MS092,R16MS092-GM-OLIV5,Olivine,Groundmass,38.6,,,27.1,,,0.4,,,0.4,36.0,BDL,,,102.5,,,,70
+R16MS092,R16MS092-GM-OLIV6,Olivine,Groundmass,37.4,,,28.2,,,0.4,,,0.4,32.9,0.1,,,99.4,,,,67
+R16MS092,R16MS092-GM-OLIV7,Olivine,Groundmass,37.6,,,25.3,,,0.4,,,0.4,34.7,0.1,,,98.5,,,,71
+R16MS092,R16MS092-GM-OLIV8,Olivine,Groundmass,37.4,,,28.0,,,0.5,,,0.4,33.2,0.1,,,99.6,,,,68
+R16MS092,R16MS092-GM-OLIV9,Olivine,Groundmass,38.0,,,25.1,,,0.3,,,0.3,35.8,0.1,,,99.6,,,,72
+R16MS092,R16MS092-GM-OLIV10,Olivine,Groundmass,37.8,,,20.4,,,1.2,,,0.3,37.7,0.1,,,97.5,,,,76
+R16MS094,R16MS094-GM-OLIV1,Olivine,Groundmass,38.2,,,25.4,,,0.3,,,0.4,36.3,0.1,,,100.7,,,,72
+R16MS094,R16MS094-GM-OLIV2,Olivine,Groundmass,38.1,,,25.3,,,0.3,,,0.4,35.7,0.1,,,99.9,,,,71
+R16MS094,R16MS094-GM-OLIV3,Olivine,Groundmass,38.7,,,21.7,,,0.2,,,0.3,38.9,0.1,,,99.9,,,,76
+R16MS094,R16MS094-GM-OLIV4,Olivine,Groundmass,38.9,,,21.7,,,0.2,,,0.3,39.4,0.1,,,100.6,,,,76
+R16MS094,R16MS094-GM-OLIV5,Olivine,Groundmass,38.6,,,23.2,,,0.2,,,0.4,38.4,0.2,,,101.0,,,,74
+R16MS094,R16MS094-GM-OLIV6,Olivine,Groundmass,38.8,,,20.8,,,0.3,,,0.3,38.8,0.1,,,99.1,,,,77
+R16MS095,R16MS095-PH-OLIV1,Olivine,Phenocryst,36.8,,,32.9,,,0.2,,,0.6,30.1,0.1,,,100.7,,,,62
+R16MS095,R16MS095-GM-OLIV2,Olivine,Groundmass,39.4,,,17.8,,,0.3,,,0.4,39.9,0.1,,,97.9,,,,80
+R16MS095,R16MS095-GM-OLIV3,Olivine,Groundmass,37.6,,,26.7,,,0.3,,,0.5,31.5,BDL,,,96.6,,,,67
+R16MS095,R16MS095-GM-OLIV4,Olivine,Groundmass,38.9,,,19.9,,,0.3,,,0.3,38.1,0.1,,,97.6,,,,77
+R16MS095,R16MS095-GM-OLIV5,Olivine,Groundmass,38.7,,,22.7,,,0.3,,,0.3,38.2,0.1,,,100.3,,,,75
+R16MS095,R16MS095-GM-OLIV6C,Olivine,Groundmass Core,38.9,,,22.5,,,0.2,,,0.3,38.5,0.1,,,100.5,,,,75
+R16MS095,R16MS095-GM-OLIV6R,Olivine,Groundmass Rim,38.8,,,24.3,,,0.3,,,0.4,37.1,0.1,,,101.0,,,,73
+R16MS095,R16MS095-GM-OLIV7,Olivine,Groundmass,37.6,,,29.8,,,0.3,,,0.5,33.0,0.1,,,101.3,,,,66
+R16MS095,R16MS095-GM-OLIV8,Olivine,Groundmass,37.5,,,30.3,,,0.3,,,0.5,32.2,0.1,,,100.9,,,,65
+R16MS095,R16MS095-GM-OLIV9,Olivine,Groundmass,37.4,,,31.0,,,0.3,,,0.6,31.1,0.1,,,100.5,,,,64
+R16MS095,R16MS095-GM-OLIV10,Olivine,Groundmass,37.6,,,28.0,,,0.3,,,0.6,33.0,0.1,,,99.6,,,,67
+R16MS095,R16MS095-GM-OLIV11,Olivine,Groundmass,37.6,,,30.0,,,0.3,,,0.5,32.8,BDL,,,101.2,,,,66
+R16MS095,R16MS095-GM-OLIV12,Olivine,Groundmass,38.2,,,27.1,,,0.3,,,0.5,34.9,BDL,,,101.0,,,,69
+R16MS095,R16MS095-GM-OLIV13,Olivine,Groundmass,37.7,,,27.6,,,0.3,,,0.5,33.7,BDL,,,99.8,,,,68
+R14AC21,R14AC21-O1-R1,Olivine,Phenocryst 1 - Rim 1,34.2,,,42.7,,,0.4,,,1.4,21.6,BDL,,,100.3,,,,47
+R14AC21,R14AC21-O1-R2,Olivine,Phenocryst 1 - Rim 2,33.9,,,41.8,,,0.3,,,1.3,21.2,BDL,,,98.5,,,,47
+R14AC21,R14AC21-O1-R3,Olivine,Phenocryst 1 - Rim 3,34.2,,,41.3,,,0.4,,,1.2,22.1,0.1,,,99.3,,,,48
+R14AC21,R14AC21-O1-R4,Olivine,Phenocryst 1 - Rim 4,34.4,,,41.2,,,0.3,,,1.2,22.8,BDL,,,99.9,,,,49
+R14AC21,R14AC21-O1-R5,Olivine,Phenocryst 1 - Rim 5,34.4,,,41.2,,,0.3,,,1.3,22.6,BDL,,,99.8,,,,49
+R14AC21,R14AC21-O1-R6,Olivine,Phenocryst 1 - Rim 6,34.1,,,41.3,,,0.4,,,1.2,22.6,BDL,,,99.6,,,,49
+R14AC21,R14AC21-O1-C2,Olivine,Phenocryst 1 - Core 2,36.0,,,29.7,,,0.2,,,0.6,31.5,BDL,,,98.0,,,,65
+R14AC21,R14AC21-O1-C3,Olivine,Phenocryst 1 - Core 3,36.1,,,33.0,,,0.2,,,0.7,30.7,BDL,,,100.7,,,,62
+R14AC21,R14AC21-O2-R1,Olivine,Phenocryst 2 - Rim 1,33.7,,,42.9,,,0.5,,,1.4,20.5,BDL,,,99.0,,,,45
+R14AC21,R14AC21-O2-R2,Olivine,Phenocryst 2 - Rim 2,33.4,,,44.2,,,0.5,,,1.5,19.7,0.1,,,99.4,,,,43
+R14AC21,R14AC21-O2-R3,Olivine,Phenocryst 2 - Rim 3,33.6,,,43.0,,,0.4,,,1.5,20.3,BDL,,,98.8,,,,45
+R14AC21,R14AC21-O2-R4,Olivine,Phenocryst 2 - Rim 4,33.8,,,42.6,,,0.5,,,1.5,20.3,BDL,,,98.7,,,,45
+R14AC21,R14AC21-O2-R5,Olivine,Phenocryst 2 - Rim 5,34.2,,,40.3,,,0.4,,,1.4,22.1,0.1,,,98.5,,,,49
+R14AC21,R14AC21-O2-C1,Olivine,Phenocryst 2 - Core 1,34.3,,,39.2,,,0.3,,,1.1,23.9,BDL,,,98.8,,,,51
+R14AC21,R14AC21-O2-C2,Olivine,Phenocryst 2 - Core 2,34.4,,,41.2,,,0.3,,,1.1,23.2,BDL,,,100.2,,,,49
+R14AC21,R14AC21-O2-C3,Olivine,Phenocryst 2 - Core 3,34.1,,,41.1,,,0.3,,,1.1,22.7,BDL,,,99.3,,,,49
+R14AC21,R14AC21-O2-C4,Olivine,Phenocryst 2 - Core 4,34.2,,,40.4,,,0.3,,,1.2,21.9,BDL,,,98.0,,,,48
+R14AC21,R14AC21-O3-R1,Olivine,Phenocryst 3 - Rim 1,33.8,,,44.8,,,0.4,,,2.0,18.9,BDL,,,99.9,,,,42
+R14AC21,R14AC21-O3-R2,Olivine,Phenocryst 3 - Rim 2,33.9,,,42.9,,,0.6,,,1.5,20.0,BDL,,,98.9,,,,44
+R14AC21,R14AC21-O3-R3,Olivine,Phenocryst 3 - Rim 3,34.3,,,43.3,,,0.5,,,1.4,21.0,BDL,,,100.5,,,,46
+R14AC21,R14AC21-O3-C1,Olivine,Phenocryst 3 - Core 1,34.8,,,41.6,,,0.3,,,1.1,23.6,0.1,,,101.5,,,,50
+R14AC21,R14AC21-O3-C2,Olivine,Phenocryst 3 - Core 2,34.9,,,40.4,,,0.4,,,1.0,23.9,BDL,,,100.6,,,,51
+R14AC21,R14AC21-O3-C3,Olivine,Phenocryst 3 - Core 3,34.6,,,40.8,,,0.3,,,1.0,23.2,BDL,,,99.9,,,,50
+R14AC20,MW4-R1,Olivine,Phenocryst Rim,35.3,,,34.0,,,0.3,,,0.9,28.4,0.1,,,99.0,,,,59
+R14AC20,MW4-R2,Olivine,Phenocryst Rim,36.7,,,25.3,,,0.2,,,0.4,35.9,0.1,,,98.6,,,,71
+R14AC20,MW4-R3,Olivine,Phenocryst Rim,35.7,,,29.7,,,0.2,,,0.6,31.9,BDL,,,98.1,,,,65
+R14AC20,MW4-R4,Olivine,Phenocryst Rim,34.3,,,35.6,,,0.3,,,1.0,26.4,0.1,,,97.7,,,,56
+R14AC20,MW4-R5,Olivine,Phenocryst Rim,36.8,,,24.9,,,0.2,,,0.4,36.1,0.1,,,98.5,,,,72
+R14AC20,MW4-C1,Olivine,Phenocryst Core,36.4,,,25.1,,,0.2,,,0.4,36.4,0.1,,,98.6,,,,72
+R14AC20,MW4-C2,Olivine,Phenocryst Core,36.8,,,25.3,,,0.2,,,0.4,36.7,BDL,,,99.4,,,,72
+R14AC20,MW4-C3,Olivine,Phenocryst Core,36.7,,,25.7,,,0.2,,,0.4,36.7,0.1,,,99.8,,,,71
+R14AC20,MW4-C4,Olivine,Phenocryst Core,36.4,,,25.0,,,0.2,,,0.3,36.6,0.1,,,98.6,,,,72
+R14AC20,MW4-C5,Olivine,Phenocryst Core,36.7,,,25.2,,,0.2,,,0.4,36.6,0.1,,,99.2,,,,72
+R14AC20,MW4-R1,Olivine,Phenocryst Rim,35.1,,,39.6,,,0.4,,,1.2,23.5,BDL,,,99.8,,,,51
+R14AC20,MW4-R2,Olivine,Phenocryst Rim,34.7,,,40.4,,,0.4,,,1.2,22.2,BDL,,,98.9,,,,49
+R14AC20,MW4-R3,Olivine,Phenocryst Rim,34.3,,,43.9,,,0.4,,,1.5,19.4,BDL,,,99.5,,,,43
+R14AC20,MW4-R4,Olivine,Phenocryst Rim,34.7,,,40.8,,,0.4,,,1.2,21.8,BDL,,,98.9,,,,48
+R14AC20,MW4-R5,Olivine,Phenocryst Rim,35.0,,,39.2,,,0.3,,,1.1,23.2,BDL,,,98.8,,,,51
+R14AC20,MW4-C1,Olivine,Phenocryst Core,34.7,,,39.7,,,0.4,,,1.1,23.0,BDL,,,98.9,,,,50
+R14AC20,MW4-C2,Olivine,Phenocryst Core,34.7,,,39.3,,,0.4,,,1.2,22.7,BDL,,,98.3,,,,50
+R14AC20,MW4-C4,Olivine,Phenocryst Core,34.9,,,40.6,,,0.4,,,1.2,23.1,BDL,,,100.2,,,,50
+R14AC20,MW4-C5,Olivine,Phenocryst Core,34.9,,,39.8,,,0.3,,,1.1,22.9,BDL,,,99.0,,,,50
+R14AC20,MW4-R1,Olivine,Phenocryst Rim,35.2,,,39.7,,,0.3,,,1.2,23.1,BDL,,,99.5,,,,50
+R14AC20,MW4-R2,Olivine,Phenocryst Rim,35.6,,,40.0,,,0.4,,,1.2,23.1,BDL,,,100.3,,,,50
+R14AC20,MW4-R3,Olivine,Phenocryst Rim,34.9,,,39.3,,,0.4,,,1.2,22.9,BDL,,,98.7,,,,50
+R14AC20,MW4-R4,Olivine,Phenocryst Rim,34.4,,,40.8,,,0.4,,,1.2,21.7,BDL,,,98.5,,,,48
+R14AC20,MW4-R5,Olivine,Phenocryst Rim,34.9,,,39.7,,,0.3,,,1.1,23.4,BDL,,,99.4,,,,51
+R14AC20,MW4-C1,Olivine,Phenocryst Core,35.1,,,39.6,,,0.3,,,1.1,23.4,0.1,,,99.6,,,,51
+R14AC20,MW4-C2,Olivine,Phenocryst Core,34.9,,,40.0,,,0.3,,,1.2,23.6,BDL,,,100.0,,,,51
+R14AC20,MW4-C3,Olivine,Phenocryst Core,35.1,,,39.8,,,0.4,,,1.2,23.4,BDL,,,99.9,,,,51
+R14AC20,MW4-C4,Olivine,Phenocryst Core,35.0,,,38.7,,,0.4,,,1.2,23.7,BDL,,,99.0,,,,51
+R14AC20,MW4-C5,Olivine,Phenocryst Core,35.0,,,39.5,,,0.3,,,1.2,23.8,BDL,,,99.8,,,,51
+R14AC20,MW4-R1,Olivine,Phenocryst Rim,34.9,,,41.1,,,0.4,,,1.3,21.8,BDL,,,99.5,,,,48
+R14AC20,MW4-R2,Olivine,Phenocryst Rim,34.8,,,42.9,,,0.4,,,1.4,20.5,BDL,,,100.0,,,,45
+R14AC20,MW4-R3,Olivine,Phenocryst Rim,34.8,,,40.9,,,0.4,,,1.3,21.6,BDL,,,99.0,,,,48
+R14AC20,MW4-R4,Olivine,Phenocryst Rim,34.7,,,40.7,,,0.4,,,1.2,22.5,BDL,,,99.5,,,,49
+R14AC20,MW4-R5,Olivine,Phenocryst Rim,35.2,,,39.6,,,0.4,,,1.2,23.0,BDL,,,99.4,,,,50
+R14AC20,MW4-C1,Olivine,Phenocryst Core,35.1,,,39.3,,,0.3,,,1.1,23.5,BDL,,,99.3,,,,51
+R14AC20,MW4-C2,Olivine,Phenocryst Core,35.4,,,38.8,,,0.3,,,1.2,23.8,BDL,,,99.5,,,,52
+R14AC20,MW4-C3,Olivine,Phenocryst Core,35.1,,,38.9,,,0.3,,,1.1,23.8,BDL,,,99.2,,,,51
+R14AC20,MW4-C4,Olivine,Phenocryst Core,35.2,,,40.1,,,0.3,,,1.2,23.5,BDL,,,100.3,,,,50
+R14AC20,MW4-C5,Olivine,Phenocryst Core,35.3,,,38.8,,,0.3,,,1.2,23.9,BDL,,,99.5,,,,52
+R14AC20,MW4-R1,Olivine,Phenocryst Rim,34.7,,,41.1,,,0.4,,,1.3,22.4,BDL,,,99.9,,,,48
+R14AC20,MW4-R2,Olivine,Phenocryst Rim,35.2,,,40.0,,,0.4,,,1.3,23.2,BDL,,,100.1,,,,50
+R14AC20,MW4-R3,Olivine,Phenocryst Rim,34.7,,,41.5,,,0.4,,,1.2,22.2,BDL,,,100.0,,,,48
+R14AC20,MW4-R4,Olivine,Phenocryst Rim,34.5,,,41.1,,,0.4,,,1.2,22.3,BDL,,,99.5,,,,48
+R14AC20,MW4-R5,Olivine,Phenocryst Rim,34.3,,,41.4,,,0.4,,,1.3,22.1,BDL,,,99.5,,,,48
+R14AC20,MW4-C1,Olivine,Phenocryst Core,34.6,,,38.4,,,0.3,,,1.2,24.4,BDL,,,98.9,,,,52
+R14AC20,MW4-C2,Olivine,Phenocryst Core,34.5,,,39.1,,,0.3,,,1.2,24.4,BDL,,,99.5,,,,52
+R14AC20,MW4-C3,Olivine,Phenocryst Core,34.6,,,39.5,,,0.4,,,1.1,24.2,BDL,,,99.8,,,,52
+R14AC20,MW4-C4,Olivine,Phenocryst Core,34.7,,,38.8,,,0.3,,,1.2,24.3,BDL,,,99.3,,,,52
+R14AC20,MW4-C5,Olivine,Phenocryst Core,34.6,,,39.4,,,0.4,,,1.2,24.4,BDL,,,100.0,,,,52
+R14AC20,MW4-R1,Olivine,Phenocryst Rim,34.6,,,40.3,,,0.4,,,1.2,23.9,BDL,,,100.4,,,,51
+R14AC20,MW4-R2,Olivine,Phenocryst Rim,33.4,,,44.7,,,0.4,,,1.5,20.0,0.1,,,100.1,,,,44
+R14AC20,MW4-R3,Olivine,Phenocryst Rim,34.4,,,38.5,,,0.3,,,1.1,25.6,BDL,,,99.9,,,,54
+R14AC20,MW4-R4,Olivine,Phenocryst Rim,33.6,,,44.6,,,0.4,,,1.5,19.8,BDL,,,99.9,,,,43
+R14AC20,MW4-R5,Olivine,Phenocryst Rim,34.7,,,39.5,,,0.4,,,1.2,24.2,BDL,,,100.0,,,,51
+R14AC20,MW4-C1,Olivine,Phenocryst Core,35.7,,,31.8,,,0.2,,,0.7,31.3,BDL,,,99.7,,,,63
+R14AC20,MW4-C2,Olivine,Phenocryst Core,35.8,,,31.5,,,0.3,,,0.6,31.2,BDL,,,99.4,,,,63
+R14AC20,MW4-C3,Olivine,Phenocryst Core,35.6,,,31.5,,,0.2,,,0.7,30.8,0.1,,,98.9,,,,63
+R14AC20,MW4-C4,Olivine,Phenocryst Core,35.1,,,33.6,,,0.3,,,0.8,29.8,0.1,,,99.7,,,,61
+R14AC20,MW4-C5,Olivine,Phenocryst Core,35.4,,,32.7,,,0.2,,,0.8,30.5,BDL,,,99.6,,,,62
+R14AC20,MW4-R1,Olivine,Phenocryst Rim,34.5,,,40.8,,,0.4,,,1.3,22.1,BDL,,,99.1,,,,48
+R14AC20,MW4-R2,Olivine,Phenocryst Rim,35.5,,,39.7,,,0.4,,,1.2,23.6,BDL,,,100.4,,,,51
+R14AC20,MW4-R3,Olivine,Phenocryst Rim,33.6,,,44.7,,,0.6,,,1.3,18.6,0.1,,,98.9,,,,42
+R14AC20,MW4-R4,Olivine,Phenocryst Rim,34.1,,,42.7,,,0.4,,,1.3,20.0,BDL,,,98.5,,,,45
+R14AC20,MW4-R5,Olivine,Phenocryst Rim,33.6,,,45.3,,,0.6,,,1.4,17.5,BDL,,,98.4,,,,40
+R14AC20,MW4-C1,Olivine,Phenocryst Core,35.1,,,38.8,,,0.3,,,1.2,24.2,BDL,,,99.6,,,,52
+R14AC20,MW4-C2,Olivine,Phenocryst Core,35.2,,,39.0,,,0.3,,,1.2,24.5,BDL,,,100.2,,,,52
+R14AC20,MW4-C3,Olivine,Phenocryst Core,34.9,,,40.3,,,0.4,,,1.3,22.8,BDL,,,99.7,,,,49
+R14AC20,MW4-C4,Olivine,Phenocryst Core,35.1,,,40.9,,,0.4,,,1.2,22.7,BDL,,,100.3,,,,49
+R14AC20,MW4-C5,Olivine,Phenocryst Core,35.0,,,38.4,,,0.3,,,1.2,24.1,0.1,,,99.1,,,,52
+R14AC20,MW4-R2,Olivine,Phenocryst Rim,34.0,,,43.6,,,0.5,,,1.4,19.9,BDL,,,99.4,,,,44
+R14AC20,MW4-R3,Olivine,Phenocryst Rim,33.9,,,43.5,,,0.4,,,1.4,19.9,BDL,,,99.1,,,,44
+R14AC20,MW4-R4,Olivine,Phenocryst Rim,31.7,,,47.8,,,0.5,,,1.5,16.8,BDL,,,98.3,,,,38
+R14AC20,MW4-R5,Olivine,Phenocryst Rim,34.3,,,42.3,,,0.4,,,1.4,21.2,0.1,,,99.7,,,,46
+R14AC20,MW4-C1,Olivine,Phenocryst Core,34.6,,,39.4,,,0.3,,,1.2,24.1,BDL,,,99.6,,,,51
+R14AC20,MW4-C2,Olivine,Phenocryst Core,34.7,,,39.8,,,0.3,,,1.2,23.6,BDL,,,99.6,,,,51
+R14AC20,MW4-C3,Olivine,Phenocryst Core,34.6,,,39.0,,,0.3,,,1.2,23.9,BDL,,,99.0,,,,51
+R14AC20,MW4-C4,Olivine,Phenocryst Core,34.6,,,39.8,,,0.4,,,1.2,23.3,BDL,,,99.3,,,,50
+R14AC20,MW4-C5,Olivine,Phenocryst Core,34.5,,,39.7,,,0.3,,,1.1,23.9,0.1,,,99.6,,,,51
+R14AC20,MW4-R1,Olivine,Phenocryst Rim,35.0,,,40.2,,,0.4,,,1.2,23.4,BDL,,,100.2,,,,50
+R14AC20,MW4-R2,Olivine,Phenocryst Rim,35.6,,,39.8,,,0.4,,,1.2,23.0,BDL,,,100.0,,,,50
+R14AC20,MW4-R3,Olivine,Phenocryst Rim,34.3,,,41.9,,,0.4,,,1.4,20.8,BDL,,,98.8,,,,46
+R14AC20,MW4-R4,Olivine,Phenocryst Rim,34.5,,,41.2,,,0.4,,,1.4,21.5,BDL,,,99.0,,,,47
+R14AC20,MW4-R5,Olivine,Phenocryst Rim,34.8,,,39.5,,,0.4,,,1.2,23.5,BDL,,,99.4,,,,51
+R14AC20,MW4-C1,Olivine,Phenocryst Core,34.6,,,39.2,,,0.3,,,1.1,23.7,BDL,,,98.9,,,,51
+R14AC20,MW4-C2,Olivine,Phenocryst Core,34.4,,,39.8,,,0.4,,,1.2,23.2,BDL,,,99.0,,,,50
+R14AC20,MW4-C3,Olivine,Phenocryst Core,34.7,,,40.0,,,0.4,,,1.2,23.2,BDL,,,99.5,,,,50
+R14AC20,MW4-C4,Olivine,Phenocryst Core,34.7,,,39.6,,,0.4,,,1.2,23.2,BDL,,,99.1,,,,50
+R14AC20,MW4-C5,Olivine,Phenocryst Core,34.8,,,38.9,,,0.3,,,1.2,23.5,BDL,,,98.7,,,,51
+R16DD109,R15DD109-GM-OLIV1,Olivine,Groundmass,37.4,,,42.6,,,0.3,,,2.3,14.4,BDL,,,97.0,,,,36
+R16DD109,R15DD109-GM-OLIV2,Olivine,Groundmass,36.8,,,40.1,,,0.5,,,2.8,18.3,BDL,,,98.5,,,,43
+R16DD109,R15DD109-GM-OLIV3,Olivine,Groundmass,36.6,,,40.1,,,0.4,,,2.7,18.8,BDL,,,98.6,,,,44
+R16DD109,R15DD109-GM-OLIV4,Olivine,Groundmass,36.6,,,43.2,,,0.5,,,2.6,15.5,BDL,,,98.4,,,,38
+R14TS070,R14TS070-GM-OLIV1,Olivine,Groundmass,31.4,,,58.8,,,3.2,,,2.6,2.3,BDL,,,98.3,,,,6
+R14TS070,R14TS070-GM-OLIV2,Olivine,Groundmass,30.0,,,62.2,,,0.4,,,3.6,3.3,BDL,,,99.5,,,,8
+R14TS070,R14TS070-GM-OLIV3,Olivine,Groundmass,30.0,,,60.0,,,1.7,,,3.2,3.2,BDL,,,98.1,,,,8
+R14TS070,R14TS070-GM-OLIV4,Olivine,Groundmass,30.5,,,60.9,,,0.8,,,3.5,3.4,BDL,,,99.1,,,,9
+R14TS070,R14TS070-GM-OLIV5,Olivine,Groundmass,30.2,,,62.8,,,1.3,,,3.6,3.3,BDL,,,101.2,,,,8
+R14TS070,R14TS070-GM-OLIV6,Olivine,Groundmass,29.0,,,61.6,,,2.1,,,2.9,2.8,BDL,,,98.4,,,,7
+R14TS070,R14TS070-GM-OLIV7,Olivine,Groundmass,31.0,,,59.4,,,1.0,,,3.1,5.4,0.1,,,100.0,,,,13
+R14TS070,R14TS070-GM-OLIV8,Olivine,Groundmass,30.7,,,60.2,,,1.0,,,3.4,5.3,BDL,,,100.6,,,,13
+R14TS070,R14TS070-GM-OLIV9,Olivine,Groundmass,30.7,,,59.6,,,1.0,,,3.2,5.7,BDL,,,100.2,,,,14
+R14TS070,R14TS070-GM-OLIV10,Olivine,Groundmass,30.4,,,60.9,,,1.0,,,3.2,4.9,BDL,,,100.4,,,,12
+R14TS070,R14TS070-GM-OLIV11,Olivine,Groundmass,30.4,,,60.8,,,1.0,,,3.4,4.2,BDL,,,99.8,,,,11
+R14TS070,R14TS070-GM-OLIV12,Olivine,Groundmass,32.9,,,57.0,,,1.1,,,3.2,4.4,BDL,,,98.6,,,,12
+R14TS070,R14TS070-GM-OLIV13,Olivine,Groundmass,30.3,,,61.5,,,1.1,,,3.6,3.5,BDL,,,100.0,,,,9
+R14TS070,R14TS070-GM-OLIV14,Olivine,Groundmass,30.8,,,59.9,,,1.0,,,4.4,3.5,BDL,,,99.6,,,,9
+R14TS070,R14TS070-GM-OLIV15,Olivine,Groundmass,30.9,,,59.5,,,0.6,,,3.8,2.6,BDL,,,97.4,,,,7
+R14TS070,R14TS070-GM-OLIV16,Olivine,Groundmass,30.3,,,60.9,,,1.0,,,3.5,2.9,BDL,,,98.6,,,,7
+R14TS070,R14TS070-GM-OLIV17,Olivine,Groundmass,31.0,,,63.2,,,1.0,,,3.4,3.1,BDL,,,101.7,,,,8
+R14TS070,R14TS070-GM-OLIV18,Olivine,Groundmass,31.4,,,61.5,,,1.0,,,3.4,2.9,0.1,,,100.3,,,,7
+R14TS070,R14TS070-GM-OLIV19,Olivine,Groundmass,29.9,,,60.7,,,0.7,,,4.2,2.1,BDL,,,97.6,,,,6
+R14TS070,R14TS070-GM-OLIV20,Olivine,Groundmass,31.5,,,59.8,,,0.9,,,3.8,2.5,BDL,,,98.5,,,,7
+R14TS070,R14TS070-GM-OLIV21,Olivine,Groundmass,30.8,,,63.2,,,0.8,,,3.4,2.6,BDL,,,100.8,,,,6
+R14TS070,R14TS070-GM-OLIV22,Olivine,Groundmass,31.0,,,60.7,,,0.6,,,3.9,2.6,BDL,,,98.8,,,,7
+R14TS070,R14TS070-GM-OLIV23,Olivine,Groundmass,31.0,,,61.4,,,1.1,,,3.9,2.6,BDL,,,100.0,,,,7
+R14TS070,R14TS070-GM-OLIV24,Olivine,Groundmass,31.2,,,59.2,,,1.0,,,3.2,4.4,BDL,,,99.0,,,,11
+R14TS070,R14TS070-GM-OLIV25,Olivine,Groundmass,30.9,,,61.3,,,1.1,,,3.3,3.3,BDL,,,99.9,,,,8
+R14TS070,R14TS070-GM-OLIV26,Olivine,Groundmass,31.3,,,60.9,,,1.0,,,3.2,5.6,BDL,,,102.0,,,,13
+R14TS070,R14TS070-GM-OLIV27,Olivine,Groundmass,31.8,,,58.7,,,0.9,,,3.1,6.5,BDL,,,101.0,,,,16
+R14TS070,R14TS070-GM-OLIV28,Olivine,Groundmass,31.2,,,60.9,,,1.1,,,3.2,5.0,BDL,,,101.4,,,,12
+R14TS070,R14TS070-GM-OLIV29,Olivine,Groundmass,31.1,,,62.6,,,1.1,,,3.4,3.2,BDL,,,101.4,,,,8
+R14TS070,R14TS070-GM-OLIV30,Olivine,Groundmass,31.3,,,61.2,,,0.8,,,4.1,2.7,BDL,,,100.1,,,,7
+R14DC044,R14DC044-GM-PYRX1,Pyroxene,Groundmass,47.8,2.7,3.5,,7.8,2.1,21.0,0.6,,0.2,12.0,,,,97.7,,,,
+R14DC044,R14DC044-GM-PYRX2,Pyroxene,Groundmass,46.9,3.1,3.9,,7.0,3.0,21.1,0.7,,0.2,11.9,,,,97.8,,,,
+R14DC044,R14DC044-GM-PYRX3,Pyroxene,Groundmass,50.0,1.6,2.0,,8.0,1.5,20.9,0.4,,0.2,13.5,,,,98.1,,,,
+R14DC044,R14DC044-GM-PYRX4,Pyroxene,Groundmass,47.4,2.9,4.0,,7.4,2.7,20.9,0.6,,0.2,12.2,,,,98.3,,,,
+R14DC044,R14DC044-GM-PYRX5,Pyroxene,Groundmass,46.7,3.4,4.2,,7.4,2.9,21.0,0.7,,0.2,11.7,,,,98.2,,,,
+R14DC044,R14DC044-GM-PYRX6,Pyroxene,Groundmass,46.4,3.4,4.6,,7.1,3.2,21.1,0.7,,0.2,11.7,,,,98.4,,,,
+R14DC044,R14DC044-GM-PYRX7,Pyroxene,Groundmass,48.4,2.1,3.6,,7.7,2.3,20.6,0.5,,0.2,12.9,,,,98.3,,,,
+R14DC044,R14DC044-GM-PYRX8,Pyroxene,Groundmass,48.4,2.7,2.8,,7.7,2.5,21.6,0.8,,0.2,11.9,,,,98.6,,,,
+R14DC044,R14DC044-GM-PYRX9,Pyroxene,Groundmass,47.9,2.7,3.4,,7.7,2.6,21.2,0.7,,0.2,12.0,,,,98.4,,,,
+R14DC044,R14DC044-GM-PYRX10,Pyroxene,Groundmass,45.1,4.3,5.8,,6.6,3.8,21.1,0.7,,0.2,11.5,,,,99.1,,,,
+R14DC044,R14DC044-GM-PYRX11,Pyroxene,Groundmass,47.2,2.8,4.1,,6.7,3.2,21.4,0.6,,0.2,12.2,,,,98.4,,,,
+R14DC044,R14DC044-GM-PYRX12,Pyroxene,Groundmass,47.7,2.7,3.7,,6.7,3.2,21.3,0.7,,0.2,12.3,,,,98.5,,,,
+R16DD192,R16DD192-GM-PYRX1,Pyroxene,Groundmass,46.5,3.8,4.6,,7.1,3.8,21.3,0.9,,0.3,11.3,,,,99.6,,,,
+R16DD192,R16DD192-GM-PYRX2,Pyroxene,Groundmass,46.7,3.8,4.3,,7.6,3.6,21.6,0.9,,0.3,11.0,,,,99.8,,,,
+R16DD192,R16DD192-GM-PYRX3,Pyroxene,Groundmass,46.6,3.9,4.3,,8.3,2.7,21.3,0.7,,0.3,11.2,,,,99.3,,,,
+R16DD192,R16DD192-GM-PYRX4,Pyroxene,Groundmass,45.8,3.9,4.6,,6.7,3.9,21.1,0.8,,0.3,11.6,,,,98.7,,,,
+R16DD192,R16DD192-GM-PYRX5,Pyroxene,Groundmass,45.8,3.9,4.7,,6.1,4.5,21.6,0.8,,0.2,11.5,,,,99.1,,,,
+R16DD192,R16DD192-GM-PYRX6,Pyroxene,Groundmass,46.7,3.6,4.4,,7.6,3.1,21.3,0.8,,0.2,11.3,,,,99.0,,,,
+R16DD192,R16DD192-GM-PYRX7,Pyroxene,Groundmass,46.3,3.9,4.4,,7.8,3.3,21.1,0.7,,0.2,11.5,,,,99.2,,,,
+R16DD192,R16DD192-GM-PYRX8,Pyroxene,Groundmass,46.9,3.3,4.0,,7.3,3.5,21.5,0.7,,0.3,11.5,,,,99.0,,,,
+R16DD192,R16DD192-GM-PYRX9,Pyroxene,Groundmass,44.7,4.8,5.3,,5.8,4.4,21.4,0.9,,0.2,11.2,,,,98.7,,,,
+R16DD192,R16DD192-GM-PYRX10,Pyroxene,Groundmass,45.8,4.3,5.1,,7.2,2.7,21.5,0.7,,0.2,11.4,,,,98.9,,,,
+R16DD192,R16DD192-GM-PYRX11,Pyroxene,Groundmass,45.2,4.4,4.9,,6.6,4.0,21.3,0.7,,0.2,11.5,,,,98.8,,,,
+R16DD192,R16DD192-GM-PYRX12,Pyroxene,Groundmass,42.7,5.8,6.7,,6.4,4.2,21.3,0.7,,0.2,10.7,,,,98.7,,,,
+R16DD192,R16DD192-GM-PYRX13,Pyroxene,Groundmass,46.9,3.5,4.2,,6.8,3.2,21.5,0.7,,0.2,11.9,,,,98.9,,,,
+R16DD192,R16DD192-GM-PYRX14,Pyroxene,Groundmass,48.1,2.5,3.2,,7.9,3.1,21.2,0.7,,0.2,11.9,,,,98.8,,,,
+R16DD200,R16DD200-GM-PYRX1,Pyroxene,Groundmass,47.7,3.5,5.1,,7.4,2.5,22.0,0.6,,0.2,12.0,,,,101.0,,,,
+R16DD200,R16DD200-GM-PYRX2,Pyroxene,Groundmass,47.1,3.5,4.7,,7.7,3.0,21.5,0.8,,0.2,11.3,,,,99.8,,,,
+R16DD200,R16DD200-GM-PYRX3,Pyroxene,Groundmass,47.9,3.1,4.9,,7.3,2.5,21.8,0.6,,0.2,12.1,,,,100.4,,,,
+R16DD200,R16DD200-GM-PYRX4,Pyroxene,Groundmass,47.3,3.5,4.5,,7.4,2.7,21.5,0.7,,0.2,11.9,,,,99.7,,,,
+R16DD200,R16DD200-GM-PYRX5,Pyroxene,Groundmass,46.7,3.2,4.9,,5.4,4.8,21.9,0.7,,0.2,12.1,,,,99.9,,,,
+R16DD200,R16DD200-GM-PYRX6,Pyroxene,Groundmass,47.1,3.6,4.9,,7.3,3.1,21.6,0.8,,0.2,11.6,,,,100.2,,,,
+R16DD200,R16DD200-GM-PYRX7,Pyroxene,Groundmass,48.4,3.1,4.1,,8.3,1.7,21.5,0.6,,0.2,12.2,,,,100.1,,,,
+R16DD200,R16DD200-GM-PYRX8,Pyroxene,Groundmass,50.5,1.9,2.5,,8.0,1.7,21.4,0.4,,0.3,13.6,,,,100.3,,,,
+R16DD200,R16DD200-GM-PYRX9,Pyroxene,Groundmass,46.5,3.9,5.7,,6.9,3.0,21.8,0.6,,0.2,11.8,,,,100.4,,,,
+R16DD200,R16DD200-GM-PYRX10,Pyroxene,Groundmass,48.7,3.0,4.2,,8.1,1.8,21.6,0.5,,0.3,12.3,,,,100.5,,,,
+R16DD221,R16DD221-GM-PYRX1,Pyroxene,Groundmass,45.4,5.1,6.3,,8.7,2.5,21.3,0.8,,0.2,10.8,,,,101.1,,,,
+R16DD221,R16DD221-GM-PYRX2,Pyroxene,Groundmass,47.0,3.9,4.6,,9.4,1.5,20.7,0.8,,0.3,11.2,,,,99.4,,,,
+R16DD221,R16DD221-GM-PYRX3,Pyroxene,Groundmass,45.8,4.4,4.8,,8.9,1.6,21.0,0.7,,0.2,10.9,,,,98.3,,,,
+R16DD221,R16DD221-GM-PYRX4,Pyroxene,Groundmass,44.2,5.1,6.5,,8.0,2.5,21.1,0.7,,0.2,10.7,,,,99.0,,,,
+R16DD221,R16DD221-GM-PYRX5,Pyroxene,Groundmass,48.4,2.8,2.9,,9.1,2.3,21.0,0.8,,0.2,11.3,,,,98.8,,,,
+R16DD221,R16DD221-GM-PYRX6,Pyroxene,Groundmass,45.6,4.8,5.0,,8.8,2.1,20.9,0.8,,0.2,10.7,,,,98.9,,,,
+R16DD221,R16DD221-GM-PYRX7,Pyroxene,Groundmass,44.4,5.1,6.8,,8.3,2.5,21.2,0.6,,0.2,10.5,,,,99.6,,,,
+R14TS141,R14TS141-GM-PYRX1,Pyroxene,Groundmass,45.5,4.7,5.5,,9.1,2.8,21.2,0.8,,0.2,10.4,,,,100.2,,,,
+R14TS141,R14TS141-GM-PYRX2,Pyroxene,Groundmass,44.4,5.3,5.5,,10.3,2.9,20.5,0.8,,0.2,9.5,,,,99.4,,,,
+R14TS141,R14TS141-GM-PYRX3,Pyroxene,Groundmass,45.0,4.9,5.8,,10.5,2.5,21.0,0.8,,0.2,9.4,,,,100.1,,,,
+R14TS141,R14TS141-GM-PYRX4,Pyroxene,Groundmass,45.3,4.5,5.8,,8.8,3.3,21.2,0.7,,0.2,10.3,,,,100.1,,,,
+R14TS141,R14TS141-GM-PYRX5,Pyroxene,Groundmass,45.8,4.1,5.2,,8.8,3.3,21.1,0.7,,0.2,10.5,,,,99.7,,,,
+R14TS141,R14TS141-GM-PYRX6,Pyroxene,Groundmass,45.2,4.3,6.0,,8.1,3.6,21.2,0.7,,0.2,10.6,,,,99.9,,,,
+R14TS141,R14TS141-GM-PYRX7,Pyroxene,Groundmass,45.6,4.1,5.7,,8.7,3.3,21.0,0.7,,0.2,10.7,,,,100.0,,,,
+R14TS141,R14TS141-GM-PYRX8,Pyroxene,Groundmass,44.0,5.2,6.2,,9.0,3.0,21.0,0.7,,0.2,10.0,,,,99.3,,,,
+R14TS141,R14TS141-GM-PYRX9,Pyroxene,Groundmass,43.7,5.1,6.3,,8.3,3.9,21.1,0.8,,0.2,9.9,,,,99.3,,,,
+R14AC101,R14AC101-GM-PYRX1,Pyroxene,Groundmass,48.2,2.9,4.0,,8.2,2.7,21.7,0.7,,0.2,11.6,,,,100.2,,,,
+R14AC101,R14AC101-GM-PYRX2,Pyroxene,Groundmass,47.2,3.0,4.1,,7.6,3.2,21.3,0.8,,0.2,11.4,,,,98.8,,,,
+R14AC101,R14AC101-GM-PYRX3,Pyroxene,Groundmass,48.9,2.3,3.2,,8.6,2.3,21.4,0.6,,0.3,12.0,,,,99.6,,,,
+R14AC101,R14AC101-GM-PYRX4,Pyroxene,Groundmass,45.8,3.4,4.8,,7.4,4.1,20.8,0.7,,0.3,11.1,,,,98.4,,,,
+R14AC101,R14AC101-GM-PYRX5,Pyroxene,Groundmass,50.1,1.2,1.2,,8.1,2.8,21.4,0.6,,0.3,12.5,,,,98.2,,,,
+R14AC101,R14AC101-GM-PYRX6,Pyroxene,Groundmass,47.6,2.9,3.4,,8.1,3.3,20.5,1.0,,0.3,11.3,,,,98.4,,,,
+R14AC101,R14AC101-GM-PYRX7,Pyroxene,Groundmass,45.5,3.5,5.3,,7.1,4.0,21.0,0.7,,0.3,11.1,,,,98.5,,,,
+R14AC101,R14AC101-GM-PYRX8,Pyroxene,Groundmass,47.1,2.9,4.3,,8.1,3.0,20.9,0.7,,0.3,11.4,,,,98.7,,,,
+R14AC101,R14AC101-GM-PYRX9,Pyroxene,Groundmass,45.4,3.8,5.3,,7.5,3.7,21.1,0.8,,0.3,10.9,,,,98.8,,,,
+R14AC101,R14AC101-GM-PYRX10,Pyroxene,Groundmass,47.2,2.8,3.6,,8.4,2.7,20.4,0.8,,0.3,11.3,,,,97.5,,,,
+R14AC101,R14AC101-GM-PYRX11,Pyroxene,Groundmass,48.2,2.2,3.3,,8.6,1.5,21.1,0.7,,0.3,11.5,,,,97.4,,,,
+R14AC101,R14AC101-GM-PYRX12,Pyroxene,Groundmass,47.6,2.6,3.9,,9.0,2.1,20.7,0.6,,0.3,11.5,,,,98.3,,,,
+R16MS092,R16MS092-GM-PYRX1,Pyroxene,Groundmass,45.3,4.4,5.0,,10.5,1.9,21.2,0.8,,0.2,9.1,,,,98.4,,,,
+R16MS092,R16MS092-GM-PYRX2,Pyroxene,Groundmass,47.3,3.5,2.3,,11.2,3.5,21.6,0.9,,0.4,8.9,,,,99.6,,,,
+R16MS092,R16MS092-GM-PYRX3,Pyroxene,Groundmass,45.6,4.2,5.0,,9.4,3.3,21.0,0.8,,0.2,10.0,,,,99.5,,,,
+R16MS092,R16MS092-GM-PYRX4,Pyroxene,Groundmass,45.8,4.2,4.5,,13.0,1.6,20.5,0.9,,0.4,8.3,,,,99.2,,,,
+R16MS095,R16MS095-GM-PYRX1,Pyroxene,Groundmass,48.0,1.8,7.1,,4.5,3.0,22.1,0.5,,0.2,13.3,,,,100.5,,,,
+R16MS095,R16MS095-GM-PYRX2,Pyroxene,Groundmass,53.1,0.4,0.3,,11.6,4.0,19.2,2.1,,0.3,9.8,,,,100.8,,,,
+R14AC21,AC21-PYX1,Pyroxene,Groundmass,49.6,1.7,1.6,,13.9,2.5,20.0,1.0,,0.6,8.9,,,,99.8,,,,
+R14AC21,AC21-PYX2,Pyroxene,Groundmass,48.9,1.5,1.7,,12.0,4.6,20.6,1.3,,0.5,8.2,,,,99.3,,,,
+R14AC21,AC21-PYX3,Pyroxene,Groundmass,49.9,0.7,2.7,,11.1,3.3,20.7,1.5,,0.4,8.2,,,,98.5,,,,
+R14AC21,AC21-PYX4,Pyroxene,Groundmass,50.6,0.8,1.2,,10.7,3.2,20.1,0.6,,0.7,11.9,,,,99.8,,,,
+R14AC21,AC21-PYX5,Pyroxene,Groundmass,49.8,1.3,2.1,,12.5,2.6,19.5,0.8,,0.5,10.5,,,,99.6,,,,
+R14AC21,AC21-PYX6,Pyroxene,Groundmass,51.2,0.9,1.2,,12.8,2.5,20.3,0.7,,0.6,10.7,,,,100.9,,,,
+R14AC21,AC21-PYX7,Pyroxene,Groundmass,49.1,1.6,2.2,,13.0,1.9,19.0,0.7,,0.6,10.3,,,,98.4,,,,
+R14AC21,AC21-PYX10,Pyroxene,Groundmass,50.6,1.1,2.3,,12.3,2.9,19.7,1.5,,0.5,8.6,,,,99.5,,,,
+R14AC21,AC21-PYX11,Pyroxene,Groundmass,49.9,0.9,0.8,,13.7,2.4,20.2,0.7,,0.6,9.4,,,,98.6,,,,
+R14AC21,AC21-PYX12,Pyroxene,Groundmass,50.1,1.0,1.6,,10.8,2.6,20.0,0.6,,0.5,11.8,,,,99.0,,,,
+R14AC21,AC21-PYX13,Pyroxene,Groundmass,49.9,1.0,1.8,,10.3,2.7,20.1,0.7,,0.5,11.6,,,,98.6,,,,
+R14AC21,AC21-PYX14,Pyroxene,Groundmass,50.4,0.8,0.9,,11.8,2.7,20.0,0.7,,0.6,11.0,,,,98.9,,,,
+R14AC21,AC21-PYX15,Pyroxene,Groundmass,50.6,1.1,1.8,,12.5,1.3,19.8,0.6,,0.6,11.2,,,,99.5,,,,
+R14AC21,AC21-PYX16,Pyroxene,Groundmass,49.5,1.3,1.8,,12.4,3.1,20.2,0.8,,0.6,10.0,,,,99.7,,,,
+R14AC21,AC21-PYX17,Pyroxene,Groundmass,49.0,1.9,2.0,,14.1,2.2,20.3,0.9,,0.5,8.6,,,,99.5,,,,
+R14AC21,AC21-PYX18,Pyroxene,Groundmass,50.4,1.0,1.3,,12.7,1.8,20.1,0.6,,0.6,10.8,,,,99.3,,,,
+R14AC21,AC21-PYX19,Pyroxene,Groundmass,49.4,1.6,1.8,,13.7,1.7,19.8,0.8,,0.5,9.5,,,,98.8,,,,
+R14AC21,AC21-PYX20,Pyroxene,Groundmass,50.9,0.9,1.1,,13.3,1.2,20.0,0.6,,0.6,10.8,,,,99.4,,,,
+R14AC21,AC21-PYX21,Pyroxene,Groundmass,49.4,1.7,2.9,,13.6,2.3,19.6,1.4,,0.5,8.0,,,,99.4,,,,
+R14AC21,AC21-PYX22,Pyroxene,Groundmass,47.1,2.4,3.9,,9.9,7.0,18.4,2.7,,0.4,6.5,,,,98.3,,,,
+R14AC21,AC21-PYX23,Pyroxene,Groundmass,51.5,1.2,3.7,,14.4,BDL,17.9,1.8,,0.4,8.0,,,,98.9,,,,
+R14AC21,AC21-PYX24,Pyroxene,Groundmass,49.9,1.2,1.4,,13.5,2.8,20.7,1.0,,0.5,8.6,,,,99.6,,,,
+R14AC21,AC21-PYX25,Pyroxene,Groundmass,51.7,1.1,4.0,,14.2,BDL,18.3,1.9,,0.4,7.3,,,,98.9,,,,
+R14TS70,TS70-PYX1,Pyroxene,Groundmass,49.2,0.5,1.6,,20.6,2.2,19.0,0.8,,1.0,5.3,,,,100.2,,,,
+R14TS70,TS70-PYX2,Pyroxene,Groundmass,50.0,0.4,1.0,,17.6,3.9,19.9,1.1,,0.9,6.0,,,,100.8,,,,
+R14TS70,TS70-PYX3,Pyroxene,Groundmass,48.8,0.6,1.9,,20.4,1.7,17.8,0.8,,1.0,5.7,,,,98.7,,,,
+R14TS70,TS70-PYX4,Pyroxene,Groundmass,48.8,0.5,1.7,,19.7,3.1,18.7,0.9,,1.0,5.7,,,,100.1,,,,
+R14TS70,TS70-PYX5,Pyroxene,Groundmass,48.8,0.5,1.5,,19.5,2.9,18.8,0.8,,1.0,5.8,,,,99.6,,,,
+R14TS70,TS70-PYX6,Pyroxene,Groundmass,50.2,0.4,0.7,,19.0,2.9,20.0,0.8,,1.0,6.1,,,,101.1,,,,
+R14TS70,TS70-PYX7,Pyroxene,Groundmass,50.3,0.5,0.7,,16.9,2.7,20.2,0.7,,1.0,7.6,,,,100.6,,,,
+R14TS70,TS70-PYX8,Pyroxene,Groundmass,48.6,0.6,1.1,,19.2,3.1,20.3,0.5,,1.0,5.6,,,,100.0,,,,
+R14TS70,TS70-PYX10,Pyroxene,Groundmass,49.5,0.5,0.7,,19.1,2.8,20.0,0.8,,1.1,5.7,,,,100.2,,,,
+R14TS70,TS70-PYX11,Pyroxene,Groundmass,49.6,0.5,0.8,,18.0,2.5,19.8,0.8,,1.0,6.4,,,,99.4,,,,
+R14TS70,TS70-PYX12,Pyroxene,Groundmass,50.0,0.5,0.7,,18.1,2.4,19.9,0.7,,0.9,6.9,,,,100.1,,,,
+R14TS70,TS70-PYX13,Pyroxene,Groundmass,50.1,0.5,1.1,,17.6,2.7,19.9,0.8,,0.9,7.2,,,,100.8,,,,
+R14TS70,TS70-PYX14,Pyroxene,Groundmass,50.3,0.5,0.8,,17.7,3.4,20.3,0.9,,1.0,6.7,,,,101.6,,,,
+R14TS70,TS70-PYX15,Pyroxene,Groundmass,50.3,0.4,0.8,,17.9,2.9,20.0,0.8,,1.1,6.7,,,,100.9,,,,
+R14TS70,TS70-PYX16,Pyroxene,Groundmass,49.9,0.5,1.0,,17.3,2.7,20.0,0.7,,1.0,7.2,,,,100.3,,,,
+R14TS70,TS70-PYX17,Pyroxene,Groundmass,50.3,0.6,1.8,,17.2,2.1,18.7,0.8,,0.9,8.6,,,,101.0,,,,
+R14TS70,TS70-PYX18,Pyroxene,Groundmass,50.4,0.7,1.9,,17.2,1.6,19.0,0.8,,0.8,8.3,,,,100.7,,,,
+R14TS70,TS70-PYX19,Pyroxene,Groundmass,50.2,0.6,1.8,,17.5,2.2,19.0,0.8,,0.9,7.9,,,,100.9,,,,
+R14TS70,TS70-PYX20,Pyroxene,Groundmass,50.3,0.6,1.7,,18.3,0.8,18.8,0.7,,0.8,8.0,,,,100.0,,,,
+R14TS070,R14TS070-PYX1,Pyroxene,Groundmass,50.5,0.5,0.6,,20.4,2.0,20.3,0.8,,1.0,5.6,,,,101.7,,,,
+R14TS070,R14TS070-PYX2,Pyroxene,Groundmass,50.4,0.6,0.7,,19.9,1.0,20.0,0.7,,1.1,6.0,,,,100.4,,,,
+R14TS070,R14TS070-PYX3,Pyroxene,Groundmass,50.3,0.5,1.6,,20.9,1.1,19.3,0.7,,0.9,6.0,,,,101.3,,,,
+R14TS070,R14TS070-PYX4,Pyroxene,Groundmass,50.5,0.5,1.6,,20.2,1.6,19.2,0.8,,1.0,6.3,,,,101.7,,,,
+R14TS070,R14TS070-PYX5,Pyroxene,Groundmass,48.4,0.9,1.6,,17.8,2.5,19.8,0.9,,0.9,6.0,,,,98.8,,,,
+R14TS070,R14TS070-PYX6,Pyroxene,Groundmass,49.5,1.0,2.4,,20.1,0.4,20.0,0.5,,0.9,6.2,,,,101.0,,,,
+R14TS070,R14TS070-PYX7,Pyroxene,Groundmass,50.1,0.8,2.3,,19.7,1.6,18.4,0.8,,0.9,7.0,,,,101.6,,,,
+R14TS070,R14TS070-PYX8,Pyroxene,Groundmass,50.3,0.5,0.5,,22,0.7,20.0,0.9,,1.0,4.4,,,,100.3,,,,
+R14TS070,R14TS070-PYX9,Pyroxene,Groundmass,48.9,0.9,2.1,,19.5,1.8,19.2,0.8,,1.0,5.8,,,,100.0,,,,
+R14TS070,R14TS070-PYX10,Pyroxene,Groundmass,50.3,0.5,0.4,,21.5,3.9,18.5,2.0,,1.0,3.0,,,,101.1,,,,
+R14TS070,R14TS070-PYX11,Pyroxene,Groundmass,49.8,0.5,0.4,,20,5.3,18.4,2.2,,0.9,2.9,,,,100.4,,,,
+R14TS070,R14TS070-PYX12,Pyroxene,Groundmass,50.7,0.5,0.8,,19,1.3,20.3,0.6,,1.0,6.8,,,,101.0,,,,
+R14TS070,R14TS070-PYX13,Pyroxene,Groundmass,50.2,0.5,0.5,,21.4,3.4,19.8,1.2,,1.1,4.0,,,,102.1,,,,
+R14TS070,R14TS070-PYX14,Pyroxene,Groundmass,50.6,0.6,1.0,,19.8,BDL,19.7,0.5,,1.0,7.0,,,,100.2,,,,
+R14TS070,R14TS070-PYX15,Pyroxene,Groundmass,50.2,0.5,0.5,,21.5,1.4,20.0,0.9,,1.1,4.6,,,,100.7,,,,
+R16DD109,R15DD109-GM-PYRX1,Pyroxene,Groundmass,47.5,0.9,2.3,,14.2,3.8,20.5,0.7,,0.6,7.4,,,,97.9,,,,
+R16DD109,R15DD109-GM-PYRX2,Pyroxene,Groundmass,46.5,1.4,3.5,,14.8,4.0,19.7,0.8,,0.7,7.0,,,,98.4,,,,
+R16DD109,R15DD109-GM-PYRX3,Pyroxene,Groundmass,46.9,1.0,2.8,,14.3,3.6,20.3,0.6,,0.7,7.5,,,,97.7,,,,
+R16DD109,R15DD109-GM-PYRX4,Pyroxene,Groundmass,46.5,1.6,3.7,,15.4,3.2,20.3,0.6,,0.7,6.7,,,,98.7,,,,
+R16DD109,R15DD109-GM-PYRX5,Pyroxene,Groundmass,46.6,1.2,3.6,,14.2,4.2,20.1,0.8,,0.6,7.1,,,,98.4,,,,
+R16DD109,R15DD109-GM-PYRX6,Pyroxene,Groundmass,47.0,1.3,3.0,,14.2,4.8,20.2,0.8,,0.6,7.2,,,,99.1,,,,
+R16DD109,R15DD109-GM-PYRX7,Pyroxene,Groundmass,48.8,0.5,1.4,,17.3,1.0,20.7,0.4,,0.7,7.0,,,,97.8,,,,
+R16DD109,R15DD109-GM-PYRX8,Pyroxene,Groundmass,46.8,1.5,3.6,,16.1,3.5,20.0,0.8,,0.7,6.4,,,,99.4,,,,
+R16DD109,R15DD109-GM-PYRX9,Pyroxene,Groundmass,46.5,1.5,3.4,,15.9,3.0,19.9,0.8,,0.6,6.2,,,,97.8,,,,
+R14AC17,R14AC017-GM-PYRX1,Pyroxene,Groundmass,51.8,1.2,0.8,,5.8,24.9,4.9,10.8,,0.5,BDL,,,,100.7,,,,
+R14AC17,R14AC017-GM-PYRX2,Pyroxene,Groundmass,52.4,0.9,0.9,,1.6,29.5,2.5,12.4,,0.4,BDL,,,,100.6,,,,
+R14AC17,R14AC017-GM-PYRX3,Pyroxene,Groundmass,51.5,1.4,0.8,,3.9,26.7,3.3,11.7,,0.4,BDL,,,,99.7,,,,
+R14AC17,R14AC017-GM-PYRX4,Pyroxene,Groundmass,52.0,1.1,1.0,,0.6,30.1,1.9,12.7,,0.4,BDL,,,,99.8,,,,
+R14AC17,R14AC017-GM-PYRX5,Pyroxene,Groundmass,51.5,1.2,0.7,,1.4,29.3,3.7,12.1,,0.5,BDL,,,,100.4,,,,
+R14AC17,R14AC017-GM-PYRX6,Pyroxene,Groundmass,51.8,0.5,0.5,,BDL,34.7,1.5,13.4,,0.3,BDL,,,,102.7,,,,
+R14AC17,R14AC017-GM-PYRX7,Pyroxene,Groundmass,51.8,1.0,1.4,,5.8,24.2,4.9,10.7,,0.5,BDL,,,,100.3,,,,
+R14AC17,R14AC017-GM-PYRX8,Pyroxene,Groundmass,52.0,1.1,2.0,,7.0,22.1,4.8,10.4,,0.5,BDL,,,,99.9,,,,
+R14AC17,R14AC017-GM-PYRX9,Pyroxene,Groundmass,52.0,0.6,0.6,,BDL,33.9,1.5,13.2,,0.3,BDL,,,,102.1,,,,
+R14AC17,R14AC017-GM-PYRX10,Pyroxene,Groundmass,51.1,1.6,0.6,,4.9,25.5,5.2,10.8,,0.6,0.1,,,,100.4,,,,
+R14AC17,R14AC017-GM-PYRX11,Pyroxene,Groundmass,51.7,0.9,0.5,,1.7,29.7,2.8,12.3,,0.5,BDL,,,,100.1,,,,
+R14AC17,R14AC017-GM-PYRX12,Pyroxene,Groundmass,52.1,1.0,0.5,,2.4,28.8,2.5,12.3,,0.4,BDL,,,,100.0,,,,
+R14AC17,R14AC017-GM-PYRX14,Pyroxene,Groundmass,51.9,1.2,0.7,,4.9,26.5,5.0,11.0,,0.5,BDL,,,,101.7,,,,
+R14AC17,R14AC017-GM-PYRX15,Pyroxene,Groundmass,52.7,0.7,0.6,,1.6,31.1,1.6,12.9,,0.3,BDL,,,,101.5,,,,
+R14AC17,R14AC017-GM-PYRX16,Pyroxene,Groundmass,52.6,0.6,0.6,,0.3,32.3,1.2,13.2,,0.3,BDL,,,,101.1,,,,
+R14AC17,R14AC017-GM-PYRX17,Pyroxene,Groundmass,52.2,0.7,0.5,,0.5,31.8,1.9,12.9,,0.3,BDL,,,,100.8,,,,
+R14AC17,R14AC017-GM-PYRX18,Pyroxene,Groundmass,52.3,0.8,0.4,,0.7,31.1,1.9,12.9,,0.3,BDL,,,,100.4,,,,
+R14AC17,R14AC017-GM-PYRX19,Pyroxene,Groundmass,52.9,1.0,0.8,,BDL,33.8,0.9,13.8,,0.2,BDL,,,,103.4,,,,
+R14AC17,R14AC017-GM-PYRX20,Pyroxene,Groundmass,52.9,0.6,0.5,,1.0,31.6,1.3,13.1,,0.2,BDL,,,,101.2,,,,
+R14AC17,R14AC017-GM-PYRX21,Pyroxene,Groundmass,52.5,0.7,0.5,,1.0,31.8,1.7,12.9,,0.3,BDL,,,,101.4,,,,
+R14AC17,R14AC017-GM-PYRX22,Pyroxene,Groundmass,52.6,1.0,0.6,,BDL,31.4,1.3,13.4,,0.3,BDL,,,,100.6,,,,
+R14AC17,R14AC017-GM-PYRX24,Pyroxene,Groundmass,52.7,0.5,0.4,,BDL,32.8,0.9,13.4,,0.4,BDL,,,,101.1,,,,
+R14AC17,R14AC017-GM-PYRX25,Pyroxene,Groundmass,52.6,0.4,0.4,,BDL,34.6,0.9,13.7,,0.4,BDL,,,,103.0,,,,
+R14AC17,R14AC017-GM-PYRX26,Pyroxene,Groundmass,52.2,0.8,0.4,,1.7,29.9,2.3,12.5,,0.5,BDL,,,,100.3,,,,
+R14AC17,R14AC017-PH-PYRX27R-Line1,Pyroxene,Groundmass Line Point 1,51.1,0.3,0.3,,5.3,25.4,6.1,10.2,,0.7,BDL,,,,99.4,,,,
+R14AC17,R14AC017-PH-PYRX27R-Line2,Pyroxene,Groundmass Line Point 2,50.9,1.5,0.9,,10.9,19.4,8.0,8.7,,0.7,0.1,,,,101.1,,,,
+R14AC17,R14AC017-PH-PYRX27R-Line3,Pyroxene,Groundmass Line Point 3,50.8,0.9,0.8,,8.4,21.8,7.5,9.2,,0.8,BDL,,,,100.2,,,,
+R14AC17,R14AC017-PH-PYRX27R-Line4,Pyroxene,Groundmass Line Point 4,50.8,0.8,1.0,,8.4,22.6,7.7,9.1,,0.7,0.1,,,,101.2,,,,
+R14AC17,R14AC017-PH-PYRX27R-Line5,Pyroxene,Groundmass Line Point 5,51.6,1.3,0.7,,6.0,24.7,4.8,10.8,,0.6,BDL,,,,100.5,,,,
+R14AC17,R14AC017-PH-PYRX27R-Line6,Pyroxene,Groundmass Line Point 6,51.6,1.3,0.7,,5.4,25.7,4.9,10.9,,0.6,BDL,,,,101.1,,,,
+R14AC17,R14AC017-PH-PYRX27R-Line7,Pyroxene,Groundmass Line Point 7,52.3,1.1,0.6,,0.7,30.9,1.1,13.1,,0.3,BDL,,,,100.1,,,,
+R14AC17,R14AC017-PH-PYRX27R-Line8,Pyroxene,Groundmass Line Point 8,51.1,0.9,0.8,,7.9,23.0,7.6,9.3,,0.7,0.1,,,,101.4,,,,
+R14AC17,R14AC017-PH-PYRX28R-Line1,Pyroxene,Groundmass Line Point 1,51.8,0.8,1.1,,1.5,30.1,3.0,12.2,,0.4,BDL,,,,100.9,,,,
+R14AC17,R14AC017-PH-PYRX28R-Line2,Pyroxene,Groundmass Line Point 2,51.4,1.3,0.8,,4.9,25.6,3.7,11.3,,0.5,0.1,,,,99.6,,,,
+R14AC17,R14AC017-PH-PYRX28R-Line3,Pyroxene,Groundmass Line Point 3,51.8,1.4,0.7,,4.3,26.7,3.7,11.5,,0.4,BDL,,,,100.5,,,,
+R14AC086,R14AC086-GM-PYRX1,Pyroxene,Groundmass,48.3,0.3,1.4,,24.1,3.5,17.8,1.8,,1.4,0.7,,,,99.3,,,,
+R14AC086,R14AC086-GM-PYRX2,Pyroxene,Groundmass,48.4,0.3,1.4,,24.4,2.9,17.8,1.8,,1.4,0.6,,,,99.0,,,,
+R14AC086,R14AC086-GM-PYRX3,Pyroxene,Groundmass,47.8,0.5,1.6,,23.5,3.2,17.8,1.8,,1.3,0.9,,,,98.4,,,,
+R14AC086,R14AC086-GM-PYRX4,Pyroxene,Groundmass,48.0,0.3,1.1,,21.1,6.7,17.8,2.4,,1.5,0.5,,,,99.4,,,,
+R14AC086,R14AC086-GM-PYRX5,Pyroxene,Groundmass,48.3,0.3,1.3,,23.8,3.9,18.0,1.8,,1.5,0.8,,,,99.7,,,,
+R14AC086,R14AC086-GM-PYRX6,Pyroxene,Groundmass,48.4,0.2,1.5,,21.4,6.2,18.0,2.3,,1.5,0.8,,,,100.3,,,,
+R14AC086,R14AC086-GM-PYRX7,Pyroxene,Groundmass,49.7,0.2,6.5,,16,9.1,14.0,5.2,,1.2,0.3,,,,102.2,,,,
+R14AC086,R14AC086-GM-PYRX8,Pyroxene,Groundmass,48.6,0.2,1.6,,23.8,2.8,17.9,1.9,,1.5,0.7,,,,99.0,,,,
+R14AC086,R14AC086-GM-PYRX9,Pyroxene,Groundmass,48.7,0.2,1.2,,23.1,4.2,18.0,2.1,,1.5,0.5,,,,99.5,,,,
+R14AC086,R14AC086-GM-PYRX10,Pyroxene,Groundmass,48.3,0.3,1.5,,24.1,3.2,18.1,1.7,,1.4,0.9,,,,99.5,,,,
+R14AC086,R14AC086-GM-PYRX11,Pyroxene,Groundmass,48.7,0.2,1.2,,22.9,4.8,17.9,2.2,,1.4,0.5,,,,99.8,,,,
+R14AC086,R14AC086-GM-PYRX12,Pyroxene,Groundmass,48.1,0.4,1.6,,24.1,2.9,17.8,1.7,,1.3,0.9,,,,98.8,,,,
+R14AC086,R14AC086-GM-PYRX13,Pyroxene,Groundmass,48.5,0.3,1.4,,23.5,3.0,18.2,1.8,,1.3,1.1,,,,99.1,,,,
+R14AC086,R14AC086-GM-PYRX14,Pyroxene,Groundmass,48.5,0.2,1.6,,23.6,3.2,17.7,1.9,,1.4,0.9,,,,99.0,,,,
+R16DD238,R16DD238-GM-PYRX1,Pyroxene,Groundmass,49.6,0.3,1.1,,19.9,7.8,16.2,3.6,,1.8,0.3,,,,100.6,,,,
+R16DD238,R16DD238-GM-PYRX2,Pyroxene,Groundmass,49.6,0.4,1.1,,19.3,8.7,14.7,4.2,,1.6,0.3,,,,99.9,,,,
+R16DD238,R16DD238-GM-PYRX3,Pyroxene,Groundmass,49.5,0.1,1.1,,19.7,8.1,15.8,3.7,,1.9,0.2,,,,100.1,,,,
+R16DD238,R16DD238-GM-PYRX4,Pyroxene,Groundmass,49.4,0.1,0.5,,20.3,7.1,16.9,3.1,,2.3,0.2,,,,99.9,,,,
+R16DD238,R16DD238-GM-PYRX5,Pyroxene,Groundmass,49.3,0.2,0.8,,20.3,7.2,16.9,3.1,,2.0,0.3,,,,100.1,,,,
+R16DD238,R16DD238-GM-PYRX6,Pyroxene,Groundmass,49.4,BDL,0.5,,22.4,5.7,17.7,2.4,,2.1,0.4,,,,100.6,,,,
+R16DD238,R16DD238-GM-PYRX7,Pyroxene,Groundmass,49.5,0.1,0.6,,20.6,6.1,17.2,2.9,,2.3,0.3,,,,99.6,,,,
+R16DD238,R16DD238-GM-PYRX8,Pyroxene,Groundmass,50.1,0.3,1.6,,19.0,8.5,14.1,4.5,,1.6,0.2,,,,99.9,,,,
+R16DD238,R16DD238-GM-PYRX9,Pyroxene,Groundmass,49.8,0.1,0.5,,20.0,7.6,17.4,3.1,,2.4,0.2,,,,101.1,,,,
+R16DD238,R16DD238-GM-PYRX10,Pyroxene,Groundmass,49.6,0.2,1.2,,19.9,7.8,15.9,3.6,,1.8,0.3,,,,100.3,,,,
+R16DD238,R16DD238-GM-PYRX11,Pyroxene,Groundmass,49.2,0.3,1.4,,17.9,8.9,15.2,4.2,,1.6,0.3,,,,99.0,,,,
+R16DD238,R16DD238-GM-PYRX12,Pyroxene,Groundmass,50.4,0.2,1.5,,17.7,10.0,13.5,5.0,,1.5,0.2,,,,100.0,,,,
+R16DD238,R16DD238-GM-PYRX13,Pyroxene,Groundmass,49.2,0.2,0.5,,20.4,6.4,17.0,3.0,,2.5,0.2,,,,99.4,,,,
+R16DD238,R16DD238-GM-PYRX14,Pyroxene,Groundmass,49.3,0.1,1.1,,20.1,8.0,16.0,3.5,,1.7,0.3,,,,100.1,,,,
+R16DD238,R16DD238-GM-PYRX15,Pyroxene,Groundmass,49.5,0.3,1.0,,19.1,8.6,16.1,3.7,,1.9,0.3,,,,100.5,,,,
+R16DD238,R16DD238-GM-PYRX16,Pyroxene,Groundmass,48.2,0.1,0.5,,20.0,7.1,17.4,2.7,,2.3,0.3,,,,98.6,,,,
+R16DD238,R16DD238-GM-PYRX17,Pyroxene,Groundmass,49.8,0.2,1.9,,16.9,10.6,13.5,5.1,,1.6,0.2,,,,99.8,,,,
+R16DD238,R16DD238-GM-PYRX18,Pyroxene,Groundmass,48.4,0.2,0.9,,19.4,8.1,16.6,3.1,,2.2,0.3,,,,99.2,,,,
+R16DD238,R16DD238-GM-PYRX19,Pyroxene,Groundmass,49.6,0.3,1.0,,17.4,10.9,14.8,4.5,,1.5,0.3,,,,100.3,,,,
+R16DD238,R16DD238-GM-PYRX20,Pyroxene,Groundmass,49.5,0.5,1.3,,20.0,7.3,15.6,3.7,,1.9,0.3,,,,100.1,,,,
+R16DD238,R16DD238-PH-PYRXC-R-LINE1,Pyroxene,Groundmass Line Point 1,50.0,0.1,1.0,,19.7,8.9,16.2,3.7,,1.6,0.4,,,,101.6,,,,
+R16DD238,R16DD238-PH-PYRXC-R-LINE2,Pyroxene,Groundmass Line Point 2,49.8,0.1,1.1,,19.9,8.3,15.8,3.7,,1.7,0.4,,,,100.8,,,,
+R16DD238,R16DD238-PH-PYRXC-R-LINE3,Pyroxene,Groundmass Line Point 3,49.5,0.1,1.1,,19.3,9.3,15.9,3.7,,1.5,0.3,,,,100.7,,,,
+R16DD238,R16DD238-PH-PYRXC-R-LINE4,Pyroxene,Groundmass Line Point 4,49.3,0.2,1.7,,17.7,10.0,14.2,4.5,,1.8,0.3,,,,99.7,,,,
+R14DC044,14DC044 OX 4,Spinel,Groundmass,BDL,26.7,0.9,,51.6,17.3,,,,0.7,2.5,,BDL,0.5,100.2,,,,
+R14DC044,14DC044 OX 5,Spinel,Groundmass,BDL,27.1,1.0,,51.8,15.8,,,,0.6,2.5,,BDL,0.5,99.3,,,,
+R14DC044,14DC044 OX 6,Spinel,Groundmass,BDL,27.3,1.1,,51.3,15.6,,,,0.7,2.8,,BDL,0.5,99.3,,,,
+R14DC044,14DC044 OX 7,Spinel,Groundmass,0.1,27.3,1.0,,51.7,14.9,,,,0.7,2.4,,BDL,0.6,98.7,,,,
+R14DC044,14DC044 OX 12,Spinel,Groundmass,0.1,26.5,1.4,,51.4,17.0,,,,0.8,2.4,,0.1,0.4,100.1,,,,
+R16DD192,R16DD192-GM-OXID1,Spinel,Groundmass,BDL,28.9,1.2,,54.5,12.2,,,,0.6,2.0,,0.1,0.4,99.9,,,,
+R16DD192,R16DD192-GM-OXID2,Spinel,Groundmass,0.1,28.1,1.7,,53.0,14.6,,,,0.7,2.9,,0.3,0.6,102.0,,,,
+R16DD192,R16DD192-GM-OXID3,Spinel,Groundmass,0.1,28.9,0.9,,54.9,14.6,,,,0.8,2.2,,0.1,0.4,102.9,,,,
+R16DD192,R16DD192-GM-OXID4,Spinel,Groundmass,0.1,28.6,1.6,,53.8,13.5,,,,0.7,2.7,,0.3,0.5,101.8,,,,
+R16DD192,R16DD192-GM-OXID5,Spinel,Groundmass,0.1,27.6,1.2,,53.7,16.6,,,,0.8,2.1,,0.1,0.3,102.5,,,,
+R16DD192,R16DD192-GM-OXID6,Spinel,Groundmass,0.1,28.1,1.3,,54.0,14.7,,,,0.8,2.2,,0.2,0.4,101.8,,,,
+R16DD192,R16DD192-GM-OXID7,Spinel,Groundmass,0.1,28.5,1.9,,53.3,14.1,,,,0.7,3.0,,0.2,0.5,102.3,,,,
+R16DD192,R16DD192-GM-OXID8,Spinel,Groundmass,0.1,27.9,2.0,,53.4,15.1,,,,0.7,2.6,,0.1,0.4,102.3,,,,
+R16DD192,R16DD192-GM-OXID9,Spinel,Groundmass,0.1,28.0,1.3,,53.9,15.1,,,,0.8,2.1,,0.1,0.4,101.8,,,,
+R16DD192,R16DD192-GM-OXID10,Spinel,Groundmass,0.1,27.7,1.3,,53.8,15.6,,,,0.8,2.0,,0.1,0.5,101.9,,,,
+R16DD192,R16DD192-GM-OXID11,Spinel,Groundmass,0.1,28.8,1.4,,53.9,14.0,,,,0.7,2.8,,0.3,0.6,102.6,,,,
+R16DD192,R16DD192-GM-OXID12,Spinel,Groundmass,0.1,27.2,2.5,,51.7,15.0,,,,0.7,3.4,,1.1,0.6,102.3,,,,
+R16DD200,R16DD200-GM-OXID1,Spinel,Groundmass,0.1,28.8,1.2,,54.8,13.4,,,,0.7,2.0,,0.1,0.5,101.6,,,,
+R16DD200,R16DD200-GM-OXID2,Spinel,Groundmass,0.1,28.3,1.7,,53.7,13.8,,,,0.7,2.6,,0.6,0.7,102.2,,,,
+R16DD200,R16DD200-GM-OXID3,Spinel,Groundmass,0.2,28.7,1.3,,54.3,13.3,,,,0.8,2.3,,0.1,0.6,101.6,,,,
+R16DD200,R16DD200-GM-OXID4,Spinel,Groundmass,0.1,29.4,1.1,,55.2,12.3,,,,0.8,2.1,,0.2,0.6,101.8,,,,
+R16DD200,R16DD200-GM-OXID5,Spinel,Groundmass,0.1,27.8,2.1,,52.7,13.8,,,,0.7,2.9,,0.9,0.8,101.8,,,,
+R16DD200,R16DD200-GM-OXID6,Spinel,Groundmass,0.1,27.7,1.9,,52.9,14.7,,,,0.7,2.7,,0.5,0.7,101.9,,,,
+R16DD200,R16DD200-GM-OXID7,Spinel,Groundmass,0.1,28.5,1.3,,54.1,13.8,,,,0.8,2.2,,0.1,0.6,101.5,,,,
+R16DD200,R16DD200-GM-OXID8,Spinel,Groundmass,0.1,28.7,1.7,,53.5,12.2,,,,0.7,2.6,,0.2,0.6,100.3,,,,
+R16DD200,R16DD200-GM-OXID9,Spinel,Groundmass,0.1,28.4,1.4,,53.9,13.7,,,,0.8,2.3,,0.2,0.6,101.4,,,,
+R16DD200,R16DD200-GM-OXID10,Spinel,Groundmass,0.1,28.7,1.4,,54.2,13.1,,,,0.8,2.2,,0.2,0.6,101.3,,,,
+R16DD200,R16DD200-GM-OXID11,Spinel,Groundmass,0.1,28.7,1.3,,54.2,13.0,,,,0.8,2.1,,0.1,0.6,100.9,,,,
+R16DD200,R16DD200-GM-OXID12,Spinel,Groundmass,0.1,28.3,1.2,,54.1,13.8,,,,0.8,2.0,,0.1,0.6,101.0,,,,
+R16DD200,R16DD200-GM-OXID13,Spinel,Groundmass,0.1,28.3,1.5,,53.7,13.8,,,,0.7,2.4,,0.2,0.6,101.3,,,,
+R16DD200,R16DD200-GM-OXID14,Spinel,Groundmass,0.1,28.2,1.7,,53.4,13.7,,,,0.8,2.5,,0.4,0.8,101.6,,,,
+R16DD200,R16DD200-GM-OXID15,Spinel,Groundmass,0.1,28.5,1.1,,54.1,13.7,,,,0.8,2.2,,0.1,0.7,101.3,,,,
+R14TS090,R14TS090-GM-OXID7,Spinel,Groundmass,0.2,27.2,1.3,,52.1,15.8,,,,0.9,2.5,,0.3,0.9,101.2,,,,
+R14TS141,R14TS141-GM-OXID1,Spinel,Groundmass,0.1,22.8,3.2,,49.2,21.2,,,,0.6,2.6,,2.1,1.0,102.8,,,,
+R14TS141,R14TS141-GM-OXID2,Spinel,Groundmass,0.1,22.0,3.2,,48.6,21.6,,,,0.6,2.3,,2.6,1.1,102.1,,,,
+R14TS141,R14TS141-GM-OXID3,Spinel,Groundmass,BDL,10.1,11.4,,33.4,23.6,,,,0.4,6.1,,16.2,0.7,101.9,,,,
+R14TS141,R14TS141-GM-OXID4,Spinel,Groundmass,0.1,24.4,2.4,,50.4,19.2,,,,0.6,2.5,,1.3,1.2,102.1,,,,
+R14TS141,R14TS141-GM-OXID5,Spinel,Groundmass,0.2,25.5,2.1,,51.7,17.8,,,,0.6,2.3,,0.6,1.0,101.8,,,,
+R14TS141,R14TS141-GM-OXID6,Spinel,Groundmass,0.1,24.1,2.6,,50.3,18.6,,,,0.6,2.2,,1.4,1.1,101.0,,,,
+R14TS141,R14TS141-GM-OXID7,Spinel,Groundmass,0.1,23.7,3.1,,49.6,16.7,,,,0.5,2.1,,2.2,1.1,99.1,,,,
+R14TS141,R14TS141-GM-OXID8,Spinel,Groundmass,0.1,24.0,2.6,,49.8,20.0,,,,0.6,2.4,,0.8,1.0,101.3,,,,
+R14TS141,R14TS141-GM-OXID9,Spinel,Groundmass,0.1,17.2,4.6,,42.4,23.7,,,,0.5,3.7,,8.7,1.0,101.9,,,,
+R14TS141,R14TS141-GM-OXID10,Spinel,Groundmass,0.1,17.2,4.6,,42.3,23.7,,,,0.5,3.7,,8.6,1.0,101.7,,,,
+R14TS141,R14TS141-GM-SPINEL-1,Spinel,Groundmass,BDL,0.5,35.7,,20.2,8.2,,,,0.3,11.8,,24.9,0.1,101.7,,,,
+R14AC102,R14AC102-GM-OXID1,Spinel,Groundmass,0.4,22.6,4.0,,47.9,19.0,,,,0.6,3.0,,1.6,0.9,100.0,,,,
+R14AC102,R14AC102-GM-OXID2,Spinel,Groundmass,0.1,22.4,4.5,,47.3,18.9,,,,0.6,3.5,,3.7,0.9,101.9,,,,
+R14AC102,R14AC102-GM-OXID3,Spinel,Groundmass,0.1,26.3,1.6,,51.9,17.0,,,,0.7,2.2,,0.2,0.9,100.9,,,,
+R14AC102,R14AC102-GM-OXID4,Spinel,Groundmass,0.1,26.4,1.1,,52.5,17.6,,,,0.8,1.8,,BDL,0.7,101.0,,,,
+R14AC102,R14AC102-GM-OXID5,Spinel,Groundmass,0.1,22.9,4.4,,47.7,19.9,,,,0.6,3.6,,2.0,1.0,102.2,,,,
+R14AC102,R14AC102-GM-OXID6,Spinel,Groundmass,0.1,22.2,4.1,,46.9,21.1,,,,0.6,3.6,,2.1,0.9,101.6,,,,
+R14AC102,R14AC102-GM-OXID7,Spinel,Groundmass,0.1,23.4,2.8,,48.3,21.0,,,,0.6,3.2,,0.9,0.8,101.1,,,,
+R14AC102,R14AC102-GM-OXID8,Spinel,Groundmass,0.1,23.3,3.4,,48.5,20.3,,,,0.6,3.1,,1.4,0.9,101.6,,,,
+R14AC102,R14AC102-GM-OXID9,Spinel,Groundmass,0.1,22.9,4.0,,48.1,21.2,,,,0.7,3.3,,1.4,0.8,102.5,,,,
+R14AC102,R14AC102-GM-OXID10,Spinel,Groundmass,0.1,23.4,3.4,,48.5,20.0,,,,0.7,3.2,,2.0,0.8,102.1,,,,
+R16DD221,R16DD221-GM-OXID1,Spinel,Groundmass,0.1,27.8,1.3,,52.7,14.3,,,,0.8,2.5,,0.6,0.8,100.9,,,,
+R16DD221,R16DD221-GM-OXID2,Spinel,Groundmass,0.1,27.7,1.3,,53.1,15.1,,,,0.7,2.3,,0.3,0.6,101.2,,,,
+R16DD221,R16DD221-GM-OXID3,Spinel,Groundmass,0.1,27.1,2.1,,51.5,15.2,,,,0.7,3.1,,0.6,0.8,101.2,,,,
+R16DD221,R16DD221-GM-OXID5,Spinel,Groundmass,0.1,28.2,0.4,,53.5,14.9,,,,0.8,2.2,,0.1,0.5,100.7,,,,
+R16DD221,R16DD221-GM-OXID6,Spinel,Groundmass,0.1,27.4,2.5,,51.7,12.7,,,,0.7,2.9,,0.8,0.8,99.6,,,,
+R16DD221,R16DD221-GM-OXID7,Spinel,Groundmass,0.1,28.8,1.0,,53.6,13.6,,,,0.8,2.6,,0.3,0.8,101.6,,,,
+R16DD221,R16DD221-GM-OXID8,Spinel,Groundmass,0.1,27.0,2.0,,51.3,15.1,,,,0.6,3.2,,0.8,0.8,100.9,,,,
+R16DD221,R16DD221-GM-OXID9,Spinel,Groundmass,0.1,23.9,1.5,,48.4,21.2,,,,0.6,3.0,,0.8,0.8,100.3,,,,
+R16DD221,R16DD221-GM-OXID10,Spinel,Groundmass,0.1,31.0,1.4,,54.6,6.4,,,,0.7,2.8,,0.4,0.8,98.2,,,,
+R14AC101,R14AC101-GM-OXID1,Spinel,Groundmass,0.1,25.7,2.4,,50.0,17.7,,,,0.8,2.9,,0.1,0.4,100.1,,,,
+R14AC101,R14AC101-GM-OXID2,Spinel,Groundmass,0.1,26.9,1.4,,51.8,16.3,,,,0.8,2.4,,BDL,0.3,100.0,,,,
+R14AC101,R14AC101-GM-OXID3,Spinel,Groundmass,0.1,27.3,1.3,,51.9,15.6,,,,0.8,2.4,,BDL,0.1,99.5,,,,
+R14AC101,R14AC101-GM-OXID4,Spinel,Groundmass,0.1,27.1,1.3,,51.4,15.1,,,,0.8,2.5,,0.1,0.1,98.5,,,,
+R14AC101,R14AC101-GM-OXID5,Spinel,Groundmass,0.1,27.7,1.1,,52.9,15.4,,,,0.8,2.2,,0.1,0.3,100.6,,,,
+R16MS092,R16MS092-GM-OXID1,Spinel,Groundmass,1.0,21.6,1.6,,49.2,21.7,,,,0.6,1.3,,0.2,0.6,97.8,,,,
+R16MS092,R16MS092-GM-OXID2,Spinel,Groundmass,0.1,27.8,1.0,,52.3,11.4,,,,0.7,1.8,,0.1,0.7,95.9,,,,
+R16MS092,R16MS092-GM-OXID3,Spinel,Groundmass,0.1,23.2,1.3,,49.4,21.9,,,,0.6,1.5,,0.2,0.6,98.8,,,,
+R16MS092,R16MS092-GM-OXID4,Spinel,Groundmass,0.2,23.1,0.6,,48.7,21.4,,,,0.9,1.4,,0.1,0.5,96.9,,,,
+R16MS092,R16MS092-GM-OXID5,Spinel,Groundmass,0.2,25.3,0.6,,51.0,17.8,,,,0.8,1.6,,0.2,0.6,98.1,,,,
+R16MS092,R16MS092-GM-OXID6,Spinel,Groundmass,0.2,17.8,0.6,,45.6,32.9,,,,0.6,0.8,,0.1,0.7,99.3,,,,
+R16MS092,R16MS092-GM-OXID7,Spinel,Groundmass,0.1,27.3,0.6,,50.7,13.2,,,,0.9,2.5,,0.1,0.6,96.0,,,,
+R16MS092,R16MS092-GM-OXID8,Spinel,Groundmass,0.2,24.8,1.0,,51.1,20.7,,,,0.8,1.8,,BDL,0.4,100.8,,,,
+R16MS092,R16MS092-GM-OXID9,Spinel,Groundmass,0.2,23.4,1.9,,49.8,21.9,,,,0.8,1.8,,0.3,0.6,100.7,,,,
+R16MS092,R16MS092-GM-OXID10,Spinel,Groundmass,0.2,26.1,1.1,,52.4,17.9,,,,0.7,1.7,,BDL,0.4,100.5,,,,
+R16MS092,R16MS092-GM-OXID11,Spinel,Groundmass,0.1,24.7,1.9,,50.8,19.9,,,,0.8,1.9,,0.1,0.6,100.8,,,,
+R16MS092,R16MS092-GM-OXID12,Spinel,Groundmass,0.1,25.3,1.0,,52.6,20.6,,,,0.9,1.4,,BDL,0.5,102.4,,,,
+R16MS092,R16MS092-GM-OXID13,Spinel,Groundmass,0.1,21.7,1.0,,48.9,25.4,,,,0.9,1.0,,0.2,0.6,99.8,,,,
+R16MS094,R16MS094-GM-OXID1,Spinel,Groundmass,0.1,25.0,1.8,,48.8,19.4,,,,0.8,3.2,,0.1,0.1,99.3,,,,
+R16MS094,R16MS094-GM-OXID2,Spinel,Groundmass,0.1,24.3,2.1,,46.3,21.6,,,,0.7,4.6,,BDL,0.1,99.8,,,,
+R16MS095,R16MS095-GM-OXID1,Spinel,Groundmass,0.6,22.1,1.1,,46.6,25.0,,,,0.8,3.2,,0.3,0.6,100.3,,,,
+R16MS095,R16MS095-GM-OXID2,Spinel,Groundmass,0.2,18.8,1.1,,44.2,31.4,,,,0.8,2.4,,0.2,0.5,99.6,,,,
+R16MS095,R16MS095-GM-OXID3,Spinel,Groundmass,0.5,22.6,1.0,,48.3,25.0,,,,0.7,2.6,,0.1,0.4,101.2,,,,
+R16MS095,R16MS095-GM-OXID4,Spinel,Groundmass,0.3,22.0,0.9,,47.8,25.8,,,,0.8,2.2,,0.2,0.5,100.5,,,,
+R14AC21,AC21-S1,Spinel,Groundmass,0.1,3.3,2.9,,33.6,59.9,,,,0.2,0.8,,BDL,0.3,101.1,,,,
+R14AC21,AC21-S2,Spinel,Groundmass,0.1,26.5,1.2,,52.3,15.7,,,,1.0,1.3,,BDL,0.1,98.2,,,,
+R14AC21,AC21-S3,Spinel,Groundmass,0.1,20.8,1.2,,48.3,26.1,,,,0.8,0.5,,BDL,BDL,97.8,,,,
+R14AC21,AC21-S5,Spinel,Groundmass,0.1,16.6,1.6,,45.2,33.1,,,,0.7,0.1,,BDL,0.1,97.5,,,,
+R14AC21,AC21-S6,Spinel,Groundmass,0.2,15.6,1.7,,44.1,34.4,,,,0.7,0.2,,BDL,0.1,97.0,,,,
+R14AC21,AC21-S8,Spinel,Groundmass,0.1,16.8,1.7,,44.8,32.1,,,,0.7,0.3,,BDL,BDL,96.5,,,,
+R14AC21,AC21-S10,Spinel,Groundmass,BDL,21.8,0.7,,48.2,24.5,,,,0.5,1.2,,BDL,0.1,97.0,,,,
+R14AC21,AC21-S11,Spinel,Groundmass,0.1,21.4,0.6,,47.2,25.9,,,,0.8,1.5,,BDL,BDL,97.5,,,,
+R14AC21,AC21-S12,Spinel,Groundmass,0.2,25.1,2.1,,49.8,16.7,,,,1.1,2.1,,BDL,0.2,97.3,,,,
+R14AC21,AC21-S13,Spinel,Groundmass,0.1,3.3,3.6,,28.9,59.8,,,,1.6,2.8,,BDL,0.3,100.4,,,,
+R14AC21,AC21-S14,Spinel,Groundmass,0.3,5.6,3.1,,33.4,55.3,,,,1.1,1.9,,BDL,0.2,100.9,,,,
+R14AC21,AC21-S15,Spinel,Groundmass,0.1,4.1,4.3,,31.7,57.9,,,,1.1,2.2,,BDL,0.2,101.6,,,,
+R14AC21,AC21-S17,Spinel,Groundmass,0.1,16.6,3.6,,41.3,33.4,,,,2.0,2.4,,BDL,0.3,99.7,,,,
+R14AC21,AC21-S18,Spinel,Groundmass,0.1,4.4,4.6,,32.0,56.3,,,,0.8,2.3,,BDL,0.2,100.7,,,,
+R14AC21,AC21-S19,Spinel,Groundmass,0.1,29.1,1.4,,50.2,9.2,,,,2.7,2.8,,BDL,0.2,95.7,,,,
+R14AC21,AC21-S20,Spinel,Groundmass,0.1,3.0,3.0,,31.0,60.9,,,,0.7,1.9,,BDL,0.3,100.9,,,,
+R14TS070,R14TS070-OX7,Spinel,Groundmass,0.2,18.7,0.2,,46.3,29.9,,,,1.2,BDL,,BDL,0.1,96.6,,,,
+R14TS070,R14TS070-OX19,Spinel,Groundmass,0.2,19.3,0.2,,47.3,29.2,,,,1.0,BDL,,BDL,BDL,97.2,,,,
+R14TS70,TS70-S5,Spinel,Groundmass,0.2,22.4,0.5,,49.3,22.2,,,,1.3,0.2,,BDL,BDL,96.1,,,,
+R14TS70,TS70-S6,Spinel,Groundmass,0.2,19.6,0.3,,46.6,26.9,,,,1.3,0.1,,0.1,BDL,95.1,,,,
+R14TS70,TS70-S7,Spinel,Groundmass,0.2,20.7,0.1,,48.8,25.1,,,,0.2,BDL,,BDL,BDL,95.1,,,,
+R14TS70,TS70-S9,Spinel,Groundmass,0.1,19.7,0.1,,48.0,27.7,,,,0.2,BDL,,BDL,BDL,95.8,,,,
+R14TS70,TS70-S10,Spinel,Groundmass,0.2,24.3,0.2,,51.7,18.5,,,,0.8,BDL,,BDL,BDL,95.7,,,,
+R14TS70,TS70-S13,Spinel,Groundmass,0.4,0.3,0.2,,30.2,64.0,,,,0.1,BDL,,BDL,BDL,95.2,,,,
+R14TS70,TS70-S14,Spinel,Groundmass,0.1,0.7,BDL,,30.7,65.1,,,,0.1,BDL,,BDL,BDL,96.7,,,,
+R14TS70,TS70-S15,Spinel,Groundmass,0.1,0.8,0.1,,30.7,64.4,,,,BDL,BDL,,BDL,BDL,96.1,,,,
+R14TS70,TS70-S17,Spinel,Groundmass,0.1,22.1,0.3,,49.2,22.6,,,,1.1,0.1,,BDL,BDL,95.5,,,,
+R14TS70,TS70-S18,Spinel,Groundmass,0.1,21.4,0.3,,48.7,24.1,,,,1.0,0.1,,BDL,BDL,95.7,,,,
+R16DD109,R15DD109-GM-OXID1,Spinel,Groundmass,0.1,11.2,0.9,,37.9,43.9,,,,1.4,0.7,,BDL,BDL,96.1,,,,
+R16DD109,R15DD109-GM-OXID2,Spinel,Groundmass,BDL,0.8,1.2,,30.8,64.0,,,,0.1,0.1,,BDL,BDL,97.0,,,,
+R16DD109,R15DD109-GM-OXID3,Spinel,Groundmass,0.1,4.2,0.8,,31.1,58.8,,,,1.9,0.8,,BDL,BDL,97.7,,,,
+R16DD109,R15DD109-GM-OXID5,Spinel,Groundmass,BDL,19.8,1.5,,45.8,26.4,,,,1.4,0.8,,BDL,0.1,95.8,,,,
+R16DD109,R15DD109-GM-OXID6,Spinel,Groundmass,BDL,11.4,1.2,,39.2,43.9,,,,1.1,0.5,,BDL,BDL,97.3,,,,
+R16DD109,R15DD109-GM-OXID8,Spinel,Groundmass,0.1,21.1,1.6,,47.5,23.5,,,,0.9,0.9,,BDL,BDL,95.6,,,,
+R16DD109,R15DD109-GM-OXID9,Spinel,Groundmass,0.1,14.7,0.7,,40.7,36.8,,,,1.4,0.9,,BDL,BDL,95.3,,,,
+R16DD109,R15DD109-GM-OXID10,Spinel,Groundmass,0.2,11.2,0.9,,38.0,43.4,,,,1.6,0.6,,BDL,BDL,95.9,,,,
+R16DD109,R15DD109-GM-OXID12,Spinel,Groundmass,0.1,16.4,1.3,,43.3,34.5,,,,1.5,0.7,,BDL,0.1,97.9,,,,
+R16DD238,R16DD238-GM-OXID1,Spinel,Groundmass,1.6,1.7,0.3,,33.2,60.9,,,,1.0,0.1,,BDL,0.1,98.9,,,,
+R16DD238,R16DD238-GM-OXID2,Spinel,Groundmass,1.8,1.8,0.3,,33.6,59.8,,,,0.9,BDL,,BDL,BDL,98.2,,,,
+R16DD238,R16DD238-GM-OXID3,Spinel,Groundmass,1.6,1.5,0.3,,33.2,61.6,,,,1.0,BDL,,0.2,BDL,99.4,,,,
