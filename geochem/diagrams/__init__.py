@@ -24,5 +24,5 @@ from .strat import strat_log
 from .environment import enrichment_factor, geoaccumulation, contamination
 from .water import piper, schoeller, gibbs, ionic_balance
 from .thresholds import sediment_quality, drinking_water
-from .minerals import amphibole, dark_mica, feldspar, garnet, olivine, pyroxene, spinel_cr_mg, spinel_trivalent
+from .minerals import amphibole, dark_mica, feldspar, garnet, olivine, pyroxene, spinel_cr_mg, spinel_trivalent, sulfides, white_mica
 from .auto import auto_plot_all

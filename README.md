@@ -146,7 +146,7 @@ correspond au tableau ouvert passe en tête.
 | **Contexte tectonique** | `th_yb_nb_yb`, `ti_v` (basaltes, Shervais 1982), et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
 | **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `rb_sr_isochron`, `sm_nd_isochron` |
 | **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
-| **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica` |
+| **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica`, `white_mica`, `sulfides` |
 | **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès) |
 | **Coupes et carottes** | `depth_profile`, `strat_log` |
 | **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC) |
@@ -176,7 +176,7 @@ calculated(dataset.df).to_csv("valeurs_calculees.csv")
 ```
 
 **Minéraux** : dans un tableau d'analyses à la microsonde (oxydes en %), `mineral_of()` reconnaît les
-feldspaths, pyroxènes, olivines, spinelles, grenats, amphiboles, micas noirs et blancs et chlorites d'après leur formule structurale. Chaque figure ne
+feldspaths, pyroxènes, olivines, spinelles, grenats, amphiboles, micas noirs et blancs et chlorites d'après leur formule structurale, et treize sulfures d'après leurs éléments. Chaque figure ne
 montre que son minéral. Un tableau qui ne nomme pas ses minéraux reçoit sur la page une colonne « Minéral reconnu » pour les colorer. Le fer ferrique des spinelles et des grenats est calculé par bilan de charges
 (Droop 1987), avec toutes les erreurs de l'analyse dedans.
 Celui des amphiboles est le milieu entre le minimum et le maximum que la formule permet, comme le conseillent Leake et al. (1997) ;

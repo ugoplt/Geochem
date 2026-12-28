@@ -80,7 +80,7 @@ from geochem.diagrams.series import MAX_SIO2, fe_number_places, jensen_places, m
 from geochem.calculated import calculated
 from geochem.formula import FormulaError, names_of, read
 from geochem.norm import NEEDED as NORM_NEEDS
-from geochem.minerals import amphibole_places, dark_mica_places, feldspar_shares, garnet_shares, olivine_places, pyroxene_shares, spinel_places
+from geochem.minerals import amphibole_places, dark_mica_places, feldspar_shares, garnet_shares, olivine_places, pyroxene_shares, spinel_places, sulfide_shares, white_mica_places
 from geochem import minerals
 from geochem.diagrams.thresholds import GUIDELINES, SEDIMENT, limited_metals, over_limit
 from geochem.diagrams.water import MAJOR, charge_balance, is_water
@@ -171,6 +171,7 @@ group_columns, names_of, profile_columns, default_axes, default_corners = map(
 is_mineral, mostly_minerals, mineral_of = map(_once, (_is_mineral, minerals.mostly_minerals, minerals.mineral_of))
 
 # {figure: (mineral, what gives its points, message)}
+SULFIDES = "Sulfures (Cu-Fe-S)"
 MINERALS = {
     "Nom des feldspaths (An-Ab-Or)": ("Feldspar", feldspar_shares, "de feldspaths"),
     "Nom des pyroxènes (En-Fs-Wo)": ("Pyroxene", pyroxene_shares, "de pyroxènes"),
@@ -180,6 +181,8 @@ MINERALS = {
     "Grenats (pyrope, almandin, grossulaire)": ("Garnet", garnet_shares, "de grenats"),
     "Nom des amphiboles calciques (Si, Mg#)": ("Amphibole", amphibole_places, "d’amphiboles"),
     "Micas noirs (phlogopite, annite)": ("Biotite", dark_mica_places, "de micas noirs"),
+    "Micas blancs (phengite, paragonite)": ("Muscovite", white_mica_places, "de micas blancs"),
+    SULFIDES: (("Pyrite", "Pyrrhotite", "Chalcopyrite", "Bornite", "Cubanite", "Chalcocite", "Covellite"), sulfide_shares, "de sulfures"),
 }
 WHOLE_ROCK = ("Nb/Y vs Zr/Y", "Zr/TiO₂ vs Nb/Y", "Th/Yb vs Nb/Yb (Pearce)", "La/Yb vs Nb/Yb", "Cr vs Ni", "Zr vs Nb",
               "Sr/Y vs Y", "(La/Yb)N vs Y", "Sr/Y vs (La/Yb)N")
@@ -584,7 +587,8 @@ class Studio:
         if not mostly_minerals(df):
             return []
         often = list(mineral_of(df).value_counts().index)
-        return sorted((n for n, (mineral, *_) in MINERALS.items() if mineral in often), key=lambda n: often.index(MINERALS[n][0]))
+        places = {n: [often.index(m) for m in (minerals if isinstance(minerals, tuple) else (minerals,)) if m in often] for n, (minerals, *_) in MINERALS.items()}
+        return sorted((n for n, found in places.items() if found), key=lambda n: min(places[n]))
 
     def describe(self, settings=None) -> dict:
         """What the page shows around the figure, as plain JSON."""
@@ -597,7 +601,7 @@ class Studio:
         diagrams = [{"name": name, "family": family, "why": self.why_not(name, settings)}
                     for name, (_, family, _) in DIAGRAMS.items()]
         possible = [d["name"] for d in diagrams if d["why"] is None]
-        first = next((n for n in [HAFNIUM, *[SPECTRUM] * self._many_grains(df, settings), *self._mineral_figures(df), *FIRST, *["Terres rares, chondrite (McDonough & Sun)"] * bool(is_mineral(df)), *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
+        first = next((n for n in [HAFNIUM, *[SPECTRUM] * self._many_grains(df, settings), *self._mineral_figures(df), *FIRST, *["Terres rares, chondrite (McDonough & Sun)", "Boîtes à moustaches"] * bool(is_mineral(df)), *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
         # what the table is for on top, and there it stays while the settings change
         self.main = self.main or first and DIAGRAMS[first][1]
         diagrams.sort(key=lambda d: d["family"] != self.main)
@@ -1009,6 +1013,12 @@ class Studio:
 
     @staticmethod
     def _why_no_mineral(mineral, places, whose, df):
+        if places is sulfide_shares:
+            try:
+                places(df)
+                return None
+            except ValueError:
+                return "Réservé aux analyses de sulfures de cuivre et de fer"
         if not mostly_minerals(df) or not (mineral_of(df) == mineral).any():
             return f"Réservé aux analyses {whose} (oxydes en %)"
         if places is olivine_places and not {"NiO", "Ni"} & set(df):

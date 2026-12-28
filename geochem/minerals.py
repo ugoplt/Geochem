@@ -1,7 +1,7 @@
 """
 Structural formulas of minerals, from analyses in wt% of oxides (electron microprobe), and
 which mineral each analysis is: feldspar, pyroxene, olivine, spinel, garnet, amphibole, mica or
-chlorite.
+chlorite; or a sulfide, from its elements.
 """
 from __future__ import annotations
 
@@ -111,14 +111,61 @@ def _between(values, low, high):
     return (values >= low) & (values <= high)
 
 
+# g/mol
+ATOMIC_MASS = {"S": 32.06, "Fe": 55.845, "Cu": 63.546, "Zn": 65.38, "Pb": 207.2, "As": 74.922, "Sb": 121.76, "Ni": 58.693, "Co": 58.933, "Mo": 95.95,
+               "Ag": 107.868, "Cd": 112.414, "Se": 78.971, "Sn": 118.71, "Bi": 208.98, "Te": 127.6, "Hg": 200.592, "Mn": 54.938}
+
+
+def _atoms(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
+    """Shares of the atoms (0 to 1) of sulfur and of its metals, and what they weigh together (wt%)."""
+    iron = total_feo(df)
+    grams = {e: (iron * 1e4 * 55.845 / 71.844 if e == "Fe" and iron is not None else df.get(e)) for e in ATOMIC_MASS}
+    grams = pd.DataFrame({e: 0.0 if v is None else pd.to_numeric(v, errors="coerce").fillna(0).clip(lower=0) for e, v in grams.items()}, index=df.index)
+    moles = grams / pd.Series(ATOMIC_MASS)
+    return moles.div(moles.sum(axis=1).where(lambda v: v > 0), axis=0), grams.sum(axis=1) / 1e4
+
+
+def _sulfide_names(df: pd.DataFrame) -> pd.Series:
+    names = pd.Series(np.nan, index=df.index, dtype=object)
+    if "S" not in df.columns:
+        return names
+    a, weight = _atoms(df)
+    whole, metal, sulfur = _between(weight, 94, 104), a["Fe"] + a["Ni"] + a["Co"], a["S"] + a["Se"]
+
+    def near(**shares):
+        found = whole
+        for element, share in shares.items():
+            found = found & _between({"M": metal, "X": sulfur}.get(element, a.get(element)), share - .03, share + .03)
+        return found
+
+    for name, fits in {
+        "Pyrite": _between(sulfur + a["As"], .64, .69) & near(M=1 / 3) & (a["As"] < .1),
+        "Pyrrhotite": near(M=.48, X=.52) & (a["Ni"] < .1),
+        "Pentlandite": near(M=9 / 17, X=8 / 17) & (a["Ni"] >= .1),
+        "Chalcopyrite": near(Cu=.25, M=.25, X=.5),
+        "Cubanite": near(Cu=1 / 6, M=1 / 3, X=.5),
+        "Bornite": near(Cu=.5, M=.1, X=.4),
+        "Chalcocite": whole & _between(a["Cu"] + a["Ag"], .6, .69) & _between(sulfur, .31, .4) & (a["Fe"] < .03),
+        "Covellite": near(Cu=.5, X=.5),
+        "Sphalerite": whole & _between(sulfur, .47, .53) & (a["Zn"] > .25) & _between(a["Zn"] + a["Fe"] + a["Cd"] + a["Mn"], .46, .53),
+        "Galena": near(Pb=.5, X=.5),
+        "Arsenopyrite": near(M=1 / 3) & _between(a["As"], .27, .39) & _between(a["S"], .27, .39),
+        "Molybdenite": near(Mo=1 / 3, X=2 / 3),
+        "Tetrahedrite-tennantite": near(X=13 / 29) & _between(a["As"] + a["Sb"], .11, .165) & (a["Cu"] + a["Ag"] > .25),
+    }.items():
+        names[(whole & fits).to_numpy(bool)] = name
+    return names
+
+
 def mineral_of(df: pd.DataFrame) -> pd.Series:
     """The mineral whose formula each analysis fits, NaN when it fits none: a rock, a glass, another mineral."""
-    return pd.Series(_names(df), index=df.index, dtype=object).where(lambda v: v.notna(), np.nan)
+    names = pd.Series(_names(df), index=df.index, dtype=object).where(lambda v: v.notna(), np.nan)
+    return names.where(names.notna(), _sulfide_names(df))
 
 
 def mostly_minerals(df: pd.DataFrame) -> bool:
     """True when half of the analyses at least are those of one of these minerals."""
-    analyzed = _oxides(df).sum(axis=1) > 0
+    analyzed = _oxides(df).sum(axis=1) + (df["S"].fillna(0) if "S" in df else 0) > 0
     return bool(analyzed.any()) and mineral_of(df)[analyzed].notna().mean() >= 0.5
 
 
@@ -230,6 +277,23 @@ def dark_mica_places(df) -> tuple[pd.Series, pd.Series]:
     return f["Fe"] / (f["Fe"] + f["Mg"]), 4 - f["Si"]
 
 
+def white_mica_places(df) -> tuple[pd.Series, pd.Series, pd.Series]:
+    """Si and Al for 11 oxygens, and Na/(Na + K)."""
+    f = cations(df, 11).where(of(df, "Muscovite"))
+    return f["Si"], f["Al"], f["Na"] / (f["Na"] + f["K"])
+
+
+def sulfide_shares(df) -> list[pd.Series]:
+    """Cu, Fe, S (% of the atoms) of the sulfides that are made of them, NaN for the others and for a rock."""
+    if not {"Cu", "S"} <= set(df.columns) and mineral_of(df).isin(["Pyrite", "Pyrrhotite"]).sum() == 0:
+        raise ValueError("No analyses of sulfides of copper and iron")
+    a, weight = _atoms(df)
+    here = (a["Cu"] + a["Fe"] + a["S"] >= .9) & _between(a["S"], .25, .72) & _between(weight, 90, 106)
+    if not here.any():
+        raise ValueError("No analyses of sulfides of copper and iron")
+    return _percent(*(a[e].where(here) for e in ("Cu", "Fe", "S")))
+
+
 def spinel_formula(df) -> pd.DataFrame:
     return ferric(cations(df, 4).where(of(df, "Spinel")), 4, 3)
 
@@ -270,6 +334,8 @@ def described(df: pd.DataFrame) -> dict[str, pd.Series]:
         found["Si (amphibole)"], found["Mg# (amphibole)"] = amphibole_places(df)
     if "Biotite" in some:
         found["Fe# (biotite)"], found["Al IV (biotite)"] = dark_mica_places(df)
+    if "Muscovite" in some:
+        found["Si (white mica)"], found["Al (white mica)"], found["Na/(Na+K) (white mica)"] = white_mica_places(df)
     if "Spinel" in some:
         f = spinel_formula(df)
         found["Cr#"] = 100 * f["Cr"] / (f["Cr"] + f["Al"]).where(lambda v: v > 0)
