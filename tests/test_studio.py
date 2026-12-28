@@ -975,7 +975,7 @@ def test_the_pollution_of_cores(cores):
             assert {p[2] for p in places["points"]} == set(range(201))
     info = cores.describe()
     assert info["references"] == ["Al", "Fe"] and "Pb" in info["metals"] and info["levels"]
-    assert "ions" not in str(info["diagrams"]) and "HCO3" in cores.why_not("Piper", cores.settings)
+    assert not re.search(r"\bions\b", str(info["diagrams"])) and "HCO3" in cores.why_not("Piper", cores.settings)
 
 
 @pytest.mark.parametrize("table, settings, expected", [
