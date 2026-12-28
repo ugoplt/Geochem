@@ -19,7 +19,7 @@ def test_figures_are_written_in_english(name):
     fn, kw = ALL_DIAGRAMS[name]
     if "zircon" in name:
         df = next(d for n, d, _ in gen_datasets() if n == "45_zircon")
-    elif name in ("feldspar", "pyroxene", "olivine", "spinel_trivalent", "spinel_cr_mg", "garnet"):
+    elif name in ("feldspar", "pyroxene", "olivine", "spinel_trivalent", "spinel_cr_mg", "garnet", "amphibole", "dark_mica"):
         df = _load(next(d for n, d, _ in gen_datasets() if n == "52_microprobe"), {"group": "Rock_type"})
     elif "apatite" in name:
         df = _load(next(d for n, d, _ in gen_datasets() if n == "48_apatite"), {"group": "Rock_type"})

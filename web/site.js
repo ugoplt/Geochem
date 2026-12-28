@@ -2035,7 +2035,7 @@ function findField() {
       !text || rows.length <= 6 ? (text && !rows.length ? el("p", {}, "Aucun échantillon.") : "")
         : el("p", {}, `${rows.length - 6} de plus : précise la recherche.`));
   }, onkeydown: e => { if (e.key === "Enter") found.querySelector("button")?.click(); } });
-  const box = field("Trouver un échantillon", search, { hint: "Ou clique un point de la figure." });
+  const box = field("Trouver un échantillon", search, WITHOUT_POINTS.includes(current) ? {} : { hint: "Ou clique un point de la figure." });
   search.after(found);
   return box;
 }
@@ -2083,6 +2083,11 @@ function besidesLog(node) {
   show();
   return node;
 }
+
+// Figures that draw no sample one by one, and among them those that no group changes
+const WITHOUT_POINTS = ["Minéraux normatifs (CIPW)", "Boîtes à moustaches", "Histogrammes", "Matrice de corrélation", "Densité de points (2D)", "Dendrogramme"];
+const WITHOUT_GROUPS = ["Matrice de corrélation", "Densité de points (2D)"];
+const OWN_COLORS = ["Minéraux normatifs (CIPW)", "Dendrogramme"];
 
 /** What only concerns the open diagram. */
 function ownField() {
@@ -2269,6 +2274,8 @@ const FIGURE_NOTES = {
   "Nom des spinelles (Cr-Al-Fe³⁺)": "Fe³⁺ n’est pas mesuré à la microsonde : il est calculé pour équilibrer les charges (Droop 1987). Une petite erreur sur l’analyse le change beaucoup.",
   "Spinelles (Cr#, Mg#)": "Mg# diminue vers la droite. Fe²⁺ est ce qui reste quand Fe³⁺ est calculé pour équilibrer les charges (Droop 1987).",
   "Grenats (pyrope, almandin, grossulaire)": "Le spessartine (Mn) compte avec l’almandin, l’andradite avec le grossulaire.",
+  "Nom des amphiboles calciques (Si, Mg#)": "Seules les amphiboles calciques sont tracées. Fe³⁺ n’est pas mesuré à la microsonde : c’est le milieu entre le minimum et le maximum que la formule permet (Leake et al. 1997). Le nom de chaque analyse est dans le tableau à télécharger.",
+  "Micas noirs (phlogopite, annite)": "Le côté droit est riche en fer, le haut en aluminium. Tout le fer est compté ensemble. Les micas blancs sont laissés de côté.",
   "Grès (Pettijohn)": "Fait pour des grès. Une roche magmatique y tombe aussi quelque part, sans que ce nom ait un sens.",
   "Spectre d'âges U-Pb (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
   "Contexte des granites (Rb, Y + Nb)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
@@ -2886,17 +2893,16 @@ function buildPanel() {
   const history = el("div", { className: "history" }, el("h2", {}, picked.length || zoneAt !== null ? "Sélection" : "Réglages"),
     el("button", { className: "link", id: "undo", title: "Ctrl+Z", onclick: undo }, "Annuler"),
     el("button", { className: "link", id: "redo", title: "Ctrl+Maj+Z", onclick: redo }, "Rétablir"));
+  const dots = !WITHOUT_POINTS.includes(current), grouping = !WITHOUT_GROUPS.includes(current), colors = grouping && !OWN_COLORS.includes(current);
   const points = [
     lookField(),
-    field("Colorer par", select([["Une seule couleur", null], ...info.group_options.map(c => [c === "Rock_type" ? "Lithologie" : c, c])],
+    grouping && field(dots || colors ? "Colorer par" : "Grouper par", select([[dots || colors ? "Une seule couleur" : "Aucun groupe", null], ...info.group_options.map(c => [c === "Rock_type" ? "Lithologie" : c, c])],
       settings.group, v => { change({ group: v }); buildPanel(); })),
-    pointsForAll(),
-    ...sizes,
-    ...namesField(),
-    besidesLog(grouped ? groupsField() : field("Couleur", el("input", { type: "color", value: settings.color,
+    ...(dots ? [pointsForAll(), ...sizes, ...namesField()] : []),
+    colors && besidesLog(grouped ? groupsField() : field("Couleur", el("input", { type: "color", value: settings.color,
       oninput: e => change({ color: e.target.value }, 80) }))),
-    grouped ? besidesLog(paletteField()) : null,
-    fold("Plus de formes et de contours",
+    grouped && colors ? besidesLog(paletteField()) : null,
+    dots && fold("Plus de formes et de contours",
       selectField(grouped ? "Forme de tous les points" : "Forme", "shape",
         [[grouped ? "Une forme par groupe" : "Rond", "varied"], ...labels(options.shapes)], { get groups() { return forAll("shape"); } }),
       field("Intérieur", select([...labels(options.fills), ...(grouped ? [["Un par groupe", "varied"]] : [])], settings.fill,

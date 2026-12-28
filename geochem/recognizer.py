@@ -540,9 +540,12 @@ def _detect_group(canonical: str | None) -> str:
 def _score_columns(cols) -> int:
     """
     How many headers in this iterable are recognized geochemical columns. "49Ti" is one
-    although its unit, which may be on the next row, is needed to read it.
+    although its unit, which may be on the next row, is needed to read it. "ND" and "NA",
+    which often mark what was not measured, count once each however many they are.
     """
-    return sum(1 for c in cols if recognize(str(c)) or recognize(f"{c} (ppm)"))
+    known = [str(c) for c in cols if recognize(str(c)) or recognize(f"{c} (ppm)")]
+    marks = [c for c in known if c.strip(" .").upper().replace(".", "") in ("ND", "NA")]
+    return len(known) - len(marks) + len(set(marks))
 
 
 def _filled(row) -> list[str]:

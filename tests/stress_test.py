@@ -42,7 +42,7 @@ from geochem.diagrams import (
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter, xy, ternary,
     a_cn_k, alteration_box, herron, pettijohn, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
-    feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet,
+    feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica,
     measured_vs_recommended, depth_profile, strat_log,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
@@ -72,7 +72,7 @@ ALL_DIAGRAMS = {
     "correlation": (correlation_heatmap, {}), "scatter_matrix": (scatter_matrix, {}),
     "pca": (pca_biplot, {}), "dendrogram": (dendrogram, {}),
     "density_scatter": (density_scatter, {}), "xy": (xy, {"fit": "all"}), "ternary": (ternary, {}),
-    **{fn.__name__: (fn, {}) for fn in (a_cn_k, alteration_box, herron, pettijohn, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet)},
+    **{fn.__name__: (fn, {}) for fn in (a_cn_k, alteration_box, herron, pettijohn, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica)},
     "reference_materials": (measured_vs_recommended, {}),
     "depth_profile": (depth_profile, {"marks": "3-5 : F"}),
     "strat_log": (strat_log, {"marks": "3-5 : F\nPb | 4 : I\nPb | 5 - 3 : II", "beds": "0-4 : sand, shells\n4-9 : clay, roots",
@@ -88,7 +88,7 @@ def _is_expected_skip(exc: Exception) -> bool:
     m = str(exc).lower()
     return isinstance(exc, ValueError) and any(k in m for k in (
         "whole-rock diagram", "for granites", "required", "need at least", "not enough", "missing",
-        "no numeric", "no analyses of", "no ca-mg-fe pyroxene", "no analysis with two u-pb ratios", "above zero", "complete samples",
+        "no numeric", "no analyses of", "no ca-mg-fe pyroxene", "no calcic amphibole", "no analysis with two u-pb ratios", "above zero", "complete samples",
     ))
 
 
@@ -276,7 +276,8 @@ def gen_datasets():
     # A session of microprobe on several minerals, one of the oxides empty for one of them
     probe = {"plg": (51.2, .05, 30.8, 0, .5, 0, .1, 0, 13.9, 3.6, .1), "cpx": (51.5, .6, 3.1, .4, 6.8, .2, 16.1, .02, 20.8, .3, 0),
              "ol": (39.8, 0, .03, .02, 13.8, .2, 45.6, .25, .25, 0, 0), "chr": (.05, .8, 22.5, 38.4, 24.8, .3, 12.4, .15, 0, 0, 0),
-             "grt": (38.5, .05, 21.8, .05, 28.5, .8, 8.2, 0, 2.5, 0, 0)}
+             "grt": (38.5, .05, 21.8, .05, 28.5, .8, 8.2, 0, 2.5, 0, 0),
+             "hbl": (47.5, 1.1, 8.6, .1, 13.6, .3, 14.1, 0, 11.3, 1.2, .5), "bt": (36.5, 3.1, 15.2, 0, 19.3, .2, 11.6, 0, .05, .2, 9.3)}
     df = pd.DataFrame([(f"{m}{i}", m, *(np.array(v) * (1 + i / 400))) for i in range(5) for m, v in probe.items()],
                       columns=["Point", "Rock_type", *(f"{o} (wt%)" for o in ("SiO2", "TiO2", "Al2O3", "Cr2O3", "FeO", "MnO", "MgO", "NiO", "CaO", "Na2O", "K2O"))])
     df["K2O (wt%)"] = df["K2O (wt%)"].astype(object)

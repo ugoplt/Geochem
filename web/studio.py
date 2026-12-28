@@ -79,7 +79,7 @@ from geochem.diagrams.series import MAX_SIO2, fe_number_places, jensen_places, m
 from geochem.calculated import calculated
 from geochem.formula import FormulaError, names_of, read
 from geochem.norm import NEEDED as NORM_NEEDS
-from geochem.minerals import feldspar_shares, garnet_shares, olivine_places, pyroxene_shares, spinel_places
+from geochem.minerals import amphibole_places, dark_mica_places, feldspar_shares, garnet_shares, olivine_places, pyroxene_shares, spinel_places
 from geochem import minerals
 from geochem.diagrams.thresholds import GUIDELINES, SEDIMENT, limited_metals, over_limit
 from geochem.diagrams.water import MAJOR, charge_balance, is_water
@@ -174,6 +174,8 @@ MINERALS = {
     "Nom des spinelles (Cr-Al-Fe³⁺)": ("Spinel", None, "de spinelles"),
     "Spinelles (Cr#, Mg#)": ("Spinel", spinel_places, "de spinelles"),
     "Grenats (pyrope, almandin, grossulaire)": ("Garnet", garnet_shares, "de grenats"),
+    "Nom des amphiboles calciques (Si, Mg#)": ("Amphibole", amphibole_places, "d’amphiboles"),
+    "Micas noirs (phlogopite, annite)": ("Biotite", dark_mica_places, "de micas noirs"),
 }
 WHOLE_ROCK = ("Nb/Y vs Zr/Y", "Zr/TiO₂ vs Nb/Y", "Th/Yb vs Nb/Yb (Pearce)", "La/Yb vs Nb/Yb", "Cr vs Ni", "Zr vs Nb",
               "Sr/Y vs Y", "(La/Yb)N vs Y", "Sr/Y vs (La/Yb)N")
@@ -995,7 +997,8 @@ class Studio:
         except ValueError:
             found = [pd.Series(dtype=float)]
         if places and found[0].isna().all():
-            return {"Pyroxene": "Pas de pyroxène Ca-Mg-Fe", "Olivine": "Aucune olivine avec du nickel", "Spinel": "Aucun spinelle avec Cr ou Al"}.get(mineral, f"Aucune analyse {whose}")
+            return {"Pyroxene": "Pas de pyroxène Ca-Mg-Fe", "Olivine": "Aucune olivine avec du nickel", "Spinel": "Aucun spinelle avec Cr ou Al",
+                    "Amphibole": "Aucune amphibole calcique"}.get(mineral, f"Aucune analyse {whose}")
         return None
 
     @staticmethod

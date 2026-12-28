@@ -409,3 +409,17 @@ def test_the_unit_may_come_before_the_oxide(read):
     table = data.canonical_df()
     assert list(table["SiO2"]) == [40.1, 40.0] and list(table["FeO"]) == [11.3, 11.2] and "Si" not in table
     assert list(table["Sample"]) == ["ol_1", "ol_2"]                  # what the user typed, not the number of the point
+
+
+def test_marks_of_what_is_missing_are_not_neodymium_and_sodium(tmp_path):
+    """A probe table of a survey: "ND" and "NA" on every line, and detection limits beside the contents."""
+    oxides = ("Na2O", "SiO2", "TiO2", "MgO", "Al2O3", "FeO", "CaO", "K2O", "Cr2O3")
+    head = ["Sample ID", "Mineral", *(f"{o}_WTpct" for o in oxides), "Total_WTpct", *(f"{o}_CDL99" for o in oxides), "KILOVOLT"]
+    line = ["NA", "ND", "0.05", "ND", "NA", "38.3", "bd", "ND", "bd"], ["0.04", "50.1", "ND", "6.2", "0.06", "38.3", "0.7", "NA", "bd"]
+    rows = [[f"px {i}", "amphibole", *line[i % 2], "96.8", *(["NA", "0.03"] * 5)[:9], "15"] for i in range(6)]
+    path = tmp_path / "probe.csv"
+    path.write_text("\n".join(",".join(r) for r in [head, *rows]))
+    table = geochem.load(path).canonical_df()
+    assert len(table) == 6 and "Nd" not in table and "Na" not in table
+    assert table["FeO"].tolist() == [38.3] * 6 and table["SiO2"].dropna().tolist() == [50.1] * 3
+    assert table["CaO"].dropna().tolist() == [0.7] * 3                     # not its detection limit
