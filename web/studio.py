@@ -166,6 +166,8 @@ def _once(answer):
     return kept
 
 
+group_columns, names_of, profile_columns, default_axes, default_corners = map(
+    _once, (group_columns, names_of, profile_columns, default_axes, default_corners))
 is_mineral, mostly_minerals, mineral_of = map(_once, (_is_mineral, minerals.mostly_minerals, minerals.mineral_of))
 
 # {figure: (mineral, what gives its points, message)}
@@ -433,8 +435,11 @@ class Studio:
         build : dataset → canonical_df(reset=False), whose index says where each row is in
                 the dataset; read_as() uses it again. df : its result, when already there.
         """
-        self.build = build or (lambda data: data.canonical_df(
-            keep=[c for c in data.unknown if c not in data.uncertainties], reset=False))
+        def usual_build(data):
+            errors = data.uncertainties
+            return data.canonical_df(keep=[c for c in data.unknown if c not in errors], reset=False)
+
+        self.build = build or usual_build
         df = self.build(dataset) if df is None else df
         if mostly_minerals(df) and not _mineral_columns(df):
             df = df.assign(**{RECOGNIZED: mineral_of(df)})

@@ -1883,3 +1883,13 @@ def test_first_figure_of_monazites_and_of_dated_hafnium():
 def test_a_table_without_rows_says_so():
     with pytest.raises(ValueError, match="pas de lignes"):
         Studio.read("vide.csv", b"Sample,SiO2,MgO\n")
+
+
+def test_a_wide_table_opens_with_few_calculations(monkeypatch):
+    from geochem import uncertainty
+    calls = []
+    find = uncertainty.find
+    monkeypatch.setattr(uncertainty, "find", lambda *a, **k: calls.append(1) or find(*a, **k))
+    wide = "Sample," + ",".join(f"Essai {i}" for i in range(150)) + ",SiO2\n" + "\n".join(f"a{i}," + ",".join(["x1"] * 150) + ",50" for i in range(4))
+    Studio.read("w.csv", wide.encode()).describe()
+    assert len(calls) < 10
