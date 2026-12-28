@@ -11,6 +11,7 @@ from .diagrams.sediments import cia
 from .diagrams.zircon import delta_fmq, ti_in_zircon
 from .formula import FormulaError, read
 from .minerals import described
+from .norm import cipw
 
 # {column: formula}, see formula.py
 ROCK = {"Mg#": "Mg#", "Fe*": "FeOT/(FeOT + MgO)", "Na2O + K2O": "Na2O + K2O", "A/CNK": "A/CNK", "A/NK": "A/NK", "CIA": "CIA", "AI": "AI", "CCPI": "CCPI"}
@@ -31,8 +32,8 @@ def tas_name(silica: pd.Series, alkalis: pd.Series) -> pd.Series:
     return names
 
 
-def calculated(df: pd.DataFrame, carbonates: bool = False) -> pd.DataFrame:
-    """One row per row of df, one column per value that at least one analysis allows. carbonates : see sediments.cia()."""
+def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = False) -> pd.DataFrame:
+    """One row per row of df, one column per value that at least one analysis allows. carbonates : see sediments.cia(), plutonic : see norm.cipw()."""
     zircon = _is_zircon(df)
     if df.attrs.get("water"):
         return pd.DataFrame(index=df.index)
@@ -49,6 +50,13 @@ def calculated(df: pd.DataFrame, carbonates: bool = False) -> pd.DataFrame:
             pass
     if carbonates and "CIA" in found:
         found["CIA"] = cia(df, True)
+    if not mineral:
+        try:
+            norm = cipw(df, plutonic)
+        except ValueError:                             # without every major element
+            pass
+        else:
+            found |= {f"{name} (norm)": norm[name] for name in norm if norm[name].max() > 0}
     if zircon:
         if "Ti" in df:
             found["T Ti-in-zircon (°C)"] = ti_in_zircon(df["Ti"])

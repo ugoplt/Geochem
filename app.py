@@ -25,7 +25,7 @@ from geochem.catalog import (
     OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns,
 )
 from geochem.diagrams import (
-    age_spectrum, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
+    age_spectrum, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
     ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
 )
 from geochem.diagrams.free import default_axes, default_corners
@@ -465,6 +465,10 @@ with st.sidebar:
         if {"Al2O3", "CaO", "Na2O", "K2O"} <= set(df):
             options[a_cn_k] = {"carbonates": st.checkbox("Sédiment avec carbonates (CIA)", key="cia_carbonates",
                                                          help="Limite CaO à Na2O (McLennan 1993), pour ne pas compter le calcium de la calcite.")}
+        if {"SiO2", "Al2O3", "MgO", "CaO", "Na2O", "K2O"} <= set(df):
+            plutonic = st.checkbox("Roches plutoniques (norme CIPW)", key="norm_plutonic",
+                                   help="Quand le tableau n'a que le fer total, son partage en FeO et Fe₂O₃ suit Le Maitre (1976) : une formule pour les volcanites, une pour les roches plutoniques.")
+            options |= {fn: {"plutonic": plutonic} for fn in (norm_basalt, norm_minerals)}
         if elements:
             options |= {fn: {"elements": elements} for fn in (boxplot, violin, histogram)}
         if len(elements) > 1:

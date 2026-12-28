@@ -2114,6 +2114,8 @@ function ownField() {
   if (current === "Altération météorique (A-CN-K, CIA)") return el("div", {}, el("p", { className: "note" },
     "La hauteur d’un point est son indice d’altération (CIA) : vers 50 pour une roche fraîche, 100 quand il ne reste que des argiles et de l’alumine."),
     check("Sédiment avec carbonates", "cia_carbonates", undefined, "Limite CaO à Na2O (McLennan 1993), pour ne pas compter le calcium de la calcite."));
+  if (current.includes("normatifs")) return el("div", {}, el("p", { className: "note" }, NORM_NOTES[current]),
+    check("Roches plutoniques", "norm_plutonic", undefined, "La norme sépare le fer en FeO et Fe₂O₃. Quand ton tableau n’a que le total, ce partage suit Le Maitre (1976), avec une formule pour les volcanites et une pour les roches plutoniques."));
   if (current === "Deux axes au choix") return axesField();
   if (current === "Triangle au choix") return cornersField();
   if (current === "Densité de points (2D)") return densityField();
@@ -2250,6 +2252,10 @@ function drinkingField() {
 
 const FIELD_NOTE = "Chaque ellipse contient environ 95 % des grains d’un groupe de l’article. Un grain hors des ellipses est courant : sur le porphyre de Taurus, 28 des 94 grains de forage tombent dans le champ des porphyres.";
 const GRANITE_NOTE = "Pour des granites, avec plus de 5 % de quartz. Un granite post-collision peut tomber dans plusieurs champs, et la figure montre la source du magma autant que son contexte. ";
+const NORM_NOTES = {
+  "Basaltes normatifs (Ne-Ol-Di-Hy-Q)": "Pour des basaltes. De la gauche vers la droite, la roche a de plus en plus de silice : avec néphéline (basalte alcalin), avec olivine et hypersthène, puis avec quartz.",
+  "Minéraux normatifs (CIPW)": "Les minéraux que donnerait l’analyse, calculés sans eau à partir des éléments majeurs. Une barre par roche, ou la moyenne de chaque groupe au-delà de 40 roches.",
+};
 const FIGURE_NOTES = {
   "Tholéiitique ou calco-alcalin (Miyashiro)": "Au-dessus de la ligne, le magma s’enrichit en fer (tholéiitique). En dessous, il est calco-alcalin. Les ordonnées passent en échelle log si une roche n’a presque plus de MgO.",
   "Ferreux ou magnésien (Frost)": "Les granites ferreux viennent souvent d’un magma sec et réduit, les magnésiens d’un magma d’arc, plus riche en eau. Limite de Frost & Frost (2008).",
@@ -2827,7 +2833,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "cia_carbonates", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "cia_carbonates", "norm_plutonic", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {

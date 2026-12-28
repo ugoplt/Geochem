@@ -17,6 +17,7 @@ import pandas as pd
 
 from .aliases import ALIASES, BEST_AGE, UPB_AGES
 from .iron import total_fe2o3, total_feo
+from .norm import MINERALS, NEEDED, cipw
 from .recognizer import COMPANIONS, METADATA, _canonical_unit, _coerce_numeric
 
 LONGEST = 200
@@ -95,6 +96,8 @@ INDICES = {
     "CCPI": (("MgO", "K2O", "Na2O", "CaO", "iron"), lambda df: _alteration(df)[1]),
     "Ce/Ce*": (("Ce", "La", "Pr"), _cerium),
 }
+# {name to type: normative mineral}, in wt%: "Q_norm"
+NORM = {f"{name}_norm": name for name in MINERALS}
 
 
 def _has(df, name) -> bool:
@@ -109,6 +112,10 @@ def _column(df, name) -> tuple[pd.Series, str | None] | None:
             return (how(df), "") if all(_has(df, n) for n in needed) else None
         except ValueError:                         # columns without any value
             return None
+    if name in NORM and name not in df.columns:
+        if not all(_has(df, n) for n in (*NEEDED, "iron")):
+            return None
+        return cipw(df)[NORM[name]], "wt%"
     if name in ("FeOT", "Fe2O3T") and _has(df, "iron"):
         return (total_feo if name == "FeOT" else total_fe2o3)(df), "wt%"
     water = "mg/L" if df.attrs.get("water") else "ppm"
@@ -142,8 +149,13 @@ def names_of(df: pd.DataFrame) -> list[str]:
         given = df[name].notna().sum()
         return bool(given) and _coerce_numeric(df[name], file_comma="decimal").notna().sum() > 0.5 * given
 
+    from .diagrams.fertility import is_mineral
+
     own = [c for c in df.columns if numbers(c)]
     more = ["FeOT", *INDICES, *_METALS, *_OXIDES]
+    if all(_has(df, n) for n in (*NEEDED, "iron")) and not df.attrs.get("water") and not is_mineral(df):
+        norm = cipw(df)
+        more += [n for n, mineral in NORM.items() if norm[mineral].max() > 0]
     return own + [n for n in more if n not in own and (found := _column(df, n)) is not None and found[0].notna().any()]
 
 
@@ -153,6 +165,8 @@ def _in_print(name: str) -> str:
         return "ε" + name[1:]
     if name in ("FeOT", "Fe2O3T"):
         return "FeO$_T$" if name == "FeOT" else "Fe$_2$O$_{3T}$"
+    if name in NORM:
+        return f"{NORM[name]} (norm)"
     if name in INDICES or name not in ALIASES and name not in _OXIDES:
         return name.replace("$", r"\$")
     text = re.sub(r"(?<![A-Za-z\d])(\d{2,3})(?=[A-Z])", r"$^{\1}$", name)
@@ -185,7 +199,7 @@ class Formula:
             raise FormulaError("empty", "The formula is empty")
         if len(self.text) > LONGEST:
             raise FormulaError("long", f"The formula is too long: {LONGEST} characters at most")
-        self.known = {_same(name): name for name in (*_OXIDES, *_METALS, *INDICES, "FeOT", "Fe2O3T", *ALIASES, *df.columns)}
+        self.known = {_same(name): name for name in (*_OXIDES, *_METALS, *INDICES, *NORM, "FeOT", "Fe2O3T", *ALIASES, *df.columns)}
         self.by_length = sorted(self.known, key=len, reverse=True)
         self.values, self.unit, self.name = self._sum(False)
         if self.at < len(self.text):

@@ -19,7 +19,7 @@ from .diagrams import (
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
     measured_vs_recommended, depth_profile, strat_log, xy, ternary,
     feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet,
-    a_cn_k, alteration_box, herron, pettijohn, miyashiro, fe_number, ti_v, jensen,
+    a_cn_k, alteration_box, herron, pettijohn, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
 
@@ -36,6 +36,8 @@ DIAGRAMS = {
     "Tholéiitique ou calco-alcalin (Miyashiro)":   (miyashiro, "Classification des roches", {}),
     "Ferreux ou magnésien (Frost)":                (fe_number, "Classification des roches", {}),
     "Volcanites, cations (Jensen)":                (jensen, "Classification des roches", {}),
+    "Basaltes normatifs (Ne-Ol-Di-Hy-Q)":          (norm_basalt, "Classification des roches", {}),
+    "Minéraux normatifs (CIPW)":                   (norm_minerals, "Classification des roches", {}),
 
     "Deux axes au choix":                          (xy, "Graphique au choix", {}),
     "Triangle au choix":                           (ternary, "Graphique au choix", {}),
