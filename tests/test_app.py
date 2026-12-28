@@ -9,7 +9,7 @@ from streamlit.testing.v1 import AppTest
 import geochem
 
 # figures que permet examples/sample_data.csv (pas de rapports Pb-Pb)
-FIGURES = {"Classification des roches": 9, "Graphique au choix": 2, "Évolution du magma": 3, "Terres rares et multi-éléments": 6,
+FIGURES = {"Classification des roches": 11, "Graphique au choix": 2, "Évolution du magma": 3, "Terres rares et multi-éléments": 6,
            "Source du magma": 5, "Contexte tectonique": 3, "Datation": 2, "Fertilité et gisements": 4, "Altération et roches sédimentaires": 3,
            "Statistiques": 8}
 
@@ -85,7 +85,7 @@ def test_all_figures_in_one_zip():
     [z] = [b for b in app.get("download_button") if "ZIP" in b.proto.label]
     assert z.proto.url and not z.proto.deferred_file_id
     # les roches totales donnent tout sauf les figures du zircon
-    assert any("49 figures" in s.value for s in app.success)
+    assert any("51 figures" in s.value for s in app.success)
 
 
 def widget(app, kind, label):

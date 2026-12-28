@@ -138,7 +138,7 @@ correspond au tableau ouvert passe en tête.
 
 | Catégorie | Fonctions |
 |-----------|-----------|
-| **Classification des roches** | `tas`, `k2o_sio2`, `zr_ti` (Zr/TiO₂ vs Nb/Y), `afm`, `shand`, `anorthite_alkali` (MALI), `miyashiro` (tholéiitique ou calco-alcalin), `fe_number` (ferreux ou magnésien, Frost & Frost 2008), `jensen` |
+| **Classification des roches** | `tas`, `k2o_sio2`, `zr_ti` (Zr/TiO₂ vs Nb/Y), `afm`, `shand`, `anorthite_alkali` (MALI), `miyashiro` (tholéiitique ou calco-alcalin), `fe_number` (ferreux ou magnésien, Frost & Frost 2008), `jensen`, `norm_basalt` et `norm_minerals` (norme CIPW) |
 | **Graphique au choix** | `xy` (deux axes) et `ternary` (triangle), avec des formules : voir plus bas |
 | **Évolution du magma** | `harker`, `cr_ni`, `eu_anomaly` |
 | **Terres rares et multi-éléments** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
@@ -156,7 +156,7 @@ correspond au tableau ouvert passe en tête.
 
 **Graphique au choix** : chaque axe s'écrit comme sur le papier. `La/Yb`, `Na2O + K2O`,
 `10000*Ga/Al`, `(La/Yb)N` (N : divisé par la chondrite de McDonough & Sun 1995), `log(Zr)`,
-`Mg#`, `A/CNK`, `A/NK`, `Eu/Eu*`, `Ce/Ce*`, `FeOT`. Un élément se calcule depuis son oxyde s'il
+`Mg#`, `A/CNK`, `A/NK`, `Eu/Eu*`, `Ce/Ce*`, `FeOT`, et les minéraux de la norme CIPW (`Q_norm`, `Ab_norm`, `An_norm`…). Un élément se calcule depuis son oxyde s'il
 n'est pas dans le tableau (`Ti` depuis `TiO2`), et l'inverse. `xy()` peut tracer une droite de
 régression, pour tous les points ou par groupe :
 
@@ -167,7 +167,7 @@ ternary(dataset.df, "Rock_type", top="FeOT", left="Na2O+K2O", right="MgO")
 ```
 
 **Valeurs calculées** : `calculated()` donne en un tableau le nom dans le TAS, Mg#, Fe*, A/CNK,
-CIA, AI et CCPI, les rapports usuels, et pour des zircons la température (Ti) et ΔFMQ. Sur le site,
+CIA, AI et CCPI, les rapports usuels, les minéraux de la norme CIPW, et pour des zircons la température (Ti) et ΔFMQ. Sur le site,
 elles sont dans les réglages, sur la fiche de chaque point et dans le ZIP (`valeurs_calculees.csv`).
 
 ```python
@@ -297,6 +297,7 @@ YC1σ et YC2σ comparés à detritalPy 1.4.16. Aucun code n'en est repris.
 | K₂O-SiO₂ | Bandes de Rickwood (1989), qui résument les limites publiées |
 | Shand | A/CNK corrigé du Ca de l'apatite (10/3 × P₂O₅ en moles) |
 | MALI | Équations de Frost et al. (2001) |
+| Norme CIPW | Éléments majeurs seuls, sans eau. FeO et Fe₂O₃ mesurés s'ils sont tous les deux dans le tableau, sinon partage du fer total selon Le Maitre (1976), [doi:10.1007/BF00399603](https://doi.org/10.1007/BF00399603). Contrôlée contre celle de [pyrolite](https://github.com/morganjwilliams/pyrolite) : moins de 0,05 % d'écart par minéral sur les roches du Grand Canyon et d'Arizona |
 | Nb/Y-Zr/Y | Ligne ΔNb = 0 de Fitton et al. (1997), basaltes |
 | Zr/TiO₂-Nb/Y | Winchester & Floyd (1977), numérisé par BIRDS |
 | Th/Yb-Nb/Yb | Réseau MORB-OIB de Pearce (2008), numérisé par BIRDS |

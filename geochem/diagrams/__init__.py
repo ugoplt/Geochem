@@ -17,6 +17,7 @@ from .stats import (
 from .free import xy, ternary
 from .sediments import a_cn_k, alteration_box, herron, pettijohn
 from .series import miyashiro, fe_number, ti_v, jensen
+from .normative import norm_basalt, norm_minerals
 from .profile import depth_profile
 from .strat import strat_log
 from .environment import enrichment_factor, geoaccumulation, contamination

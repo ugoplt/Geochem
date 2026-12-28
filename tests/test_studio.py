@@ -454,8 +454,8 @@ def test_all_figures_in_one_zip(rocks):
     seen = []
     data = rocks.archive({**rocks.settings, "formats": ["png"], "dpi": 72}, lambda i, n: seen.append((i, n)))
     names = zipfile.ZipFile(io.BytesIO(data)).namelist()
-    assert len(names) == 50 == len(set(names)) and "valeurs_calculees.csv" in names and "Classification_des_roches/TAS.png" in names
-    assert all(n.isascii() for n in names) and seen[-1] == (49, 49)
+    assert len(names) == 52 == len(set(names)) and "valeurs_calculees.csv" in names and "Classification_des_roches/TAS.png" in names
+    assert all(n.isascii() for n in names) and seen[-1] == (51, 51)
 
 
 def test_the_symbols_can_be_seen():
@@ -1726,7 +1726,7 @@ def test_minerals_without_a_column_that_names_them_are_recognized():
 
 
 ROCK_FIGURES = ("TAS", "K₂O vs SiO₂", "AFM", "Indice de Shand", "MALI (Frost 2001)", "Ferreux ou magnésien (Frost)",
-                "Altération hydrothermale (AI, CCPI)", "Grès (Pettijohn)")
+                "Altération hydrothermale (AI, CCPI)", "Grès (Pettijohn)", "Basaltes normatifs (Ne-Ol-Di-Hy-Q)", "Minéraux normatifs (CIPW)")
 
 
 @pytest.mark.parametrize("name", ROCK_FIGURES)
@@ -1743,6 +1743,15 @@ def test_a_rock_is_not_shown_as_a_mineral(rocks):
 
 
 # ── Altération, grès, séries ─────────────────────────────────────────────────
+
+def test_plutonic_rocks_change_the_norm(rocks):
+    wide = [[b.get_width() for b in drawn(rocks, "Minéraux normatifs (CIPW)", norm_plutonic=on).axes[0].patches] for on in (False, True)]
+    assert wide[0] != wide[1]
+    s = {**rocks.settings, "group": None}
+    tables = [rocks.calculated({**s, "norm_plutonic": on}) for on in (False, True)]
+    at = tables[0][0].index("Mt (norm)")
+    assert tables[0][1][at] != tables[1][1][at]
+
 
 def test_carbonates_of_a_sediment_reach_the_triangle(rocks):
     name = "Altération météorique (A-CN-K, CIA)"

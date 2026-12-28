@@ -74,9 +74,11 @@ from geochem.diagrams.environment import (
 from geochem.diagrams.free import default_axes, default_corners
 from geochem.diagrams.granite import MIN_SIO2
 from geochem.diagrams.sediments import alteration_indices, herron_places, pettijohn_places, weathering_places
+from geochem.diagrams.normative import norm_basalt_places, rock_norm
 from geochem.diagrams.series import MAX_SIO2, fe_number_places, jensen_places, miyashiro_places, ti_v_places
 from geochem.calculated import calculated
 from geochem.formula import FormulaError, names_of, read
+from geochem.norm import NEEDED as NORM_NEEDS
 from geochem.minerals import feldspar_shares, garnet_shares, olivine_places, pyroxene_shares, spinel_places
 from geochem import minerals
 from geochem.diagrams.thresholds import GUIDELINES, SEDIMENT, limited_metals, over_limit
@@ -137,11 +139,13 @@ NEEDS = {
 }
 # Read on whole rocks: a mineral would mislead
 IRON = "fer total"
+NORMATIVE = ("Basaltes normatifs (Ne-Ol-Di-Hy-Q)", "Minéraux normatifs (CIPW)")
 # {figure: (what gives its points, what it needs)}
 ROCK_PLACES = {
     "Tholéiitique ou calco-alcalin (Miyashiro)": (miyashiro_places, ("SiO2", "MgO", IRON)),
     "Ferreux ou magnésien (Frost)": (fe_number_places, ("SiO2", "MgO", IRON)),
     "Volcanites, cations (Jensen)": (jensen_places, ("Al2O3", "MgO", "TiO2", IRON)),
+    **{name: (places, (*NORM_NEEDS, IRON)) for name, places in zip(NORMATIVE, (norm_basalt_places, rock_norm))},
     "Contexte des basaltes (Ti, V)": (ti_v_places, ("Ti", "V")),
     "Altération hydrothermale (AI, CCPI)": (alteration_indices, ("MgO", "K2O", "Na2O", "CaO", IRON)),
     "Altération météorique (A-CN-K, CIA)": (weathering_places, ("Al2O3", "CaO", "Na2O", "K2O")),
@@ -273,7 +277,7 @@ def _rules(df) -> dict:
         **dict.fromkeys(("spec_bandwidth", "spec_bins"), lambda v: v is None or _within(0.01, 1000)(v)),
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
         **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y"), lambda v: v is None or _readable(v, df)),
-        "cia_carbonates": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"),
+        "cia_carbonates": _flag, "norm_plutonic": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
         "profile_unit": _one_of("file", *PROFILE_UNITS),
@@ -330,7 +334,7 @@ def default_settings(df, group=None) -> dict:
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
         "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None,
-        "cia_carbonates": False, "tri_top": None, "tri_left": None, "tri_right": None,
+        "cia_carbonates": False, "norm_plutonic": False, "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
         "curves": "", "layers": "", "beds": "", "facies": "", "ages": "", "log_columns": None, "log_facies_text": "auto", 
@@ -662,7 +666,7 @@ class Studio:
         """(settings, table, row in the opened table of each of its rows, what is calculated from it)"""
         s = self.usable(settings)
         df, _, rows, *_ = self._prepared(s)
-        return s, df, rows, calculated(df, s["cia_carbonates"])
+        return s, df, rows, calculated(df, s["cia_carbonates"], s["norm_plutonic"])
 
     def calculated(self, settings) -> list[list[str]]:
         """Header, then one line per analysis kept: where it is, its name, its group, what is calculated from it."""
@@ -1003,7 +1007,7 @@ class Studio:
             return "Il manque " + ", ".join(gone)
         if _is_zircon(df) or is_apatite(df) or places is not weathering_places and is_mineral(df):
             return "Réservé aux roches totales"
-        if places is ti_v_places and "SiO2" in df.columns and df["SiO2"].min() > MAX_SIO2:
+        if places in (ti_v_places, norm_basalt_places) and "SiO2" in df.columns and df["SiO2"].min() > MAX_SIO2:
             return "Réservé aux basaltes : SiO₂ trop haut"
         try:
             places(df)
@@ -1267,6 +1271,10 @@ class Studio:
             kw |= {k: s[f"xy_{k}"] for k in ("x", "y", "log_x", "log_y", "fit")}
         if name == "Altération météorique (A-CN-K, CIA)":
             kw["carbonates"] = s["cia_carbonates"]
+        if name in NORMATIVE:
+            kw["plutonic"] = s["norm_plutonic"]
+        if name == "Minéraux normatifs (CIPW)":
+            kw["names_col"] = self._names_column(s)
         if name == TRIANGLE:
             kw |= {k: s[f"tri_{k}"] for k in ("top", "left", "right")}
         if name == "Densité de points (2D)":

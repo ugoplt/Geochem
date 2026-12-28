@@ -53,12 +53,16 @@ def fe_number_places(df):
     return df["SiO2"], number
 
 
+def require_basalts(df):
+    if "SiO2" in df.columns and df["SiO2"].min() > MAX_SIO2:
+        raise ValueError(f"This diagram is for basalts, and every rock here has more than {MAX_SIO2} % SiO2")
+
+
 def ti_v_places(df):
     """(Ti/1000, V) in ppm"""
     _need(df, "V")
     _require_whole_rock(df)
-    if "SiO2" in df.columns and df["SiO2"].min() > MAX_SIO2:
-        raise ValueError(f"This diagram is for basalts, and every rock here has more than {MAX_SIO2} % SiO2")
+    require_basalts(df)
     titanium = read("Ti", df).values / 1000
     _some(titanium, df["V"])
     return titanium, df["V"]
