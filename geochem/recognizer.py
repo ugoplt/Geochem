@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 
 from . import instruments, uncertainty
 from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, oxide_fraction, recognize, recognize_dataframe, recognize_level
-from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, parse_unit, split_unit, unit_in, written_unit
+from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, parse_unit, split_unit, unit_in, written_unit
 
 # Which canonical names belong to which geochemical group
 MAJOR_OXIDES = {"SiO2","TiO2","Al2O3","Fe2O3","FeO","Fe2O3T","FeOT","MnO","MgO","CaO","Na2O","K2O","P2O5","Cr2O3","NiO","LOI","Total"}
@@ -204,6 +204,32 @@ class RecognizedDataset:
                 found.add(ratio)
         return found
 
+    @property
+    def fillers(self) -> dict[str, str]:
+        """
+        {header: header of the column whose gaps it fills}: the same element by another method, when
+        the headers name them. It also gives what was above the limit of the first method.
+        """
+        same: dict[str, dict[str, pd.Series]] = {}
+        for c in self.columns:
+            if c.canonical and c.group not in ("metadata", "isotope", "unknown") and names_a_method(c.raw_name):
+                same.setdefault(c.canonical, {})[c.raw_name] = self._numbers(c.raw_name)
+        everything = {name: [c for c in self.columns if c.canonical == name] for name in same}
+        found = {}
+        for name, columns in same.items():
+            if len(columns) < 2 or any(c.chosen for c in everything[name]):
+                continue
+            best = self._best({c.raw_name: self._numbers(c.raw_name) for c in everything[name]})
+            if best not in columns:
+                continue
+            missing = columns[best].isna() | _above(self.df[best])
+            for raw in sorted(columns.keys() - {best}, key=lambda raw: -columns[raw].notna().sum()):
+                helps = missing & columns[raw].notna() & ~_above(self.df[raw])
+                if helps.any():
+                    found[raw] = best
+                    missing &= ~helps
+        return found
+
     def canonical_df(self, keep: list[str] = (), reset: bool = True) -> pd.DataFrame:
         """
         Return analytic DataFrame with canonical column names.
@@ -233,11 +259,17 @@ class RecognizedDataset:
             self.df[c.raw_name] for c in self.columns
             if c.canonical and c.canonical not in text_meta)
 
-        data = {}
+        data, fillers = {}, self.fillers
         for canon, raws in canon_to_raws.items():
             found = {r: _clean_labels(self.df[r]) if canon in text_meta else self._numbers(r, file_comma)
                      for r in raws}
-            data[canon] = found[self._best(found)].reset_index(drop=True)
+            best = self._best(found)
+            values = found[best]
+            if others := [raw for raw, of in fillers.items() if of == best]:
+                values = values.mask(_above(self.df[best]) & pd.DataFrame({r: found[r].mask(_above(self.df[r])) for r in others}).notna().any(axis=1))
+                for raw in others:
+                    values = values.fillna(found[raw].mask(_above(self.df[raw])))
+            data[canon] = values.reset_index(drop=True)
             if canon == "Rock_type":
                 data[canon] = _in_legend(data[canon])
 
@@ -370,6 +402,13 @@ def _in_legend(groups: pd.Series) -> pd.Series:
     return groups.map(lambda v: v.lstrip("_ ") or v if isinstance(v, str) else v)
 
 
+def _above(cells: pd.Series) -> pd.Series:
+    """True for ">10000"."""
+    if pd.api.types.is_numeric_dtype(cells):
+        return pd.Series(False, index=cells.index)
+    return cells.map(lambda v: isinstance(v, str) and v.strip().startswith(">")).astype(bool)
+
+
 def _best_column(found: dict[str, pd.Series]) -> str:
     """
     Which of the columns of the same element to use: the fullest, the first when equal.
@@ -394,8 +433,8 @@ COMPANIONS |= {age + ERROR for age in DATED}
 _ERROR_RE = re.compile(r"(?:^|[\s_(±-])([12])\s?(?:σ|sigma|se|sem|sd|s)(?![a-z])")
 _CORRELATION_RE = re.compile(r"[\s(]*(?:ρ|⍴|rho)\b")
 # "rho", "Err. corr.", "ErrorCorrelation_6_38vs7_35", "207Pb/206Pb v 238U/206Pb err corr"
-_UPB_CORRELATION_RE = re.compile(r"(?:^|[\s_(])(?:ρ|⍴|rho)(?![a-z])|err(?:or|\.)?[\s_.]*corr|corr(?:elation|\.)?[\s_.]*(?:coef|$)")
-_INVERSE_RE = re.compile(r"238\s*u?\s*/\s*(?:pb)?\s*206|u238|38_6")
+_UPB_CORRELATION_RE = re.compile(r"(?:^|[\s_(])(?:ρ|⍴|rho)(?![a-z])|^rho(?=wetherill|tera)|err(?:or|\.)?[\s_.]*corr|corr(?:elation|\.)?[\s_.]*(?:coef|$)")
+_INVERSE_RE = re.compile(r"tera|238\s*u?\s*/\s*(?:pb)?\s*206|u238|38_6")
 # above these, a column named after a ratio holds the age that goes with it
 _LARGEST = {PB7PB6: 1.5, PB6U8: 3, PB7U5: 200}
 
@@ -574,6 +613,12 @@ def _find_header(rows: list) -> tuple[int, int, int]:
     return best
 
 
+def _regular(rows: list) -> bool:
+    """True when the lines have as many cells as the first one, two at least."""
+    widths = [len(row) for row in rows if _filled(row)]
+    return len(widths) > 1 and widths[0] > 1 and np.mean([w == widths[0] for w in widths]) >= 0.9
+
+
 def _read_csv_smart(path: Path) -> pd.DataFrame:
     """
     Robust CSV reader: auto-detects encoding, delimiter, and header row
@@ -613,6 +658,10 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
         rows, emptied[delim] = _join_split_names(rows)
         tables[delim] = rows
         candidate = (_find_header(rows), delim != r"\s+", delim)
+        # "In" and "As" of a description: the lines all have the same cells once cut elsewhere
+        words = {str(c).lower() for c in rows[-candidate[0][2]] if recognize(str(c))} if delim == r"\s+" and rows else ()
+        if delim == r"\s+" and len(words) < 3 and any(_regular(t) for d, t in tables.items() if d != delim):
+            continue
         # "sample surface" cut in two is not one more name
         if delim == r"\s+" and best and best[0][0] >= 3 and 2 * best[0][0] >= candidate[0][0]:
             continue
@@ -1113,6 +1162,10 @@ def _limit_notes(dataset: RecognizedDataset) -> list[str]:
     if above:
         notes.append(f"{above} valeur{'s' * (above > 1)} au-dessus de la limite de mesure, "
                      "comptée" + "s" * (above > 1) + " à cette limite")
+    if fillers := dataset.fillers:
+        names = sorted({c.canonical for c in dataset.columns if c.raw_name in fillers})
+        notes.append("Éléments mesurés par plusieurs méthodes, les trous de l'une comblés par l'autre : "
+                     + ", ".join(names[:12]) + (f" et {len(names) - 12} autres" if len(names) > 12 else ""))
     return notes
 
 

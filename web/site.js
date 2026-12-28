@@ -357,7 +357,8 @@ function showReading() {
     });
     return el("tr", { className: c.changed ? "changed" : "" },
       el("td", {}, el("b", {}, c.raw), el("small", {}, c.examples.join(" ; "))),
-      el("td", {}, name, c.name && !c.used ? el("small", {}, "Pas utilisée : une autre colonne l’est à sa place.") : null),
+      el("td", {}, name, c.fills ? el("small", {}, `Comble les trous de « ${c.fills} ».`)
+        : c.name && !c.used ? el("small", {}, "Pas utilisée : une autre colonne l’est à sa place.") : null),
       el("td", {}, unit));
   };
   const table = (title, columns) => columns.length ? [el("h3", {}, `${title} (${columns.length})`), el("table", { className: "reading" },
