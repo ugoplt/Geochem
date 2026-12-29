@@ -456,7 +456,7 @@ def test_all_figures_in_one_zip(rocks):
     seen = []
     data = rocks.archive({**rocks.settings, "formats": ["png"], "dpi": 72}, lambda i, n: seen.append((i, n)))
     names = zipfile.ZipFile(io.BytesIO(data)).namelist()
-    assert len(names) == 52 == len(set(names)) and "valeurs_calculees.csv" in names and "Classification_des_roches/TAS.png" in names
+    assert len(names) == 51 + 3 == len(set(names)) and {"a_citer.txt", "resume_par_groupe.csv"} <= set(names) and "valeurs_calculees.csv" in names and "Classification_des_roches/TAS.png" in names
     assert all(n.isascii() for n in names) and seen[-1] == (51, 51)
 
 
@@ -1913,8 +1913,10 @@ def test_the_page_hides_the_settings_of_points_where_there_are_none(rocks):
     for name in listed["WITHOUT_POINTS"]:
         plain = rocks.draw(name, rocks.settings, "png")
         assert rocks.draw(name, {**rocks.settings, "size": 150, "alpha": 0.2, "fill": "open", "outline_width": 4}, "png") == plain, name
+    session = table(SESSION_CSV)                                            # a reference material measured again and again
     for name in listed["WITHOUT_GROUPS"]:
-        assert rocks.draw(name, {**rocks.settings, "group": None}, "png") == rocks.draw(name, rocks.settings, "png"), name
+        of = rocks if name in usable else session
+        assert of.draw(name, {**of.settings, "group": None}, "png") == of.draw(name, of.settings, "png"), name
     for name in listed["OWN_COLORS"]:
         assert rocks.draw(name, {**rocks.settings, "palette": "Tol bright"}, "png") == rocks.draw(name, rocks.settings, "png"), name
 
