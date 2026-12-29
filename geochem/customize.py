@@ -294,6 +294,18 @@ def _free_the_points(fig: Figure, cfg: LegendConfig):
         return
     ax, legend = having[0]
     entries = legend_entries([ax])
+    if getattr(fig, "_legend_under", False) and cfg.loc == "best" and len(entries) <= _MOST_INSIDE and not getattr(fig, "_legend_beside", False):
+        # beside, it would take the width that the texts are to be larger in
+        style.setdefault("frameon", legend.get_frame_on())
+        columns = [style.pop("ncol")] if "ncol" in style else range(min(len(entries), 6), 0, -1)
+        drawn = [box for box in (artist.get_window_extent() for artist in (*ax.get_xticklabels(), ax.xaxis.label, *ax.texts) if artist.get_visible() and artist.get_text()) if box.height]
+        low = min([box.y0 for box in drawn] + [ax.bbox.y0])
+        for n in columns:
+            legend = ax.legend(entries.values(), entries.keys(), loc="upper center", ncol=n, borderaxespad=0,
+                               bbox_to_anchor=(0.5, (low - ax.bbox.y0) / ax.bbox.height - 0.03), **style)
+            if legend.get_window_extent().width <= 1.1 * ax.bbox.width:
+                break
+        return
     style.setdefault("ncol", max(1, int(np.ceil(legend.get_window_extent().height / ax.bbox.height))))
     style.setdefault("frameon", legend.get_frame_on())
     # further when something is written out of the frame, at the end of a curve

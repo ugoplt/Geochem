@@ -684,7 +684,8 @@ class Studio:
             raise ValueError("Ce tableau n'a pas de lignes de valeurs sous ses en-têtes.")
         if all(c.group in ("metadata", "unknown") for c in dataset.columns) and not any(c.canonical in DATED for c in dataset.columns) and not stable_columns(dataset.df) and not organic_columns(dataset.df) \
                 and sum(bool(_coerce_numeric(dataset.df[c.raw_name]).notna().any()) for c in dataset.columns) < 2:
-            if dataset.df.shape[1] == 2 and (alone := [c.raw_name for c in dataset.columns if c.canonical is None]):
+            if dataset.df.shape[1] == 2 and (alone := [c.raw_name for c in dataset.columns if c.canonical is None
+                                                       and _coerce_numeric(dataset.df[c.raw_name]).notna().any()]):
                 raise ValueError(f"Il n'y a qu'une colonne de valeurs, « {alone[0]} », sans figure pour elle seule. "
                                  "Ouvre ce fichier avec un autre tableau des mêmes échantillons : leurs colonnes seront réunies.")
             raise ValueError("Aucune colonne reconnue : il faut une ligne d'en-têtes avec le nom "
@@ -1774,6 +1775,7 @@ class Studio:
                 fig._error_bars = True
             if closer != 1 and name != LOG:
                 fig.set_size_inches(fig.get_size_inches() / closer)
+                fig._legend_under = closer > 1
             if not titled:
                 _without_title(fig)
             config = self._config(name, df, rows, s)

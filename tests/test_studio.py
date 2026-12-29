@@ -2231,7 +2231,7 @@ def test_a_plate_tells_what_the_data_do_not_allow(rocks):
 
 def test_the_texts_of_a_plate_can_be_larger(rocks):
     small, large = (rocks.plate({**rocks.settings, "plate_figures": ["TAS", "AFM"], "plate_text": size}, "png", 60)[1] for size in (1, 1.6))
-    assert large["most_text"] > 1.3 * small["most_text"]
+    assert large["most_text"] > 1.3 * small["most_text"]                          # the legend goes below, not beside: the width is for the figure
 
 
 def test_the_settings_of_a_plate_are_checked(rocks):
