@@ -136,3 +136,9 @@ def test_among_the_calculated_values():
 def test_a_mineral_is_not_a_melt():
     df = pd.DataFrame([{**GRANITE}, {**BIOTITE, "SiO2": 36, "CaO": 0.1, "Zr": 300, "P2O5": 0.1}, {"SiO2": 60.0, "Al2O3": 25.0, "CaO": 6.5, "Na2O": 7.7, "K2O": 0.5, "Zr": 20.0, "P2O5": 0.05}])
     assert zircon_temperature(df).notna().tolist() == apatite_temperature(df).notna().tolist() == [True, False, False]
+
+
+def test_a_rock_that_looks_like_a_mineral_is_still_a_rock():
+    df = pd.DataFrame([GRANITE, {**GRANITE, "SiO2": 70}, {"SiO2": 60.0, "Al2O3": 25.0, "CaO": 6.5, "Na2O": 7.7, "K2O": 0.5, "Zr": 20.0, "P2O5": 0.05}, HORNBLENDE, GRANITE])
+    assert apatite_temperature(df).notna().tolist() == [True, True, True, False, True]
+    assert amphibole_conditions(df)[0].isna().all() and clinopyroxene_temperature(df).isna().all() and sample_column(df) is None

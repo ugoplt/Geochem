@@ -28,7 +28,7 @@ from geochem.stable import stable
 from geochem.thermometers import ZIRCON, sample_columns
 from geochem.diagrams import (
     age_spectrum, zircon_saturation, clinopyroxene_t, garnet_biotite, stable_water, carbon_oxygen, weighted_mean_age, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, session_drift, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
-    re_os_isochron, lu_hf_isochron, ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
+    re_os_isochron, molybdenite_isochron, lu_hf_isochron, ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
 )
 from geochem.diagrams.free import default_axes, default_corners
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, metals_of, references_of

@@ -18,7 +18,7 @@ from .from_elements import SHARES, oxides_of
 from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, of_something_else, parse_unit, split_unit, unit_in, written_unit
 
 # Which canonical names belong to which geochemical group
-MAJOR_OXIDES = {"SiO2","TiO2","Al2O3","Fe2O3","FeO","Fe2O3T","FeOT","MnO","MgO","CaO","Na2O","K2O","P2O5","Cr2O3","NiO","H2O","CO2","LOI","Total"}
+MAJOR_OXIDES = {"SiO2","TiO2","Al2O3","Fe2O3","FeO","Fe2O3T","FeOT","MnO","MgO","CaO","Na2O","K2O","P2O5","Cr2O3","NiO","H2O","CO2","TOC","LOI","Total"}
 REE = {"La","Ce","Pr","Nd","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu"}
 ISOTOPES = {*ISOTOPE_RATIOS, "eNd", "eSr", "eHf"}
 HF, LU_HF = "176Hf/177Hf", "176Lu/177Hf"

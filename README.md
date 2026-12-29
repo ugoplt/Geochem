@@ -145,7 +145,7 @@ correspond au tableau ouvert passe en tête.
 | **Terres rares et multi-éléments** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
 | **Source du magma** | `sr_nd`, `pb_pb`, `hf_age`, `la_yb_nb_yb`, `nb_y_zr_y`, `zr_nb`, `la_yb_yb` |
 | **Contexte tectonique** | `th_yb_nb_yb`, `ti_v` (basaltes, Shervais 1982), et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
-| **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `weighted_mean_age`, `rb_sr_isochron`, `sm_nd_isochron`, `lu_hf_isochron`, `re_os_isochron` |
+| **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `weighted_mean_age`, `rb_sr_isochron`, `sm_nd_isochron`, `lu_hf_isochron`, `re_os_isochron`, `molybdenite_isochron` |
 | **Isotopes stables** | `stable_water` (δ¹⁸O, δD), `carbon_oxygen` (carbonates), `sulfur` (δ³⁴S), `mercury` (Δ¹⁹⁹Hg, δ²⁰²Hg) |
 | **Températures et pressions** | roche totale : `zircon_saturation`, `apatite_saturation` ; minéraux : `amphibole_pt`, `clinopyroxene_t`, `garnet_biotite` |
 | **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
@@ -233,6 +233,10 @@ Le calcul est testé sur deux tableaux publiés, de 152 et 2807 Ma
 et comparé à [IsoplotR](https://github.com/pvermees/IsoplotR) 7.2 (Vermeesch 2018), qui utilise
 les mêmes constantes de désintégration. Aucun code n'en est repris.
 
+**Âges modèles Nd** : `calculated()` donne εNd(t), T_DM et T_DM2, avec le manteau appauvri de DePaolo (1981), εNd = 0,25 T² − 3 T + 8,5 (T en Ga).
+T_DM suit le Sm/Nd de la roche, et n'est pas donné quand ¹⁴⁷Sm/¹⁴⁴Nd dépasse 0,165. T_DM2 suppose qu'avant l'âge de la roche sa source était une
+croûte moyenne (¹⁴⁷Sm/¹⁴⁴Nd = 0,118).
+
 ### Isochrones Rb-Sr, Sm-Nd, Lu-Hf et Re-Os
 
 `rb_sr_isochron(df)`, `sm_nd_isochron(df)`, `lu_hf_isochron(df)` (grenats, phosphates, roches) et
@@ -248,6 +252,8 @@ des intervalles à 95 %. `group_col="Pluton", by_group=True` trace une isochrone
 - Re-Os : ¹⁸⁷Re/¹⁸⁸Os est demandé, les teneurs en Re et Os ne suffisent pas ; 1 % supposé sur les deux
   rapports sans incertitude ; λ = 1,666 × 10⁻¹¹ an⁻¹ (Smoliar et al., 1996, valeur prise dans des sources
   secondaires).
+- Molybdénite : `molybdenite_isochron(df)` trace ¹⁸⁷Os (ppb) selon ¹⁸⁷Re (ppm), ou selon Re × 0,6285. La droite doit passer par zéro. `calculated()`
+  donne l'âge de chaque analyse, ln(1 + ¹⁸⁷Os/¹⁸⁷Re)/λ.
 - Lu-Hf : refusé quand ¹⁷⁶Lu/¹⁷⁷Hf reste sous 0,01, celui des zircons.
 - Une droite peut aussi être un mélange : le calcul ne fait pas la différence.
 
@@ -1278,6 +1284,8 @@ geochem/
   uncertainty.py    colonnes d'erreur, barres d'erreur, moyenne des mesures répétées
   highlight.py      zones surlignées
   stable.py         isotopes stables : colonnes, échelles, Δ du mercure
+  neodymium.py      âges modèles Nd
+  molybdenite.py    Re-Os de la molybdénite
   thermometers.py   températures et pressions des roches et des minéraux
   style.py          style publication
   customize.py      couche de personnalisation fine

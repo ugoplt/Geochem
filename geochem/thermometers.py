@@ -25,12 +25,22 @@ ROCK = ("SiO2", "Al2O3", "CaO", "Na2O", "K2O")
 
 # ── Saturation of a melt ────────────────────────────────────────────────────────
 
+def _kinds(df: pd.DataFrame) -> pd.Series:
+    """mineral_of(), with nothing in a table of rocks, where one may look like a mineral."""
+    names = minerals.mineral_of(df)
+    return names if minerals.mostly_minerals(df) else names.where(names.isna())
+
+
+def _of_a_melt(df: pd.DataFrame) -> pd.Series:
+    return _kinds(df).isna()
+
+
 def melt_m(df: pd.DataFrame) -> pd.Series:
     """M = (Na + K + 2 Ca)/(Al Si), in fractions of cations. NaN for a mineral, or a rock without its majors."""
     if missing := [o for o in ROCK if o not in df]:
         raise ValueError(f"Required columns missing: {missing}")
     f = minerals.cations(df, 1)
-    f = f.div(f.sum(axis=1), axis=0).where((df[list(ROCK)] > 0).all(axis=1) & minerals.mineral_of(df).isna())
+    f = f.div(f.sum(axis=1), axis=0).where((df[list(ROCK)] > 0).all(axis=1) & _of_a_melt(df))
     return (f["Na"] + f["K"] + 2 * f["Ca"]) / (f["Al"] * f["Si"])
 
 
@@ -60,7 +70,7 @@ def apatite_temperature(df: pd.DataFrame) -> pd.Series:
     """Temperature (°C) of apatite saturation, NaN outside the silica of the experiments."""
     if missing := [o for o in ("SiO2", "P2O5") if o not in df]:
         raise ValueError(f"Required columns missing: {missing}")
-    inside = (df["SiO2"] >= SILICA[0]) & (df["SiO2"] <= SILICA[1]) & (df["P2O5"] > 0) & minerals.mineral_of(df).isna()
+    inside = (df["SiO2"] >= SILICA[0]) & (df["SiO2"] <= SILICA[1]) & (df["P2O5"] > 0) & _of_a_melt(df)
     s = df["SiO2"].where(inside) / 100 - 0.5
     return (8400 + 26400 * s) / (np.log(PHOSPHATE / df["P2O5"].where(inside)) + 3.1 + 12.4 * s) - ZERO
 
@@ -69,6 +79,8 @@ def apatite_temperature(df: pd.DataFrame) -> pd.Series:
 
 def amphibole_conditions(df: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
     """Pressure (kbar) and temperature (°C) of the calcic amphiboles, NaN for the other analyses."""
+    if not (_kinds(df) == "Amphibole").any():
+        return pd.Series(np.nan, index=df.index), pd.Series(np.nan, index=df.index)
     f = minerals.calcic_amphiboles(df)
     aluminium = f["Al"].where(f["Mg_number"].notna())
     whole = minerals.cations(df, 23).where(aluminium.notna())
@@ -78,6 +90,8 @@ def amphibole_conditions(df: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
 
 def clinopyroxene_temperature(df: pd.DataFrame, pressure: float = 5) -> pd.Series:
     """Temperature (°C) of the clinopyroxenes at this pressure (kbar), NaN for the other analyses."""
+    if not (_kinds(df) == "Pyroxene").any():
+        return pd.Series(np.nan, index=df.index)
     f = minerals.cations(df, 6).where(minerals.pyroxene_shares(df)[0] >= 20)
     enstatite = (1 - f["Ca"] - f["Na"] - f["K"]) * (1 - 0.5 * (f["Al"] + f["Cr"] + f["Na"] + f["K"]))
     under = 61.1 + 36.6 * f["Ti"] + 10.9 * f["Fe"] - 0.95 * (f["Al"] + f["Cr"] - f["Na"] - f["K"]) + 0.395 * np.log(enstatite.where(enstatite > 0)) ** 2
@@ -91,7 +105,7 @@ def _mg_over_fe(df: pd.DataFrame, mineral: str) -> pd.Series:
 
 def sample_columns(df: pd.DataFrame) -> list[str]:
     """The columns that have garnet and biotite under the same name, those with the most of such names first."""
-    names = minerals.mineral_of(df)
+    names = _kinds(df)
     garnet, biotite = names == "Garnet", names == "Biotite"
     if not garnet.any() or not biotite.any():
         return []

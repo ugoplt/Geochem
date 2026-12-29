@@ -205,6 +205,11 @@ group_columns, names_of, profile_columns, default_axes, default_corners = map(
 is_mineral, mostly_minerals, mineral_of, with_metals, not_a_soil = map(
     _once, (_is_mineral, minerals.mostly_minerals, minerals.mineral_of, with_metals, not_a_soil))
 
+def _system(name) -> str:
+    """'Isochrone Re-Os (molybdénite)' → 'Re-Os (molybdenite)'"""
+    return name.removeprefix("Isochrone ").replace("é", "e")
+
+
 # {figure: (mineral, what gives its points, message)}
 SULFIDES = "Sulfures (Cu-Fe-S)"
 MINERALS = {
@@ -976,12 +981,12 @@ class Studio:
     # ── Isochrons ──
 
     def _points(self, name, df, s):
-        return isochron_data(df, name.removeprefix("Isochrone "), self.initial, *self._assumed(name, s))
+        return isochron_data(df, _system(name), self.initial, *self._assumed(name, s))
 
     @staticmethod
     def _assumed(name, s):
         """The errors of both ratios, in %, where the table gives none."""
-        return (s["iso_re"], s["iso_os"]) if name.endswith("Re-Os") else (s["iso_x"], s["iso_y"])
+        return (s["iso_re"], s["iso_os"]) if "Re-Os" in name else (s["iso_x"], s["iso_y"])
 
     def _why_no_hafnium(self, df):
         if not has_hafnium(df):
@@ -993,12 +998,14 @@ class Studio:
         return None if found["value"].notna().any() else "Aucun grain n'a à la fois son âge et ses rapports d'hafnium"
 
     def _why_no_isochron(self, name, df, s):
-        parent, daughter, _, elements, _ = SYSTEMS[name.removeprefix("Isochrone ")]
+        parent, daughter, _, elements, _ = SYSTEMS[_system(name)]
         try:
             points = self._points(name, df, s)
         except ValueError as e:
             if "zircon" in str(e):
                 return "Trop peu de Lu pour une isochrone : un zircon se date par U-Pb"
+            if "molybd" in name:
+                return "Il faut ¹⁸⁷Re (ou Re) et ¹⁸⁷Os, avec leurs unités"
             if parent not in df and not (elements and set(elements) <= set(df)):
                 return f"Il manque {parent}" + (f", ou {' et '.join(elements)}" if elements else "")
             return (f"Il faut le {daughter} mesuré, pas l'initial" if daughter in df
@@ -1323,14 +1330,14 @@ class Studio:
                 return "Il manque " + ", ".join(gone)
             found = zircon_temperature(df, settings["zr_method"]) if name == ZR_SATURATION else apatite_temperature(df)
             return None if found.notna().any() else "Aucune roche n'est dans le domaine des expériences"
-        seen = set(mineral_of(df))
         if name == GARNET_BIOTITE:
+            seen = set(mineral_of(df)) if mostly_minerals(df) else set()
             if not {"Garnet", "Biotite"} <= seen:
                 return "Il faut des analyses de grenat et de biotite (oxydes en %)"
             return None if sample_column(df, settings["pt_sample"]) else "Il faut une colonne qui dit quel grenat et quelle biotite vont ensemble"
         if name == AMPHIBOLE_PT:
-            return None if "Amphibole" in seen and amphibole_conditions(df)[0].notna().any() else "Réservé aux analyses d’amphiboles calciques (oxydes en %)"
-        return None if "Pyroxene" in seen and clinopyroxene_temperature(df).notna().any() else "Réservé aux analyses de clinopyroxènes (oxydes en %)"
+            return None if amphibole_conditions(df)[0].notna().any() else "Réservé aux analyses d’amphiboles calciques (oxydes en %)"
+        return None if clinopyroxene_temperature(df).notna().any() else "Réservé aux analyses de clinopyroxènes (oxydes en %)"
 
     @staticmethod
     def _why_no_mineral(mineral, places, whose, df):

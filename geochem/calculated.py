@@ -13,6 +13,8 @@ from .formula import FormulaError, read
 from .grain_size import grain_statistics
 from .hafnium import hafnium
 from .minerals import described
+from .molybdenite import model_age
+from .neodymium import model_ages
 from .norm import cipw
 from . import thermometers
 from .texture import SOIL, folk_name, grain_shares, usda_name
@@ -46,11 +48,8 @@ def _temperatures(df, mineral, pressure, sample, method) -> dict[str, pd.Series]
             except ValueError:                             # a column is missing
                 pass
         return found
-    there = set(thermometers.minerals.mineral_of(df))
-    if "Amphibole" in there:
-        found["P amphibole (kbar)"], found["T amphibole (°C)"] = thermometers.amphibole_conditions(df)
-    if "Pyroxene" in there:
-        found[f"T clinopyroxene, {pressure:g} kbar (°C)"] = thermometers.clinopyroxene_temperature(df, pressure)
+    found["P amphibole (kbar)"], found["T amphibole (°C)"] = thermometers.amphibole_conditions(df)
+    found[f"T clinopyroxene, {pressure:g} kbar (°C)"] = thermometers.clinopyroxene_temperature(df, pressure)
     if column := thermometers.sample_column(df, sample):
         found[f"T garnet-biotite, {pressure:g} kbar (°C)"] = thermometers.garnet_biotite_temperature(*thermometers.biotites_of_garnets(df, column), pressure)
     return found
@@ -94,6 +93,16 @@ def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = Fals
         pass
     else:
         found |= {"εHf(t)": grains["value"], "Hf TDM (Ma)": grains["tdm"], "Hf TDM2 (Ma)": grains["tdm2"]}
+    try:
+        rocks = model_ages(df, initial)
+    except ValueError:                                     # no Nd isotopes
+        pass
+    else:
+        found |= {"εNd(t)": rocks["value"], "Nd TDM (Ma)": rocks["tdm"], "Nd TDM2 (Ma)": rocks["tdm2"]}
+    try:
+        found["Re-Os model age (Ma)"] = model_age(df)
+    except ValueError:                                     # not molybdenites
+        pass
     try:
         found |= grain_statistics(df)
     except ValueError:                                     # no classes of sizes

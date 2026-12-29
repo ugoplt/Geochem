@@ -32,6 +32,7 @@ import geochem
 from geochem import recognizer
 from geochem.customize import customize
 from geochem.grain_size import size_columns
+from geochem.molybdenite import molybdenite_columns
 from geochem.stable import stable_columns
 from geochem.texture import grain_columns
 from geochem.diagrams import (
@@ -39,7 +40,7 @@ from geochem.diagrams import (
     ree_pattern, ree_normalized, la_yb_yb, eu_anomaly, spider_pm, spider_morb, spider_normalized,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb, sr_nd, pb_pb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
-    rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age, stable_water, carbon_oxygen, sulfur, mercury,
+    rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, molybdenite_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age, stable_water, carbon_oxygen, sulfur, mercury,
     zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
@@ -65,7 +66,7 @@ ALL_DIAGRAMS = {
     "granite_rb_ynb": (granite_rb_ynb, {}), "granite_nb_y": (granite_nb_y, {}),
     "granite_rb_ybta": (granite_rb_ybta, {}), "granite_ta_yb": (granite_ta_yb, {}),
     "sr_nd": (sr_nd, {}), "pb_pb": (pb_pb, {}),
-    "rb_sr_isochron": (rb_sr_isochron, {}), "sm_nd_isochron": (sm_nd_isochron, {}), "lu_hf_isochron": (lu_hf_isochron, {}), "re_os_isochron": (re_os_isochron, {}),
+    "rb_sr_isochron": (rb_sr_isochron, {}), "sm_nd_isochron": (sm_nd_isochron, {}), "lu_hf_isochron": (lu_hf_isochron, {}), "re_os_isochron": (re_os_isochron, {}), "molybdenite_isochron": (molybdenite_isochron, {}),
     "concordia": (concordia_wetherill, {}), "tera_wasserburg": (concordia_tera_wasserburg, {}), "age_spectrum": (age_spectrum, {}), "hf_age": (hf_age, {}),
     "fert_sr_y": (sr_y, {}), "fert_la_yb": (la_yb, {}),
     "fert_crossplot": (fertility_crossplot, {}), "fert_zircon": (zircon_fertility, {}),
@@ -320,6 +321,11 @@ def gen_datasets():
     ds.append(("67_minerals_pt", pd.DataFrame(
         [["A", *garnet], ["A", *biotite], ["B", *garnet], ["B", *biotite], ["C", *garnet], [None, *biotite], ["D", *hornblende], ["D", *augite], ["E", 44, None, "n.d.", 19, 10, 10, 1, 1]],
         columns=["Sample", "SiO2", "TiO2", "Al2O3", "FeOT", "MgO", "CaO", "Na2O", "K2O"]).assign(MnO=0.3, Unit=["U", "V", "W"] * 3), {"group": "Unit"}))
+
+    # Molybdenites: a hole, a text, no Re at all, Os above what it can be; and organic carbon
+    ds.append(("68_molybdenite", pd.DataFrame({
+        "Sample": [f"m{i}" for i in range(7)], "Unit": ["A", "B"] * 3 + ["A"], "187Re (ppm)": [30, 85, "n.d.", 260, 0, 120, 60], "2σ": 0.3,
+        "187Os (ppb)": [30, 85.2, 40, None, 0.1, 119, 900], "2σ ": 0.2, "TOC (mg/g)": [2, 5, None, "-", 0, 30, 41]}), {"group": "Unit"}))
 
     # Grain size: gravel, a hole, a row that does not add up, a text
     ds.append(("56_grain_size", pd.DataFrame({
@@ -611,7 +617,7 @@ def _load(payload, kwargs) -> pd.DataFrame:
                                   group=recognizer._detect_group(canon),
                                   unit=recognizer._detect_unit(canon, raw))
             for raw, canon in recognizer.recognize_dataframe(df_raw).items()]
-    return recognizer.RecognizedDataset(df=df_raw, columns=cols).canonical_df(keep=[*grain_columns(df_raw), *size_columns(df_raw), *stable_columns(df_raw)])
+    return recognizer.RecognizedDataset(df=df_raw, columns=cols).canonical_df(keep=[*grain_columns(df_raw), *size_columns(df_raw), *stable_columns(df_raw), *molybdenite_columns(df_raw)])
 
 
 def _run_scenario(job):

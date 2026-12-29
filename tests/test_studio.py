@@ -2463,3 +2463,15 @@ def test_the_saturation_of_a_granite(rocks):
     assert rocks.why_not(name, rocks.settings) is None and rocks.why_not("Saturation en apatite (P₂O₅, SiO₂)", rocks.settings) is None
     assert "Watson" in drawn(rocks, name, zr_method="watson1983").axes[0].get_title()
     assert "grenat" in rocks.why_not("Température (grenat et biotite)", rocks.settings)
+
+
+def test_molybdenites_open_on_their_isochron():
+    text = "Sample,187Re (ppm),187Os (ppb)\n" + "\n".join(f"m{i},{re},{re * 1.0005:.3f}" for i, re in enumerate((30, 85, 140, 260)))
+    ores = Studio.read("m.csv", text.encode())
+    name = "Isochrone Re-Os (molybdénite)"
+    assert ores.why_not(name, ores.settings) is None and ores.describe()["first"] == name
+    assert "Age = 60" in drawn(ores, name).axes[0].texts[0].get_text()
+
+
+def test_a_rock_without_osmium_has_no_molybdenite_isochron(rocks):
+    assert "¹⁸⁷Os" in rocks.why_not("Isochrone Re-Os (molybdénite)", rocks.settings)

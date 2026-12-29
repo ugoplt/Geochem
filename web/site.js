@@ -1032,6 +1032,7 @@ new ResizeObserver(() => { if (view.scale !== 1) lookAt(view.scale, view.x, view
 
 const WATERS = "Eaux (δ¹⁸O, δD)", CARBONATES = "Carbonates (δ¹³C, δ¹⁸O)", SULFUR = "Soufre (δ³⁴S)";
 const ZR_SATURATION = "Saturation en zircon (Zr, M)", CPX_T = "Température (clinopyroxène)", GARNET_BIOTITE = "Température (grenat et biotite)";
+const MOLYBDENITE = "Isochrone Re-Os (molybdénite)";
 const HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)";
 const LOG = "Log stratigraphique";
 const KINDS = { beds: ["Roche", "Roches"], facies: ["Faciès", "Faciès"], ages: ["Âge", "Âges"], layers: ["Autre", "Âges"], marks: ["Repère", "Repères"] };
@@ -3028,8 +3029,8 @@ function materialsField() {
 /** One line or several, and the errors the table does not give. */
 function isochronField() {
   const [x, y] = { "Rb-Sr": ["⁸⁷Rb/⁸⁶Sr", "⁸⁷Sr/⁸⁶Sr"], "Sm-Nd": ["¹⁴⁷Sm/¹⁴⁴Nd", "¹⁴³Nd/¹⁴⁴Nd"],
-    "Lu-Hf": ["¹⁷⁶Lu/¹⁷⁷Hf", "¹⁷⁶Hf/¹⁷⁷Hf"], "Re-Os": ["¹⁸⁷Re/¹⁸⁸Os", "¹⁸⁷Os/¹⁸⁸Os"] }[current.slice(-5)];
-  const osmium = current.endsWith("Re-Os");
+    "Lu-Hf": ["¹⁷⁶Lu/¹⁷⁷Hf", "¹⁷⁶Hf/¹⁷⁷Hf"], "Re-Os": ["¹⁸⁷Re/¹⁸⁸Os", "¹⁸⁷Os/¹⁸⁸Os"], "Re-Os (molybdénite)": ["¹⁸⁷Re", "¹⁸⁷Os"] }[current.replace("Isochrone ", "")];
+  const osmium = current.includes("Re-Os");
   const percent = (ratio, key, min, max) => {
     const input = el("input", { type: "number", min, max, step: "any", value: settings[key], oninput: () =>
       input.value !== "" && input.validity.valid && change({ [key]: +input.value }, 400) });
@@ -3038,12 +3039,13 @@ function isochronField() {
   const given = el("p", { className: "note" }, "Incertitudes lues dans ton tableau.");
   const assumed = el("div", {}, percent(x, osmium ? "iso_re" : "iso_x", 0.01, 20),
     osmium ? percent(y, "iso_os", 0.01, 20) : percent(y, "iso_y", 0.0001, 1),
-    el("p", { className: "note" }, "Supposées là où ton tableau n’en donne pas (colonne 2σ ou 2SE à droite du rapport). L’âge et le MSWD en dépendent."));
+    el("p", { className: "note" }, "Supposées là où ton tableau n’en donne pas (colonne 2σ ou 2SE à droite). L’âge et le MSWD en dépendent."));
   sync.push(() => {
     given.hidden = !info.errors_given[current];
     assumed.hidden = !given.hidden;
   });
   return el("div", {},
+    current === MOLYBDENITE ? el("p", { className: "note" }, "La molybdénite prend du rhénium et presque pas d’osmium : la droite doit passer par zéro. L’âge de chaque analyse est dans le tableau à télécharger (« Re-Os model age »).") : null,
     settings.group ? check("Une isochrone par groupe", "iso_by_group", undefined,
       "Une isochrone n’a de sens que pour des roches ou minéraux formés ensemble.") : null,
     given, assumed);

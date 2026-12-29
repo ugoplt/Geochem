@@ -53,6 +53,8 @@ def test_figures_are_written_in_english(name):
         df = df.assign(**{f"{size} µm": share for size, share in zip((1000, 500, 250, 125, 63, 31, 16), (3, 12, 30, 30, 15, 8, 2))})
     if name == "lu_hf_isochron":
         df = df.assign(**{"176Lu/177Hf": [0.1 * i for i in range(len(df))], "176Hf/177Hf": [0.2827 + 0.001 * i for i in range(len(df))]})
+    if name == "molybdenite_isochron":
+        df = df.assign(**{"187Re (ppm)": [10 * i + 5 for i in range(len(df))], "187Os (ppb)": [10.1 * i + 5 for i in range(len(df))]})
     if name == "re_os_isochron":
         df = df.assign(**{"187Re/188Os": [100 * i for i in range(len(df))], "187Os/188Os": [0.6 + 0.3 * i for i in range(len(df))]})
     if name in ("granite_rb_ybta", "granite_ta_yb"):         # nor Ta

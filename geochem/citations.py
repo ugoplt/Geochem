@@ -154,6 +154,7 @@ CITED = {
     "Température (clinopyroxène)": ("putirka2008",),
     "Température (grenat et biotite)": ("ferry1978",),
     "Isochrone Re-Os": ("york2004", "smoliar1996"),
+    "Isochrone Re-Os (molybdénite)": ("york2004", "smoliar1996"),
     "Sr/Y vs Y": ("richards2007",),
     "(La/Yb)N vs Y": ("richards2007",),
     "Sr/Y vs (La/Yb)N": ("richards2007",),

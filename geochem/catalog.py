@@ -13,7 +13,7 @@ from .diagrams import (
     spider_pm, spider_morb, spider_normalized,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
-    sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age,
+    sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, molybdenite_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     stable_water, carbon_oxygen, sulfur, mercury,
@@ -80,6 +80,7 @@ DIAGRAMS = {
     "Isochrone Sm-Nd":                             (sm_nd_isochron, "Datation", {}),
     "Isochrone Lu-Hf":                             (lu_hf_isochron, "Datation", {}),
     "Isochrone Re-Os":                             (re_os_isochron, "Datation", {}),
+    "Isochrone Re-Os (molybdénite)":               (molybdenite_isochron, "Datation", {}),
 
     "Eaux (δ¹⁸O, δD)":                             (stable_water, "Isotopes stables", {}),
     "Carbonates (δ¹³C, δ¹⁸O)":                     (carbon_oxygen, "Isotopes stables", {}),
