@@ -5,11 +5,13 @@ from .reference import measured_vs_recommended
 from .drift import session_drift
 from .trace import nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb
 from .granite import granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb
-from .isotopes import sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, sr_nd_mantle_array
+from .isotopes import sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, molybdenite_isochron, sr_nd_mantle_array
 from .concordia import concordia_wetherill, concordia_tera_wasserburg
 from .spectrum import age_spectrum
 from .weighted_mean import weighted_mean_age
 from .hafnium import hf_age
+from .stable import stable_water, carbon_oxygen, sulfur, mercury
+from .thermometers import zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite
 from .texture import folk_texture, usda_texture
 from .laser import laser_signal
 from .map import sample_map

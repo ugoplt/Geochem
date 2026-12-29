@@ -24,9 +24,11 @@ from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FAMILIES, FILL_LABELS, MAX_GROUPS, MAX_NAMES,
     OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns, name_choices,
 )
+from geochem.stable import stable
+from geochem.thermometers import ZIRCON, sample_columns
 from geochem.diagrams import (
-    age_spectrum, weighted_mean_age, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, session_drift, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
-    re_os_isochron, lu_hf_isochron, ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
+    age_spectrum, zircon_saturation, clinopyroxene_t, garnet_biotite, stable_water, carbon_oxygen, weighted_mean_age, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, session_drift, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
+    re_os_isochron, molybdenite_isochron, lu_hf_isochron, ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
 )
 from geochem.diagrams.free import default_axes, default_corners
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, metals_of, references_of
@@ -530,6 +532,20 @@ with st.sidebar:
                                                help="0 : aucun grain écarté.") or None}
             options[weighted_mean_age] = {"reject": st.checkbox("Écarter les âges aberrants de la moyenne pondérée", True, key="mean_reject", help="Critère de Chauvenet."),
                                           **{k: options[age_spectrum][k] for k in ("cutoff", "discordance")}}
+        if stable(df, "18O") and stable(df, "2H"):
+            options[stable_water] = {"local_line": st.checkbox("Droite des échantillons (δ¹⁸O, δD)", key="water_line")}
+        if stable(df, "18O") and stable(df, "13C"):
+            options[carbon_oxygen] = {"scale": st.selectbox("Échelle de δ¹⁸O des carbonates", ["VPDB", "VSMOW"], key="carbonate_scale"),
+                                      "given": st.selectbox("Échelle de δ¹⁸O dans le tableau", [None, "VPDB", "VSMOW"], key="carbonate_given",
+                                                            format_func=lambda v: v or "Celle de l'en-tête")}
+        if {"SiO2", "Al2O3", "CaO", "Na2O", "K2O", "Zr"} <= set(df):
+            options[zircon_saturation] = {"method": st.selectbox("Saturation en zircon", list(ZIRCON), key="zr_method", format_func=lambda v: ZIRCON[v][0])}
+        if {"SiO2", "MgO"} <= set(df):
+            pressure = st.number_input("Pression supposée (kbar)", 0.0, 100.0, 5.0, key="pt_pressure", help="Pour le clinopyroxène, et pour le grenat et la biotite.")
+            options[clinopyroxene_t] = {"pressure": pressure}
+            options[garnet_biotite] = {"pressure": pressure}
+            if columns := sample_columns(df):
+                options[garnet_biotite]["sample"] = st.selectbox("Échantillon du grenat et de la biotite", columns, key="pt_sample")
         if {"Al2O3", "CaO", "Na2O", "K2O"} <= set(df):
             options[a_cn_k] = {"carbonates": st.checkbox("Sédiment avec carbonates (CIA)", key="cia_carbonates",
                                                          help="Limite CaO à Na2O (McLennan 1993), pour ne pas compter le calcium de la calcite.")}

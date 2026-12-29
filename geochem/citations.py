@@ -21,6 +21,8 @@ def _r(short, full, doi=""):
 
 
 REFERENCES = {
+    "longerich1996": _r("Longerich et al. (1996)", "Longerich H.P., Jackson S.E., Günther D. (1996). Laser ablation inductively coupled plasma mass spectrometric transient signal data acquisition and analyte concentration calculation. Journal of Analytical Atomic Spectrometry 11, 899-904.", "10.1039/JA9961100899"),
+    "liu2008": _r("Liu et al. (2008)", "Liu Y., Hu Z., Gao S., Günther D., Xu J., Gao C., Chen H. (2008). In situ analysis of major and trace elements of anhydrous minerals by LA-ICP-MS without applying an internal standard. Chemical Geology 257, 34-43.", "10.1016/j.chemgeo.2008.08.004"),
     "lebas1986": _r("Le Bas et al. (1986)", "Le Bas M.J., Le Maitre R.W., Streckeisen A., Zanettin B. (1986). A chemical classification of volcanic rocks based on the total alkali-silica diagram. Journal of Petrology 27, 745-750.", "10.1093/petrology/27.3.745"),
     "irvine1971": _r("Irvine & Baragar (1971)", "Irvine T.N., Baragar W.R.A. (1971). A guide to the chemical classification of the common volcanic rocks. Canadian Journal of Earth Sciences 8, 523-548.", "10.1139/e71-055"),
     "rickwood1989": _r("Rickwood (1989)", "Rickwood P.C. (1989). Boundary lines within petrologic diagrams which use oxides of major and minor elements. Lithos 22, 247-263."),
@@ -81,6 +83,21 @@ REFERENCES = {
     "mcdonough1995": _r("McDonough & Sun (1995)", "McDonough W.F., Sun S.-s. (1995). The composition of the Earth. Chemical Geology 120, 223-253.", "10.1016/0009-2541(94)00140-4"),
     "sun1989": _r("Sun & McDonough (1989)", "Sun S.-s., McDonough W.F. (1989). Chemical and isotopic systematics of oceanic basalts: implications for mantle composition and processes. Geological Society, London, Special Publications 42, 313-345.", "10.1144/GSL.SP.1989.042.01.19"),
     "boynton1984": _r("Boynton (1984)", "Boynton W.V. (1984). Cosmochemistry of the rare earth elements: meteorite studies. In: Henderson P. (ed.), Rare Earth Element Geochemistry. Elsevier, Amsterdam, 63-114."),
+    "boehnke2013": _r("Boehnke et al. (2013)", "Boehnke P., Watson E.B., Trail D., Harrison T.M., Schmitt A.K. (2013). Zircon saturation re-revisited. Chemical Geology 351, 324-334.", "10.1016/j.chemgeo.2013.05.028"),
+    "watson1983": _r("Watson & Harrison (1983)", "Watson E.B., Harrison T.M. (1983). Zircon saturation revisited: temperature and composition effects in a variety of crustal magma types. Earth and Planetary Science Letters 64, 295-304.", "10.1016/0012-821X(83)90211-X"),
+    "harrison1984": _r("Harrison & Watson (1984)", "Harrison T.M., Watson E.B. (1984). The behavior of apatite during crustal anatexis: equilibrium and kinetic considerations. Geochimica et Cosmochimica Acta 48, 1467-1477.", "10.1016/0016-7037(84)90403-4"),
+    "mutch2016": _r("Mutch et al. (2016)", "Mutch E.J.F., Blundy J.D., Tattitch B.C., Cooper F.J., Brooker R.A. (2016). An experimental study of amphibole stability in low-pressure granitic magmas and a revised Al-in-hornblende geobarometer. Contributions to Mineralogy and Petrology 171, 85.", "10.1007/s00410-016-1298-9"),
+    "putirka2016": _r("Putirka (2016)", "Putirka K. (2016). Amphibole thermometers and barometers for igneous systems and some implications for eruption mechanisms of felsic magmas at arc volcanoes. American Mineralogist 101, 841-858.", "10.2138/am-2016-5506"),
+    "putirka2008": _r("Putirka (2008)", "Putirka K.D. (2008). Thermometers and barometers for volcanic systems. Reviews in Mineralogy and Geochemistry 69, 61-120."),
+    "ferry1978": _r("Ferry & Spear (1978)", "Ferry J.M., Spear F.S. (1978). Experimental calibration of the partitioning of Fe and Mg between biotite and garnet. Contributions to Mineralogy and Petrology 66, 113-117.", "10.1007/BF00372150"),
+    "craig1961": _r("Craig (1961)", "Craig H. (1961). Isotopic variations in meteoric waters. Science 133, 1702-1703.", "10.1126/science.133.3465.1702"),
+    "john2010": _r("John et al. (2010)", "John D.A., Ayuso R.A., Barton M.D., et al. (2010). Porphyry copper deposit model. U.S. Geological Survey Scientific Investigations Report 2010-5070-B."),
+    "taylor1967": _r("Taylor et al. (1967)", "Taylor H.P., Frechen J., Degens E.T. (1967). Oxygen and carbon isotope studies of carbonatites from the Laacher See District, West Germany and the Alnö District, Sweden. Geochimica et Cosmochimica Acta 31, 407-430."),
+    "brand2014": _r("Brand et al. (2014)", "Brand W.A., Coplen T.B., Vogl J., Rosner M., Prohaska T. (2014). Assessment of international reference materials for isotope-ratio analysis (IUPAC Technical Report). Pure and Applied Chemistry 86, 425-467.", "10.1515/pac-2013-1023"),
+    "sakai1984": _r("Sakai et al. (1984)", "Sakai H., Des Marais D.J., Ueda A., Moore J.G. (1984). Concentrations and isotope ratios of carbon, nitrogen and sulfur in ocean-floor basalts. Geochimica et Cosmochimica Acta 48, 2433-2441.", "10.1016/0016-7037(84)90295-3"),
+    "rees1978": _r("Rees et al. (1978)", "Rees C.E., Jenkins W.J., Monster J. (1978). The sulphur isotopic composition of ocean water sulphate. Geochimica et Cosmochimica Acta 42, 377-381.", "10.1016/0016-7037(78)90268-5"),
+    "blum2007": _r("Blum & Bergquist (2007)", "Blum J.D., Bergquist B.A. (2007). Reporting of variations in the natural isotopic composition of mercury. Analytical and Bioanalytical Chemistry 388, 353-359.", "10.1007/s00216-007-1236-9"),
+    "bergquist2007": _r("Bergquist & Blum (2007)", "Bergquist B.A., Blum J.D. (2007). Mass-dependent and -independent fractionation of Hg isotopes by photoreduction in aquatic systems. Science 318, 417-420.", "10.1126/science.1148050"),
     "cohen2025": _r("Cohen et al. (2025)", "Cohen K.M., Harper D.A.T., Gibbard P.L., Car N. (2025). The ICS international chronostratigraphic chart this decade. Episodes 48, 105-115.", "10.18814/epiiugs/2025/025001"),
     "aitchison2002": _r("Aitchison & Greenacre (2002)", "Aitchison J., Greenacre M. (2002). Biplots of compositional data. Journal of the Royal Statistical Society, Series C 51, 375-392.", "10.1111/1467-9876.00275"),
 }
@@ -127,7 +144,17 @@ CITED = {
     "Isochrone Rb-Sr": ("york2004", "villa2015"),
     "Isochrone Sm-Nd": ("york2004", "villa2020", "jacobsen1980"),
     "Isochrone Lu-Hf": ("york2004", "soderlund2004", "bouvier2008"),
+    "Eaux (δ¹⁸O, δD)": ("craig1961", "john2010"),
+    "Carbonates (δ¹³C, δ¹⁸O)": ("taylor1967", "brand2014"),
+    "Soufre (δ³⁴S)": ("sakai1984", "rees1978"),
+    "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)": ("blum2007", "bergquist2007"),
+    "Saturation en zircon (Zr, M)": ("boehnke2013", "watson1983"),
+    "Saturation en apatite (P₂O₅, SiO₂)": ("harrison1984",),
+    "Pression et température (amphibole)": ("mutch2016", "putirka2016", "leake1997"),
+    "Température (clinopyroxène)": ("putirka2008",),
+    "Température (grenat et biotite)": ("ferry1978",),
     "Isochrone Re-Os": ("york2004", "smoliar1996"),
+    "Isochrone Re-Os (molybdénite)": ("york2004", "smoliar1996"),
     "Sr/Y vs Y": ("richards2007",),
     "(La/Yb)N vs Y": ("richards2007",),
     "Sr/Y vs (La/Yb)N": ("richards2007",),
@@ -187,6 +214,11 @@ def _of(published) -> Reference:
         return known
     link = published.source.startswith("10.")
     return Reference(short, f"{short}." if link else f"{short}. {published.source}.", published.source if link else "")
+
+
+def of_laser(reduction: dict) -> list[Reference]:
+    """What to cite for concentrations calculated from the raw signal of a laser."""
+    return [REFERENCES[key] for key in ["longerich1996", *["liu2008"] * (reduction.get("internal") == "100")]]
 
 
 def cited(name: str, settings: dict | None = None) -> list[Reference]:

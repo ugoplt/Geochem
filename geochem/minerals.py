@@ -117,7 +117,7 @@ def _names(df: pd.DataFrame) -> np.ndarray:
               & (f["Na"] + f["K"] < 0.1)] = "Garnet"
 
         # Minerals with water: their oxides do not come to 100 %
-        nameless = np.array([n is None for n in names])
+        nameless = np.array([n is None for n in names], dtype=bool)
         f = {name: 23 * v for name, v in per_oxygen.items()}
         small = 23 * every - f["Ca"] - f["Na"] - f["K"]          # what fills the tetrahedra and the M1-M3 sites: 13 at least
         calcic = (f["Ca"] >= 1.2) & _between(small, 12.85, 13.95) & _between(f["Si"], 5.6, 8.2)

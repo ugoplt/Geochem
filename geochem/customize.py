@@ -688,7 +688,7 @@ def customize(fig: Figure, config: PlotConfig | None = None,
         if config.values and not hasattr(fig, "_settle"):
             config.values.curves(ax)
             config.values.legend([ax])
-        if not fig.legends:
+        if not fig.legends and not getattr(fig, "_groups_on_axis", False):
             _apply_legend(ax, config.legend)   # after markers, so swatches match new styles
 
         for ann in config.annotations:

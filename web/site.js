@@ -1,5 +1,23 @@
 import * as work from "./work.js";
 import { SHOWN } from "./exemples.js";
+import { keepEnglish, translator } from "./english.js";
+
+// ── Language ─────────────────────────────────────────────────────────────────
+
+// The page is written in French, and index.html has already chosen. The texts in English only come when they are asked for.
+let english = document.documentElement.lang === "en", tr = text => text;
+if (english) try {
+  tr = translator(await fetch("english.json").then(r => { if (!r.ok) throw Error(r.status); return r.json(); }));
+  keepEnglish(document.documentElement, tr);
+} catch {
+  english = false;
+  document.documentElement.lang = "fr";
+}
+document.documentElement.classList.add("ready");
+/** The name of an example is a text of the page, that of a file is not. */
+const labelOf = table => table.request.example ? tr(table.label) : table.label;
+/** A number as it is written, with the comma of French. */
+const decimal = v => english ? String(v) : String(v).replace(".", ",");
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -13,6 +31,7 @@ function el(tag, props = {}, ...children) {
     else node.setAttribute(key, value);
   }
   // no line may start with the ":" or the "%" of a French sentence
+  if (english && props.translate !== false && tag !== "textarea") children = children.map(c => typeof c === "string" ? tr(c) : c);
   const glue = c => typeof c === "string" && /^(P|LI)$/.test(node.tagName) ? c.replace(/ ([:%»])/g, "\u00a0$1") : c;
   node.append(...children.filter(c => c != null).map(glue).map(c => tag === "option" ? c : raised(c)));
   return node;
@@ -41,13 +60,22 @@ function dialog(...content) {
   $("#info").scrollTop = 0;
 }
 $("#info-close").onclick = () => $("#info").close();
+// The other language is the same page read again: the table comes back as it was
+$$("[data-language]").forEach(b => {
+  [b.textContent, b.lang] = english ? ["Français", "fr"] : ["English", "en"];
+  b.onclick = () => {
+    try { localStorage.setItem("language", b.lang); } catch { location.search = `?lang=${b.lang}`; return; }
+    if (location.search) history.replaceState(null, "", location.pathname + location.hash);
+    location.reload();
+  };
+});
 $$("[data-info]").forEach(b => { b.onclick = () => dialog($("#" + b.dataset.info).content.cloneNode(true)); });
 
 const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
 // ── Python, in worker.js ─────────────────────────────────────────────────────
 
-const python = new Worker("worker.js", { type: "module" });
+const python = new Worker(english ? "worker.js?en" : "worker.js", { type: "module" });
 const waiting = new Map();
 let options, lastId = 0, onProgress = () => {};
 let stage = { text: "", share: 0 }, broken = false;
@@ -147,9 +175,10 @@ async function open(request, label, kept, diagram = kept?.diagram) {
   }
 }
 
-async function restore({ sheet, changes, settings }) {
+async function restore({ sheet, changes, settings, reduction }) {
   try {
     if (sheet && sheet !== info.sheet) info = await ask("sheet", { sheet });
+    if (reduction) info = await ask("reduce", { how: reduction });
     // the chosen points are already numbered for the corrected table
     if (Object.keys(changes).length) info = await ask("read_as", { changes: JSON.stringify(changes), settings: "{}" });
     info = await ask("update", { settings: JSON.stringify(settings) });
@@ -159,7 +188,7 @@ async function restore({ sheet, changes, settings }) {
 }
 
 function keepWork() {
-  work.keep(table, { sheet: info.sheet, changes: corrections(), settings, diagram: current });
+  work.keep(table, { sheet: info.sheet, changes: corrections(), settings, diagram: current, reduction: info.laser?.reduced });
 }
 
 /** Offers the last table on the first page. */
@@ -189,7 +218,7 @@ async function openFiles(chosen) {
     return;
   }
   const read = await Promise.all(files.map(async f => ({ name: f.name, data: await f.arrayBuffer() })));
-  open({ files: read }, files.length > 1 ? `${files.length} fichiers : ${files.map(f => f.name).join(", ")}` : files[0].name);
+  open({ files: read }, files.length > 1 ? `${files.length} fichiers : ${files.slice(0, 4).map(f => f.name).join(", ")}${files.length > 4 ? "…" : ""}` : files[0].name);
 }
 
 // The first page: each example at a glance, a few lines of its table and the figure they give
@@ -202,8 +231,8 @@ function showExample(id) {
   $("#shot").alt = `${title} : figure « ${diagram} », tracée par l’outil`;
   $("#raw-size").textContent = `${EXAMPLES[id]} : ${lines} lignes, ${width} colonnes`;
   $("#raw").replaceChildren(
-    el("tr", {}, el("td"), ...columns.map((c, i) => el("th", { className: i < first ? "" : "read" }, c))),
-    ...rows.map(row => el("tr", {}, ...row.map((v, i) => el("td", { className: i <= first ? "" : "read" }, `${v}`)))));
+    el("tr", {}, el("td"), ...columns.map((c, i) => el("th", { className: i < first ? "" : "read", translate: false }, c))),
+    ...rows.map(row => el("tr", {}, ...row.map((v, i) => el("td", { className: i <= first ? "" : "read", translate: false }, `${v}`)))));
   $$("#shown button").forEach(b => b.setAttribute("aria-pressed", b.dataset.show === id));
 }
 $("#shown").replaceChildren(...SHOWN.map(({ id, title }) => {
@@ -244,7 +273,7 @@ addEventListener("popstate", () => {
   const tool = location.hash === "#outil" && info?.first;
   $("#tool").hidden = !tool;
   $("#home").hidden = Boolean(tool);
-  document.title = tool ? `${table.label} · GeoChem` : "GeoChem";
+  document.title = tool ? `${labelOf(table)} · GeoChem` : "GeoChem";
   if (!tool) offerResume();
 });
 
@@ -259,8 +288,8 @@ function showTool(diagram) {
   $("#tool").hidden = false;
   if (location.hash !== "#outil") history.pushState(null, "", "#outil");
   scrollTo(0, 0);
-  $("#file-name").textContent = table.label;
-  document.title = `${table.label} · GeoChem`;
+  $("#file-name").textContent = labelOf(table);
+  document.title = `${labelOf(table)} · GeoChem`;
   showSheets();
   showNotes();
   buildPanel();
@@ -272,7 +301,7 @@ function showSheets() {
   $("#sheet").hidden = info.sheets.length < 2;
   $("#sheet select").replaceChildren(
     ...info.together.length ? [el("option", { value: "*" }, info.together.length === info.sheets.length
-      ? `Les ${info.sheets.length} ensemble` : `${info.together.length} ensemble`)] : [], ...info.sheets.map(s => el("option", { value: s }, s)));
+      ? `Les ${info.sheets.length} ensemble` : `${info.together.length} ensemble`)] : [], ...info.sheets.map(s => el("option", { value: s, translate: false }, s)));
   $("#sheet select").value = info.sheet;
 }
 $("#sheet select").onchange = async e => {
@@ -291,6 +320,7 @@ $("#sheet select").onchange = async e => {
 };
 
 function showNotes() {
+  laserBar();
   const known = info.columns.filter(c => c.name || c.beside).length, all = info.columns.length;
   const isotopes = info.isotopes.length;
   $("#file-summary").textContent = isotopes ? `${plural(info.rows, "mesure")}, ${plural(isotopes, "isotope")}` : `${plural(info.rows, "analyse")}, `
@@ -303,6 +333,108 @@ function showNotes() {
     el("span", {}, notes.length > 1 ? `À la lecture : ${notes[0]} (et ${plural(notes.length - 1, "autre")})` : `À la lecture : ${notes[0]}`),
     el("button", { className: "link", onclick: showReading }, "Voir"),
     el("button", { className: "link", onclick: () => { $("#notes").hidden = true; } }, "Masquer"));
+}
+
+/** The signal of a laser gives concentrations, which are another table: from one to the other. */
+function laserBar() {
+  const box = $("#laser"), laser = info.laser;
+  box.hidden = !laser;
+  if (!laser) return;
+  const link = (text, onclick) => el("button", { className: "link", onclick }, text);
+  box.replaceChildren(...laser.signal
+    ? [el("span", {}, "Signal brut du laser, en coups par seconde. "), el("button", { className: "main", onclick: showLaser }, "Calculer les teneurs")]
+    : [el("span", {}, "Teneurs du laser :"), link("Télécharger le tableau", async () => save((await ask("laser")).file, `${tr("teneurs_laser")}.csv`)), link("Revoir le calcul", showLaser), link("Revoir le signal", async e => {
+      e.currentTarget.disabled = true;
+      await toTable(null);
+    })]);
+}
+
+/** how: the choices for the concentrations; null: the signal again */
+async function toTable(how) {
+  info = await ask("reduce", { how });
+  settings = info.settings;
+  showTool();
+}
+
+const MINERALS_IN_LASER = { zircon: "Zircon", apatite: "Apatite", calcite: "Calcite", quartz: "Quartz", titanite: "Titanite", rutile: "Rutile",
+  magnetite: "Magnétite", pyrite: "Pyrite", chalcopyrite: "Chalcopyrite" };
+/** "name ; value" on each line. A tab or an equals sign does too. */
+const pairsIn = (text, many = 1) => Object.fromEntries(text.split("\n").map(line => line.trim().split(/\s*[;\t=]\s*/)).filter(cells => cells.length > many && cells[0])
+  .map(([name, ...cells]) => [name, many > 1 ? cells.slice(0, many).map(commaNumber) : commaNumber(cells[0])]));
+const commaNumber = text => text === "" || text == null ? null : Number(String(text).replace(",", "."));
+
+/** What is needed to go from counts to ppm: the glass, the internal standard, what the samples have of it. */
+async function showLaser() {
+  let can;
+  try { can = await ask("laser"); } catch (e) { say(e.message); return; }
+  const how = { drift: "line", ...can.first }, box = el("div", { className: "laser" });
+  const wrong = el("p", { className: "error", role: "alert", hidden: true });
+  const stem = name => name.replace(/[\s_.-]*\(?\d*\)?$/, "") || name;
+  const count = key => can.runs.filter(r => r.material === key).length;
+  const input = (key, props = {}) => el("input", { type: "text", inputMode: "decimal", value: how[key] == null ? "" : decimal(how[key]),
+    oninput: e => { how[key] = commaNumber(e.currentTarget.value.trim()); }, ...props });
+  const area = (key, many, placeholder) => el("textarea", { placeholder, value: Object.entries(how[key] ?? {}).map(([k, v]) => [k, v].flat().join(" ; ")).join("\n"),
+    oninput: e => { how[key] = pairsIn(e.currentTarget.value, many); } });
+  const draw = () => {
+    if (!can.glasses.some(([, key]) => key === how.glass)) how.glass = can.glasses[0][1];
+    const isotopes = can.internal[how.glass], whole = how.internal === "100";
+    if (!whole && !isotopes.some(([i]) => i === how.internal)) how.internal = isotopes[0][0];
+    const oxide = isotopes.find(([i]) => i === how.internal)?.[1];
+    const minerals = Object.keys(MINERALS_IN_LASER).filter(m => can.contents[m][oxide]);
+    const sameAs = m => how.content != null && Math.abs(can.contents[m][oxide] - how.content) < 0.05;
+    const content = input("content", { oninput: e => { how.content = commaNumber(e.currentTarget.value.trim()); mineral.value = minerals.find(sameAs) ?? ""; } });
+    const mineral = el("select", { onchange: () => {
+      if (!mineral.value) return;
+      how.content = Math.round(100 * can.contents[mineral.value][oxide]) / 100;
+      content.value = decimal(how.content);
+    } }, el("option", { value: "" }, "Autre : je donne la teneur"), ...minerals.map(m => el("option", { value: m }, MINERALS_IN_LASER[m])));
+    mineral.value = minerals.find(sameAs) ?? "";
+    const stems = [...new Set(can.runs.map(r => stem(r.name)))], mine = how.glass_runs ?? [];
+    box.replaceChildren(...[
+      field("Verre de référence", select(can.glasses.map(([name, key]) => [count(key) ? `${name} (${plural(count(key), "analyse")})` : name, key]), how.glass,
+        v => { how.glass = v; how.glass_runs = []; draw(); }), { hint: "Passé dans la même séance que tes échantillons." }),
+      count(how.glass) ? null : el("div", { className: "field wide" }, el("div", { className: "label" }, "Quelles analyses sont ce verre ?"),
+        tags(stems, stems.filter(s => can.runs.some(r => stem(r.name) === s && mine.includes(r.name))), (s, on) => {
+          const own = can.runs.filter(r => stem(r.name) === s).map(r => r.name), now = how.glass_runs ?? [];
+          how.glass_runs = on ? [...now, ...own] : now.filter(n => !own.includes(n));
+        }), el("p", {}, "Son nom n’est pas dans les fichiers.")),
+      field("Étalon interne", select([...isotopes.map(([i, o]) => [i === o ? i : `${i} (${o})`, i]), ...can.whole ? [["Aucun : les oxydes font 100 %", "100"]] : []], how.internal,
+        v => { how.internal = v; how.content = null; how.contents = {}; draw(); }), { hint: whole ? "Il faut tous les éléments majeurs dans le signal, et un échantillon sans eau." : "Un élément dont tu connais la teneur dans l’échantillon." }),
+      whole ? null : field("Échantillons", mineral),
+      whole ? null : field(`${oxide} des échantillons (%)`, content, { hint: "Les matériaux de référence gardent la leur." }),
+      whole ? null : el("details", { className: "wide", open: Object.keys(how.contents ?? {}).length > 0 }, el("summary", {}, `Une teneur en ${oxide} pour chaque échantillon`),
+        area("contents", 1, "GRT-1 ; 38,2\nGRT-2 ; 37,9"), el("p", { className: "note" }, "Un nom et une teneur par ligne. « GRT » vaut pour GRT-1, GRT-2…")),
+      field("Dérive de la séance", select([["Droite, quand elle se voit", "line"], ["Interpolée entre deux verres", "between"], ["Aucune correction", "mean"]], how.drift, v => { how.drift = v; }),
+        { hint: can.dated ? "D’après l’heure de chaque analyse." : "L’heure n’est pas dans les fichiers : l’ordre des noms est suivi." }),
+      el("details", { className: "wide", open: Boolean(how.skip || how.keep || how.spikes || Object.keys(how.windows ?? {}).length) }, el("summary", {}, "Partie du signal à intégrer"), el("div", { className: "laser" },
+        field("Secondes sautées au début", input("skip")), field("Secondes gardées ensuite", input("keep", { placeholder: "toutes" })),
+        el("label", { className: "check wide" }, el("input", { type: "checkbox", checked: how.spikes ?? false, onchange: e => { how.spikes = e.currentTarget.checked; } }), " Écarter les pics isolés (inclusions, éclats)"),
+        el("div", { className: "field wide" }, el("div", { className: "label" }, "Intervalle propre à une analyse, en secondes"), area("windows", 2, "GRT-1 ; 32 ; 48")))),
+    ].filter(Boolean));
+  };
+  draw();
+  const go = el("button", { className: "main", onclick: async () => {
+    if (how.internal !== "100" && !(how.content > 0) && !Object.keys(how.contents ?? {}).length) {
+      wrong.textContent = "Donne la teneur de l’étalon interne dans tes échantillons, ou choisis un minéral.";
+      wrong.hidden = false;
+      return;
+    }
+    go.disabled = true;
+    wrong.hidden = true;
+    try {
+      await toTable(how);
+      $("#info").close();
+      say("Teneurs calculées. Toutes les figures s’en servent.");
+    } catch (e) {
+      wrong.textContent = `${e.message.replace(/\.$/, "")}.`;
+      wrong.hidden = false;
+      go.disabled = false;
+    }
+  } }, "Calculer");
+  dialog(el("h2", {}, "Des coups par seconde aux ppm"),
+    el("p", {}, "Le blanc de gaz est retiré, chaque isotope est rapporté à l’étalon interne, puis au verre de référence (",
+      el("a", { href: "https://doi.org/10.1039/JA9961100899", target: "_blank", rel: "noopener" }, "Longerich et al., 1996"), "). Tes fichiers ne changent pas."),
+    box, el("div", { className: "apply" }, wrong, go));
 }
 
 /** The columns of elements left aside because the file does not say their unit: one click gives it. True when it is asked. */
@@ -385,7 +517,7 @@ function showReading() {
       edit({});
     });
     return el("tr", { className: c.changed ? "changed" : "" },
-      el("td", {}, el("b", {}, c.raw), el("small", {}, c.examples.join(" ; "))),
+      el("td", {}, el("b", { translate: false }, c.raw), el("small", {}, c.examples.join(english ? "; " : " ; "))),
       el("td", {}, name, c.fills ? el("small", {}, `Comble les trous de « ${c.fills} ».`)
         : c.name && !c.used ? el("small", {}, "Pas utilisée : une autre colonne l’est à sa place.") : null),
       el("td", {}, unit));
@@ -440,7 +572,7 @@ function showList() {
       rows.push(el("h2", {}, f));
       groups.push(el("optgroup", { label: f }));
     }
-    rows.push(el("button", { "data-name": name, onclick: () => choose(name) }, ...lines(name)));
+    rows.push(el("button", { "data-name": name, onclick: () => choose(name) }, ...lines(tr(name))));
     groups.at(-1).append(el("option", { value: name }, name));
   }
   const wasOpen = $("#list details")?.open && !$("#find").value, top = $("#list").scrollTop;
@@ -471,7 +603,7 @@ const ALSO = [[/^Terres rares/, "ree"], [/^Spider/, "multi-elements araignee"], 
 function filterList() {
   const words = bare($("#find").value).split(/\s+/).filter(Boolean);
   const fits = (name, family) => {
-    const text = bare([name, family, ...ALSO.filter(([re]) => re.test(name)).map(([, more]) => more)].join(" "));
+    const text = bare([name, tr(name), family, ...ALSO.filter(([re]) => re.test(name)).map(([, more]) => more)].join(" "));
     return words.every(w => text.includes(w));
   };
   let some = false;
@@ -641,6 +773,7 @@ function showPicture({ png, places: found }, name, dpi) {
   $("#zoom").hidden = $("#mark").hidden = false;
   $("#message").hidden = true;
   showCited(found.cited ?? []);
+  $("#caption").hidden = false;
   showDownloads(true);
 }
 
@@ -660,6 +793,35 @@ function showCited(references) {
     references.map(([short]) => short).join(", ")));
 }
 
+/** The caption of the figure and how it was made, in the language chosen, ready to paste. */
+async function showCaption(language = new Intl.Locale(document.documentElement.lang).language) {
+  const name = current, languages = [["Français", "fr"], ["English", "en"]];
+  const body = el("div", { id: "caption-body" });
+  async function write(asked) {
+    for (const b of choice.children) b.setAttribute("aria-pressed", b.dataset.language === asked);
+    body.replaceChildren(el("p", { className: "note" }, "Un instant…"));
+    let found;
+    try { found = await ask("caption", { name, settings: JSON.stringify(settings), language: asked }); }
+    catch (error) { found = { failed: error.message }; }
+    if (!choice.querySelector(`[data-language="${asked}"][aria-pressed="true"]`)) return;     // the other language was asked since
+    if (found.failed) { body.replaceChildren(el("p", { className: "note" }, found.failed)); return; }
+    const english = asked === "en";
+    body.lang = asked;
+    body.replaceChildren(...[[english ? "Caption" : "Légende", found.caption], [english ? "Methods" : "Méthode", found.method], [english ? "References" : "Références", found.references]].map(([title, text]) => {
+      const copy = el("button", { className: "plain", lang: document.documentElement.lang, onclick: async () => {
+        await navigator.clipboard.writeText(text);
+        copy.textContent = "Copié";
+      } }, "Copier");
+      return el("section", {}, el("h3", {}, title, navigator.clipboard?.writeText ? copy : null), el("p", { className: "paste", translate: false }, text));
+    }));
+  }
+  const choice = el("div", { className: "seg", role: "group", ariaLabel: "Langue du texte" }, ...languages.map(([label, code]) => el("button", { type: "button", lang: code, onclick: () => write(code) }, label)));
+  for (const [i, b] of [...choice.children].entries()) b.dataset.language = languages[i][1];
+  dialog(el("h2", {}, "Légende et méthode"), choice, body);
+  await write(language);
+}
+$("#caption").onclick = () => showCaption();
+
 const address = where => !where || where.includes("://") ? where : `https://doi.org/${where}`;
 
 function showMessage(text) {
@@ -670,7 +832,7 @@ function showMessage(text) {
   stopMarking();
   places = null;
   leavePoint();
-  $("#cited").hidden = true;
+  $("#cited").hidden = $("#caption").hidden = true;
   showDownloads(false);
 }
 
@@ -775,7 +937,7 @@ for (const end of ["touchend", "touchcancel"]) $("#figure").addEventListener(end
 
 let places = null, pointed = null, picked = [], adding = false;
 let scope = "points", clicked = null;      // what the card changes; the column of the clicked point, on a profile or a log
-const number = v => v.toLocaleString("fr", { maximumSignificantDigits: 6 });
+const number = v => v.toLocaleString(english ? "en" : "fr", { maximumSignificantDigits: 6 });
 
 /** Column 28 of a sheet is AB. */
 const letters = n => (n > 26 ? letters(Math.floor((n - 1) / 26)) : "") + String.fromCharCode(65 + (n - 1) % 26);
@@ -926,6 +1088,9 @@ new ResizeObserver(() => { if (view.scale !== 1) lookAt(view.scale, view.x, view
 // A click on the log, or a slide along it, opens a small window to say what is there.
 // It writes in the same settings as the boxes of the panel, one line per layer.
 
+const WATERS = "Eaux (δ¹⁸O, δD)", CARBONATES = "Carbonates (δ¹³C, δ¹⁸O)", SULFUR = "Soufre (δ³⁴S)";
+const ZR_SATURATION = "Saturation en zircon (Zr, M)", CPX_T = "Température (clinopyroxène)", GARNET_BIOTITE = "Température (grenat et biotite)";
+const MOLYBDENITE = "Isochrone Re-Os (molybdénite)";
 const HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)";
 const LOG = "Log stratigraphique";
 const KINDS = { beds: ["Roche", "Roches"], facies: ["Faciès", "Faciès"], ages: ["Âge", "Âges"], layers: ["Autre", "Âges"], marks: ["Repère", "Repères"] };
@@ -935,7 +1100,7 @@ const COLOR = /\s*#[0-9A-Fa-f]{6}\b/;
 let layer = null, lastKind = "beds", slide = null, patterns;      // layer: { kind, column, from, to, words, index of its line }
 
 const levelIn = text => /^\s*[-−]?\d+(?:[.,]\d+)?\s*$/.test(text) ? Number(text.trim().replace(",", ".").replace("−", "-")) : null;
-const levelOut = v => String(+v.toFixed(6)).replace(".", ",");
+const levelOut = v => decimal(+v.toFixed(6));
 const plainText = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replaceAll("’", "'").toLowerCase();
 const partsOf = words => words.replace(COLOR, "").split(",").map(w => w.trim()).filter(Boolean);
 const colorOf = words => words.match(COLOR)?.[0].trim() || "";
@@ -1227,7 +1392,7 @@ function fillLayer() {
     if (e.key === "Enter" && search.value.trim()) lists.querySelector(".tags button")?.click();
   } });
   const lists = el("div", { className: "lists" });
-  const matches = text => plainText(text).includes(plainText(search.value.trim()));
+  const matches = text => [text, tr(text)].some(t => plainText(t).includes(plainText(search.value.trim())));
   /** One family at a time, or all of them when a name is looked for. */
   const list = (label, of, families, items, draw, name) => {
     const wanted = search.value.trim();
@@ -1741,7 +1906,7 @@ async function drawPlate() {
     URL.revokeObjectURL(plateDrawn);
     img.src = plateDrawn = URL.createObjectURL(new Blob([file], { type: "image/png" }));
     img.hidden = false;
-    const mm = v => v.toLocaleString("fr", { maximumFractionDigits: 1 });
+    const mm = v => v.toLocaleString(english ? "en" : "fr", { maximumFractionDigits: 1 });
     said.textContent = [`${mm(settings.plate_width / 10)} × ${mm(height / 10)} cm une fois imprimée, textes de ${mm(least)} à ${mm(most)} points.`,
       height > 260 && "C’est plus haut qu’une page A4 : enlève des figures ou mets-en plus par ligne.",
       missing.length && `Impossible avec ces données : ${missing.join(", ")}.`].filter(Boolean).join(" ");
@@ -1763,7 +1928,7 @@ function plateControls() {
     ...[...new Set(possible.map(d => d.family))].map(family => el("optgroup", { label: family },
       ...possible.filter(d => d.family === family).map(d => el("option", { value: d.name }, d.name)))));
   const one = (label, key, choices) => field(label, select(choices, settings[key], v => changePlate({ [key]: v })));
-  const text = range("Taille des textes et des points", settings.plate_text, [1, 2, 0.1], v => changePlate({ plate_text: v }, 250), v => `× ${v.toLocaleString("fr")}`);
+  const text = range("Taille des textes et des points", settings.plate_text, [1, 2, 0.1], v => changePlate({ plate_text: v }, 250), v => `× ${v.toLocaleString(english ? "en" : "fr")}`);
   $("#plate .choices").replaceChildren(
     el("ol", {}, ...chosen.map((name, i) => el("li", {}, el("span", {}, name),
       el("button", { "data-by": -1, disabled: !i, title: "Monter", ariaLabel: `Monter ${name}`, onclick: () => move(i, -1) }, "↑"),
@@ -1777,7 +1942,7 @@ function plateControls() {
     text,
     el("label", { className: "check" }, el("input", { type: "checkbox", checked: settings.plate_titles, onchange: e => changePlate({ plate_titles: e.target.checked }) }), "Garder les titres des figures"),
     el("div", { className: "end" }, ...["pdf", "png", "svg"].map(fmt => el("button", { className: "plain", disabled: !chosen.length, title: `Télécharger en ${fmt.toUpperCase()}`, onclick: e =>
-      whileBusy(e.currentTarget, "…", async () => save((await ask("plate", { settings: JSON.stringify(settings), fmt, dpi: settings.dpi })).file, `planche.${fmt}`)) }, fmt.toUpperCase())),
+      whileBusy(e.currentTarget, "…", async () => save((await ask("plate", { settings: JSON.stringify(settings), fmt, dpi: settings.dpi })).file, `${tr("planche")}.${fmt}`)) }, fmt.toUpperCase())),
       el("button", { className: "main", onclick: () => $("#plate").close() }, "Fermer")));
 }
 
@@ -2222,6 +2387,17 @@ const OWN_COLORS = ["Minéraux normatifs (CIPW)", "Dendrogramme"];
 const DRIFT = "Dérive de la séance";
 
 /** What only concerns the open diagram. */
+// Zircon in rocks, clinopyroxene, garnet and biotite: what the calculation cannot know
+function temperatureField() {
+  const pressure = el("input", { type: "number", min: 0, max: 100, step: "any", value: settings.pt_pressure, oninput: () =>
+    pressure.value !== "" && pressure.validity.valid && change({ pt_pressure: +pressure.value }, 400) });
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]),
+    current === ZR_SATURATION ? selectField("Équation", "zr_method", [["Boehnke et al. (2013)", "boehnke2013"], ["Watson et Harrison (1983)", "watson1983"]])
+      : field("Pression supposée (kbar)", pressure, { hint: current === CPX_T ? "1 kbar de plus : environ 8 °C de plus." : "1 kbar de plus : environ 4 °C de plus." }),
+    current === GARNET_BIOTITE ? selectField("Colonne des échantillons", "pt_sample", [[`Reconnue : ${info.pt_sample}`, null], ...info.pt_samples.map(c => [c, c])], {},
+      { hint: "Un grenat est comparé à la moyenne des biotites du même échantillon." }) : null);
+}
+
 function ownField() {
   if (["Boîtes à moustaches", "Violons", "Histogrammes", "Matrice de nuages"].includes(current)) {
     const six = current === "Matrice de nuages" ? " Au moins 2, et 6 au plus." : "";
@@ -2249,6 +2425,15 @@ function ownField() {
   if (current.startsWith("Spectre d'âges")) return spectrumField();
   if (current === HAFNIUM) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[HAFNIUM]),
     check("Lignes de la croûte", "hf_crust", undefined, "Le chemin d’une croûte moyenne (¹⁷⁶Lu/¹⁷⁷Hf = 0,015) sortie du manteau tous les 500 millions d’années."));
+  if (current === WATERS) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[WATERS]),
+    check("Droite des échantillons", "water_line", undefined, "La droite météorique locale, à partir de trois eaux."));
+  if (current === CARBONATES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[CARBONATES]),
+    selectField("Échelle de δ¹⁸O sur la figure", "carbonate_scale", [["VPDB", "VPDB"], ["VSMOW", "VSMOW"]]),
+    selectField("Échelle de δ¹⁸O dans le tableau", "carbonate_given", [[`Reconnue : ${info.oxygen_scale}`, null], ["VPDB", "VPDB"], ["VSMOW", "VSMOW"]], {},
+      { hint: "Lue dans l’en-tête. Sinon, devinée : des valeurs au-dessus de + 5 ‰ sont sur VSMOW." }));
+  if (current === SULFUR) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[SULFUR]),
+    check("Basaltes de dorsale et eau de mer", "sulfur_sources", undefined, "Soufre des basaltes de dorsale frais : 0 ± 2 ‰. Sulfate de l’océan actuel : 21 ‰."));
+  if ([ZR_SATURATION, CPX_T, GARNET_BIOTITE].includes(current)) return temperatureField();
   if (current in FIGURE_NOTES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]));
   if (current === "Gibbs") return el("div", {}, el("p", { className: "note" },
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
@@ -2393,6 +2578,7 @@ function signalField() {
         (v, on) => change({ columns: toggled(settings.columns, names.find(([n]) => n === v)[1], on) }, 300)),
       el("p", {}, "Aucun choisi : les dix qui montent le plus au-dessus du blanc de gaz.")),
     paletteField(),
+    el("button", { className: "main", onclick: showLaser }, "Calculer les teneurs"),
     check("Blanc de gaz et ablation", "signal_parts", undefined, "Trouvés d’après la montée du signal. Les secondes où il monte ou descend sont laissées de côté."),
     el("p", { className: "note" }, "Un pic isolé pendant l’ablation est souvent une inclusion. Ouvre plusieurs fichiers ensemble pour les comparer, 12 au plus."));
 }
@@ -2499,6 +2685,15 @@ const FIGURE_NOTES = {
   "Texture des sédiments (Folk)": "Sable, silt et argile, ramenés à 100 % sans les graviers. Le nom de chaque échantillon est dans le tableau à télécharger.",
   "Texture des sols (USDA)": "Les douze classes américaines, avec la limite sable-silt à 50 µm. Sable, limon et argile sont ramenés à 100 % sans les cailloux.",
   "Grès (Pettijohn)": "Fait pour des grès. Une roche magmatique y tombe aussi quelque part, sans que ce nom ait un sens.",
+  [WATERS]: "Une eau de pluie est près de la ligne météorique. À droite de la ligne, l’eau s’est évaporée ou a échangé son oxygène avec des roches. La boîte des eaux magmatiques apparaît si un échantillon dépasse 0 ‰.",
+  [CARBONATES]: "δ¹⁸O est converti d’une échelle à l’autre (Brand et al. 2014). La boîte des carbonatites apparaît si un échantillon en est proche.",
+  [SULFUR]: "Une ligne par groupe, avec sa médiane. Choisis dans Groupes la colonne qui dit le minéral, le gisement ou la formation.",
+  "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)": "En hauteur, ce que la lumière fait au mercure (fractionnement indépendant de la masse). En largeur, le fractionnement ordinaire. Avec Δ²⁰¹Hg, un second graphique : la pente sépare la photoréduction de Hg(II) de celle du méthylmercure. Si le tableau n’a que δ¹⁹⁹Hg, Δ¹⁹⁹Hg est calculé.",
+  [ZR_SATURATION]: "La température à laquelle ce magma, s’il était liquide, serait juste saturé en zircon. C’est une température maximale si la roche a des zircons hérités, minimale si elle n’en a pas. Une roche riche en cristaux accumulés n’est pas un liquide. Les roches hors du domaine des expériences ne sont pas dessinées.",
+  "Saturation en apatite (P₂O₅, SiO₂)": "La température à laquelle ce magma serait juste saturé en apatite. Trop haute pour un granite hyperalumineux (A/CNK au-dessus de 1,1), où l’apatite est plus soluble. Les roches hors de 45 à 75 % de SiO₂ ne sont pas dessinées.",
+  "Pression et température (amphibole)": "La pression vient de l’aluminium. Elle vaut pour un granite presque solide, avec quartz, plagioclase, feldspath potassique, biotite, magnétite et ilménite ou titanite, et pour le bord des cristaux. La température est celle de l’équation 5 de Putirka (2016).",
+  [CPX_T]: "Le clinopyroxène seul, sans le verre ni le liquide. L’équation demande la pression.",
+  [GARNET_BIOTITE]: "L’échange de fer et de magnésium entre le grenat et la biotite. Les expériences vont de 550 à 800 °C, avec un grenat pauvre en calcium et en manganèse (moins de 20 % du site) et une biotite pauvre en titane et en aluminium.",
   [HAFNIUM]: "L’hafnium des zircons dit d’où venait leur magma. Près de la ligne du manteau, il vient d’en sortir. Sous zéro (CHUR), une vieille croûte a refondu, et les lignes grises donnent l’époque où elle avait quitté le manteau.",
   "Spectre d'âges U-Pb (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
   "Contexte des granites (Rb, Y + Nb)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
@@ -2634,7 +2829,7 @@ function logField() {
   };
   const color = (label, key) => field(label, el("input", { type: "color", value: settings[key],
     oninput: e => change({ [key]: e.target.value }, 80) }));
-  const cm = v => `${String(v).replace(".", ",")} cm`;
+  const cm = v => `${decimal(v)} cm`;
   const examples = rows => el("ul", {}, ...rows.map(([typed, does]) => el("li", {}, el("code", {}, typed), " : " + does)));
   const parts = [
     ["Couches", () => [unread, notAges, outOfSight, layersNow(told => sync.push(told)),
@@ -2665,19 +2860,19 @@ function logField() {
         rangeField("Largeur de la lithologie", "log_bed_width", [1, 8, 0.1], cm),
         rangeField("Largeur des âges et du milieu", "log_layer_width", [0.5, 5, 0.1], cm),
         rangeField("Largeur des faciès", "log_facies_width", [0.5, 6, 0.1], cm),
-        rangeField("Taille des pictos", "log_picto_size", [0.5, 3, 0.1], v => `× ${String(v).replace(".", ",")}`)),
+        rangeField("Taille des pictos", "log_picto_size", [0.5, 3, 0.1], v => `× ${decimal(v)}`)),
       fold("Couleurs et traits",
         selectField("Couleurs des courbes", "log_colors", [["Noir", null], ...options.palettes.map(([name, id]) => [name, id])], {},
           { hint: "Pour la première courbe de chaque colonne. Plusieurs carottes ensemble gardent la couleur de leur groupe." }),
-        rangeField("Épaisseur des courbes", "log_line", [0.2, 5, 0.1], v => String(v).replace(".", ",")),
+        rangeField("Épaisseur des courbes", "log_line", [0.2, 5, 0.1], decimal),
         color("Zones nommées", "log_band"), color("Lignes, flèches et noms des repères", "log_accent"))]],
   ];
   const inside = el("div");
   const tabs = el("div", { className: "parts", role: "group", ariaLabel: "Parties du log" }, ...parts.map(([name]) =>
-    el("button", { type: "button", onclick: () => open(name) }, name)));
+    el("button", { type: "button", "data-part": name, onclick: () => open(name) }, name)));
   const open = name => {
     partOfLog = name;
-    [...tabs.children].forEach(b => b.setAttribute("aria-pressed", b.textContent === name));
+    [...tabs.children].forEach(b => b.setAttribute("aria-pressed", b.dataset.part === name));
     inside.replaceChildren(...parts.find(([n]) => n === name)[1]().filter(Boolean));
     syncPanel();
   };
@@ -2815,7 +3010,7 @@ function accuracyField() {
       dialog(el("h2", {}, "Mesuré et recommandé"),
         info.recalibration ? el("p", {}, `Concentrations recalées sur ${info.recalibration.name}.`) : null,
         el("p", {}, "Oxydes en %, éléments en ppm. Un minéral naturel varie d’un cristal à l’autre : sa valeur est la moyenne des sources citées. ", el("button", { className: "link", onclick: () =>
-          save("\ufeff" + [head, ...rows].map(r => r.join(";")).join("\n"), "materiaux_de_reference.csv") }, "Télécharger (.csv)")),
+          save("\ufeff" + [head, ...rows].map(r => r.map(tr).join(english ? "," : ";")).join("\n"), `${tr("materiaux_de_reference")}.csv`) }, "Télécharger (.csv)")),
         ...[...new Set(rows.map(r => r[0]))].flatMap(name => [el("h3", {}, name),
           el("div", { className: "wide" }, el("table", {},
             el("thead", {}, el("tr", {}, ...order.map(i => el("th", {}, head[i])))),
@@ -2830,7 +3025,7 @@ async function showCalculated() {
   const shown = rows.slice(0, 200);
   dialog(el("h2", {}, "Valeurs calculées"),
     el("p", {}, `${plural(rows.length, "analyse")}${rows.length > shown.length ? `, les ${shown.length} premières ici` : ""}. `,
-      el("button", { className: "link", onclick: () => save(file, "valeurs_calculees.csv") }, "Télécharger (.csv)")),
+      el("button", { className: "link", onclick: () => save(file, `${tr("valeurs_calculees")}.csv`) }, "Télécharger (.csv)")),
     el("div", { className: "wide long" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map(h => el("th", {}, h)))),
       el("tbody", {}, ...shown.map(r => el("tr", {}, ...r.map(c => el("td", {}, c))))))));
 }
@@ -2842,7 +3037,7 @@ async function showSummary() {
   if (!rows.length) return dialog(el("h2", {}, "Résumé"), el("p", {}, "Rien à résumer avec les colonnes de ce tableau."));
   dialog(el("h2", {}, settings.group ? "Résumé par groupe" : "Résumé"),
     el("p", {}, `${settings.group ? plural(groups.length, "groupe") + (groups.length > shown.length ? `, les ${shown.length} premiers ici` : "") : "Toutes les analyses ensemble"}${info.materials.length && !settings.hide_materials ? ", matériaux de référence compris" : ""}. `,
-      el("button", { className: "link", onclick: () => save(file, "resume_par_groupe.csv") }, "Télécharger (.csv)")),
+      el("button", { className: "link", onclick: () => save(file, `${tr("resume_par_groupe")}.csv`) }, "Télécharger (.csv)")),
     ...shown.flatMap(name => [settings.group ? el("h3", {}, name) : null,
       el("div", { className: "wide" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.slice(1).map(h => el("th", {}, h)))),
         el("tbody", {}, ...rows.filter(r => r[0] === name).map(r => el("tr", {}, ...r.slice(1).map(c => el("td", {}, c)))))))]).filter(Boolean));
@@ -2892,8 +3087,8 @@ function materialsField() {
 /** One line or several, and the errors the table does not give. */
 function isochronField() {
   const [x, y] = { "Rb-Sr": ["⁸⁷Rb/⁸⁶Sr", "⁸⁷Sr/⁸⁶Sr"], "Sm-Nd": ["¹⁴⁷Sm/¹⁴⁴Nd", "¹⁴³Nd/¹⁴⁴Nd"],
-    "Lu-Hf": ["¹⁷⁶Lu/¹⁷⁷Hf", "¹⁷⁶Hf/¹⁷⁷Hf"], "Re-Os": ["¹⁸⁷Re/¹⁸⁸Os", "¹⁸⁷Os/¹⁸⁸Os"] }[current.slice(-5)];
-  const osmium = current.endsWith("Re-Os");
+    "Lu-Hf": ["¹⁷⁶Lu/¹⁷⁷Hf", "¹⁷⁶Hf/¹⁷⁷Hf"], "Re-Os": ["¹⁸⁷Re/¹⁸⁸Os", "¹⁸⁷Os/¹⁸⁸Os"], "Re-Os (molybdénite)": ["¹⁸⁷Re", "¹⁸⁷Os"] }[current.replace("Isochrone ", "")];
+  const osmium = current.includes("Re-Os");
   const percent = (ratio, key, min, max) => {
     const input = el("input", { type: "number", min, max, step: "any", value: settings[key], oninput: () =>
       input.value !== "" && input.validity.valid && change({ [key]: +input.value }, 400) });
@@ -2902,12 +3097,13 @@ function isochronField() {
   const given = el("p", { className: "note" }, "Incertitudes lues dans ton tableau.");
   const assumed = el("div", {}, percent(x, osmium ? "iso_re" : "iso_x", 0.01, 20),
     osmium ? percent(y, "iso_os", 0.01, 20) : percent(y, "iso_y", 0.0001, 1),
-    el("p", { className: "note" }, "Supposées là où ton tableau n’en donne pas (colonne 2σ ou 2SE à droite du rapport). L’âge et le MSWD en dépendent."));
+    el("p", { className: "note" }, "Supposées là où ton tableau n’en donne pas (colonne 2σ ou 2SE à droite). L’âge et le MSWD en dépendent."));
   sync.push(() => {
     given.hidden = !info.errors_given[current];
     assumed.hidden = !given.hidden;
   });
   return el("div", {},
+    current === MOLYBDENITE ? el("p", { className: "note" }, "La molybdénite prend du rhénium et presque pas d’osmium : la droite doit passer par zéro. L’âge de chaque analyse est dans le tableau à télécharger (« Re-Os model age »).") : null,
     settings.group ? check("Une isochrone par groupe", "iso_by_group", undefined,
       "Une isochrone n’a de sens que pour des roches ou minéraux formés ensemble.") : null,
     given, assumed);
@@ -3131,7 +3327,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "recalibrate", "recalibrate_drift", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "color_value", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "color_value", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "carbonate_given", "pt_pressure", "pt_sample", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "iso_re", "iso_os", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {

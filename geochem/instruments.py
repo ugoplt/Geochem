@@ -59,13 +59,15 @@ def refuse_table(df: pd.DataFrame, above: str) -> None:
         raise ValueError(f"ce tableau est en « {title[0].strip()} », pas en teneurs : ouvre celui en mass %")
 
 
-def raw_signal(df: pd.DataFrame) -> pd.DataFrame | None:
+def raw_signal(df: pd.DataFrame, above: str = "") -> pd.DataFrame | None:
     """The signal of a laser before its reduction, "Al27" as "Al27 (cps)"; None for any other table."""
     if not laser.is_signal(df, _values):
-        return None
+        session = laser.session_in_one(df, _values)
+        return None if session is None else session.rename(columns={c: f"{c}{laser.CPS}" for c in session if laser.isotope(c)})
     df = df[_values(df.iloc[:, 0]).notna()]
     isotopes = [c for c in df.columns if laser.isotope(c)]
-    return df[[df.columns[0], *isotopes]].assign(**{c: _values(df[c]) for c in (df.columns[0], *isotopes)}).rename(columns={c: f"{c}{laser.CPS}" for c in isotopes})
+    return df[[df.columns[0], *isotopes]].assign(**{c: _values(df[c]) for c in (df.columns[0], *isotopes)}).rename(columns={c: f"{c}{laser.CPS}" for c in isotopes}).assign(
+        **{column: said for column, said in zip((laser.RUN, laser.STARTED), laser.written_above(above)) if said})
 
 
 # ── Layouts ─────────────────────────────────────────────────────────────────────

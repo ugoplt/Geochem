@@ -76,6 +76,7 @@ ALIASES = {
     ],
     "H2O": ["h2o", "h2ot", "h2o_total"],
     "CO2": ["co2"],
+    "TOC": ["toc", "corg", "c_org", "c-org", "orgc", "org c", "org. c", "total organic carbon", "organic carbon", "carbone organique", "carbone organique total", "cot", "totorgc", "tot org c"],
     "LOI": [
         "loi", "pf", "perte au feu", "loss on ignition", "loss_on_ignition",
         "loi_wt", "%loi", "volatile", "volatiles",
@@ -236,7 +237,7 @@ _ION_RE = re.compile(rf"(?:[^\W\d]+\s*[(\[]\s*)?{_FORMULA}\s*(?:\d?[+-]|[+-]\d|\
 
 # Published in %, ppm or ppb alike: without its unit, the column is not read rather than
 # read a thousand times too high. "Pt" and "I" are also a point and a numeral.
-NEEDS_UNIT = {"H2O", "CO2", "S", "I", "Hg", "Re", "Os", "Ir", "Ru", "Rh", "Pd", "Pt"}
+NEEDS_UNIT = {"H2O", "CO2", "TOC", "S", "I", "Hg", "Re", "Os", "Ir", "Ru", "Rh", "Pd", "Pt"}
 
 # The masses measured for the whole element. S10 is a sample; 187Re and 187Os, a clock.
 _MASSES = {
@@ -542,7 +543,7 @@ def recognize(raw: str) -> str | None:
     if key == "se" and not ("Se" in str(raw) or unit and "se" in str(raw)):
         return None                                              # "SE", the standard error
     if key in _REVERSE:
-        if _REVERSE[key] in ("H2O", "CO2") and unit not in ("wt%", "ppm"):       # not the gas of a water, nor a flux
+        if _REVERSE[key] in ("H2O", "CO2", "TOC") and unit not in ("wt%", "g/kg", "ppm"):       # not the gas of a water, nor a flux
             return None
         said = _REVERSE[key] in ("S", "Hg") and re.search(r"\bconcentration\b", str(raw), re.I)       # what "Hg" alone does not say
         return _REVERSE[key] if unit or said or _REVERSE[key] not in NEEDS_UNIT else None

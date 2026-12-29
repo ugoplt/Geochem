@@ -145,7 +145,9 @@ correspond au tableau ouvert passe en tête.
 | **Terres rares et multi-éléments** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
 | **Source du magma** | `sr_nd`, `pb_pb`, `hf_age`, `la_yb_nb_yb`, `nb_y_zr_y`, `zr_nb`, `la_yb_yb` |
 | **Contexte tectonique** | `th_yb_nb_yb`, `ti_v` (basaltes, Shervais 1982), et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
-| **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `weighted_mean_age`, `rb_sr_isochron`, `sm_nd_isochron`, `lu_hf_isochron`, `re_os_isochron` |
+| **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `weighted_mean_age`, `rb_sr_isochron`, `sm_nd_isochron`, `lu_hf_isochron`, `re_os_isochron`, `molybdenite_isochron` |
+| **Isotopes stables** | `stable_water` (δ¹⁸O, δD), `carbon_oxygen` (carbonates), `sulfur` (δ³⁴S), `mercury` (Δ¹⁹⁹Hg, δ²⁰²Hg) |
+| **Températures et pressions** | roche totale : `zircon_saturation`, `apatite_saturation` ; minéraux : `amphibole_pt`, `clinopyroxene_t`, `garnet_biotite` |
 | **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
 | **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica`, `white_mica`, `sulfides` |
 | **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès), `folk_texture` (sable, silt, argile), `grain_curves`, `grain_cumulative`, `grain_sorting` (granulométrie) |
@@ -231,6 +233,10 @@ Le calcul est testé sur deux tableaux publiés, de 152 et 2807 Ma
 et comparé à [IsoplotR](https://github.com/pvermees/IsoplotR) 7.2 (Vermeesch 2018), qui utilise
 les mêmes constantes de désintégration. Aucun code n'en est repris.
 
+**Âges modèles Nd** : `calculated()` donne εNd(t), T_DM et T_DM2, avec le manteau appauvri de DePaolo (1981), εNd = 0,25 T² − 3 T + 8,5 (T en Ga).
+T_DM suit le Sm/Nd de la roche, et n'est pas donné quand ¹⁴⁷Sm/¹⁴⁴Nd dépasse 0,165. T_DM2 suppose qu'avant l'âge de la roche sa source était une
+croûte moyenne (¹⁴⁷Sm/¹⁴⁴Nd = 0,118).
+
 ### Isochrones Rb-Sr, Sm-Nd, Lu-Hf et Re-Os
 
 `rb_sr_isochron(df)`, `sm_nd_isochron(df)`, `lu_hf_isochron(df)` (grenats, phosphates, roches) et
@@ -246,6 +252,8 @@ des intervalles à 95 %. `group_col="Pluton", by_group=True` trace une isochrone
 - Re-Os : ¹⁸⁷Re/¹⁸⁸Os est demandé, les teneurs en Re et Os ne suffisent pas ; 1 % supposé sur les deux
   rapports sans incertitude ; λ = 1,666 × 10⁻¹¹ an⁻¹ (Smoliar et al., 1996, valeur prise dans des sources
   secondaires).
+- Molybdénite : `molybdenite_isochron(df)` trace ¹⁸⁷Os (ppb) selon ¹⁸⁷Re (ppm), ou selon Re × 0,6285. La droite doit passer par zéro. `calculated()`
+  donne l'âge de chaque analyse, ln(1 + ¹⁸⁷Os/¹⁸⁷Re)/λ.
 - Lu-Hf : refusé quand ¹⁷⁶Lu/¹⁷⁷Hf reste sous 0,01, celui des zircons.
 - Une droite peut aussi être un mélange : le calcul ne fait pas la différence.
 
@@ -317,6 +325,60 @@ panneau par groupe sur le même axe. Chaque point sous la courbe est un grain.
 
 La largeur de bande, les densités et l'âge par maximum de vraisemblance sont testés contre IsoplotR 7.2,
 YC1σ et YC2σ comparés à detritalPy 1.4.16. Aucun code n'en est repris.
+
+### Isotopes stables
+
+```python
+from geochem.diagrams import stable_water, carbon_oxygen, sulfur, mercury
+
+df = dataset.df                          # les colonnes d'origine : δ18O, dD, d13C_VPDB, δ34S…
+stable_water(df, "Roche", local_line=True)
+carbon_oxygen(df, "Roche", scale="VSMOW")
+```
+
+- **Eaux** : ligne météorique de Craig (1961) et, si un échantillon dépasse 0 ‰, la boîte des eaux magmatiques
+  (δ¹⁸O de 5 à 9 ‰, δD de −80 à −20 ‰, John et al. 2010). `local_line` ajoute la droite des échantillons, à partir de trois eaux.
+- **Carbonates** : δ¹⁸O est lu sur VPDB ou VSMOW d'après l'en-tête, sinon d'après les valeurs (`given` l'impose), et converti par
+  δ¹⁸O(VSMOW) = 1,03092 δ¹⁸O(VPDB) + 30,92 (Brand et al. 2014). La boîte des carbonatites va de 6 à 10 ‰ (VSMOW) et de −8 à −4 ‰ ;
+  ses limites varient d'un auteur à l'autre.
+- **Soufre** : une ligne par groupe et sa médiane, avec le soufre des basaltes de dorsale (0 ± 2 ‰) et le sulfate de l'océan actuel (21 ‰).
+- **Mercure** : Δ¹⁹⁹Hg = δ¹⁹⁹Hg − 0,2520 δ²⁰²Hg et Δ²⁰¹Hg = δ²⁰¹Hg − 0,7520 δ²⁰²Hg (Blum & Bergquist 2007) quand le tableau ne les donne pas.
+  Les pentes 1,00 et 1,36 sont celles de la photoréduction de Hg(II) et de la photodégradation du méthylmercure (Bergquist & Blum 2007).
+
+Ces valeurs sont prises dans des articles et rapports qui citent ces sources, sauf la boîte magmatique, lue dans le rapport de l'USGS.
+
+### Températures et pressions
+
+| Figure | Équation | Domaine |
+|---|---|---|
+| `zircon_saturation` | ln D(Zr) = 10108/T − 1,16 (M − 1) − 1,48, Boehnke et al. (2013). `method="watson1983"` : 12900/T − 0,85 (M − 1) − 3,80 | M de 0,88 à 2,1 (0,9 à 1,7 en 1983) |
+| `apatite_saturation` | ln D(P) = (8400 + 26400 (SiO₂ − 0,5))/T − 3,1 − 12,4 (SiO₂ − 0,5), Harrison & Watson (1984) | 45 à 75 % de SiO₂, pas les roches hyperalumineuses |
+| `amphibole_pt` | P = 0,5 + 0,331 Al + 0,995 Al² (kbar, ± 16 %), Mutch et al. (2016) ; T = 1781 − 132,74 Si + 116,6 Ti − 69,41 Fe + 101,62 Na (± 30 °C), Putirka (2016), équation 5 | granites presque solides, bord des cristaux |
+| `clinopyroxene_t` | Putirka (2008), équation 32d, à la pression donnée (± 58 °C, ± 87 °C avec de l'eau) | clinopyroxène seul |
+| `garnet_biotite` | 12454 − 4,662 T + 0,057 P + 3RT ln K = 0 (T en K, P en bars), Ferry & Spear (1978) | 550 à 800 °C, grenat pauvre en Ca et Mn |
+
+T en kelvins ; M = (Na + K + 2 Ca)/(Al × Si) en fractions de cations. Une roche hors du domaine n'est pas dessinée. Un grenat est
+comparé à la moyenne des biotites du même échantillon (`sample="Lame"` dit la colonne). `calculated()` donne ces valeurs en colonnes.
+
+Les équations sont prises dans des programmes et articles qui les citent. Sur les expériences qui ont servi à les établir, l'écart type est
+de 27 °C pour l'amphibole de Putirka et de 1,6 kbar pour la pression de Mutch.
+
+### Légende et méthode
+
+Sous chaque figure, « Légende et méthode » donne une légende (nombre d'analyses dessinées, groupes, articles), un paragraphe sur ce qui a été
+fait au tableau (limites de détection, analyses retirées, normalisation, recalage…) et les références, en français ou en anglais.
+L'archive les donne pour toutes les figures : `legendes_et_methode.txt` et `captions_and_methods.txt`. Le code est dans `geochem/captions.py`.
+
+### Site en anglais
+
+Un lien en haut de la page passe du français à l'anglais et le choix est gardé. Sans choix, le site
+est en français pour un navigateur réglé en français, en anglais pour les autres. L'adresse
+`https://geochem-autoplotter.vercel.app/?lang=en` ouvre directement l'anglais. Les tableaux et
+l'archive à télécharger suivent la langue : en anglais, des virgules entre les colonnes et un point
+pour les décimales.
+
+Les textes sont écrits en français dans le code, et `web/english.json` donne leur traduction. Un
+texte ajouté sans traduction fait échouer `tests/test_english.py`.
 
 ### Sources des limites
 
@@ -1077,6 +1139,31 @@ Fichiers qui ont servi à ces essais, tous en accès libre sur Zenodo (numéro d
 15471723 et 23919092 (Bruker), 21415547 et 17414107 (scanners), 6349264 (microsonde JEOL), 7516492 et 4593408 (microsonde et ablation laser),
 17122783 (zircons), 8290569 (WD-XRF). Aucune de leurs valeurs n'est copiée ici : les tests utilisent des fichiers inventés.
 
+### Du signal aux teneurs
+
+Une séance entière (un fichier par analyse, ou un seul tableau avec le nom de chaque analyse) donne les teneurs :
+le blanc de gaz est retiré, chaque isotope est rapporté à un étalon interne, puis à un verre de référence passé
+dans la même séance ([Longerich et al., 1996](https://doi.org/10.1039/JA9961100899)).
+
+```python
+from geochem.reduction import CONTENTS, Settings, from_table, reduced
+
+data = geochem.load_together(paths)
+found = reduced(data.df, Settings(glass="NIST612", internal="Si29", oxide="SiO2", content=CONTENTS["zircon"]["SiO2"]))
+found.table                                     # ppm, 1σ, et « < » la limite de détection
+df = from_table(found.table).canonical_df()     # pour toutes les autres figures
+```
+
+* Le verre est reconnu à son nom (`NIST612-3`, `BCR-2G_1`…) ; sinon `glass_runs` dit quelles analyses le sont.
+* `contents={"GRT-1": 38.2}` donne une teneur propre à un échantillon. Les matériaux de référence gardent la leur.
+* `internal="100"` se passe d'étalon interne : les oxydes font 100 % ([Liu et al., 2008](https://doi.org/10.1016/j.chemgeo.2008.08.004)). Il faut tous les majeurs, et un échantillon sans eau.
+* La dérive est suivie d'après l'heure écrite dans les fichiers : `drift="line"` (une droite, quand elle se distingue de la dispersion), `"between"` (entre deux verres) ou `"mean"`.
+* `skip`, `keep` et `windows` choisissent les secondes à intégrer ; `spikes=True` écarte les pics isolés.
+* L'erreur (1σ) réunit la dispersion de l'ablation, du blanc et du verre. Celle de la teneur de l'étalon interne n'y est pas.
+
+Contrôle : sur la séance publique de [LaserTRAM](https://github.com/jlubbersgeo/laserTRAM-DB) (USGS, domaine public), les médianes de
+BHVO-2G, ATHO-G et NIST 612 pour 13 éléments s'écartent de 5 % au plus des teneurs calculées par ce logiciel, à part Fe dans NIST 612 (8 %, 50 ppm).
+
 ### Courbes de modèle : mélange, cristallisation, fusion
 
 Sur « Deux axes au choix », une courbe montre ce que donnerait un processus, avec un repère
@@ -1210,8 +1297,13 @@ geochem/
   recognizer.py     chargement tableur + classement des colonnes
   instruments.py    exports bruts des logiciels d'appareils
   laser.py          signal brut du laser : isotopes, blanc de gaz, ablation
+  reduction.py      teneurs d'une séance de laser depuis son signal brut
   uncertainty.py    colonnes d'erreur, barres d'erreur, moyenne des mesures répétées
   highlight.py      zones surlignées
+  stable.py         isotopes stables : colonnes, échelles, Δ du mercure
+  neodymium.py      âges modèles Nd
+  molybdenite.py    Re-Os de la molybdénite
+  thermometers.py   températures et pressions des roches et des minéraux
   style.py          style publication
   customize.py      couche de personnalisation fine
   markers.py        les 145 symboles (formes et remplissages)

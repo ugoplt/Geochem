@@ -18,7 +18,7 @@ from .from_elements import SHARES, oxides_of
 from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, of_something_else, parse_unit, split_unit, unit_in, written_unit
 
 # Which canonical names belong to which geochemical group
-MAJOR_OXIDES = {"SiO2","TiO2","Al2O3","Fe2O3","FeO","Fe2O3T","FeOT","MnO","MgO","CaO","Na2O","K2O","P2O5","Cr2O3","NiO","H2O","CO2","LOI","Total"}
+MAJOR_OXIDES = {"SiO2","TiO2","Al2O3","Fe2O3","FeO","Fe2O3T","FeOT","MnO","MgO","CaO","Na2O","K2O","P2O5","Cr2O3","NiO","H2O","CO2","TOC","LOI","Total"}
 REE = {"La","Ce","Pr","Nd","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu"}
 ISOTOPES = {*ISOTOPE_RATIOS, "eNd", "eSr", "eHf"}
 HF, LU_HF = "176Hf/177Hf", "176Lu/177Hf"
@@ -1037,10 +1037,10 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
         df = df.rename(columns={c: f"{c} ({cell})" for c, cell in df.iloc[0].items() if isinstance(cell, str) and " as " in cell
                                 and of_something_else(cell) | clean_text(c).startswith("alk") and recognize(f"{c} ({cell})")})
     instruments.refuse_table(df, above)
-    if (signal := instruments.raw_signal(df)) is not None:
+    if (signal := instruments.raw_signal(df, above)) is not None:
         return RecognizedDataset(df=signal.reset_index(drop=True), columns=[ColumnInfo(c, None, "unknown", "") for c in signal.columns],
                                  notes=["C'est le signal brut du laser, en coups par seconde, et pas encore des teneurs. Pour les autres figures, "
-                                        "réduis-le d'abord (iolite, LADR, GLITTER…)"],
+                                        "calcule d'abord les teneurs, avec un verre de référence passé dans la même séance"],
                                  lines=[int(i) if i > 0 else None for i in signal.index])
     if (pivoted := instruments.one_row_per_analysis(df)) is not None:
         df = pivoted
@@ -1272,12 +1272,17 @@ def _calculated_notes(dataset: RecognizedDataset) -> list[str]:
     return ["Oxydes calculés d'après les éléments : " + ", ".join(found) + (" (tout le fer compté en FeO)" if "FeOT" in found else "")] if found else []
 
 
-def _limit_notes(dataset: RecognizedDataset) -> list[str]:
+def out_of_limits(dataset: RecognizedDataset) -> tuple[int, int]:
+    """How many values are given as below ("<0.5") and as above (">100") what the method measures."""
     cells = [str(v).strip() for c in dataset.columns if c.group not in ("metadata", "unknown")
              for v in dataset.df[c.raw_name] if isinstance(v, str)]
     cells = [v for v in cells if re.match(r"[<>]\s*[\d.,]", v)]
     below = sum(v[0] == "<" for v in cells)
-    above = len(cells) - below
+    return below, len(cells) - below
+
+
+def _limit_notes(dataset: RecognizedDataset) -> list[str]:
+    below, above = out_of_limits(dataset)
     notes = []
     if below:
         notes.append(f"{below} valeur{'s' * (below > 1)} sous la limite de détection, "
