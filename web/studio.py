@@ -1996,8 +1996,9 @@ class Studio:
                     ["\n".join(filter(None, (in_english(name) if language == "en" else name, caption(name, own, language), details(name, own, language)))) for name, own in facts.items()]
                     + [f"{heading}\n" + method(None, self._history(s), language)]))
             sources = {name: found for name in names if (found := self._cited(name, s))}
+            colon = ": " if LANGUAGE == "en" else " : "
             put("a_citer.txt", "\n".join(
-                [*(f"{_said(name)}{(": " if LANGUAGE == "en" else " : ")}{', '.join(r.short for r in found)}" for name, found in sources.items()), "",
+                [*(_said(name) + colon + ", ".join(r.short for r in found) for name, found in sources.items()), "",
                  written([TOOL, *(r for found in sources.values() for r in found)])]))
             if removed := self._removed(s):
                 names = self._names(s)
