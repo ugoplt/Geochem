@@ -88,6 +88,8 @@ PUBLISHED = {
                                        "[doi:10.5281/zenodo.8361464](https://doi.org/10.5281/zenodo.8361464)"),
     "Carottes de sédiments": ("stockholm_sediments.csv", "9 carottes côtières : Paul et al. (2024), CC BY 4.0, "
                               "[doi:10.5281/zenodo.12759164](https://doi.org/10.5281/zenodo.12759164)"),
+    "Schistes noirs du Spitzberg": ("svalbard_shales.csv", "61 roches du Trias : Blattmann et al. (2024), CC BY 4.0, "
+                                    "[doi:10.5281/zenodo.17122056](https://doi.org/10.5281/zenodo.17122056)"),
     "Eaux du Yucatán": ("yucatan_groundwater.csv", "359 eaux : Narvaez-Montoya et al. (2025), CC BY 4.0, "
                         "[doi:10.5281/zenodo.15604505](https://doi.org/10.5281/zenodo.15604505)"),
     "Apatites de Taurus (USGS)": ("taurus_apatite.csv", "429 grains d'un porphyre et de ses alentours : Kelley et al. (2022), "

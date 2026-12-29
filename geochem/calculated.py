@@ -16,6 +16,7 @@ from .minerals import described
 from .molybdenite import model_age
 from .neodymium import model_ages
 from .norm import cipw
+from .organic import _held, organic
 from . import thermometers
 from .texture import SOIL, folk_name, grain_shares, usda_name
 
@@ -23,6 +24,7 @@ from .texture import SOIL, folk_name, grain_shares, usda_name
 ROCK = {"Mg#": "Mg#", "Fe*": "FeOT/(FeOT + MgO)", "Na2O + K2O": "Na2O + K2O", "A/CNK": "A/CNK", "A/NK": "A/NK", "CIA": "CIA", "AI": "AI", "CCPI": "CCPI"}
 RARE_EARTHS = {"(La/Yb)N": "(La/Yb)N", "(La/Sm)N": "(La/Sm)N", "(Gd/Yb)N": "(Gd/Yb)N", "Eu/Eu*": "Eu/Eu*", "Ce/Ce*": "Ce/Ce*", "La/Yb": "La/Yb"}
 RATIOS = {name: name for name in ("Sr/Y", "Rb/Sr", "Th/U", "Nb/Ta", "Zr/Hf", "Zr/Y", "Nb/Y", "Th/Yb", "Nb/Yb", "Ti/V")}
+ORGANIC = {"HI": "HI (mg HC/g TOC)", "OI": "OI (mg CO2/g TOC)", "C/N": "C/N (atomic)"}
 OF_A_ROCK = {"Nb/Ta", "Zr/Hf", "Zr/Y", "Nb/Y", "Th/Yb", "Nb/Yb", "Ti/V", "Rb/Sr"}
 
 
@@ -99,6 +101,9 @@ def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = Fals
         pass
     else:
         found |= {"εNd(t)": rocks["value"], "Nd TDM (Ma)": rocks["tdm"], "Nd TDM2 (Ma)": rocks["tdm2"]}
+    shales = organic(df)
+    given = {name for name, _ in _held(df).values()}
+    found |= {said: shales[name] for name, said in ORGANIC.items() if name in shales and (name not in given or name == "C/N")}
     try:
         found["Re-Os model age (Ma)"] = model_age(df)
     except ValueError:                                     # not molybdenites

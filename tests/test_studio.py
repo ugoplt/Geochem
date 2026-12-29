@@ -260,10 +260,10 @@ def test_every_example_is_credited():
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     credits = (ROOT / "examples" / "published" / "README.md").read_text(encoding="utf-8")
     dois = re.findall(r"https://doi.org/(10\.\S+)", credits)
-    assert len(dois) == 10 and all(f"https://doi.org/{doi}" in page for doi in dois)
+    assert len(dois) == 11 and all(f"https://doi.org/{doi}" in page for doi in dois)
     assert set(accueil.SHOWN) == {
-        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan"}
-    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan"):
+        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard"}
+    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard"):
         assert name in (ROOT / "web" / "site.js").read_text(encoding="utf-8")
 
 
@@ -2496,3 +2496,24 @@ def test_the_zip_has_the_captions_of_its_figures(rocks):
     with zipfile.ZipFile(BytesIO(small.archive({**small.settings, "formats": ["svg"]}))) as z:
         french, english = z.read("legendes_et_methode.txt").decode(), z.read("captions_and_methods.txt").decode()
     assert "Ni selon Cr, pour 3 analyses." in french and "Ni versus Cr, for 3 analyses." in english
+
+
+# ── Organic matter ────────────────────────────────────────────────────────────
+
+def test_black_shales_open_on_their_petroleum_potential():
+    shales = Studio.example("svalbard")
+    page = shales.describe()
+    possible = [d["name"] for d in page["diagrams"] if d["why"] is None]
+    assert page["first"] == "Potentiel pétrolier (S2, COT)" and page["diagrams"][0]["family"] == "Matière organique"
+    assert len([d for d in page["diagrams"] if d["family"] == "Matière organique" and d["why"] is None]) == 4 and "Carbonates (δ¹³C, δ¹⁸O)" in possible
+    why = {d["name"]: d["why"] for d in page["diagrams"]}
+    assert why["Soufre et carbone organique (S, COT)"] == "Il manque le soufre (en %)"
+    assert not [c["raw"] for c in page["columns"] if not c["used"] and "15N" not in c["raw"]]
+    assert [name for name in shales.calculated(shales.settings)[0] if "HI" in name or "C/N" in name] == ["C/N (atomic)"]          # HI is in the table
+
+
+def test_what_organic_matter_needs():
+    page = Studio.read("a.csv", b"Sample,TOC (%),S (%)\na,1.2,0.4\nb,2.2,0.6\n").describe()
+    why = {d["name"]: d["why"] for d in page["diagrams"]}
+    assert why["Soufre et carbone organique (S, COT)"] is None and why["Potentiel pétrolier (S2, COT)"] == "Il manque S2 (mg/g)"
+    assert why["Source de la matière organique (C/N, δ¹³C)"] == "Il manque C/N (ou TOC et l’azote total, en %)"

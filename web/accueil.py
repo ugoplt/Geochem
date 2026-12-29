@@ -36,6 +36,8 @@ SHOWN = {
                ["Mn (ppm)", "Sr (ppm)", "Y (ppm)", "La (ppm)", "Ce (ppm)"]),
     "matan": ("Minéraux à la microsonde", "Nom des pyroxènes (En-Fs-Wo)", ["Sample Name", "Mineral phase"],
               ["SiO2", "Al2O3", "FeO", "Fe2O3", "CaO", "Na2O", "MgO"]),
+    "svalbard": ("Potentiel pétrolier de schistes noirs", "Potentiel pétrolier (S2, COT)", ["Sample"],
+                 ["TOC (wt%)", "S1 (mg HC/g)", "S2 (mg HC/g)", "Tmax (°C)", "HI (mg HC/g TOC)"]),
     "stockholm": ("Profil le long d’une carotte", "Profil en profondeur", ["Site"],
                   ["Sediment depth (cm)", "Pb (mg/kg)", "Cd (mg/kg)", "Cu (mg/kg)", "Zn (mg/kg)"]),
     "yucatan": ("Classification des eaux", "Piper", ["Sample", "Zone", "pH"],

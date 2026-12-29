@@ -97,6 +97,7 @@ from geochem.diagrams.normative import norm_basalt_places, rock_norm
 from geochem.diagrams.series import MAX_SIO2, fe_number_places, jensen_places, miyashiro_places, ti_v_places
 from geochem.calculated import calculated
 from geochem.thermometers import ZIRCON, amphibole_conditions, apatite_temperature, clinopyroxene_temperature, sample_column, sample_columns, zircon_temperature
+from geochem.organic import needed as measured_together, organic, organic_columns
 from geochem.stable import carbonate_places, mercury_places, oxygen_scale, stable, stable_columns, sulfur_values, water_places
 from geochem.models import KINDS as MODELS, Model, composition_of, needed_elements
 from geochem.formula import FormulaError, names_of, read
@@ -116,7 +117,7 @@ EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv
             "oman": "oman_ophiolite.csv", "stockholm": "stockholm_sediments.csv",
             "yucatan": "yucatan_groundwater.csv", "taurus": "taurus_apatite.csv",
             "arizona_micas": "arizona_micas.csv", "anshan": "anshan_zircons.csv", "caucasus": "caucasus_detrital.csv",
-            "matan": "matan_minerals.csv"}
+            "matan": "matan_minerals.csv", "svalbard": "svalbard_shales.csv"}
 
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
@@ -130,7 +131,7 @@ HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)"
 SPECTRUM = "Spectre d'âges U-Pb (zircons détritiques)"
 MANY = 50                  # grains in a group: their distribution says more than their concordia
 FITS = ("auto", "discordia", "concordia", None)
-FIRST = [CONCORDIAS[0], "Type de gisement (apatite)", "Halogènes F-Cl-OH (apatite)", "TAS", "Oxybarométrie et température (zircon)", "Piper", PROFILE, SPECTRUM]
+FIRST = [CONCORDIAS[0], "Potentiel pétrolier (S2, COT)", "Type de gisement (apatite)", "Halogènes F-Cl-OH (apatite)", "TAS", "Oxybarométrie et température (zircon)", "Piper", PROFILE, SPECTRUM]
 INDICES = {"Facteur d'enrichissement": "EF", "Géoaccumulation (Igeo)": "Igeo", "Contamination (CF, PLI)": "CF"}
 SEDIMENTS = "Seuils écologiques (TEC, PEC)"
 DRINKING = "Eau potable (UE, OMS)"
@@ -143,6 +144,13 @@ WATERS, CARBONATES, SULFUR, MERCURY = "Eaux (δ¹⁸O, δD)", "Carbonates (δ¹�
 # {figure: (what gives its points, {what it needs: columns that hold it})}
 STABLE = {WATERS: (water_places, {"δ¹⁸O": ["18O"], "δD": ["2H"]}), CARBONATES: (carbonate_places, {"δ¹³C": ["13C"], "δ¹⁸O": ["18O"]}),
           SULFUR: (sulfur_values, {"δ³⁴S": ["34S"]}), MERCURY: (mercury_places, {"δ²⁰²Hg": ["202Hg"], "Δ¹⁹⁹Hg": ["Δ199Hg", "199Hg"]})}
+
+# {figure: what it needs of organic(), as the page says it}
+SOURCE_ROCK = "Potentiel pétrolier (S2, COT)"
+ORGANIC = {SOURCE_ROCK: ("TOC", "S2"), "Type et maturité de la matière organique (HI, Tmax)": ("HI", "Tmax"), "Type de matière organique (HI, OI)": ("HI", "OI"),
+           "Source de la matière organique (C/N, δ¹³C)": ("C/N",), "Soufre et carbone organique (S, COT)": ("TOC", "TS")}
+ORGANIC_NAMES = {"TOC": "le carbone organique (TOC, en %)", "S2": "S2 (mg/g)", "HI": "HI (ou S2 et TOC)", "OI": "OI (ou S3 et TOC)",
+                 "Tmax": "Tmax", "C/N": "C/N (ou TOC et l’azote total, en %)", "TS": "le soufre (en %)"}
 
 ZR_SATURATION, P_SATURATION, AMPHIBOLE_PT, CPX_T, GARNET_BIOTITE = "Saturation en zircon (Zr, M)", "Saturation en apatite (P₂O₅, SiO₂)", "Pression et température (amphibole)", "Température (clinopyroxène)", "Température (grenat et biotite)"
 
@@ -674,7 +682,7 @@ class Studio:
     def _opened(cls, dataset):
         if dataset.df.empty:
             raise ValueError("Ce tableau n'a pas de lignes de valeurs sous ses en-têtes.")
-        if all(c.group in ("metadata", "unknown") for c in dataset.columns) and not any(c.canonical in DATED for c in dataset.columns) and not stable_columns(dataset.df) \
+        if all(c.group in ("metadata", "unknown") for c in dataset.columns) and not any(c.canonical in DATED for c in dataset.columns) and not stable_columns(dataset.df) and not organic_columns(dataset.df) \
                 and sum(bool(_coerce_numeric(dataset.df[c.raw_name]).notna().any()) for c in dataset.columns) < 2:
             raise ValueError("Aucune colonne reconnue : il faut une ligne d'en-têtes avec le nom "
                              "des oxydes ou des éléments (SiO2, La, Sr…).")
@@ -758,6 +766,9 @@ class Studio:
         if has_grain_sizes(self.dataset.df):
             for header in size_columns(self.dataset.df):
                 beside.setdefault(header, "Taille de grains")
+        for family, headers in (("Isotopes stables", stable_columns(self.dataset.df)), ("Matière organique", organic_columns(self.dataset.df))):
+            for header in headers:
+                beside.setdefault(header, family)
         bare, fills = self.dataset.without_unit, self.dataset.fillers
         return [{"raw": str(c.raw_name), "name": c.canonical, "unit": c.unit or "", "used": c.raw_name in used or c.raw_name in beside,
                  **({"beside": beside[c.raw_name]} if c.raw_name in beside else {}),
@@ -1300,6 +1311,15 @@ class Studio:
                 places(df)
             except ValueError as e:
                 return "Réservé aux carbonates : ici le carbone est organique" if "required" in str(e) else "Aucune analyse n'a toutes ces valeurs"
+            return None
+        if name in ORGANIC:
+            shales = organic(df)
+            if gone := [n for n in ORGANIC[name] if n not in shales]:
+                return "Il manque " + ", ".join(ORGANIC_NAMES[n] for n in gone)
+            try:
+                measured_together(df, *ORGANIC[name], *["d13C"] * ("C/N" in ORGANIC[name] and "d13C" in shales))
+            except ValueError:
+                return "Aucune analyse n'a toutes ces valeurs"
             return None
         if name in (ZR_SATURATION, P_SATURATION, AMPHIBOLE_PT, CPX_T, GARNET_BIOTITE):
             return self._why_no_temperature(name, df, settings)

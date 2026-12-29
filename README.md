@@ -151,6 +151,7 @@ correspond au tableau ouvert passe en tête.
 | **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
 | **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica`, `white_mica`, `sulfides` |
 | **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès), `folk_texture` (sable, silt, argile), `grain_curves`, `grain_cumulative`, `grain_sorting` (granulométrie) |
+| **Matière organique** | `source_rock` (S2, TOC), `hydrogen_tmax`, `hydrogen_oxygen` (Rock-Eval), `carbon_nitrogen` (C/N, δ¹³C), `carbon_sulfur` |
 | **Carte** | `sample_map` (latitude et longitude, ou mètres d'une grille), couleur par groupe ou par teneur |
 | **Laser** | `laser_signal` (signal brut au cours du temps, blanc de gaz et ablation repérés) |
 | **Coupes et carottes** | `depth_profile`, `strat_log` |
@@ -346,6 +347,25 @@ carbon_oxygen(df, "Roche", scale="VSMOW")
   Les pentes 1,00 et 1,36 sont celles de la photoréduction de Hg(II) et de la photodégradation du méthylmercure (Bergquist & Blum 2007).
 
 Ces valeurs sont prises dans des articles et rapports qui citent ces sources, sauf la boîte magmatique, lue dans le rapport de l'USGS.
+
+### Matière organique
+
+```python
+from geochem.diagrams import source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur
+
+df = dataset.canonical_df(keep=dataset.unknown)      # TOC, TN, S, S1, S2, S3, Tmax, HI, OI, C/N, δ13C org
+source_rock(df)
+```
+
+- **Lecture** : `geochem.organic.organic(df)` rassemble ces colonnes. HI = 100 S2/TOC, OI = 100 S3/TOC et C/N (en atomes) sont calculés
+  quand le tableau ne les donne pas. Dans un export de pyrolyse, un TOC sans unité est en %.
+- **Classes** de Peters & Cassa (1994) : TOC à 0,5, 1, 2 et 4 %, S2 à 2,5, 5, 10 et 20 mg/g, HI à 50, 200, 300 et 600, Tmax à 435, 445 et 470 °C.
+- **C/N** : algues sous 10, plantes terrestres au-dessus de 20 (Meyers 1994) ; δ¹³C des plantes C₃ (−32 à −21 ‰) et C₄ (−17 à −9 ‰), Lamb et al. (2006).
+- **C/S** : 2,8 ± 0,8 sous une mer oxygénée de salinité normale (Berner & Raiswell 1983).
+
+Ces limites sont prises dans des rapports de l'USGS et des articles qui citent ces sources
+([SIR 2019-5123](https://pubs.usgs.gov/sir/2019/5123/sir20195123.pdf), [DDS-69-V](https://pubs.usgs.gov/dds/dds-069/dds-069-v/REPORTS/69_V_CH_4.pdf),
+[OFR 00-304](https://pubs.usgs.gov/of/2000/of00-304/htmldocs/chap05/index.htm)).
 
 ### Températures et pressions
 

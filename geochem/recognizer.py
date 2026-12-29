@@ -1097,6 +1097,13 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     df, notes = reading.df, notes + reading.notes
     row_units |= reading.units
     every_unit |= reading.units
+    from .organic import is_pyrolysis                       # it reads this module
+
+    if is_pyrolysis(df.columns):
+        percent = {raw: "wt%" for raw, canon in mapping.items() if canon is None and raw not in row_units and split_unit(raw)[1] is None
+                   and recognize(f"{raw} (wt%)") in ("TOC", "S")}
+        row_units |= percent
+        reading.elements = {raw: element for raw, element in reading.elements.items() if raw not in percent}
     mapping |= dict.fromkeys(reading.out)
     # "49Ti" and "Titanium" need their unit to be understood
     mapping |= {raw: recognize(f"{raw} ({unit})") or mapping[raw] for raw, unit in row_units.items()}

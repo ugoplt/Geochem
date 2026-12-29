@@ -9,6 +9,7 @@ from ..recognizer import RecognizedDataset
 from ..style import apply_publication_style, save_figure
 from ..grain_size import size_columns
 from ..molybdenite import molybdenite_columns
+from ..organic import organic_columns
 from ..stable import stable_columns
 from ..texture import grain_columns
 from . import (
@@ -19,6 +20,7 @@ from . import (
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
     sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, molybdenite_isochron, hf_age, stable_water, carbon_oxygen, sulfur, mercury,
+    source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur,
     zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
@@ -52,7 +54,7 @@ def auto_plot_all(dataset: RecognizedDataset,
     Returns list of saved file paths.
     """
     grp = dataset.resolve_group(group_col)
-    df = dataset.canonical_df(keep=[grp, *grain_columns(dataset.df), *size_columns(dataset.df), *stable_columns(dataset.df), *molybdenite_columns(dataset.df)])
+    df = dataset.canonical_df(keep=[grp, *grain_columns(dataset.df), *size_columns(dataset.df), *stable_columns(dataset.df), *organic_columns(dataset.df), *molybdenite_columns(dataset.df)])
     if publication_style:
         apply_publication_style()
 
@@ -123,7 +125,7 @@ def auto_plot_all(dataset: RecognizedDataset,
     _try("re_os_isochron",  re_os_isochron, initial=dataset.initial)
     _try("molybdenite_isochron", molybdenite_isochron)
     _try("hafnium_age",     hf_age, initial=dataset.initial)
-    for fn in (stable_water, carbon_oxygen, sulfur, mercury, zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite):
+    for fn in (stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur, zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite):
         _try(fn.__name__, fn)
 
     # ── Fertility
