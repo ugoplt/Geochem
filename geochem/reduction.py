@@ -331,6 +331,35 @@ def reduced(df: pd.DataFrame, how: Settings) -> Reduced:
     return Reduced(table, notes, {run.name: (c.blank, c.ablation) for _, run, c, _ in seen})
 
 
+def settings_from(given: dict, df: pd.DataFrame) -> Settings:
+    """What a page or a kept work asks for, what makes no sense left out."""
+    def number(value, low, high):
+        try:
+            value = float(value)
+        except (TypeError, ValueError):
+            return None
+        return value if low < value <= high else None
+
+    def table(value, read):
+        rows = {str(k): read(v) for k, v in value.items()} if isinstance(value, dict) else {}
+        return {k: v for k, v in rows.items() if v is not None}
+
+    def window(ends):
+        ends = [number(v, -1, 1e6) for v in ends] if isinstance(ends, (list, tuple)) and len(ends) == 2 else [None]
+        return tuple(ends) if None not in ends and ends[0] < ends[1] else None
+
+    runs = given.get("glass_runs")
+    glass, internal = (v if isinstance(v := given.get(k), str) else None for k in ("glass", "internal"))
+    glass = glass if glass in MATERIALS else None
+    choices = internal_choices(df, glass or "NIST612")
+    return Settings(
+        glass=glass, glass_runs=tuple(map(str, runs)) if isinstance(runs, (list, tuple)) else (), internal=internal, oxide=choices.get(internal, ""),
+        content=number(given.get("content"), 0, 100), contents=table(given.get("contents"), lambda v: number(v, 0, 100)),
+        drift=given["drift"] if given.get("drift") in ("line", "between", "mean") else "line",
+        skip=number(given.get("skip"), 0, 1e4) or 0, keep=number(given.get("keep"), 0, 1e4),
+        windows=table(given.get("windows"), window), spikes=bool(given.get("spikes")))
+
+
 def from_table(table: pd.DataFrame, notes=()):
     """The table read as a file would be, to open the figures with it."""
     from . import recognizer

@@ -1077,6 +1077,31 @@ Fichiers qui ont servi à ces essais, tous en accès libre sur Zenodo (numéro d
 15471723 et 23919092 (Bruker), 21415547 et 17414107 (scanners), 6349264 (microsonde JEOL), 7516492 et 4593408 (microsonde et ablation laser),
 17122783 (zircons), 8290569 (WD-XRF). Aucune de leurs valeurs n'est copiée ici : les tests utilisent des fichiers inventés.
 
+### Du signal aux teneurs
+
+Une séance entière (un fichier par analyse, ou un seul tableau avec le nom de chaque analyse) donne les teneurs :
+le blanc de gaz est retiré, chaque isotope est rapporté à un étalon interne, puis à un verre de référence passé
+dans la même séance ([Longerich et al., 1996](https://doi.org/10.1039/JA9961100899)).
+
+```python
+from geochem.reduction import CONTENTS, Settings, from_table, reduced
+
+data = geochem.load_together(paths)
+found = reduced(data.df, Settings(glass="NIST612", internal="Si29", oxide="SiO2", content=CONTENTS["zircon"]["SiO2"]))
+found.table                                     # ppm, 1σ, et « < » la limite de détection
+df = from_table(found.table).canonical_df()     # pour toutes les autres figures
+```
+
+* Le verre est reconnu à son nom (`NIST612-3`, `BCR-2G_1`…) ; sinon `glass_runs` dit quelles analyses le sont.
+* `contents={"GRT-1": 38.2}` donne une teneur propre à un échantillon. Les matériaux de référence gardent la leur.
+* `internal="100"` se passe d'étalon interne : les oxydes font 100 % ([Liu et al., 2008](https://doi.org/10.1016/j.chemgeo.2008.08.004)). Il faut tous les majeurs, et un échantillon sans eau.
+* La dérive est suivie d'après l'heure écrite dans les fichiers : `drift="line"` (une droite, quand elle se distingue de la dispersion), `"between"` (entre deux verres) ou `"mean"`.
+* `skip`, `keep` et `windows` choisissent les secondes à intégrer ; `spikes=True` écarte les pics isolés.
+* L'erreur (1σ) réunit la dispersion de l'ablation, du blanc et du verre. Celle de la teneur de l'étalon interne n'y est pas.
+
+Contrôle : sur la séance publique de [LaserTRAM](https://github.com/jlubbersgeo/laserTRAM-DB) (USGS, domaine public), les médianes de
+BHVO-2G, ATHO-G et NIST 612 pour 13 éléments s'écartent de 5 % au plus des teneurs calculées par ce logiciel, à part Fe dans NIST 612 (8 %, 50 ppm).
+
 ### Courbes de modèle : mélange, cristallisation, fusion
 
 Sur « Deux axes au choix », une courbe montre ce que donnerait un processus, avec un repère
@@ -1210,6 +1235,7 @@ geochem/
   recognizer.py     chargement tableur + classement des colonnes
   instruments.py    exports bruts des logiciels d'appareils
   laser.py          signal brut du laser : isotopes, blanc de gaz, ablation
+  reduction.py      teneurs d'une séance de laser depuis son signal brut
   uncertainty.py    colonnes d'erreur, barres d'erreur, moyenne des mesures répétées
   highlight.py      zones surlignées
   style.py          style publication

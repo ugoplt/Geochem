@@ -34,6 +34,14 @@ def read_as(changes, settings):
     current, settings = current.read_as(json.loads(changes), json.loads(settings))
     return json.dumps(current.describe(settings))
 
+def laser():
+    return json.dumps(current.laser())
+
+def reduce(how):
+    global current
+    current = current.reduced(json.loads(how)) if how else current.signal or current
+    return json.dumps(current.describe())
+
 def sample(row, settings):
     return json.dumps(current.sample(row, json.loads(settings)))
 
@@ -128,6 +136,8 @@ const actions = {
     found.destroy();
     return answer;
   },
+  laser: () => JSON.parse(call("laser")()),
+  reduce: ({ how }) => JSON.parse(call("reduce")(how ? JSON.stringify(how) : "")),
   read_as: ({ changes, settings }) => JSON.parse(call("read_as")(changes, settings)),
   formula: ({ text, settings }) => JSON.parse(call("formula")(text, settings)),
   calculated: ({ settings }) => JSON.parse(call("calculated")(settings)),

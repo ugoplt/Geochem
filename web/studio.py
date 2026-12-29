@@ -37,7 +37,7 @@ from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FILL_LABELS, MAX_GROUPS, MAX_NAMES, OUTLINES, PALETTE_LABELS,
     RENAMED, SHAPE_LABELS, file_name, group_columns, name_choices,
 )
-from geochem.citations import TOOL, cited, written
+from geochem.citations import TOOL, cited, of_laser, written
 from geochem.customize import PlotConfig, all_offsets, customize
 from geochem.diagrams.apatite import deposit_pairs, discriminant, elements_of, halogen_sites, percent_as_ppm, with_metals
 from geochem.diagrams.fertility import _is_zircon, is_apatite
@@ -63,7 +63,7 @@ from geochem.hafnium import hafnium, has_hafnium
 from geochem.initial import BABI, EARTH_AGE, ND, SR, initial_ratios, missing_for_age
 from geochem.concordia import concordia_data, usable_points as upb_points
 from geochem.by_value import SCALES, ValueColors
-from geochem.laser import channels
+from geochem.laser import RUN, channels, isotope
 from geochem.grain_size import distribution, has_grain_sizes, size_columns
 from geochem.texture import grain_columns, grain_shares
 from geochem.plate import FORMATS as PLATE_FORMATS, LETTERS, WIDTHS, draw_plate
@@ -81,6 +81,7 @@ from geochem.style import palette_colors
 from geochem.summary import summary
 from geochem.highlight import PLACES as ZONE_PLACES, SHAPES as ZONE_SHAPES, frames, highlight
 from geochem.uncertainty import average, error_bars, stem
+from geochem import reduction
 from geochem.together import FILE, SHEET
 from geochem.spectrum import YOUNGEST, grain_ages, has_ages
 from geochem.units import UNITS
@@ -569,12 +570,14 @@ class Studio:
         self.main = None                                  # the family of figures that it opens on
         self.origins = [dataset.origins[i] for i in self.rows] if dataset.origins else []     # sheet or file of each row
         self.initial = dataset.initial           # isotope columns already at the age of the rocks
+        self.signal = self.reduction = None      # of a laser: the studio of its counts, and how the concentrations come from them
         self.source = None                       # (name, bytes) of a file, to read another sheet
         self.columns = self._columns()
         found = group_columns(df)
         # dated grains carry the name of their sample
         usual = (group, "Rock_type", "Group", TITLES, *["Sample"] * (_comes_back(df) or has_grain_sizes(df)),
-                 *[STEMS] * (has_ages(df) and any(name + ERROR in df for name in DATED)), SHEET, FILE)
+                 *[STEMS] * (has_ages(df) and any(name + ERROR in df for name in DATED)), SHEET,
+                 *[RUN] * (RUN in df and (FILE not in df or df[RUN].nunique() == df[FILE].nunique())), FILE)
         self.settings = default_settings(df, next((g for g in usual if g in found), None))
         self._cleaned = lru_cache(maxsize=4)(self._clean)
         self._corrections = lru_cache(maxsize=4)(self._correction)
@@ -656,6 +659,35 @@ class Studio:
             raise ValueError(f"Feuille « {sheet} » : aucun diagramme n'est possible")
         return studio
 
+    def laser(self) -> dict:
+        """What the page asks to calculate the concentrations of a session."""
+        signal = self.signal or self
+        df = signal.dataset.df
+        runs, first = reduction.runs_of(df), reduction.default_settings(df)
+        glasses = [key for key in MATERIALS if len(reduction.internal_choices(df, key))]
+        seen = {run.material for run in runs}
+        glasses.sort(key=lambda key: key not in seen)                    # those of the session first
+        measured = {isotope(c)[0] for c in channels(df)}
+        return {"runs": [{"name": run.name, "material": run.material} for run in runs], "dated": runs[0].started is not None,
+                "glasses": [[MATERIALS[key].name, key] for key in glasses],
+                "internal": {key: [list(item) for item in reduction.internal_choices(df, key).items()] for key in glasses},
+                "whole": bool({"Si", "Ca"} & measured), "contents": reduction.CONTENTS,
+                "file": self.laser_file() if self.reduction else None,
+                "first": self.reduction or {"glass": first.glass, "internal": first.internal}}
+
+    def laser_file(self) -> str:
+        """The concentrations calculated from the signal, as a spreadsheet opens them."""
+        table = self.automatic.df
+        return _spreadsheet([["" if pd.isna(v) else str(v).replace(".", ",") if c != "Sample" else v for c, v in zip(table, row)] for row in [table.columns, *table.itertuples(index=False)]])
+
+    def reduced(self, how: dict) -> "Studio":
+        """The concentrations of a session, calculated from the raw signal."""
+        signal = self.signal or self
+        found = reduction.reduced(signal.dataset.df, reduction.settings_from(how, signal.dataset.df))
+        studio = Studio._opened(reduction.from_table(found.table, found.notes))
+        studio.signal, studio.reduction, studio.source = signal, how, signal.source
+        return studio
+
     def read_as(self, changes: dict, settings: dict) -> tuple["Studio", dict]:
         """
         The table with these columns read otherwise than automatically, {header: {"name", "unit"}},
@@ -673,6 +705,7 @@ class Studio:
         except KeyError as e:
             raise ValueError(f"Cet exemple a besoin de sa colonne {e}") from e
         studio.automatic, studio.changes, studio.source = self.automatic, real, self.source
+        studio.signal, studio.reduction = self.signal, self.reduction
         studio.columns = studio._columns()
         studio.settings["iso_by_group"] = self.settings["iso_by_group"]
         place = {row: i for i, row in enumerate(studio.rows)}
@@ -751,6 +784,7 @@ class Studio:
             "numeric": _numeric_cols(df),
             "free": {"names": names_of(df), "xy": list(default_axes(df) or ()), "density": list(_auto_xy(df, None, None)), "corners": list(default_corners(df) or ()),
                      "model": self._model(settings)[1]},
+            "laser": {"signal": self.signal is None, "reduced": self.reduction} if self.signal or channels(self.dataset.df) else None,
             "columns_of_profile": profile_columns(df), "isotopes": channels(df), "level_range": self._level_range(), "level_unit": self.dataset.level_unit or "",
             "profile_units": self._profile_units,
             "metals": metals_of(df, settings["background"]), "references": references_of(df),
@@ -1692,8 +1726,11 @@ class Studio:
                 fig.savefig(out, format="png", dpi=dpi, bbox_inches=box)
         return out.getvalue(), {"panels": panels, "points": points, "columns": columns, "errors": errors, "named": named,
                                 "ignored": getattr(fig, "_ignored", []), "unread": getattr(fig, "_unread", []), "not_ages": getattr(fig, "_not_ages", []), "hidden_ages": getattr(fig, "_hidden_ages", []), "own_colors": getattr(fig, "_own_colors", False), "by_value": fig._by_value,
-                                "cited": [list(r) for r in cited(name, s)],
+                                "cited": [list(r) for r in self._cited(name, s)],
                                 "log": self._log(fig, box), "frames": self._frames(fig, box), "zones": fig._drawn_zones}
+
+    def _cited(self, name, s) -> list:
+        return cited(name, s) + (of_laser(self.reduction) if self.reduction else [])
 
     @staticmethod
     def _frame(fig) -> tuple[Bbox, bool]:
@@ -1835,8 +1872,10 @@ class Studio:
                      *([f"Sans valeur recommandée, non recalés : {', '.join(told['unknown'])}"] if told["unknown"] else [])]))
             if len(self._calculated(s)[3].columns):
                 z.writestr("valeurs_calculees.csv", self.calculated_file(s))
+            if self.reduction:
+                z.writestr("teneurs_laser.csv", self.laser_file())
             z.writestr("resume_par_groupe.csv", self.summary_file(s))
-            sources = {name: found for name in names if (found := cited(name, s))}
+            sources = {name: found for name in names if (found := self._cited(name, s))}
             z.writestr("a_citer.txt", "\n".join(
                 [*(f"{name} : {', '.join(r.short for r in found)}" for name, found in sources.items()), "",
                  written([TOOL, *(r for found in sources.values() for r in found)])]))

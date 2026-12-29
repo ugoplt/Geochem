@@ -147,9 +147,10 @@ async function open(request, label, kept, diagram = kept?.diagram) {
   }
 }
 
-async function restore({ sheet, changes, settings }) {
+async function restore({ sheet, changes, settings, reduction }) {
   try {
     if (sheet && sheet !== info.sheet) info = await ask("sheet", { sheet });
+    if (reduction) info = await ask("reduce", { how: reduction });
     // the chosen points are already numbered for the corrected table
     if (Object.keys(changes).length) info = await ask("read_as", { changes: JSON.stringify(changes), settings: "{}" });
     info = await ask("update", { settings: JSON.stringify(settings) });
@@ -159,7 +160,7 @@ async function restore({ sheet, changes, settings }) {
 }
 
 function keepWork() {
-  work.keep(table, { sheet: info.sheet, changes: corrections(), settings, diagram: current });
+  work.keep(table, { sheet: info.sheet, changes: corrections(), settings, diagram: current, reduction: info.laser?.reduced });
 }
 
 /** Offers the last table on the first page. */
@@ -189,7 +190,7 @@ async function openFiles(chosen) {
     return;
   }
   const read = await Promise.all(files.map(async f => ({ name: f.name, data: await f.arrayBuffer() })));
-  open({ files: read }, files.length > 1 ? `${files.length} fichiers : ${files.map(f => f.name).join(", ")}` : files[0].name);
+  open({ files: read }, files.length > 1 ? `${files.length} fichiers : ${files.slice(0, 4).map(f => f.name).join(", ")}${files.length > 4 ? "…" : ""}` : files[0].name);
 }
 
 // The first page: each example at a glance, a few lines of its table and the figure they give
@@ -291,6 +292,7 @@ $("#sheet select").onchange = async e => {
 };
 
 function showNotes() {
+  laserBar();
   const known = info.columns.filter(c => c.name || c.beside).length, all = info.columns.length;
   const isotopes = info.isotopes.length;
   $("#file-summary").textContent = isotopes ? `${plural(info.rows, "mesure")}, ${plural(isotopes, "isotope")}` : `${plural(info.rows, "analyse")}, `
@@ -303,6 +305,108 @@ function showNotes() {
     el("span", {}, notes.length > 1 ? `À la lecture : ${notes[0]} (et ${plural(notes.length - 1, "autre")})` : `À la lecture : ${notes[0]}`),
     el("button", { className: "link", onclick: showReading }, "Voir"),
     el("button", { className: "link", onclick: () => { $("#notes").hidden = true; } }, "Masquer"));
+}
+
+/** The signal of a laser gives concentrations, which are another table: from one to the other. */
+function laserBar() {
+  const box = $("#laser"), laser = info.laser;
+  box.hidden = !laser;
+  if (!laser) return;
+  const link = (text, onclick) => el("button", { className: "link", onclick }, text);
+  box.replaceChildren(...laser.signal
+    ? [el("span", {}, "Signal brut du laser, en coups par seconde. "), el("button", { className: "main", onclick: showLaser }, "Calculer les teneurs")]
+    : [el("span", {}, "Teneurs du laser :"), link("Télécharger le tableau", async () => save((await ask("laser")).file, "teneurs_laser.csv")), link("Revoir le calcul", showLaser), link("Revoir le signal", async e => {
+      e.currentTarget.disabled = true;
+      await toTable(null);
+    })]);
+}
+
+/** how: the choices for the concentrations; null: the signal again */
+async function toTable(how) {
+  info = await ask("reduce", { how });
+  settings = info.settings;
+  showTool();
+}
+
+const MINERALS_IN_LASER = { zircon: "Zircon", apatite: "Apatite", calcite: "Calcite", quartz: "Quartz", titanite: "Titanite", rutile: "Rutile",
+  magnetite: "Magnétite", pyrite: "Pyrite", chalcopyrite: "Chalcopyrite" };
+/** "name ; value" on each line. A tab or an equals sign does too. */
+const pairsIn = (text, many = 1) => Object.fromEntries(text.split("\n").map(line => line.trim().split(/\s*[;\t=]\s*/)).filter(cells => cells.length > many && cells[0])
+  .map(([name, ...cells]) => [name, many > 1 ? cells.slice(0, many).map(commaNumber) : commaNumber(cells[0])]));
+const commaNumber = text => text === "" || text == null ? null : Number(String(text).replace(",", "."));
+
+/** What is needed to go from counts to ppm: the glass, the internal standard, what the samples have of it. */
+async function showLaser() {
+  let can;
+  try { can = await ask("laser"); } catch (e) { say(e.message); return; }
+  const how = { drift: "line", ...can.first }, box = el("div", { className: "laser" });
+  const wrong = el("p", { className: "error", role: "alert", hidden: true });
+  const stem = name => name.replace(/[\s_.-]*\(?\d*\)?$/, "") || name;
+  const count = key => can.runs.filter(r => r.material === key).length;
+  const input = (key, props = {}) => el("input", { type: "text", inputMode: "decimal", value: how[key] == null ? "" : String(how[key]).replace(".", ","),
+    oninput: e => { how[key] = commaNumber(e.currentTarget.value.trim()); }, ...props });
+  const area = (key, many, placeholder) => el("textarea", { placeholder, value: Object.entries(how[key] ?? {}).map(([k, v]) => [k, v].flat().join(" ; ")).join("\n"),
+    oninput: e => { how[key] = pairsIn(e.currentTarget.value, many); } });
+  const draw = () => {
+    if (!can.glasses.some(([, key]) => key === how.glass)) how.glass = can.glasses[0][1];
+    const isotopes = can.internal[how.glass], whole = how.internal === "100";
+    if (!whole && !isotopes.some(([i]) => i === how.internal)) how.internal = isotopes[0][0];
+    const oxide = isotopes.find(([i]) => i === how.internal)?.[1];
+    const minerals = Object.keys(MINERALS_IN_LASER).filter(m => can.contents[m][oxide]);
+    const sameAs = m => how.content != null && Math.abs(can.contents[m][oxide] - how.content) < 0.05;
+    const content = input("content", { oninput: e => { how.content = commaNumber(e.currentTarget.value.trim()); mineral.value = minerals.find(sameAs) ?? ""; } });
+    const mineral = el("select", { onchange: () => {
+      if (!mineral.value) return;
+      how.content = Math.round(100 * can.contents[mineral.value][oxide]) / 100;
+      content.value = String(how.content).replace(".", ",");
+    } }, el("option", { value: "" }, "Autre : je donne la teneur"), ...minerals.map(m => el("option", { value: m }, MINERALS_IN_LASER[m])));
+    mineral.value = minerals.find(sameAs) ?? "";
+    const stems = [...new Set(can.runs.map(r => stem(r.name)))], mine = how.glass_runs ?? [];
+    box.replaceChildren(...[
+      field("Verre de référence", select(can.glasses.map(([name, key]) => [count(key) ? `${name} (${plural(count(key), "analyse")})` : name, key]), how.glass,
+        v => { how.glass = v; how.glass_runs = []; draw(); }), { hint: "Passé dans la même séance que tes échantillons." }),
+      count(how.glass) ? null : el("div", { className: "field wide" }, el("div", { className: "label" }, "Quelles analyses sont ce verre ?"),
+        tags(stems, stems.filter(s => can.runs.some(r => stem(r.name) === s && mine.includes(r.name))), (s, on) => {
+          const own = can.runs.filter(r => stem(r.name) === s).map(r => r.name), now = how.glass_runs ?? [];
+          how.glass_runs = on ? [...now, ...own] : now.filter(n => !own.includes(n));
+        }), el("p", {}, "Son nom n’est pas dans les fichiers.")),
+      field("Étalon interne", select([...isotopes.map(([i, o]) => [i === o ? i : `${i} (${o})`, i]), ...can.whole ? [["Aucun : les oxydes font 100 %", "100"]] : []], how.internal,
+        v => { how.internal = v; how.content = null; how.contents = {}; draw(); }), { hint: whole ? "Il faut tous les éléments majeurs dans le signal, et un échantillon sans eau." : "Un élément dont tu connais la teneur dans l’échantillon." }),
+      whole ? null : field("Échantillons", mineral),
+      whole ? null : field(`${oxide} des échantillons (%)`, content, { hint: "Les matériaux de référence gardent la leur." }),
+      whole ? null : el("details", { className: "wide", open: Object.keys(how.contents ?? {}).length > 0 }, el("summary", {}, `Une teneur en ${oxide} pour chaque échantillon`),
+        area("contents", 1, "GRT-1 ; 38,2\nGRT-2 ; 37,9"), el("p", { className: "note" }, "Un nom et une teneur par ligne. « GRT » vaut pour GRT-1, GRT-2…")),
+      field("Dérive de la séance", select([["Droite, quand elle se voit", "line"], ["Interpolée entre deux verres", "between"], ["Aucune correction", "mean"]], how.drift, v => { how.drift = v; }),
+        { hint: can.dated ? "D’après l’heure de chaque analyse." : "L’heure n’est pas dans les fichiers : l’ordre des noms est suivi." }),
+      el("details", { className: "wide", open: Boolean(how.skip || how.keep || how.spikes || Object.keys(how.windows ?? {}).length) }, el("summary", {}, "Partie du signal à intégrer"), el("div", { className: "laser" },
+        field("Secondes sautées au début", input("skip")), field("Secondes gardées ensuite", input("keep", { placeholder: "toutes" })),
+        el("label", { className: "check wide" }, el("input", { type: "checkbox", checked: how.spikes ?? false, onchange: e => { how.spikes = e.currentTarget.checked; } }), " Écarter les pics isolés (inclusions, éclats)"),
+        el("div", { className: "field wide" }, el("div", { className: "label" }, "Intervalle propre à une analyse, en secondes"), area("windows", 2, "GRT-1 ; 32 ; 48")))),
+    ].filter(Boolean));
+  };
+  draw();
+  const go = el("button", { className: "main", onclick: async () => {
+    if (how.internal !== "100" && !(how.content > 0) && !Object.keys(how.contents ?? {}).length) {
+      wrong.textContent = "Donne la teneur de l’étalon interne dans tes échantillons, ou choisis un minéral.";
+      wrong.hidden = false;
+      return;
+    }
+    go.disabled = true;
+    wrong.hidden = true;
+    try {
+      await toTable(how);
+      $("#info").close();
+      say("Teneurs calculées. Toutes les figures s’en servent.");
+    } catch (e) {
+      wrong.textContent = `${e.message.replace(/\.$/, "")}.`;
+      wrong.hidden = false;
+      go.disabled = false;
+    }
+  } }, "Calculer");
+  dialog(el("h2", {}, "Des coups par seconde aux ppm"),
+    el("p", {}, "Le blanc de gaz est retiré, chaque isotope est rapporté à l’étalon interne, puis au verre de référence (",
+      el("a", { href: "https://doi.org/10.1039/JA9961100899", target: "_blank", rel: "noopener" }, "Longerich et al., 1996"), "). Tes fichiers ne changent pas."),
+    box, el("div", { className: "apply" }, wrong, go));
 }
 
 /** The columns of elements left aside because the file does not say their unit: one click gives it. True when it is asked. */
@@ -2393,6 +2497,7 @@ function signalField() {
         (v, on) => change({ columns: toggled(settings.columns, names.find(([n]) => n === v)[1], on) }, 300)),
       el("p", {}, "Aucun choisi : les dix qui montent le plus au-dessus du blanc de gaz.")),
     paletteField(),
+    el("button", { className: "main", onclick: showLaser }, "Calculer les teneurs"),
     check("Blanc de gaz et ablation", "signal_parts", undefined, "Trouvés d’après la montée du signal. Les secondes où il monte ou descend sont laissées de côté."),
     el("p", { className: "note" }, "Un pic isolé pendant l’ablation est souvent une inclusion. Ouvre plusieurs fichiers ensemble pour les comparer, 12 au plus."));
 }

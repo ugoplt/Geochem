@@ -21,6 +21,8 @@ def _r(short, full, doi=""):
 
 
 REFERENCES = {
+    "longerich1996": _r("Longerich et al. (1996)", "Longerich H.P., Jackson S.E., Günther D. (1996). Laser ablation inductively coupled plasma mass spectrometric transient signal data acquisition and analyte concentration calculation. Journal of Analytical Atomic Spectrometry 11, 899-904.", "10.1039/JA9961100899"),
+    "liu2008": _r("Liu et al. (2008)", "Liu Y., Hu Z., Gao S., Günther D., Xu J., Gao C., Chen H. (2008). In situ analysis of major and trace elements of anhydrous minerals by LA-ICP-MS without applying an internal standard. Chemical Geology 257, 34-43.", "10.1016/j.chemgeo.2008.08.004"),
     "lebas1986": _r("Le Bas et al. (1986)", "Le Bas M.J., Le Maitre R.W., Streckeisen A., Zanettin B. (1986). A chemical classification of volcanic rocks based on the total alkali-silica diagram. Journal of Petrology 27, 745-750.", "10.1093/petrology/27.3.745"),
     "irvine1971": _r("Irvine & Baragar (1971)", "Irvine T.N., Baragar W.R.A. (1971). A guide to the chemical classification of the common volcanic rocks. Canadian Journal of Earth Sciences 8, 523-548.", "10.1139/e71-055"),
     "rickwood1989": _r("Rickwood (1989)", "Rickwood P.C. (1989). Boundary lines within petrologic diagrams which use oxides of major and minor elements. Lithos 22, 247-263."),
@@ -187,6 +189,11 @@ def _of(published) -> Reference:
         return known
     link = published.source.startswith("10.")
     return Reference(short, f"{short}." if link else f"{short}. {published.source}.", published.source if link else "")
+
+
+def of_laser(reduction: dict) -> list[Reference]:
+    """What to cite for concentrations calculated from the raw signal of a laser."""
+    return [REFERENCES[key] for key in ["longerich1996", *["liu2008"] * (reduction.get("internal") == "100")]]
 
 
 def cited(name: str, settings: dict | None = None) -> list[Reference]:

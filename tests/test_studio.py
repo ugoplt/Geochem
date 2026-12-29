@@ -2348,3 +2348,55 @@ def test_the_archive_lists_what_to_cite(rocks):
         text = z.read("a_citer.txt").decode()
     assert "TAS : Le Bas et al. (1986), Irvine & Baragar (1971), Rickwood (1989)" in text
     assert text.count("Rickwood P.C. (1989)") == 1 and "10.5281/zenodo.25570552" in text and "Harker" not in text
+
+
+# ── From the raw signal of a laser to a table of concentrations ──
+
+def _laser_files():
+    from tests.test_reduction import NIST, ROCK, _run
+    def one(name, content, minute, seed):
+        head = f"D:\\Data\\run.b\\{name}.d\nIntensity Vs Time,CPS\nAcquired      : 01/02/2024 10:{minute:02d}:00 using Batch run.b\n"
+        return f"{name}.csv", (head + _run(content, seed=seed).to_csv(index=False, float_format="%.2f")).encode()
+    return [one("NIST612-1", NIST, 0, 1), one("NIST612-2", NIST, 3, 2), one("aa-1", ROCK, 6, 3), one("aa-2", ROCK, 9, 4), one("bb-1", ROCK, 12, 5)]
+
+
+def test_the_signal_of_a_session_becomes_a_table_of_concentrations():
+    signal = Studio.read_together(_laser_files())
+    d = signal.describe()
+    assert d["laser"] == {"signal": True, "reduced": None} and signal.settings["group"] == "Analyse"
+    can = signal.laser()
+    assert [r["name"] for r in can["runs"]][:3] == ["NIST612-1", "NIST612-2", "aa-1"] and can["runs"][0]["material"] == "NIST612"
+    assert can["internal"]["NIST612"][0] == ["Si29", "SiO2"] and can["first"]["glass"] == "NIST612"
+    how = {"glass": "NIST612", "internal": "Si29", "content": 50}
+    table = signal.reduced(how)
+    d = table.describe()
+    assert d["laser"] == {"signal": False, "reduced": how} and d["rows"] == 5
+    assert d["first"] and d["errors"]["columns"] >= 3 and "NIST SRM 612" in d["notes"][0]
+    assert [m["key"] for m in d["materials"]] == ["NIST612"]
+    assert float(table.df.loc[2, "Sr"]) == pytest.approx(350, rel=0.03)
+    drawn(table, "Boîtes à moustaches")
+    assert [r[0] for r in table.show("Boîtes à moustaches", table.settings, 60)[1]["cited"]] == ["Longerich et al. (1996)"]
+    assert table.signal is signal and table.reduced({**how, "content": 25}).signal is signal
+    lines = table.laser()["file"].lstrip("\ufeff").splitlines()
+    assert lines[0].startswith("Sample;Si (ppm);Si 1σ (ppm)") and lines[3].startswith("aa-1;") and "," in lines[3] and "." not in lines[3]
+    # read otherwise, it still knows where it comes from
+    again, _ = table.read_as({"Sr (ppm)": {"name": None, "unit": None}}, table.settings)
+    assert again.signal is signal and again.describe()["laser"]["reduced"] == how
+
+
+@pytest.mark.parametrize("wrong", [
+    {}, {"glass": "x"}, {"glass": 3, "content": "a"}, {"content": -1}, {"content": 1e9}, {"internal": ["Si29"]}, {"windows": {"aa-1": [5]}},
+    {"windows": 3, "contents": 4, "skip": "x", "keep": -3, "drift": "?", "glass_runs": "aa"}, {"glass": "NIST612", "internal": "Si29", "windows": {"aa-1": [60, 20]}, "content": 50}])
+def test_wrong_choices_for_the_laser_are_refused_or_ignored(wrong):
+    signal = Studio.read_together(_laser_files())
+    try:
+        assert len(signal.reduced(wrong).df)
+    except ValueError as e:
+        assert str(e)
+
+
+def test_other_tables_have_no_laser_signal():
+    studio = Studio.example("oman")
+    assert studio.describe()["laser"] is None
+    with pytest.raises(ValueError):
+        studio.reduced({"glass": "NIST612", "internal": "Si29", "content": 50})
