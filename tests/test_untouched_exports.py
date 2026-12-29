@@ -163,3 +163,50 @@ def test_the_full_report_of_sulfides_has_no_oxides(tmp_path):
     ds = read(tmp_path, jeol(*[(f"py{i}", {"Fe": (.61, 99, 46.5, "-"), "S": (.14, 59, 53.3, "-"), "As": (4, 59, .3, "-")}) for i in range(3)]), "all.txt")
     assert {"Fe (wt%)", "S (wt%)", "As (wt%)"} <= set(ds.df) and "Fe2O3 (wt%)" not in ds.df
     assert ds.df["O (wt%)"].tolist() == [43.21] * 3
+
+
+def counted(tmp_path, calibration="Calibration Std", samples="Run_count_data"):
+    """A workbook of counts: the run, the solutions of the calibration in ppb, the internal standards, a sheet of calculations."""
+    head = ["Number", None, "Rjct", "Data File", "Acq. Date-Time", "Type", "Level", "Sample Name"]
+    rows = [("CalBlk", "0 ppb"), ("CalStd", "5 ppb"), *[("Sample", name) for name in ("W1", "W2", "W3", "W4")]]
+    first = [[i, None, False, f"{i:03}SMPL.d", "16/11/2023 11:31", kind, None, name] for i, (kind, name) in enumerate(rows, 1)]
+    elements, istd = ["55  Mn  [ He ] ", "75  As  [ He ] ", "56  Fe  [ He ] "], ["45  Sc ( ISTD )  [ He ] ", "103  Rh ( ISTD )  [ He ] "]
+
+    def run(names):
+        return [[None, "Sample", *[None] * 6, *[cell for name in names for cell in (name, None)]], head + ["CPS", "CPS RSD"] * len(names),
+                *[row + [cell for k in range(len(names)) for cell in (1000. * i + 10 * k, 1.5)] for i, row in enumerate(first, 1)]]
+
+    drift = run(istd)
+    drift = [row + extra for row, extra in zip(drift, [[None, "Sc", "Y", "Tb", "Bi"], [None] * 5, *[[None, *[98. + i] * 4] for i in range(len(first))]])]
+    one = run(elements[:1])                                                     # corrected by hand: the same names three times
+    one = [[*row, None, *row, None, *row] for row in one]
+    solutions = [["Calibration Standards"], ["Name", "Mass", "Unit", 1, 2, 3], [None, None, None, "HNO3", "Mix x100", "Mix x10"],
+                 *[[name, mass, "ppb", 0, 5, 50] for name, mass in (("Mn", 55), ("As", 75), ("Al", 27), ("Fe", 56))]]
+    path = tmp_path / "counts.xlsx"
+    with pd.ExcelWriter(path) as book:
+        for name, cells in {samples: run(elements + istd), calibration: solutions, "Internal_Drift": drift, "Mn_Drift": one}.items():
+            pd.DataFrame(cells).to_excel(book, sheet_name=name, header=False, index=False)
+    return path
+
+
+@pytest.mark.parametrize("calibration", ["Calibration Std", "Standards", "Calibration", "Étalonnage"])
+def test_a_workbook_of_counts_opens_on_the_samples(tmp_path, calibration):
+    """The solutions of the calibration have more elements in ppb than the run, which has none."""
+    ds = geochem.load(counted(tmp_path, calibration))
+    assert ds.sheet == "Run_count_data"
+    assert list(ds.canonical_df()["Sample"]) == ["W1", "W2", "W3", "W4"]
+    assert any("coups" in note for note in ds.notes)
+    assert calibration in ds.sheets                                              # still there to be chosen
+
+
+def test_the_sheet_of_the_calibration_is_read_when_asked_for(tmp_path):
+    ds = geochem.load(counted(tmp_path), "Calibration Std")
+    assert ds.sheet == "Calibration Std" and "Mn" in ds.canonical_df()
+
+
+def test_a_workbook_with_only_standards_is_still_read(tmp_path):
+    path = tmp_path / "standards.xlsx"
+    with pd.ExcelWriter(path) as book:
+        pd.DataFrame({"Sample": ["R1", "R2"], "Zr (ppm)": [120, 80], "Rb (ppm)": [50, 60]}).to_excel(book, sheet_name="Standards", index=False)
+        pd.DataFrame({"Site": ["here", "there"], "Remark": ["dry", "wet"]}).to_excel(book, sheet_name="Notes", index=False)
+    assert geochem.load(path).sheet == "Standards"

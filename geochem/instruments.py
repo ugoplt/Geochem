@@ -357,8 +357,13 @@ def counts(df: pd.DataFrame, above: str) -> tuple[pd.DataFrame, list[str]]:
     return df.rename(columns={c: f"{c} ({'cps' if speed else 'counts'})" for c in elements}), notes
 
 
+def counted(df: pd.DataFrame) -> int:
+    """How many columns counts() has named as such."""
+    return sum(bool(re.search(r" \((?:counts|cps)\)$", str(c))) for c in df.columns)
+
+
 def is_counts(df: pd.DataFrame) -> bool:
-    return any(re.search(r" \((?:counts|cps)\)$", str(c)) for c in df.columns)
+    return counted(df) > 0
 
 
 # ── Units that nobody wrote ─────────────────────────────────────────────────────

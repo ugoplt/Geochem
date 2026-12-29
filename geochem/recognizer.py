@@ -1225,8 +1225,16 @@ def _load_excel(path: Path, sheet: str | None = None, kind: str = workbook.EXCEL
     if sheet not in (None, together.ALL, *sheets):
         raise ValueError(f"pas de chimie dans une feuille « {sheet} ». Feuilles possibles : "
                          + ", ".join(sheets))
-    main = sheet if sheet in tables else max(tables, key=lambda n: sum(c.canonical is not None for c in tables[n].columns))
-    richest = max(sheets or tables, key=lambda n: sum(c.canonical is not None for c in tables[n].columns))
+
+    def known(name):
+        return sum(c.canonical is not None for c in tables[name].columns)
+
+    richest = max(sheets or tables, key=known)
+    main = max(tables, key=known)
+    measured = [name for name in sheets if not together.CALIBRATION.search(name)]
+    if measured and together.CALIBRATION.search(main):       # its solutions may have more elements in ppb than the samples, given in counts
+        main = richest = max(measured, key=lambda name: known(name) + instruments.counted(tables[name].df))
+    main = sheet if sheet in tables else main
     alike = [name for name in sheets if name == richest or together.alike(tables[richest], tables[name])]
     samples = [name for name in alike if not together.CHECKS.search(name)]
     if len(samples) > 1:                         # the standards are not samples

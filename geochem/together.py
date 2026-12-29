@@ -21,6 +21,8 @@ from .units import factor
 
 ALL = "*"                              # asked for as a sheet: those with the same columns, together
 SHEET, FILE = "Feuille", "Fichier"     # the column that says where each row comes from
+# "Calibration Std", "Standards", "Étalonnage": what the instrument was set on. Not "Standardized data"
+CALIBRATION = re.compile(r"(?<![^\W_])(?:calibrations?|standards?|stds?|[eé]talon(?:s|nages?)?)(?![^\W_])", re.I)
 _METERS = {"m": 1.0, "cm": 0.01, "mm": 0.001, "km": 1000.0}
 # standards, and what the author set apart
 CHECKS = re.compile(r"standard|\bstd|r[eé]f[eé]rence|blank|blanc|[eé]talon|plotdat|\bqc\b|"
