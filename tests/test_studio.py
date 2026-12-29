@@ -260,10 +260,10 @@ def test_every_example_is_credited():
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     credits = (ROOT / "examples" / "published" / "README.md").read_text(encoding="utf-8")
     dois = re.findall(r"https://doi.org/(10\.\S+)", credits)
-    assert len(dois) == 10 and all(f"https://doi.org/{doi}" in page for doi in dois)
+    assert len(dois) == 11 and all(f"https://doi.org/{doi}" in page for doi in dois)
     assert set(accueil.SHOWN) == {
-        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan"}
-    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan"):
+        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard"}
+    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard"):
         assert name in (ROOT / "web" / "site.js").read_text(encoding="utf-8")
 
 
@@ -457,7 +457,7 @@ def test_all_figures_in_one_zip(rocks):
     data = rocks.archive({**rocks.settings, "formats": ["png"], "dpi": 72}, lambda i, n: seen.append((i, n)))
     names = zipfile.ZipFile(io.BytesIO(data)).namelist()
     assert len(names) == 53 + 5 == len(set(names))
-    assert {"a_citer.txt", "resume_par_groupe.csv", "legendes_et_methode.txt", "captions_and_methods.txt"} <= set(names) and "valeurs_calculees.csv" in names and "Classification_des_roches/TAS.png" in names
+    assert {"a_citer.txt", "resume_par_groupe.csv", "legendes_et_methode.txt", "captions_and_methods.txt"} <= set(names) and "valeurs_calculees.csv" in names and "Roches_magmatiques/TAS.png" in names
     assert all(n.isascii() for n in names) and seen[-1] == (53, 53)
 
 
@@ -2231,7 +2231,7 @@ def test_a_plate_tells_what_the_data_do_not_allow(rocks):
 
 def test_the_texts_of_a_plate_can_be_larger(rocks):
     small, large = (rocks.plate({**rocks.settings, "plate_figures": ["TAS", "AFM"], "plate_text": size}, "png", 60)[1] for size in (1, 1.6))
-    assert large["most_text"] > 1.3 * small["most_text"]
+    assert large["most_text"] > 1.3 * small["most_text"]                          # the legend goes below, not beside: the width is for the figure
 
 
 def test_the_settings_of_a_plate_are_checked(rocks):
@@ -2306,6 +2306,16 @@ def test_the_coefficients_that_a_model_asks_for():
     assert curve(mixed, s)[-1] == pytest.approx([10 * 0.5 ** -0.9, 250])
     s = mixed.usable({**s, "xy_d": {"Rb": -1, "Sr": 2, "x": "no"}, "xy_until": 7, "xy_model": "boom", "xy_from": 3})
     assert s["xy_d"] == {"Sr": 2} and s["xy_until"] == 0.5 and s["xy_model"] is None and s["xy_from"] is None
+
+
+def test_assimilation_with_crystallization_takes_a_wall_rock_and_a_rate():
+    mixed, s, model = model_of(xy_model="afc", xy_y="87Sr/86Sr", xy_x="Sr", xy_r=0.4)
+    assert model["elements"] == ["Sr"] and model["to"] == "sample:B2" and "coefficient" in model["why"]
+    mixed, s, model = model_of(xy_model="afc", xy_y="87Sr/86Sr", xy_x="Sr", xy_from="group:Basalt", xy_to="group:Granite", xy_d={"Sr": 1.8}, xy_r=0.4)
+    assert model["why"] is None and curve(mixed, s)[-1][1] > 0.704
+    cited = [short for short, *_ in mixed.show("Deux axes au choix", s, 60)[1]["cited"]]
+    assert "DePaolo (1981)" in cited
+    assert mixed.usable({**s, "xy_r": 1})["xy_r"] == 0.3
 
 
 def test_a_pole_that_is_no_longer_there_gives_the_first_choice():
@@ -2496,3 +2506,38 @@ def test_the_zip_has_the_captions_of_its_figures(rocks):
     with zipfile.ZipFile(BytesIO(small.archive({**small.settings, "formats": ["svg"]}))) as z:
         french, english = z.read("legendes_et_methode.txt").decode(), z.read("captions_and_methods.txt").decode()
     assert "Ni selon Cr, pour 3 analyses." in french and "Ni versus Cr, for 3 analyses." in english
+
+
+# ── Organic matter ────────────────────────────────────────────────────────────
+
+def test_black_shales_open_on_their_petroleum_potential():
+    shales = Studio.example("svalbard")
+    page = shales.describe()
+    possible = [d["name"] for d in page["diagrams"] if d["why"] is None]
+    assert page["first"] == "Potentiel pétrolier (S2, COT)" and page["diagrams"][0]["family"] == "Matière organique"
+    assert len([d for d in page["diagrams"] if d["family"] == "Matière organique" and d["why"] is None]) == 4 and "Carbonates (δ¹³C, δ¹⁸O)" in possible
+    why = {d["name"]: d["why"] for d in page["diagrams"]}
+    assert why["Soufre et carbone organique (S, COT)"] == "Il manque le soufre (en %)"
+    assert not [c["raw"] for c in page["columns"] if not c["used"] and "15N" not in c["raw"]]
+    assert [name for name in shales.calculated(shales.settings)[0] if "HI" in name or "C/N" in name] == ["C/N (atomic)"]          # HI is in the table
+
+
+def test_a_single_column_of_values_asks_for_another_table():
+    rows = "Sample,TIC (mg/L)\nP1,20\nP2,22\nP3,23\nP4,24\nP5,25\n".encode()
+    with pytest.raises(ValueError, match="« TIC .mg/L. », sans figure pour elle seule"):
+        Studio.read("ic.csv", rows)
+    both = Studio.read_together([("ic.csv", rows), ("icp.csv", b"Sample,Sr (ppm),Ca (ppm)\nP1,1,2\nP2,2,3\nP3,3,4\nP4,4,5\nP5,5,6\n")])
+    assert {"TIC (mg/L)", "Sr (ppm)"} <= set(both.dataset.df.columns)
+
+
+def test_what_organic_matter_needs():
+    page = Studio.read("a.csv", b"Sample,TOC (%),S (%)\na,1.2,0.4\nb,2.2,0.6\n").describe()
+    why = {d["name"]: d["why"] for d in page["diagrams"]}
+    assert why["Soufre et carbone organique (S, COT)"] is None and why["Potentiel pétrolier (S2, COT)"] == "Il manque S2 (mg/g)"
+    assert why["Source de la matière organique (C/N, δ¹³C)"] == "Il manque C/N (ou TOC et l’azote total, en %)"
+
+
+def test_the_page_knows_where_each_figure_stands():
+    figures = OPTIONS["figures"]
+    assert set(figures) == set(DIAGRAMS)
+    assert figures["TAS"] == ["Roches magmatiques", "Nom de la roche", "Nom des roches volcaniques", "TAS : Na₂O + K₂O, SiO₂"]

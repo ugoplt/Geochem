@@ -19,6 +19,7 @@ import studio  # noqa: E402
 from english import WORDS, in_english  # noqa: E402
 
 from geochem.catalog import DIAGRAMS  # noqa: E402
+from geochem.naming import NAMES  # noqa: E402
 
 SAME = re.compile(r"^[^a-zà-ÿ]*$|^\S{1,6}$|^(?:\w+[/]\w+|TAS|AFM|MALI \(Frost 2001\)|Spider, N-MORB|Carbonates \(δ¹³C, δ¹⁸O\)|Contamination \(CF, PLI\))$")
 NODE = pytest.mark.skipif(not shutil.which("node"), reason="Node is not here")
@@ -124,6 +125,22 @@ def test_an_archive_in_english(table, monkeypatch):
         cited = z.read("to_cite.txt").decode()
         told = z.read("captions_and_methods.txt").decode()
     assert "summary_by_group.csv" in names
-    assert any(n.startswith("Classification_of_rocks/") for n in names), names
+    assert any(n.startswith("Igneous_rocks/") for n in names), names
     assert not [n for n in names if re.search(r"Classification_des|resume|a_citer", n)]
     assert "Harker (oxides versus SiO₂)" in told and "Harker (oxydes" not in cited
+
+
+# the same words in both languages
+ALIKE = {"Muscovite, phengite, paragonite", "Isochrones", "Composition", "Isotopes stables", "Latitude, longitude", "Olivines", "Violons",
+         "Concordia (Wetherill)", "Concordia (Tera-Wasserburg)", "Spider, N-MORB"}
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_the_simple_names_have_their_english(name):
+    for text in NAMES[name]:
+        assert in_english(text) != text or text in ALIKE or not re.search(r"[A-Za-zà-ÿ]{5}", text) or text in {"Schoeller"}, text
+
+
+def test_two_figures_never_have_the_same_english_name():
+    said = [in_english(x.name) for x in NAMES.values()]
+    assert len(set(said)) == len(said)

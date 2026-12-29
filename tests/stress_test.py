@@ -33,6 +33,7 @@ from geochem import recognizer
 from geochem.customize import customize
 from geochem.grain_size import size_columns
 from geochem.molybdenite import molybdenite_columns
+from geochem.organic import organic_columns
 from geochem.stable import stable_columns
 from geochem.texture import grain_columns
 from geochem.diagrams import (
@@ -40,7 +41,7 @@ from geochem.diagrams import (
     ree_pattern, ree_normalized, la_yb_yb, eu_anomaly, spider_pm, spider_morb, spider_normalized,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb, sr_nd, pb_pb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
-    rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, molybdenite_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age, stable_water, carbon_oxygen, sulfur, mercury,
+    rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, molybdenite_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age, stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur,
     zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
@@ -77,7 +78,7 @@ ALL_DIAGRAMS = {
     "correlation": (correlation_heatmap, {}), "scatter_matrix": (scatter_matrix, {}),
     "pca": (pca_biplot, {}), "dendrogram": (dendrogram, {}),
     "density_scatter": (density_scatter, {}), "xy": (xy, {"fit": "all"}), "ternary": (ternary, {}),
-    **{fn.__name__: (fn, {}) for fn in (zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite, stable_water, carbon_oxygen, sulfur, mercury, a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
+    **{fn.__name__: (fn, {}) for fn in (zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite, stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur, a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
     "reference_materials": (measured_vs_recommended, {}), "session_drift": (session_drift, {}),
     "depth_profile": (depth_profile, {"marks": "3-5 : F"}),
     "strat_log": (strat_log, {"marks": "3-5 : F\nPb | 4 : I\nPb | 5 - 3 : II", "beds": "0-4 : sand, shells\n4-9 : clay, roots",
@@ -314,6 +315,12 @@ def gen_datasets():
         "d18O 1σ": 0.1, "δD (‰)": [-60, -70, -48, "-", -90, -66, -55, -20, -230], "δ13C ‰ VPDB": [-5, -6, None, 1, 2, "b.d.", -25, 0, 3],
         "d34S": [0.4, 3, -35, 21, None, None, 2, 2, 2], "δ202Hg": np.linspace(-3, 1, 9), "δ199Hg": np.linspace(-0.6, 0.9, 9), "Δ201Hg (‰)": np.linspace(-0.1, 0.5, 9),
         "Hg (ppb)": np.geomspace(5, 5000, 9)}), {"group": "Unit"}))
+
+    # A pyrolysis and an elemental analyzer: zeros, texts, holes, carbon that is not there
+    ds.append(("71_pyrolysis", pd.DataFrame({
+        "Sample": [f"p{i}" for i in range(9)], "Unit": ["Upper", "Lower", None] * 3, "TOC (wt%)": [0.02, 0.5, "1,4", 3, 8.8, 45, 0, "<0.1", None], "TN (%)": [0.01, 0.05, 0.1, 0.2, 0.3, 1.1, 0.1, 0, 0.2],
+        "TS (%)": [0.01, 0.2, 0.4, 1.1, 3.4, 0.5, "n.d.", 0.1, 2], "S1 (mg/g)": 0.3, "S2 (mg/g)": [0.01, 0.6, 3, 11, 60, 90, 0, 0.1, 5], "S3 (mg/g)": [0.3, 0.4, 0.4, 0.5, 0.8, 30, 0.1, "-", 1],
+        "Tmax (°C)": [312, 428, 436, 441, 418, 425, None, 490, 607], "δ13Corg (‰ VPDB)": [-24, -26, None, -29, -31, -12, -25, "b.d.", -27]}), {"group": "Unit"}))
 
     # Garnet, biotite, hornblende, augite: a hole, a text, a sample without biotite
     garnet, biotite = [37.4, 0, 21.2, 34, 4.2, 1.5, 0.02, 0], [35.2, 2.4, 19, 19, 10, 0.05, 0.25, 9.2]
@@ -617,7 +624,7 @@ def _load(payload, kwargs) -> pd.DataFrame:
                                   group=recognizer._detect_group(canon),
                                   unit=recognizer._detect_unit(canon, raw))
             for raw, canon in recognizer.recognize_dataframe(df_raw).items()]
-    return recognizer.RecognizedDataset(df=df_raw, columns=cols).canonical_df(keep=[*grain_columns(df_raw), *size_columns(df_raw), *stable_columns(df_raw), *molybdenite_columns(df_raw)])
+    return recognizer.RecognizedDataset(df=df_raw, columns=cols).canonical_df(keep=[*grain_columns(df_raw), *size_columns(df_raw), *stable_columns(df_raw), *organic_columns(df_raw), *molybdenite_columns(df_raw)])
 
 
 def _run_scenario(job):

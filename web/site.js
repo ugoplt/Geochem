@@ -133,6 +133,7 @@ const EXAMPLES = {
   taurus: "Apatites du porphyre de Taurus, Alaska (Kelley et al., 2022)",
   matan: "Minéraux des volcans de Matan, Arabie (Stelten & Downs, 2022)",
   zircons: "Zircons d’Alaska (Kreiner & Vazquez, 2022)",
+  svalbard: "Schistes noirs du Spitzberg (Blattmann et al., 2024)",
   stockholm: "Carottes de sédiments (Paul et al., 2024)",
   yucatan: "Eaux souterraines du Yucatán (Narvaez-Montoya et al., 2025)",
 };
@@ -325,6 +326,7 @@ function showNotes() {
   const isotopes = info.isotopes.length;
   $("#file-summary").textContent = isotopes ? `${plural(info.rows, "mesure")}, ${plural(isotopes, "isotope")}` : `${plural(info.rows, "analyse")}, `
     + `${known} colonne${known > 1 ? "s reconnues" : " reconnue"}${known === all ? "" : ` sur ${all}`}`;
+  $("#analyses-open").hidden = !info.analyses.length;
   $("#file-summary").title = "Voir ou corriger la lecture des colonnes";
   $("#file-summary").onclick = showReading;
   const notes = askUnit() ? info.notes.filter(n => !n.startsWith("Colonnes sans unité, laissées de côté")) : info.notes;
@@ -556,42 +558,85 @@ function afterReading() {
 
 // ── List of diagrams ─────────────────────────────────────────────────────────
 
-/** A long name goes to the next line at its brackets, not in the middle of them. */
-function lines(name) {
-  const at = name.lastIndexOf(" (") + 1;
-  return at ? [name.slice(0, at), el("span", {}, name.slice(at))] : [name];
-}
+/** Of a figure: its theme, its section, what it is for, and what it is called in the articles. */
+const called = key => { const [theme, section, name, usual] = options.figures[key]; return { theme, section, name, usual }; };
+const figureName = key => called(key).name;
 
+/** What is between brackets stays on one line. */
+const whole = name => name.replace(/\([^)]*\)$/, inside => inside.replaceAll(" ", "\u00a0"));
+
+/** [[theme, [[section, [diagram]]]]], always in the same order. */
+function arranged(diagrams) {
+  const known = new Map(diagrams.map(d => [d.name, d])), themes = new Map();
+  for (const [key, [theme, section]] of Object.entries(options.figures)) {
+    if (!known.has(key)) continue;
+    if (!themes.has(theme)) themes.set(theme, new Map());
+    const sections = themes.get(theme);
+    sections.set(section, [...sections.get(section) ?? [], known.get(key)]);
+  }
+  return [...themes].map(([theme, sections]) => [theme, [...sections]]);
+}
+/** The same in a menu. */
+const menuOf = diagrams => arranged(diagrams).flatMap(([theme, sections]) => sections.map(([section, list]) =>
+  el("optgroup", { label: `${tr(theme)}, ${tr(section).toLowerCase()}` }, ...list.map(d => el("option", { value: d.name }, figureName(d.name))))));
+
+let openTheme = null, openSection = null;               // null: that of the figure
+const LONG = 12;                                        // figures of a theme, beyond which its sections open one by one
 function showList() {
   const possible = info.diagrams.filter(d => !d.why), others = info.diagrams.filter(d => d.why);
-  const rows = [], groups = [];
-  let family;
-  for (const { name, family: f } of possible) {
-    if (f !== family) {
-      family = f;
-      rows.push(el("h2", {}, f));
-      groups.push(el("optgroup", { label: f }));
-    }
-    rows.push(el("button", { "data-name": name, onclick: () => choose(name) }, ...lines(tr(name))));
-    groups.at(-1).append(el("option", { value: name }, name));
-  }
-  const wasOpen = $("#list details")?.open && !$("#find").value, top = $("#list").scrollTop;
-  if (others.length) rows.push(el("details", { open: Boolean(wasOpen) },
-    el("summary", {}, plural(others.length, "indisponible")),
-    ...[...new Set(others.map(d => d.family))].flatMap(f => [el("h3", {}, f),
-      el("ul", {}, ...others.filter(d => d.family === f).map(d => el("li", { "data-name": d.name }, el("b", {}, d.name), d.why)))])));
+  const wasOpen = $("#others")?.open && !$("#find").value, top = $("#list").scrollTop;
   // rebuilding would take the focus away while the arrow keys are used
   const key = JSON.stringify(info.diagrams);
   if ($("#list").dataset.key !== key) {
     $("#list").dataset.key = key;
+    const rows = arranged(possible).map(([theme, sections]) => el("details", { className: "theme", "data-theme": theme },
+      el("summary", { onclick: e => { e.preventDefault(); toggleTheme(theme); } }, el("span", {}, theme),
+        el("small", {}, String(sections.reduce((n, [, list]) => n + list.length, 0)))),
+      ...sections.map(([section, list]) => el("section", { "data-section": section },
+        el("h3", {}, el("button", { type: "button", className: "fold", onclick: () => toggleSection(section) }, section)),
+        ...list.map(({ name }) => el("button", { "data-name": name, onclick: () => choose(name) },
+          el("span", {}, whole(tr(figureName(name)))), el("small", {}, called(name).usual)))))));
+    if (others.length) rows.push(el("details", { id: "others", open: Boolean(wasOpen) },
+      el("summary", {}, plural(others.length, "indisponible")),
+      ...arranged(others).map(([theme, sections]) => el("section", {}, el("h3", {}, theme),
+        el("ul", {}, ...sections.flatMap(([, list]) => list.map(d => el("li", { "data-name": d.name }, el("b", {}, figureName(d.name)), el("small", {}, called(d.name).usual), d.why))))))));
     $("#figures").replaceChildren(...rows);
     filterList();
     $("#list").scrollTop = top;
-    $("#pick-select").replaceChildren(...groups);
+    $("#pick-select").replaceChildren(...menuOf(possible));
   }
   $("#pick-select").value = current;
   $("#all").textContent = `Tout télécharger (${possible.length})`;
   markCurrent();
+}
+
+/** One theme open at a time: the list stays short. */
+function toggleTheme(theme) {
+  openTheme = (openTheme ?? called(current).theme) === theme ? "" : theme;
+  openSection = null;
+  openThemes();
+}
+function toggleSection(section) {
+  const box = $$("#figures section").find(s => s.dataset.section === section);
+  openSection = box.classList.contains("folded") ? section : "";
+  openThemes();
+  box.scrollIntoView({ block: "nearest" });
+}
+function openThemes() {
+  if ($("#find").value.trim()) return;                  // the search opens what it finds
+  const { theme, section } = called(current);
+  for (const d of $$("#figures .theme")) {
+    d.open = d.dataset.theme === (openTheme ?? theme);
+    const long = d.querySelectorAll("[data-name]").length > LONG, sections = [...d.querySelectorAll("section")];
+    const shown = openSection ?? (d.dataset.theme === theme ? section : sections[0].dataset.section);
+    for (const s of sections) {
+      const folded = long && s.dataset.section !== shown, fold = s.querySelector(".fold");
+      s.classList.toggle("long", long);
+      s.classList.toggle("folded", folded);
+      fold.disabled = !long;
+      fold.ariaExpanded = long ? String(!folded) : null;
+    }
+  }
 }
 
 const bare = text => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -602,42 +647,43 @@ const ALSO = [[/^Terres rares/, "ree"], [/^Spider/, "multi-elements araignee"], 
 
 function filterList() {
   const words = bare($("#find").value).split(/\s+/).filter(Boolean);
-  const fits = (name, family) => {
-    const text = bare([name, tr(name), family, ...ALSO.filter(([re]) => re.test(name)).map(([, more]) => more)].join(" "));
+  const fits = key => {
+    const text = bare([key, tr(key), ...options.figures[key].flatMap(t => [t, tr(t)]),
+      ...ALSO.filter(([re]) => re.test(key)).map(([, more]) => more)].join(" "));
     return words.every(w => text.includes(w));
   };
-  let some = false;
-  const pass = (nodes, title, name) => {
-    let head = null;
-    for (const node of nodes) {
-      if (node.matches(title)) { head = node; head.hidden = words.length > 0; continue; }
-      for (const item of name(node)) {
-        const seen = fits(item.dataset.name, head.textContent);
-        item.hidden = !seen;
-        if (seen) { head.hidden = false; some = true; }
+  const pass = box => {
+    let found = 0;
+    for (const section of box.querySelectorAll("section")) {
+      let here = 0;
+      for (const item of section.querySelectorAll("[data-name]")) {
+        item.hidden = !fits(item.dataset.name);
+        here += !item.hidden;
       }
+      section.hidden = !here;
+      if (words.length) section.classList.remove("folded", "long");
+      found += here;
     }
+    box.hidden = !found;
+    if (box.matches(".theme")) box.querySelector("summary small").textContent = found;
+    return found > 0;
   };
-  pass([...$("#figures").children].filter(n => n.matches("h2, button")), "h2", n => [n]);
-  const others = $("#figures details");
-  if (others) {
-    const before = some;
-    some = false;
-    pass([...others.children].filter(n => n.matches("h3, ul")), "h3", n => [...n.children]);
-    others.hidden = words.length > 0 && !some;
-    if (words.length) others.open = some && !before;
-    some ||= before;
-  }
-  $("#none").hidden = some;
+  const some = [...$$("#figures .theme")].map(box => { const found = pass(box); if (words.length) box.open = found; return found; }).some(Boolean);
+  const others = $("#others"), more = others ? pass(others) : false;
+  if (others && words.length) others.open = more && !some;
+  if (!words.length) openThemes();
+  $("#none").hidden = some || more;
 }
 $("#find").oninput = filterList;
 $("#find").onkeydown = e => {
   if (e.key === "Escape" && $("#find").value) { $("#find").value = ""; filterList(); e.stopPropagation(); }
-  if (e.key === "Enter") $("#figures > button:not([hidden])")?.click();
+  if (e.key === "Enter") $("#figures .theme button[data-name]:not([hidden])")?.click();
 };
 
 function markCurrent() {
-  for (const b of $$("#list button")) {
+  openThemes();
+  $("#pick-usual").textContent = tr(called(current).usual);
+  for (const b of $$("#list button[data-name]")) {
     b.setAttribute("aria-current", b.dataset.name === current);
     if (b.dataset.name === current) b.scrollIntoView({ block: "nearest" });
   }
@@ -646,6 +692,7 @@ function markCurrent() {
 function choose(name) {
   if (name === current) return;
   current = name;
+  openTheme = openSection = null;
   zoneAt = null;
   stopMarking();
   $("#pick-select").value = name;
@@ -656,11 +703,11 @@ function choose(name) {
 $("#pick-select").onchange = e => choose(e.target.value);
 $("#list").onkeydown = e => {
   const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-  const all = $$("#list button:not([hidden])"), next = all[all.indexOf(e.target) + move];
+  const all = $$("#list button[data-name]:not([hidden])"), next = all[all.indexOf(e.target) + move];
   if (!move || !next) return;
   e.preventDefault();
-  next.focus();
   next.click();
+  next.focus();
 };
 
 // ── Figure ───────────────────────────────────────────────────────────────────
@@ -671,7 +718,7 @@ let drawing = false, again = false;
 /** Asks for the figure. While one is being drawn, only the last request counts. */
 async function refresh() {
   keepWork();
-  $("#title").textContent = current;
+  $("#title").replaceChildren(el("span", {}, figureName(current)), el("small", {}, called(current).usual));
   if (current !== LOG) closeLayer();
   if (drawing) { again = true; return; }
   drawing = true;
@@ -768,7 +815,7 @@ function showPicture({ png, places: found }, name, dpi) {
   $("#tip").hidden = true;
   URL.revokeObjectURL($("#picture").src);
   $("#picture").src = URL.createObjectURL(new Blob([png], { type: "image/png" }));
-  $("#picture").alt = `Diagramme ${name}`;
+  $("#picture").alt = `Diagramme ${figureName(name)}`;
   $("#picture").hidden = false;
   $("#zoom").hidden = $("#mark").hidden = false;
   $("#message").hidden = true;
@@ -1909,7 +1956,7 @@ async function drawPlate() {
     const mm = v => v.toLocaleString(english ? "en" : "fr", { maximumFractionDigits: 1 });
     said.textContent = [`${mm(settings.plate_width / 10)} × ${mm(height / 10)} cm une fois imprimée, textes de ${mm(least)} à ${mm(most)} points.`,
       height > 260 && "C’est plus haut qu’une page A4 : enlève des figures ou mets-en plus par ligne.",
-      missing.length && `Impossible avec ces données : ${missing.join(", ")}.`].filter(Boolean).join(" ");
+      missing.length && `Impossible avec ces données : ${missing.map(figureName).join(", ")}.`].filter(Boolean).join(" ");
   } catch (e) {
     if (free()) { img.hidden = true; said.textContent = `La planche n’a pas pu être tracée : ${e.message}`; }
   }
@@ -1925,15 +1972,14 @@ function plateControls() {
   };
   const add = el("select", { id: "plate-add", onchange: () => { if (add.value) changePlate({ plate_figures: [...chosen, add.value] }); $("#plate-add").focus(); } },
     el("option", { value: "" }, chosen.length ? "Ajouter une figure…" : "Choisir une figure…"),
-    ...[...new Set(possible.map(d => d.family))].map(family => el("optgroup", { label: family },
-      ...possible.filter(d => d.family === family).map(d => el("option", { value: d.name }, d.name)))));
+    ...menuOf(possible));
   const one = (label, key, choices) => field(label, select(choices, settings[key], v => changePlate({ [key]: v })));
   const text = range("Taille des textes et des points", settings.plate_text, [1, 2, 0.1], v => changePlate({ plate_text: v }, 250), v => `× ${v.toLocaleString(english ? "en" : "fr")}`);
   $("#plate .choices").replaceChildren(
-    el("ol", {}, ...chosen.map((name, i) => el("li", {}, el("span", {}, name),
-      el("button", { "data-by": -1, disabled: !i, title: "Monter", ariaLabel: `Monter ${name}`, onclick: () => move(i, -1) }, "↑"),
-      el("button", { "data-by": 1, disabled: i === chosen.length - 1, title: "Descendre", ariaLabel: `Descendre ${name}`, onclick: () => move(i, 1) }, "↓"),
-      el("button", { title: "Enlever", ariaLabel: `Enlever ${name}`, onclick: () => { changePlate({ plate_figures: chosen.filter(n => n !== name) }); $("#plate-add").focus(); } }, "×")))),
+    el("ol", {}, ...chosen.map((name, i) => el("li", {}, el("span", {}, figureName(name)),
+      el("button", { "data-by": -1, disabled: !i, title: "Monter", ariaLabel: `Monter ${figureName(name)}`, onclick: () => move(i, -1) }, "↑"),
+      el("button", { "data-by": 1, disabled: i === chosen.length - 1, title: "Descendre", ariaLabel: `Descendre ${figureName(name)}`, onclick: () => move(i, 1) }, "↓"),
+      el("button", { title: "Enlever", ariaLabel: `Enlever ${figureName(name)}`, onclick: () => { changePlate({ plate_figures: chosen.filter(n => n !== name) }); $("#plate-add").focus(); } }, "×")))),
     el("label", { htmlFor: "plate-add", className: "unseen" }, "Ajouter une figure"), add,
     el("div", { className: "two" },
       one("Par ligne", "plate_columns", [1, 2, 3, 4].map(n => [String(n), n])),
@@ -1955,6 +2001,180 @@ $("#plate-open").onclick = () => {
   $("#plate").showModal();
   drawPlate();
 };
+
+// ── The whole table at once ──────────────────────────────────────────────────
+
+const ANALYSES = { names: ["Noms des roches", showNames], review: ["Contrôle des valeurs", showReview], balance: ["Bilan de masse", showBalance], formulas: ["Formules des minéraux", showFormulas] };
+let analysis = null, analysisAt = 0;                    // the one shown, and how many were asked for
+
+function showAnalysis(key) {
+  analysis = key;
+  const names = info.analyses, mine = ++analysisAt, body = $("#analysis");
+  $("#analyses .seg").hidden = names.length < 2;
+  $("#analyses .seg").replaceChildren(...names.map(n => el("button", { "aria-pressed": n === key, onclick: () => showAnalysis(n) }, ANALYSES[n][0])));
+  body.replaceChildren(el("p", {}, "Calcul en cours…"));
+  const put = (...content) => { if (mine === analysisAt) { body.replaceChildren(...content.filter(Boolean)); body.scrollTop = 0; } };
+  ANALYSES[key][1](put).catch(e => put(el("p", { className: "error" }, e.message)));
+}
+$("#analyses-open").onclick = () => {
+  $("#analyses").showModal();
+  showAnalysis(info.analyses.includes(analysis) ? analysis : info.analyses[0]);
+};
+$("#analyses-close").onclick = () => $("#analyses").close();
+
+/** To what a line is about: the point on the figure, or the figure of a column. */
+const goTo = (label, title, act) => el("button", { className: "link", title, onclick: () => { $("#analyses").close(); act(); } }, label);
+const toPoint = (label, row) => goTo(label || "?", "Choisir ce point", () => pick([row]));
+const toFigure = name => { const known = info.diagrams.find(d => d.name === name && !d.why); return known ? goTo(figureName(name), "Voir cette figure", () => choose(name)) : figureName(name); };
+
+/** A long table, its first lines only; the file has them all. */
+function longTable({ head, rows, ids, file }, name, cell = c => c, heading = h => h) {
+  const shown = rows.slice(0, 200);
+  return [
+    el("p", {}, rows.length > shown.length ? `Les ${shown.length} premières lignes sur ${rows.length}. ` : null,
+      el("button", { className: "link", onclick: () => save(file, `${tr(name)}.csv`) }, "Télécharger (.csv)")),
+    el("div", { className: "wide long" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map(h => el("th", {}, heading(h))))),
+      el("tbody", {}, ...shown.map((r, i) => el("tr", {}, ...r.map((c, j) => el("td", {}, j === 1 && ids ? toPoint(c, ids[i]) : cell(c, j)))))))),
+  ];
+}
+
+async function showNames(put, kind) {
+  const found = await ask("classes", { settings: JSON.stringify(settings), kind });
+  const doubtful = found.rows.reduce((n, r) => n + r.some(c => Array.isArray(c) && c[1] !== null && c[1] < 70), 0);
+  const cell = c => !Array.isArray(c) ? c : c[1] === null || c[1] >= 95 ? c[0] : el("span", { className: c[1] < 70 ? "unsure" : "" }, el("span", {}, c[0]), ` ${c[1]} %`);
+  put(
+    el("div", { className: "asked" }, field("Roches", select([["Magmatiques", "igneous"], ["Sédimentaires", "sedimentary"]], found.kind, k => showNames(put, k)))),
+    el("p", {}, found.given ? "Le nom de chaque roche dans chaque diagramme. Le pourcentage est la part des tirages qui restent dans le même champ quand les valeurs varient selon leurs erreurs."
+      : "Le nom de chaque roche dans chaque diagramme. Le pourcentage est la part des tirages qui restent dans le même champ quand les valeurs varient selon leurs erreurs. Ton tableau n’en donne pas : 1 % pour les oxydes et 5 % pour les traces."),
+    doubtful ? el("p", {}, `${plural(doubtful, "roche")} près d’une limite, en jaune : un nom y tient à moins de 70 %.`) : null,
+    ...longTable(found, "noms_des_roches", cell, h => found.figures.includes(h) ? toFigure(h) : h));
+}
+
+const factor = n => n >= 1 ? `${n.toLocaleString(english ? "en" : "fr")} fois trop fortes` : `${Math.round(1 / n).toLocaleString(english ? "en" : "fr")} fois trop faibles`;
+
+async function showReview(put, kind = null) {
+  const found = await ask("review", { settings: JSON.stringify(settings), kind });
+  put(
+    el("div", { className: "asked" }, field("Comparer aux roches publiées", select([["Toutes", null], ...options.published], kind, k => showReview(put, k)))),
+    ...found.units.map(([name, times]) => el("div", { className: "alarm" }, el("p", {}, el("b", { translate: false }, name), ` : les valeurs sont environ ${factor(times)}. L’unité de la colonne est sans doute mal lue.`),
+      el("button", { className: "plain", onclick: () => { $("#analyses").close(); showReading(); } }, "Corriger l’unité"))),
+    el("p", {}, found.compared ? `Comparaison de ${plural(found.compared, "analyse")} aux roches publiées de même SiO₂ (± 2,5 %). Le rang dit quelle part de ces roches a une valeur plus basse : une valeur ressort sous 0,5 % ou au-dessus de 99,5 %.`
+      : "Aucune analyse n’a de SiO₂ et d’autres éléments à comparer."),
+    ...(found.rows.length ? longTable(found, "valeurs_inhabituelles") : [el("p", {}, el("b", {}, "Rien d’inhabituel."), " Les totaux et les teneurs sont dans la gamme des roches publiées.")]),
+    el("p", { className: "note" }, "Une valeur rare n’est pas forcément fausse : un minerai ou un cumulat sort aussi de la gamme."));
+}
+
+async function showFormulas(put, doubtful = false) {
+  const found = await ask("formulas", { settings: JSON.stringify(settings) });
+  const odd = found.rows.filter(r => r.at(-1)).length;
+  put(el("p", {}, `${plural(found.rows.length, "analyse")} : le minéral reconnu, les cations par formule, Fe²⁺ et Fe³⁺ par équilibre des charges, et les pôles.`),
+    odd ? el("p", {}, `${plural(odd, "analyse")} à vérifier, voir la dernière colonne. `,
+      el("button", { className: "link", onclick: () => showFormulas(put, !doubtful) }, doubtful ? "Voir toutes les analyses" : "Ne voir que celles-là")) : null,
+    ...longTable(doubtful ? { ...found, rows: found.rows.filter(r => r.at(-1)), ids: found.ids.filter((_, i) => found.rows[i].at(-1)) } : found, "formules_des_mineraux"));
+}
+
+let balanced = {};                                      // {file: what was asked for its balance}
+async function showBalance(put) {
+  const form = await ask("balance_form", { settings: JSON.stringify(settings) });
+  const usual = () => ({ from: form.from, to: form.to, minerals: { olivine: null, clinopyroxene: null, plagioclase: null } });
+  const keys = new Set(form.poles.flatMap(([, list]) => list.map(([, key]) => key)));
+  if (!balanced.from || !keys.has(balanced.from) || !keys.has(balanced.to)) balanced = usual();
+  const poles = (label, key) => {
+    const node = el("select", { onchange: () => { balanced[key] = node.value; run(); } }, ...form.poles.map(([family, list]) => el("optgroup", { label: family }, ...list.map(([label, value]) => el("option", { value, translate: false }, label)))));
+    node.value = balanced[key];
+    return field(label, node);
+  };
+  const minerals = el("div", { className: "minerals" }), out = el("div", {}), best = el("div", {});
+  let at = 0;
+  const list = () => minerals.replaceChildren(...form.minerals.map(m => {
+    const box = el("input", { type: "checkbox", checked: m.key in balanced.minerals, onchange: () => {
+      if (box.checked) balanced.minerals[m.key] = null; else delete balanced.minerals[m.key];
+      list();
+      run();
+    } });
+    const share = m.end && box.checked && el("input", { type: "number", min: 0, max: 100, step: 1, value: balanced.minerals[m.key] ?? "", placeholder: m.key === "plagioclase" ? tr("libre") : m.share,
+      ariaLabel: `${m.end}, ${tr(m.name)}`, oninput: () => {
+        balanced.minerals[m.key] = share.value === "" ? null : Math.min(100, Math.max(0, +share.value));
+        run(300);
+      } });
+    return el("div", {}, el("label", { className: "check" }, box, m.name), share ? el("label", { className: "end-member" }, el("span", { translate: false }, m.end), share) : null);
+  }));
+  const ready = () => ({ settings: JSON.stringify(settings), parent: balanced.from, daughter: balanced.to });
+  let wait;
+  function run(delay = 0) {
+    const mine = ++at;
+    best.replaceChildren();
+    clearTimeout(wait);
+    wait = setTimeout(async () => {
+      try {
+        const given = Object.fromEntries(Object.entries(balanced.minerals).map(([key, share]) => [key, share ?? (key === "plagioclase" ? null : form.minerals.find(m => m.key === key).share)]));
+        if (!Object.keys(given).length) return out.replaceChildren(el("p", {}, "Choisis au moins un minéral."));
+        const found = await ask("balance", { ...ready(), minerals: given });
+        if (mine === at) out.replaceChildren(...balanceOf(found));
+      } catch (e) { if (mine === at) out.replaceChildren(el("p", { className: "error" }, e.message)); }
+    }, delay);
+  }
+  const search = el("button", { className: "plain", onclick: () => whileBusy(search, "Recherche…", async () => {
+    const ranked = await ask("best_balances", ready());
+    best.replaceChildren(ranked.length ? el("ol", { className: "ranked" }, ...ranked.map(r => el("li", {}, el("button", { className: "link", title: "Prendre ces minéraux", onclick: () => {
+      balanced.minerals = Object.fromEntries(r.minerals.map(([key]) => [key, null]));
+      list();
+      run();
+    } }, r.minerals.map(([, name, share]) => `${tr(name)} ${decimal(share)} %`).join(" + ")), el("small", {}, `liquide ${decimal(r.melt)} %, Σr² ${decimal(r.residual)}`))))
+      : el("p", {}, "Aucun assemblage ne passe de l’une à l’autre : essaie dans l’autre sens."));
+  }) }, "Chercher les meilleurs assemblages");
+  list();
+  put(el("p", {}, "Quels minéraux retirer de la roche mère pour obtenir la roche fille ? Moindres carrés sur tous les éléments majeurs, ramenés à 100 % sans eau."),
+    el("div", { className: "balance" },
+      el("div", {}, poles("Roche mère", "from"), poles("Roche fille", "to"),
+        el("div", { className: "label" }, "Minéraux"), minerals,
+        el("p", { className: "note" }, "Fo et Mg# proposés : à l’équilibre avec la roche mère. Sans valeur, le bilan trouve lui-même An."), search, best),
+      out));
+  run();
+}
+
+function balanceOf(found) {
+  const table = (head, rows) => el("div", { className: "wide" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map(h => el("th", {}, h)))), el("tbody", {}, ...rows.map(r => el("tr", {}, ...r.map(c => el("td", {}, typeof c === "number" ? decimal(c) : c)))))));
+  return [
+    el("p", { className: "verdict" }, el("b", {}, `${decimal(found.melt)} % de liquide restant`), el("span", {}, `Σr² = ${decimal(found.residual)}`)),
+    found.kind === "none" ? el("p", {}, "Aucun de ces minéraux ne passe de la roche mère à la roche fille : essaie dans l’autre sens, ou d’autres minéraux.") : null,
+    el("p", { className: "note" }, "Plus la somme des carrés des écarts (Σr²) est petite, mieux le modèle reproduit la roche mère. Un bilan possible n’est pas une preuve : compare-le aux minéraux observés et aux traces."),
+    table(["Minéral", "Composition", "% de la roche mère", "% du cumulat"], found.minerals.map(([, name, end, share, x, y]) => [name, share === null ? "" : `${end}${share}`, x, y])),
+    table(["Oxyde", "Mère (%)", "Calculé (%)", "Écart (%)"], found.oxides),
+    found.traces.length ? el("details", { className: "fold" }, el("summary", {}, "Coefficients de partage globaux demandés par les traces"),
+      el("p", {}, "D = 1 + ln(fille / mère) / ln F, cristallisation fractionnée de Rayleigh avec le F du bilan. Un D négatif demande autre chose que la cristallisation : mélange, contamination ou une autre source."),
+      table(["Élément", "D global"], found.traces)) : null,
+    el("p", {}, el("button", { className: "link", onclick: () => save(found.file, `${tr("bilan_de_masse")}.csv`) }, "Télécharger (.csv)")),
+  ].filter(Boolean);
+}
+
+/** The card of a point: the published rocks that look like it. */
+function nearField(row) {
+  if (!info.analyses.includes("review")) return null;
+  const out = el("div", {}), button = el("button", { className: "plain", onclick: () => whileBusy(button, "Recherche…", async () => {
+    let found;
+    try { found = await ask("near", { row, settings: JSON.stringify(settings) }); } catch (e) { out.replaceChildren(el("p", {}, e.message)); return; }
+    out.replaceChildren(...[el("ol", { className: "near" }, ...found.rocks.map(r => el("li", {}, el("b", {}, r.name || "Roche"), ` ${tr("à")} ${r.difference} %, ${plural(r.compared, "élément")}`,
+      el("small", { translate: false }, r.title, r.where && `, ${r.where}`, r.doi && " ", r.doi ? doi(r.doi) : null)))),
+      found.unusual.length ? el("p", {}, el("b", {}, "Inhabituel pour cette silice"), ` : ${found.unusual.map(([name, value, usual]) => `${name} ${decimal(value)} (${tr("d’habitude")} ${decimal(usual)})`).join(", ")}`) : null,
+      el("p", {}, "Écart moyen sur tous les éléments communs. Compilation de Gard et al. (2019), CC BY 4.0.")].filter(Boolean));
+  }) }, "Roches publiées les plus proches");
+  return el("div", { className: "field" }, button, out);
+}
+
+/** Published rocks behind the points. */
+function publishedField() {
+  if (!options.compared.includes(info.diagrams.find(d => d.name === current).family)) return null;
+  const hint = el("p");
+  const box = selectField("Roches publiées en fond", "published", [["Aucune", null], ...options.published]);
+  box.append(hint);
+  sync.push(() => {
+    const n = settings.published && places ? places.published : null;
+    hint.hidden = n === null;
+    if (n !== null) hint.replaceChildren(tr(n ? `Contours de 50, 75 et 90 % de ${n.toLocaleString(english ? "en" : "fr")} roches, Gard et al. (2019).` : "Cette figure ne peut pas en montrer."));
+  });
+  return box;
+}
 
 // ── Settings panel ───────────────────────────────────────────────────────────
 // Each control writes in `settings`. `sync` holds what has to follow the answers of Python.
@@ -2282,8 +2502,9 @@ function pointCard() {
       el("div", { className: "both" }, el("button", { className: "plain", onclick: () => removePoints(rows) },
         one ? "Retirer ce point" : "Retirer ces points"), reset),
       el("p", {}, "De toutes les figures et des calculs. Ton fichier ne change pas.")),
+    one ? nearField(rows[0]) : null,
     one ? valuesOf(rows[0]) : el("p", { className: "note" }, "Leurs valeurs s’affichent quand un seul est choisi."),
-  ];
+  ].filter(Boolean);
 }
 
 function whereInFile(row) {
@@ -2517,10 +2738,11 @@ function axesField() {
     modelField());
 }
 
-const MODELS = [["Aucune", null], ["Mélange de deux compositions", "mix"], ["Cristallisation fractionnée", "crystals"], ["Fusion partielle", "melt"]];
+const MODELS = [["Aucune", null], ["Mélange de deux compositions", "mix"], ["Cristallisation fractionnée", "crystals"], ["Assimilation et cristallisation (AFC)", "afc"], ["Fusion partielle", "melt"]];
 const MODEL_NOTES = {
   mix: "Les rapports isotopiques sont pondérés par la teneur de leur élément. Un repère tous les 10 % de la seconde composition.",
   crystals: "Loi de Rayleigh : C = C₀ F^(D − 1). Un repère par part cristallisée. D est le même tout au long.",
+  afc: "DePaolo (1981) : le magma fond la roche encaissante pendant qu’il cristallise. r : masse assimilée sur masse cristallisée. Un repère par part de magma perdue.",
   melt: "Fusion à l’équilibre : C = C₀ / (D + F (1 − D)). Un repère par part fondue." };
 
 /** The curve of a process next to the points. The fields follow what the axes ask for. */
@@ -2551,10 +2773,12 @@ function modelField() {
       return field(`D de ${element}`, input);
     };
     box.replaceChildren(...(kind === "mix" ? [pole("De", "xy_from", model.from), pole("À", "xy_to", model.to)]
-      : [pole("Composition de départ", "xy_from", model.from),
+      : [pole(kind === "afc" ? "Magma de départ" : "Composition de départ", "xy_from", model.from),
+        kind === "afc" && pole("Roche encaissante", "xy_to", model.to),
+        kind === "afc" && rangeField("Assimilé sur cristallisé (r)", "xy_r", [0, 0.95, 0.05], v => decimal(v)),
         el("div", { className: "pairs" }, ...model.elements.map(coefficient)),
         model.elements.length ? el("p", { className: "note" }, "D : coefficient de partage entre les minéraux et le liquide, moyenne de leurs proportions. Sous 1, l’élément reste dans le liquide.") : null,
-        range(kind === "crystals" ? "Cristallisé jusqu’à" : "Fondu jusqu’à", settings.xy_until, [0.05, 0.95, 0.05],
+        range(kind === "crystals" ? "Cristallisé jusqu’à" : kind === "afc" ? "Magma perdu jusqu’à" : "Fondu jusqu’à", settings.xy_until, [0.05, 0.95, 0.05],
           v => change({ xy_until: v }, 250), v => `${Math.round(100 * v)} %`)].filter(Boolean)));
   };
   sync.push(show);
@@ -2689,6 +2913,11 @@ const FIGURE_NOTES = {
   [CARBONATES]: "δ¹⁸O est converti d’une échelle à l’autre (Brand et al. 2014). La boîte des carbonatites apparaît si un échantillon en est proche.",
   [SULFUR]: "Une ligne par groupe, avec sa médiane. Choisis dans Groupes la colonne qui dit le minéral, le gisement ou la formation.",
   "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)": "En hauteur, ce que la lumière fait au mercure (fractionnement indépendant de la masse). En largeur, le fractionnement ordinaire. Avec Δ²⁰¹Hg, un second graphique : la pente sépare la photoréduction de Hg(II) de celle du méthylmercure. Si le tableau n’a que δ¹⁹⁹Hg, Δ¹⁹⁹Hg est calculé.",
+  "Potentiel pétrolier (S2, COT)": "Deux lectures à la fois : la quantité (TOC) et ce que la roche peut encore donner en chauffant (S2). Les tirets sont des indices d’hydrogène égaux : au-dessus de 300 plutôt de l’huile, en dessous de 200 plutôt du gaz. Sous 0,5 % de TOC, ces mesures sont peu fiables.",
+  "Type et maturité de la matière organique (HI, Tmax)": "Le type de kérogène en hauteur, la maturité vers la droite : la fenêtre à huile s’ouvre vers 435 °C. L’indice d’hydrogène baisse quand la roche mûrit : une roche mature paraît d’un type moins bon qu’à l’origine. Tmax n’est pas fiable quand S2 est très petit.",
+  "Type de matière organique (HI, OI)": "L’équivalent du diagramme de van Krevelen, fait à partir de la pyrolyse. Les limites sont celles de l’indice d’hydrogène seul. Des carbonates ou une roche altérée augmentent l’indice d’oxygène.",
+  "Source de la matière organique (C/N, δ¹³C)": "Les algues ont peu de carbone pour leur azote, les plantes terrestres beaucoup. C/N est en atomes : calculé depuis TOC et l’azote total, sinon un C/N du tableau est pris comme un rapport de masses, sauf si son en-tête dit « atomic » ou « molar ». L’azote des argiles fait baisser C/N quand il y a peu de TOC.",
+  "Soufre et carbone organique (S, COT)": "Sous une mer oxygénée de salinité normale, le carbone et le soufre augmentent ensemble (C/S de 2,8 ± 0,8). Plus de soufre : un milieu sans oxygène, ou du soufre ajouté ensuite. Moins : de l’eau douce, ou trop peu de fer ou de sulfate. Le rapport a été établi avec le soufre de la pyrite, le tableau donne souvent le soufre total.",
   [ZR_SATURATION]: "La température à laquelle ce magma, s’il était liquide, serait juste saturé en zircon. C’est une température maximale si la roche a des zircons hérités, minimale si elle n’en a pas. Une roche riche en cristaux accumulés n’est pas un liquide. Les roches hors du domaine des expériences ne sont pas dessinées.",
   "Saturation en apatite (P₂O₅, SiO₂)": "La température à laquelle ce magma serait juste saturé en apatite. Trop haute pour un granite hyperalumineux (A/CNK au-dessus de 1,1), où l’apatite est plus soluble. Les roches hors de 45 à 75 % de SiO₂ ne sont pas dessinées.",
   "Pression et température (amphibole)": "La pression vient de l’aluminium. Elle vaut pour un granite presque solide, avec quartz, plagioclase, feldspath potassique, biotite, magnétite et ilménite ou titanite, et pour le bord des cristaux. La température est celle de l’équation 5 de Putirka (2016).",
@@ -3418,6 +3647,7 @@ function buildPanel() {
     grouping && field(dots || colors ? "Colorer par" : "Grouper par", select([[dots || colors ? "Une seule couleur" : "Aucun groupe", null], ...info.group_options.map(c => [c === "Rock_type" ? "Lithologie" : c, c])],
       settings.group, v => { change({ group: v }); buildPanel(); })),
     dots && ![LOG, PROFILE, DRIFT].includes(current) ? valueField([one, palette].filter(Boolean)) : null,
+    dots && publishedField(),
     ...(dots ? [pointsForAll(), ...sizes, ...namesField()] : []),
     grouped ? colors && besidesLog(groupsField()) : one,
     palette,

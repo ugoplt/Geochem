@@ -6,6 +6,7 @@ import pytest
 
 from geochem.customize import all_offsets, customize
 from geochem.diagrams import pb_pb, tas
+from geochem.diagrams.thermometers import zircon_saturation
 
 
 @pytest.fixture(autouse=True)
@@ -83,3 +84,20 @@ def test_no_legend_at_all():
     fig = tas(rocks(23), group_col="Unit")
     customize(fig, legend_loc="best", show_legend=False)
     assert fig.axes[0].get_legend() is None and not fig.legends
+
+
+@pytest.mark.parametrize("silica", [62, 72])
+def test_the_legend_does_not_cover_what_is_written_on_the_curves(silica):
+    """Temperatures are written at the end of the curves, some of them out of the frame on the right."""
+    rng = np.random.default_rng(1)
+    n = 60
+    df = pd.DataFrame({"SiO2": rng.normal(silica, 2, n), "Al2O3": rng.normal(15, .5, n), "Na2O": rng.normal(3.5, .4, n), "K2O": rng.normal(3.5, .4, n),
+                       "CaO": rng.uniform(1, 5, n), "FeO": 3.0, "MgO": 1.0, "Zr": rng.uniform(40, 200, n), "Group": rng.choice(["Volcanics", "Intrusion", "Dyke"], n)})
+    df.loc[0, "Zr"] = 1300
+    fig = zircon_saturation(df, group_col="Group")
+    customize(fig, legend_loc="best")
+    fig.draw_without_rendering()
+    ax, renderer = fig.axes[0], fig.canvas.get_renderer()
+    legend = ax.get_legend().get_window_extent(renderer)
+    written = [t for t in ax.texts if t.get_text()]
+    assert written and not [t.get_text() for t in written if t.get_window_extent(renderer).overlaps(legend)]

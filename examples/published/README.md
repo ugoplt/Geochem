@@ -58,6 +58,14 @@ unités écrites dans les en-têtes, région répétée sur chaque ligne, colonn
 D'après ces notes, les premiers niveaux de certaines carottes sont une couche floconneuse que
 les auteurs écartent de leurs statistiques.
 
+## `svalbard_shales.csv` : 61 schistes noirs du Trias inférieur, Spitzberg central
+
+> Blattmann, F. R., Schneebeli-Hermann, E., Adatte, T., Bucher, H., Vérard, C., Hammer, Ø., Luz, Z.,
+> Vennemann, T., 2024, Raw Data Stensiöfjellet CSV format: Zenodo, https://doi.org/10.5281/zenodo.17122056
+
+Licence CC BY 4.0. Pyrolyse Rock-Eval, carbone, azote et isotopes. Changements : en-têtes écrits sur une ligne, unité de S3
+ajoutée, lignes vides et colonne du rendement retirées, δ¹⁸O gardé sur la seule échelle VPDB. Un azote de 0,00 % est celui du fichier.
+
 ## `yucatan_groundwater.csv` : 357 eaux souterraines de la péninsule du Yucatán
 
 > Narvaez-Montoya, C., Mondragón Bonilla, R., Goldscheider, N., Mahlknecht, J., 2025,

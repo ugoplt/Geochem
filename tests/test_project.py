@@ -39,6 +39,8 @@ def test_figures_are_written_in_english(name):
         df = df.assign(**{"176Hf/177Hf": 0.2827, "176Lu/177Hf": 0.001, "Age": 100.0})
     if name in ("stable_water", "carbon_oxygen", "sulfur", "mercury"):
         df = df.assign(**{"d18O": 7.0, "dD": -60.0, "d13C": -5.0, "d34S": 1.0, "d202Hg": -1.0, "D199Hg": 0.2, "D201Hg": 0.19})
+    if name in ("source_rock", "hydrogen_tmax", "hydrogen_oxygen", "carbon_nitrogen", "carbon_sulfur"):
+        df = df.assign(**{"TOC": 2.0, "S": 8000.0, "TN (%)": 0.1, "S2 (mg/g)": 6.0, "S3 (mg/g)": 0.4, "Tmax": 440.0, "d13Corg": -27.0})
     if name in ("amphibole_pt", "clinopyroxene_t", "garnet_biotite"):
         df = _load(next(d for n, d, _ in gen_datasets() if n == "67_minerals_pt"), {"group": "Unit"}).rename(columns={"Unit": "Rock_type"})
     if name in ("folk_texture", "usda_texture"):

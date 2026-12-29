@@ -73,6 +73,11 @@ SHOWS = {
     "Carbonates (δ¹³C, δ¹⁸O)": ("δ¹³C versus δ¹⁸O of carbonates", "δ¹³C selon δ¹⁸O des carbonates"),
     "Soufre (δ³⁴S)": ("Sulfur isotope compositions (δ³⁴S)", "Compositions isotopiques du soufre (δ³⁴S)"),
     "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)": ("Δ¹⁹⁹Hg versus δ²⁰²Hg", "Δ¹⁹⁹Hg selon δ²⁰²Hg"),
+    "Potentiel pétrolier (S2, COT)": ("S2 versus total organic carbon, petroleum potential", "S2 selon le carbone organique total, potentiel pétrolier"),
+    "Type et maturité de la matière organique (HI, Tmax)": ("Hydrogen index versus Tmax, type and maturity of organic matter", "Indice d'hydrogène selon Tmax, type et maturité de la matière organique"),
+    "Type de matière organique (HI, OI)": ("Hydrogen index versus oxygen index, type of organic matter", "Indice d'hydrogène selon l'indice d'oxygène, type de matière organique"),
+    "Source de la matière organique (C/N, δ¹³C)": ("C/N and δ¹³C of organic matter", "C/N et δ¹³C de la matière organique"),
+    "Soufre et carbone organique (S, COT)": ("Total sulfur versus total organic carbon", "Soufre total selon le carbone organique total"),
     "Saturation en zircon (Zr, M)": ("Zr content versus M = (Na + K + 2Ca)/(Al × Si), with zircon saturation isotherms", "Teneur en Zr selon M = (Na + K + 2Ca)/(Al × Si), et isothermes de saturation en zircon"),
     "Saturation en apatite (P₂O₅, SiO₂)": ("P₂O₅ versus SiO₂, with apatite saturation isotherms", "P₂O₅ selon SiO₂, et isothermes de saturation en apatite"),
     "Pression et température (amphibole)": ("Pressure and temperature of crystallization of calcic amphiboles", "Pression et température de cristallisation des amphiboles calciques"),
@@ -185,6 +190,11 @@ def caption(name: str, facts: dict, language: str = "en") -> str:
         said += " Chaque échantillon est la moyenne de ses analyses." if french else " Each sample is the mean of its analyses."
     if facts.get("errors"):
         said += f" Barres d'erreur : {facts['errors']}σ." if french else f" Error bars: {facts['errors']}σ."
+    if facts.get("published"):
+        kind, many = facts["published"]
+        named = {"volcanic": "volcaniques", "plutonic": "plutoniques", "sedimentary": "sédimentaires"}[kind] if french else kind
+        said += (f" En gris, les contours qui contiennent 50, 75 et 90 % de roches {named} publiées (n = {many}), Gard et al. (2019)." if french
+                 else f" Gray outlines hold 50, 75 and 90 % of published {named} rocks (n = {many}), Gard et al. (2019).")
     if facts.get("references"):
         said += (" Champs, courbes et constantes : " if french else " Fields, curves and constants: ") + ", ".join(facts["references"]) + "."
     return said

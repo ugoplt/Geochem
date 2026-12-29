@@ -23,7 +23,7 @@ ALL = "*"                              # asked for as a sheet: those with the sa
 SHEET, FILE = "Feuille", "Fichier"     # the column that says where each row comes from
 _METERS = {"m": 1.0, "cm": 0.01, "mm": 0.001, "km": 1000.0}
 # standards, and what the author set apart
-CHECKS = re.compile(r"standard|\bstd|r[eé]f[eé]rence|blank|blanc|[eé]talon|plotdat|\bqc\b|"
+CHECKS = re.compile(r"standard|\bstd|\bcalib|quality control|r[eé]f[eé]rence|blank|blanc|[eé]talon|plotdat|\bqc\b|"
                      r"alter(ed|ation)|alt[eé]r[eé]|reject|rejet|exclu|discard|outlier|discordant|[eé]cart[eé]", re.I)
 
 
@@ -283,21 +283,33 @@ def load_together(paths, names: list[str] | None = None) -> RecognizedDataset:
         labels.append(name if name not in labels else f"{name} ({labels.count(name) + 1})")
     if len(paths) == 1:
         return r.load(paths[0])
-    tables, refused = {}, {}
+    tables, refused, unknown = {}, {}, {}            # unknown: with samples, and columns that no figure knows
     for path, label in zip(paths, labels):
         try:
             table = r._read(path)
-            if not _measured(table):
+            if _measured(table):
+                tables[label] = table
+            elif any(c.canonical == "Sample" for c in table.columns):
+                unknown[label] = table
+            else:
                 raise ValueError("aucune colonne reconnue")
-            tables[label] = table
         except Exception as e:                       # one bad file does not lose the others
             refused[label] = str(e) or type(e).__name__
     if not tables:
+        refused |= dict.fromkeys(unknown, "aucune colonne reconnue")
         raise ValueError(" ; ".join(f"« {name} » : {why}" for name, why in refused.items()))
     if not _session(tables):
         richest = max(tables, key=lambda n: sum(alike(tables[n], t) for t in tables.values()) * 1000 + len(_measured(tables[n])))
         tables = {richest: tables[richest], **tables}
     data, below, beside, apart = gather(tables, FILE, labels)
+    for name, table in unknown.items():
+        rows = len(data.df)
+        if r._join(data, table):
+            beside.append(name)
+            if data.origins:
+                data.origins += [name] * (len(data.df) - rows)
+        else:
+            refused[name] = "aucune colonne reconnue, ni les mêmes échantillons que les autres"
     if len(below) > 1:
         data.notes.insert(0, f"{len(below)} fichiers réunis : {', '.join(below)}. La colonne « {FILE} » dit d'où vient chaque ligne")
     if beside:

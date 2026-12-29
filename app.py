@@ -24,6 +24,7 @@ from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FAMILIES, FILL_LABELS, MAX_GROUPS, MAX_NAMES,
     OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns, name_choices,
 )
+from geochem.naming import NAMES as SAID
 from geochem.stable import stable
 from geochem.thermometers import ZIRCON, sample_columns
 from geochem.diagrams import (
@@ -88,6 +89,8 @@ PUBLISHED = {
                                        "[doi:10.5281/zenodo.8361464](https://doi.org/10.5281/zenodo.8361464)"),
     "Carottes de sédiments": ("stockholm_sediments.csv", "9 carottes côtières : Paul et al. (2024), CC BY 4.0, "
                               "[doi:10.5281/zenodo.12759164](https://doi.org/10.5281/zenodo.12759164)"),
+    "Schistes noirs du Spitzberg": ("svalbard_shales.csv", "61 roches du Trias : Blattmann et al. (2024), CC BY 4.0, "
+                                    "[doi:10.5281/zenodo.17122056](https://doi.org/10.5281/zenodo.17122056)"),
     "Eaux du Yucatán": ("yucatan_groundwater.csv", "359 eaux : Narvaez-Montoya et al. (2025), CC BY 4.0, "
                         "[doi:10.5281/zenodo.15604505](https://doi.org/10.5281/zenodo.15604505)"),
     "Apatites de Taurus (USGS)": ("taurus_apatite.csv", "429 grains d'un porphyre et de ses alentours : Kelley et al. (2022), "
@@ -765,7 +768,8 @@ for name in [n for n, (_, cat, _) in DIAGRAMS.items() if cat == category]:
     fn, _, kw = DIAGRAMS[name]
     slot = st.empty()
     with slot.container(border=True):
-        st.subheader(name)
+        st.subheader(SAID[name].name)
+        st.caption(SAID[name].usual)
         run_kw = {**kw, **options.get(fn, {}),
                   **(typed_axes(fn) if fn in (xy, ternary, density_scatter) else {})}
         args = (name, table_for(fn), group_col, run_kw, cfg, base_font)

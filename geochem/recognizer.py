@@ -712,6 +712,8 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     if (report := instruments.jeol_report(text)) is not None:
         return report
     instruments.refuse_text(text)
+    if (carbon := instruments.carbon_analyzer(text)) is not None:
+        return carbon
     if (concentrations := instruments.glitter(text)) is not None:
         return concentrations
 
@@ -783,6 +785,20 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
 _LEAD_RE, _UNDER_RE = re.compile(r"20[67]pb\*?$"), re.compile(r"(?:23[58]u|20[467]pb)\*?$")
 
 
+_VALUE_RE = re.compile(r"(?:value|conc(?:entration)?|average|mean|result)\b\.?\s*(?=[(\[])")
+
+
+def _above_their_values(top, under) -> list | None:
+    """Qtegra: "88Sr" above "Value (ppb)", and nothing above the names of the other columns. One header for both."""
+    cells = [clean_text(cell) if _filled([cell]) else "" for cell in under]
+    valued = {k for k, cell in enumerate(cells) if _VALUE_RE.match(cell) and split_unit(cell)[1]}
+    if not valued or len(_filled(under)) < 3 or any(re.search("rsd|sd|error", cell) for cell in cells):
+        return None
+    if any(k >= len(top) or not _filled([top[k]]) or not recognize(f"{top[k]} (ppm)") for k in valued):
+        return None
+    return [f"{str(top[k]).strip()} ({split_unit(cells[k])[1]})" if k in valued else cell for k, cell in enumerate(under)]
+
+
 def _join_split_names(rows: list) -> tuple[list, int | None]:
     """
     (rows, the emptied one). The Arizona LaserChron Center, and the many papers it dated, write
@@ -795,6 +811,8 @@ def _join_split_names(rows: list) -> tuple[list, int | None]:
     for i in range(min(len(rows) - 1, 20)):
         top, under = rows[i], rows[i + 1]
         width = range(len(top))
+        if valued := _above_their_values(top, under):
+            return [*rows[:i], valued, [None] * len(under), *rows[i + 2:]], i + 1
         cut = [k for k in width if _LEAD_RE.match(text(top, k)) and _UNDER_RE.match(text(under, k))]
         if len(cut) < 2:
             continue
@@ -820,6 +838,8 @@ def _whole_header(rows: list, i: int) -> list:
     an empty cell, and "207Pb/206Pb" stands under "Isotopic ratios", then under "Ages (Ma)".
     """
     row, above = rows[i], rows[i - 1] if i else []
+    if i > 1 and not _filled(above):                         # an empty line between
+        above = rows[i - 2]
     if sum(recognize(str(cell)) in UPB_RATIOS for cell in row) < 2 or len(_filled(above)) < 2:
         return row
     names, section = [], ""
@@ -1077,6 +1097,13 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     df, notes = reading.df, notes + reading.notes
     row_units |= reading.units
     every_unit |= reading.units
+    from .organic import is_pyrolysis                       # it reads this module
+
+    if is_pyrolysis(df.columns):
+        percent = {raw: "wt%" for raw, canon in mapping.items() if canon is None and raw not in row_units and split_unit(raw)[1] is None
+                   and recognize(f"{raw} (wt%)") in ("TOC", "S")}
+        row_units |= percent
+        reading.elements = {raw: element for raw, element in reading.elements.items() if raw not in percent}
     mapping |= dict.fromkeys(reading.out)
     # "49Ti" and "Titanium" need their unit to be understood
     mapping |= {raw: recognize(f"{raw} ({unit})") or mapping[raw] for raw, unit in row_units.items()}
@@ -1202,6 +1229,7 @@ def _load_excel(path: Path, sheet: str | None = None, kind: str = workbook.EXCEL
     for name, raw in sheets.items():
         if raw.empty:
             continue
+        instruments.refuse_plate(raw.values.tolist())
         table = _sheet_table(raw)
         single = instruments.one_row_per_analysis(table)
         if single is not None and single.attrs.get(instruments.REPORT):
@@ -1225,8 +1253,15 @@ def _load_excel(path: Path, sheet: str | None = None, kind: str = workbook.EXCEL
     if sheet not in (None, together.ALL, *sheets):
         raise ValueError(f"pas de chimie dans une feuille « {sheet} ». Feuilles possibles : "
                          + ", ".join(sheets))
-    main = sheet if sheet in tables else max(tables, key=lambda n: sum(c.canonical is not None for c in tables[n].columns))
-    richest = max(sheets or tables, key=lambda n: sum(c.canonical is not None for c in tables[n].columns))
+    def known(name):
+        return sum(c.canonical is not None for c in tables[name].columns)
+
+    # the solutions of the calibration, or its checks, may have more elements than the samples
+    measured = [name for name in sheets if not together.CHECKS.search(name) and (known(name) > 2 or instruments.is_counts(tables[name].df))]
+    main = sheet if sheet in tables else max(tables, key=known)
+    if sheet is None and measured and together.CHECKS.search(main):
+        main = max(measured, key=known)
+    richest = main if sheet is None and main in sheets else max(sheets or tables, key=known)
     alike = [name for name in sheets if name == richest or together.alike(tables[richest], tables[name])]
     samples = [name for name in alike if not together.CHECKS.search(name)]
     if len(samples) > 1:                         # the standards are not samples

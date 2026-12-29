@@ -17,6 +17,7 @@ from .diagrams import (
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     stable_water, carbon_oxygen, sulfur, mercury,
+    source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur,
     zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite,
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
@@ -122,6 +123,12 @@ DIAGRAMS = {
     "Granulométrie cumulée":                       (grain_cumulative, "Altération et roches sédimentaires", {}),
     "Taille et tri des grains (Folk et Ward)":     (grain_sorting, "Altération et roches sédimentaires", {}),
     "Texture des sédiments (Folk)":                (folk_texture, "Altération et roches sédimentaires", {}),
+
+    "Potentiel pétrolier (S2, COT)":                         (source_rock, "Matière organique", {}),
+    "Type et maturité de la matière organique (HI, Tmax)":   (hydrogen_tmax, "Matière organique", {}),
+    "Type de matière organique (HI, OI)":                    (hydrogen_oxygen, "Matière organique", {}),
+    "Source de la matière organique (C/N, δ¹³C)":            (carbon_nitrogen, "Matière organique", {}),
+    "Soufre et carbone organique (S, COT)":                  (carbon_sulfur, "Matière organique", {}),
 
     "Carte des échantillons":                      (sample_map, "Carte", {}),
 

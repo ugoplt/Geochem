@@ -25,6 +25,7 @@ REFERENCES = {
     "liu2008": _r("Liu et al. (2008)", "Liu Y., Hu Z., Gao S., Günther D., Xu J., Gao C., Chen H. (2008). In situ analysis of major and trace elements of anhydrous minerals by LA-ICP-MS without applying an internal standard. Chemical Geology 257, 34-43.", "10.1016/j.chemgeo.2008.08.004"),
     "lebas1986": _r("Le Bas et al. (1986)", "Le Bas M.J., Le Maitre R.W., Streckeisen A., Zanettin B. (1986). A chemical classification of volcanic rocks based on the total alkali-silica diagram. Journal of Petrology 27, 745-750.", "10.1093/petrology/27.3.745"),
     "irvine1971": _r("Irvine & Baragar (1971)", "Irvine T.N., Baragar W.R.A. (1971). A guide to the chemical classification of the common volcanic rocks. Canadian Journal of Earth Sciences 8, 523-548.", "10.1139/e71-055"),
+    "depaolo1981": _r("DePaolo (1981)", "DePaolo D.J. (1981). Trace element and isotopic effects of combined wallrock assimilation and fractional crystallization. Earth and Planetary Science Letters 53, 189-202.", "10.1016/0012-821X(81)90153-9"),
     "rickwood1989": _r("Rickwood (1989)", "Rickwood P.C. (1989). Boundary lines within petrologic diagrams which use oxides of major and minor elements. Lithos 22, 247-263."),
     "peccerillo1976": _r("Peccerillo & Taylor (1976)", "Peccerillo A., Taylor S.R. (1976). Geochemistry of Eocene calc-alkaline volcanic rocks from the Kastamonu area, northern Turkey. Contributions to Mineralogy and Petrology 58, 63-81.", "10.1007/BF00384745"),
     "winchester1977": _r("Winchester & Floyd (1977)", "Winchester J.A., Floyd P.A. (1977). Geochemical discrimination of different magma series and their differentiation products using immobile elements. Chemical Geology 20, 325-343.", "10.1016/0009-2541(77)90057-2"),
@@ -98,10 +99,15 @@ REFERENCES = {
     "rees1978": _r("Rees et al. (1978)", "Rees C.E., Jenkins W.J., Monster J. (1978). The sulphur isotopic composition of ocean water sulphate. Geochimica et Cosmochimica Acta 42, 377-381.", "10.1016/0016-7037(78)90268-5"),
     "blum2007": _r("Blum & Bergquist (2007)", "Blum J.D., Bergquist B.A. (2007). Reporting of variations in the natural isotopic composition of mercury. Analytical and Bioanalytical Chemistry 388, 353-359.", "10.1007/s00216-007-1236-9"),
     "bergquist2007": _r("Bergquist & Blum (2007)", "Bergquist B.A., Blum J.D. (2007). Mass-dependent and -independent fractionation of Hg isotopes by photoreduction in aquatic systems. Science 318, 417-420.", "10.1126/science.1148050"),
+    "peters1994": _r("Peters & Cassa (1994)", "Peters K.E., Cassa M.R. (1994). Applied source rock geochemistry. In: Magoon L.B., Dow W.G. (eds.), The petroleum system: from source to trap. AAPG Memoir 60, 93-120."),
+    "meyers1994": _r("Meyers (1994)", "Meyers P.A. (1994). Preservation of elemental and isotopic source identification of sedimentary organic matter. Chemical Geology 114, 289-302.", "10.1016/0009-2541(94)90059-0"),
+    "lamb2006": _r("Lamb et al. (2006)", "Lamb A.L., Wilson G.P., Leng M.J. (2006). A review of coastal palaeoclimate and relative sea-level reconstructions using δ13C and C/N ratios in organic material. Earth-Science Reviews 75, 29-57.", "10.1016/j.earscirev.2005.10.003"),
+    "berner1983": _r("Berner & Raiswell (1983)", "Berner R.A., Raiswell R. (1983). Burial of organic carbon and pyrite sulfur in sediments over Phanerozoic time: a new theory. Geochimica et Cosmochimica Acta 47, 855-862.", "10.1016/0016-7037(83)90151-5"),
     "cohen2025": _r("Cohen et al. (2025)", "Cohen K.M., Harper D.A.T., Gibbard P.L., Car N. (2025). The ICS international chronostratigraphic chart this decade. Episodes 48, 105-115.", "10.18814/epiiugs/2025/025001"),
     "aitchison2002": _r("Aitchison & Greenacre (2002)", "Aitchison J., Greenacre M. (2002). Biplots of compositional data. Journal of the Royal Statistical Society, Series C 51, 375-392.", "10.1111/1467-9876.00275"),
 }
 
+PUBLISHED = _r("Gard et al. (2019)", "Gard M., Hasterok D., Halpin J.A. (2019). Global whole-rock geochemical database compilation. Earth System Science Data 11, 1553-1566.", "10.5194/essd-11-1553-2019")
 TOOL = _r("geochem-autoplotter (2026)", "geochem-autoplotter (2026). Automatic geochemical diagrams from any spreadsheet. Zenodo.", "10.5281/zenodo.25570552")
 
 _U_PB = ("ludwig1998", "york2004", "jaffey1971", "hiess2012")
@@ -148,6 +154,11 @@ CITED = {
     "Carbonates (δ¹³C, δ¹⁸O)": ("taylor1967", "brand2014"),
     "Soufre (δ³⁴S)": ("sakai1984", "rees1978"),
     "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)": ("blum2007", "bergquist2007"),
+    "Potentiel pétrolier (S2, COT)": ("peters1994",),
+    "Type et maturité de la matière organique (HI, Tmax)": ("peters1994",),
+    "Type de matière organique (HI, OI)": ("peters1994",),
+    "Source de la matière organique (C/N, δ¹³C)": ("meyers1994", "lamb2006"),
+    "Soufre et carbone organique (S, COT)": ("berner1983",),
     "Saturation en zircon (Zr, M)": ("boehnke2013", "watson1983"),
     "Saturation en apatite (P₂O₅, SiO₂)": ("harrison1984",),
     "Pression et température (amphibole)": ("mutch2016", "putirka2016", "leake1997"),
@@ -230,6 +241,8 @@ def cited(name: str, settings: dict | None = None) -> list[Reference]:
     if name == "Spectre d'âges U-Pb (zircons détritiques)":
         keys = [k for k, used in (("vermeesch2012", s.get("spec_curve", "kde") == "kde"), ("botev2010", s.get("spec_curve", "kde") == "kde" and not s.get("spec_bandwidth")),
                                   ("dickinson2009", s.get("spec_youngest", "yc2s") not in (None, "mla")), ("vermeesch2021", s.get("spec_youngest") == "mla")) if used]
+    if name == "Deux axes au choix" and s.get("xy_model") == "afc":
+        keys.append("depaolo1981")
     if name == "Log stratigraphique" and str(s.get("ages", "")).strip():
         keys.append("cohen2025")
     found = [REFERENCES[key] for key in keys]

@@ -7,6 +7,7 @@ pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest
 
 import geochem
+from geochem.naming import NAMES
 
 # figures que permet examples/sample_data.csv (pas de rapports Pb-Pb)
 FIGURES = {"Classification des roches": 11, "Graphique au choix": 2, "Évolution du magma": 3, "Terres rares et multi-éléments": 6,
@@ -60,7 +61,7 @@ def test_zircon_example_opens_on_the_zircon_diagrams():
     assert app.radio[0].value == "Fertilité et gisements"
     assert color_by(app).value == "Période"
     drawn = {h.value for h in app.subheader}
-    assert {"Fertilité du magma (zircon, Lu et al. 2016)", "Oxybarométrie et température (zircon)"} <= drawn
+    assert {NAMES["Fertilité du magma (zircon, Lu et al. 2016)"].name, NAMES["Oxybarométrie et température (zircon)"].name} <= drawn
 
 
 @pytest.mark.parametrize("name, group", [
@@ -74,7 +75,7 @@ def test_published_examples(name, group):
 
 def test_unavailable_diagrams_are_listed_once(app):
     app.radio[0].set_value("Fertilité et gisements").run()
-    assert "Fertilité du magma (zircon, Lu et al. 2016)" not in {h.value for h in app.subheader}
+    assert NAMES["Fertilité du magma (zircon, Lu et al. 2016)"].name not in {h.value for h in app.subheader}
     assert any("Fertilité du magma (zircon, Lu et al. 2016)" in c.value for c in app.caption)
 
 
@@ -191,7 +192,7 @@ def test_initial_ratios_in_the_app():
     way.set_value("À un âge donné").run()
     app.number_input(key="age_ma").set_value(1750.0).run()
     app.radio[0].set_value("Source du magma").run()
-    assert not app.exception and "Sr-Nd" in [h.value for h in app.subheader]
+    assert not app.exception and NAMES["Sr-Nd"].name in [h.value for h in app.subheader]
 
 
 def test_another_normalization_in_the_app():
@@ -200,17 +201,17 @@ def test_another_normalization_in_the_app():
     assert "NASC, Gromet et al. (1984)" in box.options
     box.set_value("NASC_Gromet1984").run()
     app.radio[0].set_value("Terres rares et multi-éléments").run()
-    assert not app.exception and "Terres rares, autre normalisation" in [h.value for h in app.subheader]
+    assert not app.exception and NAMES["Terres rares, autre normalisation"].name in [h.value for h in app.subheader]
 
 
 def test_isochrons_in_the_app():
     app = AppTest.from_file("../app.py", default_timeout=120).run()
     app.selectbox(key="example").set_value("Isochrones d'Arizona").run()
-    assert not app.exception and "Isochrone Rb-Sr" in [h.value for h in app.subheader]
+    assert not app.exception and NAMES["Isochrone Rb-Sr"].name in [h.value for h in app.subheader]
     box = next(b for b in app.checkbox if b.label == "Une isochrone par groupe")
     assert box.value is True
     box.uncheck().run()
-    assert not app.exception and "Isochrone Rb-Sr" in [h.value for h in app.subheader]
+    assert not app.exception and NAMES["Isochrone Rb-Sr"].name in [h.value for h in app.subheader]
 
 
 
@@ -227,7 +228,7 @@ def test_the_reference_materials_can_leave_the_figures_of_the_app(tmp_path, monk
     assert "NIST SRM 612 (1)" in box.help and box.value is False
     box.check().run()
     app.radio[0].set_value("Qualité des mesures").run()
-    assert not app.exception and [h.value for h in app.subheader] == ["Matériaux de référence"]
+    assert not app.exception and [h.value for h in app.subheader] == [NAMES["Matériaux de référence"].name]
     streamlit.cache_data.clear()
 
 
@@ -266,7 +267,8 @@ def correct(app, changes):
 
 def shown_figures(app):
     assert not app.exception
-    return {h.value for h in app.subheader}
+    keys = {said.name: key for key, said in NAMES.items()}
+    return {keys[h.value] for h in app.subheader}
 
 
 def figures(app, category):

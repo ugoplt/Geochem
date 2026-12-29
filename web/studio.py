@@ -31,15 +31,16 @@ from matplotlib.transforms import Bbox
 from PIL import Image
 
 import geochem
+from analyses import KINDS as PUBLISHED_KINDS, Analyses
 from english import in_english
-from geochem import uncertainty
+from geochem import published, uncertainty
 from geochem.aliases import ALIASES
 from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FILL_LABELS, MAX_GROUPS, MAX_NAMES, OUTLINES, PALETTE_LABELS,
     RENAMED, SHAPE_LABELS, file_name, group_columns, name_choices,
 )
 from geochem.captions import caption, details, method
-from geochem.citations import TOOL, cited, of_laser, written
+from geochem.citations import PUBLISHED, TOOL, cited, of_laser, written
 from geochem.customize import PlotConfig, all_offsets, customize
 from geochem.diagrams.apatite import deposit_pairs, discriminant, elements_of, halogen_sites, percent_as_ppm, with_metals
 from geochem.diagrams.fertility import _is_zircon, is_apatite
@@ -69,6 +70,7 @@ from geochem.laser import RUN, channels, isotope
 from geochem.grain_size import distribution, has_grain_sizes, size_columns
 from geochem.texture import grain_columns, grain_shares
 from geochem.plate import FORMATS as PLATE_FORMATS, LETTERS, WIDTHS, draw_plate
+from geochem.naming import NAMES
 from geochem.places import coordinates
 from geochem.isochron import SYSTEMS, isochron_data, usable_points
 from geochem.markers import symbol_chart
@@ -97,6 +99,7 @@ from geochem.diagrams.normative import norm_basalt_places, rock_norm
 from geochem.diagrams.series import MAX_SIO2, fe_number_places, jensen_places, miyashiro_places, ti_v_places
 from geochem.calculated import calculated
 from geochem.thermometers import ZIRCON, amphibole_conditions, apatite_temperature, clinopyroxene_temperature, sample_column, sample_columns, zircon_temperature
+from geochem.organic import needed as measured_together, organic, organic_columns
 from geochem.stable import carbonate_places, mercury_places, oxygen_scale, stable, stable_columns, sulfur_values, water_places
 from geochem.models import KINDS as MODELS, Model, composition_of, needed_elements
 from geochem.formula import FormulaError, names_of, read
@@ -116,7 +119,7 @@ EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv
             "oman": "oman_ophiolite.csv", "stockholm": "stockholm_sediments.csv",
             "yucatan": "yucatan_groundwater.csv", "taurus": "taurus_apatite.csv",
             "arizona_micas": "arizona_micas.csv", "anshan": "anshan_zircons.csv", "caucasus": "caucasus_detrital.csv",
-            "matan": "matan_minerals.csv"}
+            "matan": "matan_minerals.csv", "svalbard": "svalbard_shales.csv"}
 
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
@@ -130,7 +133,7 @@ HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)"
 SPECTRUM = "Spectre d'âges U-Pb (zircons détritiques)"
 MANY = 50                  # grains in a group: their distribution says more than their concordia
 FITS = ("auto", "discordia", "concordia", None)
-FIRST = [CONCORDIAS[0], "Type de gisement (apatite)", "Halogènes F-Cl-OH (apatite)", "TAS", "Oxybarométrie et température (zircon)", "Piper", PROFILE, SPECTRUM]
+FIRST = [CONCORDIAS[0], "Potentiel pétrolier (S2, COT)", "Type de gisement (apatite)", "Halogènes F-Cl-OH (apatite)", "TAS", "Oxybarométrie et température (zircon)", "Piper", PROFILE, SPECTRUM]
 INDICES = {"Facteur d'enrichissement": "EF", "Géoaccumulation (Igeo)": "Igeo", "Contamination (CF, PLI)": "CF"}
 SEDIMENTS = "Seuils écologiques (TEC, PEC)"
 DRINKING = "Eau potable (UE, OMS)"
@@ -143,6 +146,13 @@ WATERS, CARBONATES, SULFUR, MERCURY = "Eaux (δ¹⁸O, δD)", "Carbonates (δ¹�
 # {figure: (what gives its points, {what it needs: columns that hold it})}
 STABLE = {WATERS: (water_places, {"δ¹⁸O": ["18O"], "δD": ["2H"]}), CARBONATES: (carbonate_places, {"δ¹³C": ["13C"], "δ¹⁸O": ["18O"]}),
           SULFUR: (sulfur_values, {"δ³⁴S": ["34S"]}), MERCURY: (mercury_places, {"δ²⁰²Hg": ["202Hg"], "Δ¹⁹⁹Hg": ["Δ199Hg", "199Hg"]})}
+
+# {figure: what it needs of organic(), as the page says it}
+SOURCE_ROCK = "Potentiel pétrolier (S2, COT)"
+ORGANIC = {SOURCE_ROCK: ("TOC", "S2"), "Type et maturité de la matière organique (HI, Tmax)": ("HI", "Tmax"), "Type de matière organique (HI, OI)": ("HI", "OI"),
+           "Source de la matière organique (C/N, δ¹³C)": ("C/N",), "Soufre et carbone organique (S, COT)": ("TOC", "TS")}
+ORGANIC_NAMES = {"TOC": "le carbone organique (TOC, en %)", "S2": "S2 (mg/g)", "HI": "HI (ou S2 et TOC)", "OI": "OI (ou S3 et TOC)",
+                 "Tmax": "Tmax", "C/N": "C/N (ou TOC et l’azote total, en %)", "TS": "le soufre (en %)"}
 
 ZR_SATURATION, P_SATURATION, AMPHIBOLE_PT, CPX_T, GARNET_BIOTITE = "Saturation en zircon (Zr, M)", "Saturation en apatite (P₂O₅, SiO₂)", "Pression et température (amphibole)", "Température (clinopyroxène)", "Température (grenat et biotite)"
 
@@ -332,8 +342,8 @@ def _rules(df) -> dict:
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
         **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y", "color_value"), lambda v: v is None or _readable(v, df)),
         "mean_reject": _flag, "signal_parts": _flag, "mean_order": _one_of("age", "table"),
-        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "water_line": _flag, "sulfur_sources": _flag, "pt_pressure": _within(0, 100), "zr_method": _one_of(*ZIRCON), "pt_sample": lambda v: v is None or v in df, "carbonate_scale": _one_of("VPDB", "VSMOW"), "carbonate_given": _one_of(None, "VPDB", "VSMOW"), "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "xy_model": _one_of(None, *MODELS), "xy_until": _within(0.01, 0.95),
-        **dict.fromkeys(("xy_from", "xy_to"), lambda v: v is None or _text(v) and len(v) <= 300), "color_scale": _one_of(None, "linear", "log"), "color_map": _one_of(*SCALES),
+        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "water_line": _flag, "sulfur_sources": _flag, "pt_pressure": _within(0, 100), "zr_method": _one_of(*ZIRCON), "pt_sample": lambda v: v is None or v in df, "carbonate_scale": _one_of("VPDB", "VSMOW"), "carbonate_given": _one_of(None, "VPDB", "VSMOW"), "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "xy_model": _one_of(None, *MODELS), "xy_until": _within(0.01, 0.95), "xy_r": _within(0, 0.95),
+        **dict.fromkeys(("xy_from", "xy_to"), lambda v: v is None or _text(v) and len(v) <= 300), "color_scale": _one_of(None, "linear", "log"), "color_map": _one_of(*SCALES), "published": _one_of(None, *PUBLISHED_KINDS),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
         "profile_unit": _one_of("file", *PROFILE_UNITS),
@@ -390,7 +400,7 @@ def default_settings(df, group=None) -> dict:
         "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003, "iso_re": 1.0, "iso_os": 1.0,
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
-        "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "xy_model": None, "xy_from": None, "xy_to": None, "xy_d": {}, "xy_until": 0.5, "color_value": None, "color_scale": None, "color_map": "viridis",
+        "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "xy_model": None, "xy_from": None, "xy_to": None, "xy_d": {}, "xy_until": 0.5, "xy_r": 0.3, "color_value": None, "color_scale": None, "color_map": "viridis", "published": None,
         "mean_reject": True, "signal_parts": True, "mean_order": "age", "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "water_line": False, "sulfur_sources": True, "pt_pressure": 5, "zr_method": "boehnke2013", "pt_sample": None, "carbonate_scale": "VPDB", "carbonate_given": None, "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
@@ -407,8 +417,13 @@ def default_settings(df, group=None) -> dict:
     }
 
 
+# The families of the figures of rocks, that published ones may be drawn behind
+COMPARED = {"Classification des roches", "Graphique au choix", "Évolution du magma", "Source du magma", "Contexte tectonique", "Températures et pressions", "Fertilité et gisements",
+            "Altération et roches sédimentaires"}
+
+
 # What only changes the look of a figure: neither which ones are possible, nor what the page says of the table
-LOOKS = {"color_value", "color_scale", "color_map", "palette", "shape", "fill", "color", "size", "alpha", "outline", "outline_width", "groups", "column_points", "column_areas", "zones",
+LOOKS = {"published", "color_value", "color_scale", "color_map", "palette", "shape", "fill", "color", "size", "alpha", "outline", "outline_width", "groups", "column_points", "column_areas", "zones",
          "names", "named", "names_size", "titles", "title_size", "title_bold", "font", "font_size", "label_size", "tick_size", "grid",
          "legend_loc", "legend_size", "look", "band_color", "column_colors", "error_width", "formats", "dpi",
          "plate_figures", "plate_columns", "plate_width", "plate_letters", "plate_text", "plate_titles",
@@ -574,7 +589,7 @@ def _written(value) -> str:
 
 # ── One open table ──────────────────────────────────────────────────────────────
 
-class Studio:
+class Studio(Analyses):
     def __init__(self, dataset, df=None, group=None, build=None):
         """
         build : dataset → canonical_df(reset=False), whose index says where each row is in
@@ -674,8 +689,12 @@ class Studio:
     def _opened(cls, dataset):
         if dataset.df.empty:
             raise ValueError("Ce tableau n'a pas de lignes de valeurs sous ses en-têtes.")
-        if all(c.group in ("metadata", "unknown") for c in dataset.columns) and not any(c.canonical in DATED for c in dataset.columns) and not stable_columns(dataset.df) \
+        if all(c.group in ("metadata", "unknown") for c in dataset.columns) and not any(c.canonical in DATED for c in dataset.columns) and not stable_columns(dataset.df) and not organic_columns(dataset.df) \
                 and sum(bool(_coerce_numeric(dataset.df[c.raw_name]).notna().any()) for c in dataset.columns) < 2:
+            if dataset.df.shape[1] == 2 and (alone := [c.raw_name for c in dataset.columns if c.canonical is None
+                                                       and _coerce_numeric(dataset.df[c.raw_name]).notna().any()]):
+                raise ValueError(f"Il n'y a qu'une colonne de valeurs, « {alone[0]} », sans figure pour elle seule. "
+                                 "Ouvre ce fichier avec un autre tableau des mêmes échantillons : leurs colonnes seront réunies.")
             raise ValueError("Aucune colonne reconnue : il faut une ligne d'en-têtes avec le nom "
                              "des oxydes ou des éléments (SiO2, La, Sr…).")
         return cls(dataset)
@@ -758,6 +777,9 @@ class Studio:
         if has_grain_sizes(self.dataset.df):
             for header in size_columns(self.dataset.df):
                 beside.setdefault(header, "Taille de grains")
+        for family, headers in (("Isotopes stables", stable_columns(self.dataset.df)), ("Matière organique", organic_columns(self.dataset.df))):
+            for header in headers:
+                beside.setdefault(header, family)
         bare, fills = self.dataset.without_unit, self.dataset.fillers
         return [{"raw": str(c.raw_name), "name": c.canonical, "unit": c.unit or "", "used": c.raw_name in used or c.raw_name in beside,
                  **({"beside": beside[c.raw_name]} if c.raw_name in beside else {}),
@@ -806,7 +828,7 @@ class Studio:
             "sheets": self.dataset.sheets,
             "together": self.dataset.together,
             "origins": self.origins, "origin": SHEET if self.dataset.sheets else FILE,
-            "diagrams": diagrams,
+            "diagrams": diagrams, "analyses": self._analyses(df),
             "first": first,
             "group_options": [str(c) for c in group_columns(self.df)],
             "elements": [c for c in _chemistry_cols(df) if df[c].notna().any()],
@@ -1301,6 +1323,15 @@ class Studio:
             except ValueError as e:
                 return "Réservé aux carbonates : ici le carbone est organique" if "required" in str(e) else "Aucune analyse n'a toutes ces valeurs"
             return None
+        if name in ORGANIC:
+            shales = organic(df)
+            if gone := [n for n in ORGANIC[name] if n not in shales]:
+                return "Il manque " + ", ".join(ORGANIC_NAMES[n] for n in gone)
+            try:
+                measured_together(df, *ORGANIC[name], *["d13C"] * ("C/N" in ORGANIC[name] and "d13C" in shales))
+            except ValueError:
+                return "Aucune analyse n'a toutes ces valeurs"
+            return None
         if name in (ZR_SATURATION, P_SATURATION, AMPHIBOLE_PT, CPX_T, GARNET_BIOTITE):
             return self._why_no_temperature(name, df, settings)
         if name == SPECTRUM:
@@ -1440,17 +1471,13 @@ class Studio:
         level = next((c for c in LEVELS if c in self.df.columns and self.df[c].notna().any()), None)
         return None if level is None else [float(self.df[level].min()), float(self.df[level].max())]
 
-    def _model(self, s) -> tuple[Model | None, dict | None]:
-        """The model to draw on the two axes, and what the page asks for it: the poles to choose from, the elements that need a coefficient."""
-        df, _, rows = self.table(s)
-        axes = [own or other for own, other in zip((s["xy_x"], s["xy_y"]), default_axes(df) or (None, None))]
-        if s["xy_model"] is None or None in axes:
-            return None, None
-        names = self._names(s).iloc[rows].reset_index(drop=True)
+    @staticmethod
+    def _poles(df, names, s) -> tuple[list, object]:
+        """The compositions to choose from, [(family, {key: label})], and what gives (composition, name) of a key."""
         poles = {f"sample:{name}": name for name in names.unique() if name}
         poles = dict(list(poles.items())[:MAX_POLES])
         groups = {f"group:{g}": str(g) for g in sorted(df[s["group"]].dropna().astype(str).unique())} if s["group"] else {}
-        published = {f"standard:{key}": f"{STANDARDS[key].label}, {STANDARDS[key].reference}" for key in SPIDER_STANDARDS}
+        standards = {f"standard:{key}": f"{STANDARDS[key].label}, {STANDARDS[key].reference}" for key in SPIDER_STANDARDS}
 
         def composition(key):
             kind, name = key.split(":", 1)
@@ -1459,7 +1486,18 @@ class Studio:
             mine = names == name if kind == "sample" else df[s["group"]].astype(str) == name
             return df.select_dtypes("number")[mine.to_numpy()].mean(), name
 
-        known = {**groups, **poles, **published}
+        return [(family, found) for family, found in (("Moyenne d’un groupe", groups), ("Un échantillon", poles), ("Une composition publiée", standards)) if found], composition
+
+    def _model(self, s) -> tuple[Model | None, dict | None]:
+        """The model to draw on the two axes, and what the page asks for it: the poles to choose from, the elements that need a coefficient."""
+        df, _, rows = self.table(s)
+        axes = [own or other for own, other in zip((s["xy_x"], s["xy_y"]), default_axes(df) or (None, None))]
+        if s["xy_model"] is None or None in axes:
+            return None, None
+        names = self._names(s).iloc[rows].reset_index(drop=True)
+        families, composition = self._poles(df, names, s)
+        poles = dict(families).get("Un échantillon", {})
+        known = {key: label for _, found in families for key, label in found.items()}
         try:
             across = read(axes[0], df).values
             ends = [f"sample:{names[i]}" for i in (across.idxmin(), across.idxmax())] if across.notna().any() else []
@@ -1468,13 +1506,12 @@ class Studio:
         ends = [e if e in poles else next(iter(known)) for e in ends or [None, None]]
         first, last = (own if own in known else other for own, other in zip((s["xy_from"], s["xy_to"]), ends))
         said = {"from": first, "to": last, "elements": [], "why": None,
-                "poles": [[family, [[label, key] for key, label in found.items()]] for family, found in
-                          (("Moyenne d’un groupe", groups), ("Un échantillon", poles), ("Une composition publiée", published)) if found]}
+                "poles": [[family, [[label, key] for key, label in found.items()]] for family, found in families]}
         try:
             (start, a), (end, b) = composition(first), composition(last)
-            model = Model(s["xy_model"], start, end if s["xy_model"] == "mix" else None, s["xy_d"], s["xy_until"], (a, b))
+            model = Model(s["xy_model"], start, end if s["xy_model"] in ("mix", "afc") else None, s["xy_d"], s["xy_until"], (a, b), s["xy_r"])
             if model.kind != "mix":
-                said["elements"] = needed_elements(df, *axes)
+                said["elements"] = needed_elements(df, *axes, kind=model.kind)
                 model.d = {e: d for e, d in s["xy_d"].items() if e in said["elements"]}
             model.places(*axes, df)
         except FormulaError as e:
@@ -1742,8 +1779,11 @@ class Studio:
                 fig = DIAGRAMS[name][0](df, group_col=s["group"], **kw)
         except FormulaError as e:
             raise ValueError(_in_french(e)) from e
-        fig._error_bars = False
+        fig._error_bars, fig._published = False, None
         try:
+            if s["published"]:
+                with _laid_out_later():
+                    fig._published = published.behind(fig, lambda many: DIAGRAMS[name][0](many, group_col=None, **{k: v for k, v in kw.items() if k not in ("names", "model", "fit")}), s["published"]) if DIAGRAMS[name][1] in COMPARED else 0
             if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone") and name not in (*CONCORDIAS, SPECTRUM, MAP, WEIGHTED):
                 with _laid_out_later():
                     error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),
@@ -1751,6 +1791,7 @@ class Studio:
                 fig._error_bars = True
             if closer != 1 and name != LOG:
                 fig.set_size_inches(fig.get_size_inches() / closer)
+                fig._legend_under = closer > 1
             if not titled:
                 _without_title(fig)
             config = self._config(name, df, rows, s)
@@ -1803,12 +1844,12 @@ class Studio:
             else:
                 fig.savefig(out, format="png", dpi=dpi, bbox_inches=box)
         return out.getvalue(), {"panels": panels, "points": points, "columns": columns, "errors": errors, "named": named,
-                                "ignored": getattr(fig, "_ignored", []), "unread": getattr(fig, "_unread", []), "not_ages": getattr(fig, "_not_ages", []), "hidden_ages": getattr(fig, "_hidden_ages", []), "own_colors": getattr(fig, "_own_colors", False), "by_value": fig._by_value,
-                                "cited": [list(r) for r in self._cited(name, s)],
+                                "ignored": getattr(fig, "_ignored", []), "unread": getattr(fig, "_unread", []), "not_ages": getattr(fig, "_not_ages", []), "hidden_ages": getattr(fig, "_hidden_ages", []), "own_colors": getattr(fig, "_own_colors", False), "by_value": fig._by_value, "published": fig._published,
+                                "cited": [list(r) for r in self._cited(name, s, fig._published)],
                                 "log": self._log(fig, box), "frames": self._frames(fig, box), "zones": fig._drawn_zones}
 
-    def _cited(self, name, s) -> list:
-        return cited(name, s) + (of_laser(self.reduction) if self.reduction else [])
+    def _cited(self, name, s, behind=None) -> list:
+        return cited(name, s) + [PUBLISHED] * bool(behind) + (of_laser(self.reduction) if self.reduction else [])
 
     # ── Its caption, and how it was made ──
 
@@ -1817,7 +1858,8 @@ class Studio:
         with self._figure(name, settings) as (fig, df, rows, s):
             fig.canvas.draw()
             facts = self._facts(name, fig, df, rows, s)
-        return {"caption": caption(name, facts, language), "method": method(name, facts, language), "references": written([TOOL, *self._cited(name, s)])}
+            behind = fig._published
+        return {"caption": caption(name, facts, language), "method": method(name, facts, language), "references": written([TOOL, *self._cited(name, s, behind)])}
 
     def _facts(self, name, fig, df, rows, s) -> dict:
         """What geochem/captions.py says of a figure."""
@@ -1825,7 +1867,7 @@ class Studio:
         panels, points, *_ = self._places(fig, fig.bbox_inches, df, rows, s)
         drawn = sorted({place[p[2]] for p in points})
         return {"analyses": len(drawn) or None, "groups": {str(g): len(i) for g, i in df.iloc[drawn].groupby(s["group"]).indices.items()} if s["group"] else {},
-                "axes": next((p[:2] for p in panels if p), None), "errors": s["errors"] if fig._error_bars else None, "references": [r.short for r in self._cited(name, s)], **self._history(s)}
+                "axes": next((p[:2] for p in panels if p), None), "errors": s["errors"] if fig._error_bars else None, "published": (s["published"], fig._published) if fig._published else None, "references": [r.short for r in self._cited(name, s)], **self._history(s)}
 
     def _history(self, s) -> dict:
         """What was done to the table."""
@@ -1959,7 +2001,7 @@ class Studio:
                 z.writestr(f"{file_name(_said(name))}.{ending}", content)
 
             for i, name in enumerate(names, 1):
-                folder = file_name(_said(DIAGRAMS[name][1]))
+                folder = file_name(_said(NAMES[name].theme))
                 left = list(s["formats"])
                 try:
                     with self._figure(name, s) as (fig, df, rows, own):
@@ -2061,5 +2103,5 @@ OPTIONS = {
     "scales": [[label, name, [matplotlib.colors.to_hex(matplotlib.colormaps[name](i / 11)) for i in range(12)]] for name, label in zip(SCALES, SCALE_LABELS)],
     "shapes": [[label, code] for label, code in SHAPE_LABELS.items()],
     "fills": [[label, code] for label, code in FILL_LABELS.items()],
-    "facies": library(), "ages": chart(), "outlines": list(OUTLINES), "formats": EXPORT_FORMATS, "plate_widths": list(WIDTHS.items()), "plate_letters": list(LETTERS),
+    "facies": library(), "ages": chart(), "published": [[label, key] for key, label in PUBLISHED_KINDS.items()], "compared": sorted(COMPARED), "figures": {key: list(said) for key, said in NAMES.items()}, "outlines": list(OUTLINES), "formats": EXPORT_FORMATS, "plate_widths": list(WIDTHS.items()), "plate_letters": list(LETTERS),
 }
