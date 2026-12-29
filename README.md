@@ -42,7 +42,7 @@ recharger la page ne perd rien, et « Oublier » les efface.
   ppb, ppt, %, mg/kg, g/kg, µg/g ou g/t, aussi avec un exposant (`ng g⁻¹`, `mg kg-1`). L'unité est lue dans l'en-tête, sur la ligne
   d'unités ou dans la cellule. S, I, Hg, Re et les platinoïdes, publiés aussi bien en %
   qu'en ppm ou en ppb, ne sont lus que si leur unité est écrite ; sinon le rapport de
-  lecture le dit, et l'unité se donne sur le site ou avec `read_as()`.
+  lecture le dit, et l'unité se donne sur le site, dans l'application ou avec `read_as()`.
 - **Fer total sans double compte** — `FeO`, `Fe2O3`, `FeOT` et `Fe2O3T` restent
   distincts ; le fer total mesuré passe avant la somme FeO + Fe2O3.
 - **Format LA-ICP-MS / iolite** — colonnes type `Mg24_ppm_mean`, `Ce140_ppm_mean`
@@ -71,8 +71,9 @@ puis lance `pip install -r requirements.txt`.
 streamlit run app.py
 ```
 
-L'application locale offre les diagrammes et les réglages du site, sauf le zoom, le choix d'un
-point sur la figure et la correction des colonnes.
+L'application locale offre les diagrammes et les réglages du site, sauf le zoom et le choix d'un
+point sur la figure. Une colonne mal reconnue se corrige dans « Reconnaissance et correction des
+colonnes » : ce qu'elle contient et son unité, et les figures suivent.
 Upload d'un tableur → reconnaissance des colonnes → aperçu des diagrammes
 disponibles, par catégorie (Classification des roches, Évolution du magma, Datation,
 Contexte tectonique, Environnement, Statistiques…). Contrôles de mise en forme dans la barre latérale (titre, police,

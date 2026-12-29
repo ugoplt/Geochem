@@ -237,3 +237,130 @@ def test_axes_are_typed(app):
     assert not app.exception and not app.warning
     next(t for t in app.text_input if t.label == "Axe Y").set_value("La/Zz").run()
     assert not app.exception and "Zz" in " ".join(str(m.value) for m in (*app.warning, *app.info, *app.markdown, *app.caption))
+
+
+# ── Correction des colonnes ──
+
+newer = pytest.mark.skipif(not hasattr(AppTest, "file_uploader"), reason="needs a newer streamlit")
+SPANISH = "Sample,Zircono,SiO2,MgO,Sodio,Potasio\nA,90,50,5,2,1\nB,80,60,3,3,2\nC,70,70,2,4,3\n"
+
+
+def opened(text, name="labo.csv"):
+    app = AppTest.from_file("../app.py", default_timeout=120).run()
+    app.file_uploader[0].upload(name, text.encode(), "text/csv").run()
+    assert not app.exception
+    return app
+
+
+def correct(app, changes):
+    """{en-tête: {"Lue comme": nom, "Changer l'unité": unité}}, comme si on modifiait les cases du tableau."""
+    [editor] = [d for d in app.dataframe if "Lue comme" in d.value]
+    headers = list(editor.value["Colonne du fichier"])
+    app.session_state[editor.key] = {"edited_rows": {headers.index(raw): cells for raw, cells in changes.items()},
+                                     "added_rows": [], "deleted_rows": []}
+    return app.run()
+
+
+def figures(app, category):
+    app.radio[0].set_value(category).run()
+    assert not app.exception
+    return {h.value for h in app.subheader}
+
+
+@newer
+def test_a_corrected_column_reaches_the_figures():
+    app = opened(SPANISH)
+    assert "TAS" not in figures(app, "Classification des roches")
+    correct(app, {"Sodio": {"Lue comme": "Na2O"}, "Potasio": {"Lue comme": "K2O"}})
+    assert "TAS" in figures(app, "Classification des roches")
+    assert any("5/6 colonnes reconnues" in c.value for c in app.caption)
+
+
+@newer
+def test_a_corrected_unit_reaches_the_figures(monkeypatch):
+    app = opened("Sample,SiO2,MgO,Sr (ppm)\nA,50,5,1000\nB,60,3,2000\nC,70,2,3000\n")
+    seen = []
+    clean = geochem.quality.clean
+    monkeypatch.setattr(geochem.quality, "clean", lambda df, **kw: seen.append(df["Sr"].tolist()) or clean(df, **kw))
+    widget(app, "checkbox", "Activer le filtrage des valeurs bizarres").check().run()
+    correct(app, {"Sr (ppm)": {"Changer l'unité": "ppb"}})
+    assert not app.exception and seen[0] == [1000, 2000, 3000] and seen[-1] == [1, 2, 3]
+
+
+def test_a_column_left_out_and_the_automatic_reading_back():
+    app = AppTest.from_file("../app.py", default_timeout=120).run()
+    correct(app, {"K2O": {"Lue comme": "Pas lue"}})
+    assert "TAS" not in figures(app, "Classification des roches")
+    app.button(key="automatic_reading").click().run()
+    assert "TAS" in figures(app, "Classification des roches")
+    assert not [b for b in app.button if b.key == "automatic_reading"]
+
+
+def test_the_corrections_of_a_table_stay_on_it():
+    app = AppTest.from_file("../app.py", default_timeout=120).run()
+    correct(app, {"K2O": {"Lue comme": "Pas lue"}})
+    app.selectbox(key="example").set_value("Grand Canyon").run()
+    assert "TAS" in figures(app, "Classification des roches")
+
+
+def test_a_correction_that_an_example_cannot_take_is_refused():
+    app = AppTest.from_file("../app.py", default_timeout=120).run()
+    app.selectbox(key="example").set_value("Zircons d'Alaska (USGS)").run()
+    before = figures(app, "Fertilité et gisements")
+    correct(app, {"Excluded_median": {"Lue comme": "Zr"}})
+    assert any("Excluded_median" in e.value for e in app.error)
+    assert figures(app, "Fertilité et gisements") == before
+
+
+def test_every_column_can_be_left_out():
+    app = AppTest.from_file("../app.py", default_timeout=120).run()
+    [editor] = [d for d in app.dataframe if "Lue comme" in d.value]
+    correct(app, {raw: {"Lue comme": "Pas lue"} for raw in editor.value["Colonne du fichier"]})
+    assert not app.exception and app.button(key="automatic_reading")
+
+
+@newer
+def test_a_correction_without_effect_is_said():
+    app = correct(opened(SPANISH), {"Sample": {"Changer l'unité": "ppm"}, "Sodio": {"Lue comme": "Na2O"}})
+    [said] = [c.value for c in app.caption if "Sans effet" in c.value]
+    assert "Sample" in said and "Sodio" not in said
+
+
+@newer
+def test_one_unit_for_all_the_columns_that_have_none():
+    text = "Sample,As [75],Cd [111],Pb [208]\nsoil 1,2.5,0.3,14\nsoil 2,3.5,0.4,16\nsoil 3,1.5,0.2,12\n"
+    app = opened(text)
+    assert "ACP (biplot)" not in figures(app, "Statistiques")
+    unit = lambda: next(s for s in app.selectbox if s.label == "Unité des 3 colonnes qui n'en ont pas")
+    unit().set_value("ppb").run()
+    assert "ACP (biplot)" in figures(app, "Statistiques")
+    assert any("lue comme As, en ppb" in s.value for s in app.success)
+    # une ligne modifiée passe avant
+    correct(app, {"As [75]": {"Lue comme": "As", "Changer l'unité": "ppm"}})
+    assert any("lue comme As, en ppm" in s.value and "lue comme Pb, en ppb" in s.value for s in app.success)
+
+
+@newer
+def test_the_unit_shown_can_be_chosen_for_another_name():
+    app = opened("Sample,Ba,MgO\nA,500000,5\nB,600000,3\nC,700000,2\n")
+    correct(app, {"Ba": {"Lue comme": "SiO2"}})
+    assert any("lue comme SiO2, en wt%" in s.value for s in app.success)
+    correct(app, {"Ba": {"Lue comme": "SiO2", "Changer l'unité": "ppm"}})
+    assert any("lue comme SiO2, en ppm" in s.value for s in app.success)
+
+
+@newer
+def test_the_table_says_what_is_read_before_any_change():
+    app = opened("Sample,Zircono,SiO2\nA,90,50\nB,80,60\nC,70,70\n")
+    [shown] = [d.value for d in app.dataframe if "Lue comme" in d.value]
+    assert shown["Lue comme"].tolist() == ["Sample", "Pas lue", "SiO2"]
+    assert shown["Unité lue"].tolist() == ["", "", "wt%"]
+    # l'unité déjà lue reste un vrai choix : une case ne change que si sa valeur change
+    assert set(shown["Changer l'unité"]) == {"Automatique"}
+
+
+@newer
+def test_a_unit_is_enough_for_an_element_that_had_none():
+    app = opened("Sample,As [75],Cd [111],Pb [208]\nsoil 1,2.5,0.3,14\nsoil 2,3.5,0.4,16\nsoil 3,1.5,0.2,12\n")
+    correct(app, {"As [75]": {"Changer l'unité": "ppb"}})
+    assert any(s.value == "« As [75] » : lue comme As, en ppb" for s in app.success)

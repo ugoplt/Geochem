@@ -22,7 +22,7 @@ import streamlit as st
 import geochem
 from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FAMILIES, FILL_LABELS, MAX_GROUPS, MAX_NAMES,
-    OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns,
+    OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns, name_choices,
 )
 from geochem.diagrams import (
     age_spectrum, weighted_mean_age, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, session_drift, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
@@ -44,6 +44,7 @@ from geochem.recognizer import DATED, TITLES, UPB_RATIOS
 from geochem.together import FILE, SHEET
 from geochem.reference_materials import MATERIALS, materials_of
 from geochem.style import PALETTES, palette_colors
+from geochem.units import UNITS
 from examples import zircon_alaska
 
 LOG_COLUMNS = {"eon": "Éonothème", "era": "Érathème", "period": "Système", "epoch": "Série", "age": "Étage", "layers": "Colonnes de gauche",
@@ -203,8 +204,58 @@ def _load_example(name: str):
 
 
 # ── 2. Recognition ──────────────────────────────────────────────────────────────
+FROM_FILE, EXAMPLE_VALUES, READ_AS, UNIT_READ, UNIT = "Colonne du fichier", "Exemples", "Lue comme", "Unité lue", "Changer l'unité"
+NOT_READ, AUTOMATIC = "Pas lue", "Automatique"
+NAMES = {NOT_READ: NOT_READ} | {code: label for _, names in name_choices() for label, code in names}
+
+
+def table_of(data) -> pd.DataFrame:
+    """The table to plot, from the recognized columns."""
+    if example == "Zircons d'Alaska (USGS)":
+        return zircon_alaska.load_zircons(data)
+    return data.canonical_df(keep=data.unknown)      # kept as labels, to color by them
+
+
+def reading_of(data) -> dict:
+    return {c.raw_name: (c.canonical, c.unit) for c in data.columns}
+
+
+def corrections(data, table: str) -> dict:
+    """The table of the columns, to correct by hand: {header: (name, unit)} of those read otherwise, for read_as()."""
+    # another key is another editor, without the changes made in the first
+    key = f"{table}_{st.session_state.get('reading_turn', 0)}"
+    shown = [c for c in data.columns if c.raw_name != data.origin_column]
+    st.caption("Une colonne est mal lue ? Choisis dans le tableau ce qu'elle contient, et son unité. Ton fichier ne change pas.")
+    edited = st.data_editor(
+        pd.DataFrame({FROM_FILE: [str(c.raw_name) for c in shown],
+                      EXAMPLE_VALUES: [" ; ".join(map(str, data.df[c.raw_name].dropna().head(3))) for c in shown],
+                      READ_AS: [c.canonical or NOT_READ for c in shown],
+                      UNIT_READ: [c.unit for c in shown],
+                      UNIT: AUTOMATIC}),
+        key=f"reading_{key}", hide_index=True, disabled=[FROM_FILE, EXAMPLE_VALUES, UNIT_READ],
+        column_config={READ_AS: st.column_config.SelectboxColumn(options=list(NAMES), format_func=NAMES.get, required=True),
+                       UNIT: st.column_config.SelectboxColumn(options=[AUTOMATIC, *UNITS], required=True)})
+    wanted, bare = {}, data.without_unit
+    if len(bare) > 1:
+        unit = st.selectbox(f"Unité des {len(bare)} colonnes qui n'en ont pas", [None, *UNITS], key=f"missing_unit_{key}",
+                            format_func=lambda u: u or "Laisser comme elles sont lues", help=", ".join(map(str, bare)))
+        if unit:
+            wanted = {raw: (element, unit) for raw, element in bare.items()}
+    for column, name, unit in zip(shown, edited[READ_AS], edited[UNIT]):
+        name, unit = None if name == NOT_READ else name, None if unit == AUTOMATIC else unit
+        if (name, unit) != (column.canonical, None):
+            # an element left out for want of a unit only needs that
+            wanted[column.raw_name] = (name or unit and bare.get(column.raw_name), unit)
+    return wanted
+
+
+def next_turn():
+    st.session_state["reading_turn"] = st.session_state.get("reading_turn", 0) + 1
+
+
 if uploaded is None:
     dataset, df = _load_example(example)
+    opened = example
 else:
     try:
         dataset = _load_dataset(uploaded.getvalue(), uploaded.name)
@@ -217,24 +268,38 @@ else:
                                      format_func=lambda s: f"{len(dataset.together)} ensemble" if s == "*" else s)
         if sheet != dataset.sheet:
             dataset = _load_dataset(uploaded.getvalue(), uploaded.name, sheet)
-    df = dataset.canonical_df(keep=dataset.unknown)   # kept as labels, to color by them
+    df = table_of(dataset)
+    opened = f"{uploaded.file_id}_{dataset.sheet}"
 
-if dataset.notes:
-    st.info("**À la lecture du fichier**\n\n" + "\n".join(f"- {note}" for note in dataset.notes))
-
-with st.expander("🔍 Reconnaissance des colonnes", expanded=False):
-    rec_table = pd.DataFrame([
-        {"Colonne d'origine": c.raw_name,
-         "Reconnu comme": c.canonical or "—",
-         "Groupe": c.group,
-         "Unité": c.unit}
-        for c in dataset.columns
-    ])
-    st.dataframe(rec_table, hide_index=True)
+notes = st.container()                   # above the columns, whose correction changes them
+with st.expander("🔍 Reconnaissance et correction des colonnes", expanded=False):
+    wanted = corrections(dataset, opened)
+    if wanted:
+        try:
+            corrected = dataset.read_as(wanted)
+            df = table_of(corrected)
+        except KeyError as e:
+            st.error(f"Correction refusée : cet exemple a besoin de sa colonne {e}.")
+        except ValueError as e:
+            st.error(f"Correction refusée : {e}.")
+        else:
+            before, after = reading_of(dataset), reading_of(corrected)
+            idle = [raw for raw, (name, _) in wanted.items() if after[raw] == before[raw] or name and raw not in corrected.used]
+            read = [f"« {raw} » : " + (f"lue comme {name}" + f", en {unit}" * bool(unit and unit != "ratio") if name else "pas lue")
+                    for raw, (name, unit) in after.items() if raw in wanted and raw not in idle]
+            if read:
+                st.success("  \n".join(read))
+            if idle:
+                st.caption(f"Sans effet : {', '.join(map(str, idle))}. Une unité ne sert qu'à une concentration, "
+                           "et une seule colonne est utilisée pour chaque nom.")
+            dataset = corrected
+        st.button("Reprendre la lecture automatique", key="automatic_reading", on_click=next_turn)
     n_ok = sum(1 for c in dataset.columns if c.canonical)
     st.caption(f"{n_ok}/{len(dataset.columns)} colonnes reconnues.")
     if dataset.unknown:
         st.warning("Non reconnues : " + ", ".join(dataset.unknown))
+if dataset.notes:
+    notes.info("**À la lecture du fichier**\n\n" + "\n".join(f"- {note}" for note in dataset.notes))
 
 
 # ── Group column selector ───────────────────────────────────────────────────────

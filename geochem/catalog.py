@@ -6,6 +6,7 @@ import unicodedata
 
 import pandas as pd
 
+from .aliases import ALIASES
 from .diagrams import (
     harker, tas, afm, k2o_sio2, anorthite_alkali, shand,
     ree_pattern, ree_normalized, la_yb_yb, eu_anomaly,
@@ -22,6 +23,7 @@ from .diagrams import (
     a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
+from .recognizer import ISOTOPES, MAJOR_OXIDES, METADATA, REE, TRACES
 
 # By what each figure is for, not by what it is drawn with. The order is that of the list.
 # name: (function, family, arguments)
@@ -216,3 +218,14 @@ def file_name(name) -> str:
     """Plain ASCII: with a "₂" in it, the browser saves the file as "download"."""
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     return re.sub(r"\W+", "_", ascii_name).strip("_")
+
+
+def name_choices() -> list:
+    """[[family, [[label, canonical name], …]], …] : what a column can be read as."""
+    labels = {"Sample": "Nom de l'échantillon", "Rock_type": "Lithologie", "Age": "Âge (Ma)", "LOI": "Perte au feu",
+              "pH": "pH", "HCO3": "Bicarbonate (HCO₃⁻)", "CO3": "Carbonate (CO₃²⁻)", "SO4": "Sulfate (SO₄²⁻)", "NO3": "Nitrate (NO₃⁻)", "NO2": "Nitrite (NO₂⁻)", "NH4": "Ammonium (NH₄⁺)", "EC": "Conductivité", "TDS": "Solides dissous (TDS)", "Depth": "Profondeur", "Height": "Côte (hauteur dans la coupe)",
+              "FeOT": "FeO total", "Fe2O3T": "Fe2O3 total", "eNd": "εNd", "eSr": "εSr", "eHf": "εHf"}
+    families = {"Échantillon": METADATA, "Majeurs": MAJOR_OXIDES, "Terres rares": REE, "Traces": TRACES,
+                "Rapports isotopiques": ISOTOPES}
+    return [[family, [[labels.get(name, name), name] for name in (ALIASES if family != "Traces" else sorted(names))
+                      if name in names]] for family, names in families.items()]
