@@ -116,3 +116,44 @@ def test_an_icp_oes_with_a_row_for_each_line(tmp_path):
     df = read(tmp_path, "Sample ID,Sample Units,Analyte Name,Reported Conc (Samp),Repl No1,Conc (Samp)1,Repl No2,Conc (Samp)2\n" + rows)
     assert [c.canonical for c in df.columns] == ["Sample", "Al", "Fe", "Sr"] or {"Sr"} <= set(df.canonical_df())
     assert len(df.df) == 2 and df.canonical_df()["Sr"].tolist() == [.4, .3]
+
+
+def jeol(*analyses):
+    """The report of a JEOL microprobe: three tables for each analysis. (comment, {element: (S.D. %, D.L. ppm, element %, oxide %)})"""
+    text = "\nIntensity & Mass%      Group : Olivine         Sample : Fr         Page 1 \n\n\n"
+    for i, (comment, elements) in enumerate(analyses, 1):
+        text += (f"Unknown Specimen No. {i} \n Group        : Olivine         Sample  : Fr       \n UNK No.      :    {i}            Comment : {comment}      \n"
+                 f" Stage        :    X=   17.1570  Y=   25.6005  Z=   11.6455 \n Dated on Mar  2 02:12 2017 \n WDS only       No. of accumulation : 1 \n\n"
+                 "Curr.(A) : 9.833E-08 \nElement Peak(mm) Net(cps)   Bg-   Bg+  S.D.(%)   D.L.(ppm)  \n")
+        text += "".join(f" {n} {e:<4}107.540  65873.2  299.4  243.4 {v[0]:8} {'?' if v[0] > 15 else ' '} {v[1]:6} \n" for n, (e, v) in enumerate(elements.items(), 1))
+        text += "\n\nElement  f(chi)    If/Ip     abs-el    1/s-el      r-el      c/k-el    c/k-std\n"
+        text += "".join(f" {e:<7} 0.6099    0.0036    0.6991    0.9841     1.0040     1.4425     1.0040\n" for e in elements)
+        text += "\nElement  El. mass% Ox mass% Norm El%  Norm ox%  At prop  c/k-std   k-value   k-(std) \n"
+        text += "".join(f" {e:<7} {v[2]:<9} {v[3]:<9} 30.10     49.91    10.975   1.0040   0.29893   1.00345  ?\n" for e, v in elements.items())
+        text += " O       43.21       -       43.32       -      24.000      -         -        \n" + " " + "-" * 70 + "\nTotal:   99.75     99.75    100.00    100.00    18.120\n\n"
+    return text
+
+
+def test_the_full_report_of_a_jeol_microprobe(tmp_path):
+    text = jeol(("ol core", {"Mg": (.09, 39, 30.02, 49.78), "Fe": (.61, 99, 7.43, 9.56), "Si": (.14, 59, 18.57, 39.72), "Cr": (17.4, 480, .0213, .0311), "Cl": (3.0, 30, .0237, .0237)}),
+                ("ol rim", {"Mg": (.09, 39, 29.02, 48.12), "Fe": (.61, 99, 8.43, 10.85), "Si": (.14, 59, 18.50, 39.58), "Cr": (2.0, 48, .0684, .1), "Cl": (3.0, 30, .02, .02)}))
+    ds = read(tmp_path, text, "all.txt")
+    df = ds.canonical_df()
+    assert list(df["Sample"]) == ["ol core", "ol rim"]
+    assert df["MgO"].tolist() == [49.78, 48.12] and df["SiO2"].tolist() == [39.72, 39.58] and df["Total"].tolist() == [99.75, 99.75]
+    assert df["FeO"].tolist() == [9.56, 10.85]                                     # not Fe2O3: 9.56 / 7.43
+    assert df["Cr2O3"].tolist() == pytest.approx([480 / 1e4 * 1.4615 / 2, .1], rel=1e-3)      # half the detection limit
+    assert df["Cl"].tolist() == [237, 200]
+    assert ds.errors()["MgO"].tolist() == pytest.approx([49.78 * .0009, 48.12 * .0009], rel=1e-2)
+    assert any("rapport complet" in note for note in ds.notes)
+
+
+def test_the_full_report_when_iron_is_given_as_fe2o3(tmp_path):
+    ds = read(tmp_path, jeol(*[(f"m{i}", {"Fe": (.61, 99, 60., 85.78), "Ti": (.14, 59, 6., 10.01)}) for i in range(3)]), "all.txt")
+    assert "Fe2O3 (wt%)" in ds.df and "TiO2 (wt%)" in ds.df
+
+
+def test_the_full_report_of_sulfides_has_no_oxides(tmp_path):
+    ds = read(tmp_path, jeol(*[(f"py{i}", {"Fe": (.61, 99, 46.5, "-"), "S": (.14, 59, 53.3, "-"), "As": (4, 59, .3, "-")}) for i in range(3)]), "all.txt")
+    assert {"Fe (wt%)", "S (wt%)", "As (wt%)"} <= set(ds.df) and "Fe2O3 (wt%)" not in ds.df
+    assert ds.df["O (wt%)"].tolist() == [43.21] * 3

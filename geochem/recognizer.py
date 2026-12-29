@@ -703,6 +703,8 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
 
     text = text.replace("\r\n", "\n").replace("\r", "\n")          # an old Mac ends its lines with \r alone
     text = re.sub(r"\A\s*\"?sep\s*=[^\n]{1,6}\n", "\n", text)        # "sep=;", for Excel; the lines keep their numbers
+    if (report := instruments.jeol_report(text)) is not None:
+        return report
     instruments.refuse_text(text)
     if (concentrations := instruments.glitter(text)) is not None:
         return concentrations
@@ -1039,6 +1041,8 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     df, notes = instruments.counts(df, above)
     table, upright = df, _maybe_transpose(df)
     df = _titles_to_column(df) if upright is df else upright
+    if note := df.attrs.pop("note", None):
+        notes.append(note)
     if refused := df.attrs.pop("refused", 0):
         notes.append(f"{refused} analyse{'s' * (refused > 1)} sous un titre « Rejected », rejetée{'s' * (refused > 1)} par les auteurs : laissée{'s' * (refused > 1)} de côté")
     df = _errors_apart(_clean_frame(df))

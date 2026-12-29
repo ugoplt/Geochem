@@ -1021,8 +1021,12 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | Datation U-Pb, bases de l'USGS | en-têtes `207Pb_235U_Ratio_Unc_1sig_abs`, `Pb206U238Unc`, `RHOWetherill`, `204Pbcorr_…` | tableaux publiés par l'USGS |
 | Ablation laser, tableaux d'iolite ou de LADR | en-têtes `Fe_ppm_m57`, `57Fe`, colonnes `_LOD` | tableaux publiés qui gardent ces en-têtes |
 | Microsonde CAMECA | en-têtes `Weight% SiO2`, `W%(Si)` ou `Ox%(Si)`, noms pris dans « Comment », atomes % et limites de détection laissés de côté | en-têtes imités |
+| ICP-MS Agilent, MassHunter | élément au-dessus de plusieurs colonnes (`Conc.`, `CPS`, `RSD`), modes de gaz, étalons internes laissés de côté, blancs, étalons et analyses rejetées (`Rjct`) retirés | exports réels |
+| ICP-OES PerkinElmer, Syngistix | une ligne par raie (`Analyte Name`, `Reported Conc (Samp)`) réunie en une ligne par échantillon | un export réel |
+| Chromatographie ionique, Chromeleon | une feuille par ion, réunies avec leur colonne « Amount » | exports réels |
+| Microsonde JEOL, rapport complet | trois tableaux par analyse réunis en une ligne, avec l'erreur de comptage et la limite de détection de chaque élément | exports réels, comparés au tableau récapitulatif |
 | Microsonde JEOL | tableau récapitulatif en mass %, noms pris dans « Comment », lignes Minimum, Maximum, Average et Sigma retirées | exports réels |
-| pXRF Olympus Vanta | en-têtes en français ou en anglais | un export réel |
+| pXRF Olympus Vanta | en-têtes en français ou en anglais, première ligne `sep = ","` | exports réels |
 | pXRF Niton | colonne « Units » | un export réel |
 | pXRF Bruker | tout en % sans que le fichier le dise : reconnu à ses valeurs, et signalé | exports réels |
 | Scanner de carottes (Itrax) | position, coups en profil et en log seulement, mesures non valides retirées | exports réels |
@@ -1053,8 +1057,8 @@ cadre chacun, 12 au plus. L'outil ne calcule pas de teneurs à partir du signal 
 GLITTER. Essayé sur 13 fichiers réels, des dépôts publics [KJ.jl](https://github.com/pvermees/KJ.jl) et
 [DRUID](https://github.com/chengkaide/DRUID).
 
-Refusés, avec la marche à suivre : le rapport
-complet de la microsonde, et ses tableaux en mole %, atom %, K-ratio ou cations.
+Refusés, avec la marche à suivre : les conditions de mesure de la microsonde, et ses tableaux en mole %, atom %, K-ratio
+ou cations.
 
 Tout ce que l'outil a déduit ou retiré est écrit à la lecture. Sur la page, « Voir » permet de corriger. Quand le fichier
 ne dit pas l'unité de ses éléments (`As [75]`, `Cd`), la page la demande, et un clic la donne à toutes ces colonnes.

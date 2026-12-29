@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from . import laser
-from .aliases import ALIASES, OXIDES, oxide_fraction, recognize
+from .aliases import ALIASES, OXIDES, TRACE_OXIDES, oxide_fraction, recognize
 from .units import TO_PPM, clean_text, parse_unit, split_unit
 
 _NOT_ELEMENTS = {"Sample", "Latitude", "Longitude", "Altitude", "Rock_type", "Age", "pH", "EC", "Depth", "Height",
@@ -47,10 +47,10 @@ _MOLES_RE = re.compile(r"^\W*(?:(?:mole?|atom(?:ic)?|at)\.?\s*(?:%|percent)|k-?\
 
 
 def refuse_text(text: str) -> None:
-    """The long reports of the microprobe, one block per analysis."""
+    """The conditions of a session of the microprobe, without its analyses."""
     if text.count("Unknown Specimen No.") > 1 or re.search(r"CITZAF.{0,400}Measurement\s+Condition", text[:3000], re.S):
-        raise ValueError("c'est le rapport complet de la microsonde, un bloc par analyse. Exporte plutôt son "
-                         "tableau récapitulatif (Summary, en mass %), avec une ligne par analyse")
+        raise ValueError("ce sont les conditions de mesure de la microsonde, sans les teneurs. Ouvre plutôt son "
+                         "tableau récapitulatif (Summary, en mass %) ou son rapport complet")
 
 
 def refuse_table(df: pd.DataFrame, above: str) -> None:
@@ -69,6 +69,70 @@ def raw_signal(df: pd.DataFrame) -> pd.DataFrame | None:
 
 
 # ── Layouts ─────────────────────────────────────────────────────────────────────
+
+_SPECIMEN = "Unknown Specimen No."
+
+
+def jeol_report(text: str) -> pd.DataFrame | None:
+    """
+    The full report of a JEOL microprobe, three tables for each analysis: a row for each, with the oxides
+    (the elements when there is no oxide), "<" their detection limit, and 1σ of the counting.
+    """
+    if _SPECIMEN not in text or not re.search(r"^Element\s+El\. mass%\s+Ox mass%", text, re.M):
+        return None
+    rows, lines, ratios = [], [], {}
+    line = 1
+    for rank, block in enumerate(text.split(_SPECIMEN)):
+        first, line = line, line + block.count("\n")
+        if rank == 0:
+            continue
+        comment = re.search(r"Comment\s*:[ \t]*([^\n]*)", block)
+        place = re.search(r"Stage\s*:\s*X=\s*([-\d.]+)\s+Y=\s*([-\d.]+)", block)
+        counting, contents, total, part = {}, {}, None, None
+        for row in map(str.split, block.replace("?", " ").splitlines()):       # "?" is its mark of doubt
+            if not row:
+                continue
+            if row[0] == "Element":
+                part = "counting" if "D.L.(ppm)" in row else "contents" if row[1:3] == ["El.", "mass%"] else None
+            elif part == "counting" and len(row) >= 8 and row[0].isdigit():
+                counting[row[1]] = _to_number(row[6]), _to_number(row[7])
+            elif part == "contents" and re.fullmatch("[A-Z][a-z]?", row[0]) and len(row) > 2:
+                contents[row[0]] = _to_number(row[1]), _to_number(row[2])
+            elif row[0] == "Total:" and len(row) > 2:
+                total = _to_number(row[2]) or _to_number(row[1])
+        if not contents:
+            continue
+        for element, (content, oxide) in contents.items():
+            if content and oxide and content > ratios.get(element, (0, 0))[0]:
+                ratios[element] = content, oxide / content             # the highest, the least rounded
+        rows.append((comment[1].strip() if comment else "", place, counting, contents, total))
+        lines.append(first)
+    if not rows:
+        return None
+
+    oxides = [(element, oxide, 1 / part) for oxide, (element, part) in _OF_OXIDES.items() if not oxide.endswith("T")]
+    oxides += [(element, element + oxide[len(element):].upper(), 1 / part) for oxide, (element, part) in TRACE_OXIDES.items()]
+    names = {}
+    for element in dict.fromkeys(e for row in rows for e in row[3] if e != "O" or not ratios):
+        ratio = ratios.get(element, (0, 1))[1]
+        near = min(((abs(k / ratio - 1), oxide, k) for e, oxide, k in oxides if e == element), default=(1, "", 1))
+        names[element] = (near[1], ratio) if near[0] < .02 else (element, 1)
+    out = []
+    for comment, place, counting, contents, total in rows:
+        row = {"Comment": comment}
+        for element, (name, ratio) in names.items():
+            content, oxide = contents.get(element, (None, None))
+            value = oxide if name != element and oxide is not None else content
+            spread, limit = counting.get(element, (None, None))
+            below = limit is not None and content is not None and content * 1e4 < limit
+            row[f"{name} (wt%)"] = f"<{limit * ratio / 1e4:.4g}" if below else value
+            row[f"{name} (wt%) 1s error"] = None if below or value is None or spread is None else float(f"{value * spread / 100:.3g}")
+        out.append(row | {"Total": total} | ({"X (mm)": float(place[1]), "Y (mm)": float(place[2])} if place else {}))
+    table = pd.DataFrame(out, index=lines).dropna(axis=1, how="all")
+    table.attrs["note"] = ("Lu dans le rapport complet de la microsonde JEOL : une ligne par analyse, avec l'erreur de comptage (1σ). "
+                           "Une teneur sous la limite de détection est écrite « < limite »")
+    return table
+
 
 def glitter(text: str) -> pd.DataFrame | None:
     """The block of the concentrations, below their detection limits as "<0.30"; elements in rows."""
