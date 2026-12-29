@@ -341,7 +341,7 @@ def _rules(df) -> dict:
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
         **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y", "color_value"), lambda v: v is None or _readable(v, df)),
         "mean_reject": _flag, "signal_parts": _flag, "mean_order": _one_of("age", "table"),
-        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "water_line": _flag, "sulfur_sources": _flag, "pt_pressure": _within(0, 100), "zr_method": _one_of(*ZIRCON), "pt_sample": lambda v: v is None or v in df, "carbonate_scale": _one_of("VPDB", "VSMOW"), "carbonate_given": _one_of(None, "VPDB", "VSMOW"), "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "xy_model": _one_of(None, *MODELS), "xy_until": _within(0.01, 0.95),
+        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "water_line": _flag, "sulfur_sources": _flag, "pt_pressure": _within(0, 100), "zr_method": _one_of(*ZIRCON), "pt_sample": lambda v: v is None or v in df, "carbonate_scale": _one_of("VPDB", "VSMOW"), "carbonate_given": _one_of(None, "VPDB", "VSMOW"), "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "xy_model": _one_of(None, *MODELS), "xy_until": _within(0.01, 0.95), "xy_r": _within(0, 0.95),
         **dict.fromkeys(("xy_from", "xy_to"), lambda v: v is None or _text(v) and len(v) <= 300), "color_scale": _one_of(None, "linear", "log"), "color_map": _one_of(*SCALES), "published": _one_of(None, *PUBLISHED_KINDS),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
@@ -399,7 +399,7 @@ def default_settings(df, group=None) -> dict:
         "iso_by_group": False, "iso_x": 1.0, "iso_y": 0.003, "iso_re": 1.0, "iso_os": 1.0,
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
-        "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "xy_model": None, "xy_from": None, "xy_to": None, "xy_d": {}, "xy_until": 0.5, "color_value": None, "color_scale": None, "color_map": "viridis", "published": None,
+        "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "xy_model": None, "xy_from": None, "xy_to": None, "xy_d": {}, "xy_until": 0.5, "xy_r": 0.3, "color_value": None, "color_scale": None, "color_map": "viridis", "published": None,
         "mean_reject": True, "signal_parts": True, "mean_order": "age", "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "water_line": False, "sulfur_sources": True, "pt_pressure": 5, "zr_method": "boehnke2013", "pt_sample": None, "carbonate_scale": "VPDB", "carbonate_given": None, "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
@@ -1508,9 +1508,9 @@ class Studio(Analyses):
                 "poles": [[family, [[label, key] for key, label in found.items()]] for family, found in families]}
         try:
             (start, a), (end, b) = composition(first), composition(last)
-            model = Model(s["xy_model"], start, end if s["xy_model"] == "mix" else None, s["xy_d"], s["xy_until"], (a, b))
+            model = Model(s["xy_model"], start, end if s["xy_model"] in ("mix", "afc") else None, s["xy_d"], s["xy_until"], (a, b), s["xy_r"])
             if model.kind != "mix":
-                said["elements"] = needed_elements(df, *axes)
+                said["elements"] = needed_elements(df, *axes, kind=model.kind)
                 model.d = {e: d for e, d in s["xy_d"].items() if e in said["elements"]}
             model.places(*axes, df)
         except FormulaError as e:

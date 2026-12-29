@@ -2694,10 +2694,11 @@ function axesField() {
     modelField());
 }
 
-const MODELS = [["Aucune", null], ["Mélange de deux compositions", "mix"], ["Cristallisation fractionnée", "crystals"], ["Fusion partielle", "melt"]];
+const MODELS = [["Aucune", null], ["Mélange de deux compositions", "mix"], ["Cristallisation fractionnée", "crystals"], ["Assimilation et cristallisation (AFC)", "afc"], ["Fusion partielle", "melt"]];
 const MODEL_NOTES = {
   mix: "Les rapports isotopiques sont pondérés par la teneur de leur élément. Un repère tous les 10 % de la seconde composition.",
   crystals: "Loi de Rayleigh : C = C₀ F^(D − 1). Un repère par part cristallisée. D est le même tout au long.",
+  afc: "DePaolo (1981) : le magma fond la roche encaissante pendant qu’il cristallise. r : masse assimilée sur masse cristallisée. Un repère par part de magma perdue.",
   melt: "Fusion à l’équilibre : C = C₀ / (D + F (1 − D)). Un repère par part fondue." };
 
 /** The curve of a process next to the points. The fields follow what the axes ask for. */
@@ -2728,10 +2729,12 @@ function modelField() {
       return field(`D de ${element}`, input);
     };
     box.replaceChildren(...(kind === "mix" ? [pole("De", "xy_from", model.from), pole("À", "xy_to", model.to)]
-      : [pole("Composition de départ", "xy_from", model.from),
+      : [pole(kind === "afc" ? "Magma de départ" : "Composition de départ", "xy_from", model.from),
+        kind === "afc" && pole("Roche encaissante", "xy_to", model.to),
+        kind === "afc" && rangeField("Assimilé sur cristallisé (r)", "xy_r", [0, 0.95, 0.05], v => decimal(v)),
         el("div", { className: "pairs" }, ...model.elements.map(coefficient)),
         model.elements.length ? el("p", { className: "note" }, "D : coefficient de partage entre les minéraux et le liquide, moyenne de leurs proportions. Sous 1, l’élément reste dans le liquide.") : null,
-        range(kind === "crystals" ? "Cristallisé jusqu’à" : "Fondu jusqu’à", settings.xy_until, [0.05, 0.95, 0.05],
+        range(kind === "crystals" ? "Cristallisé jusqu’à" : kind === "afc" ? "Magma perdu jusqu’à" : "Fondu jusqu’à", settings.xy_until, [0.05, 0.95, 0.05],
           v => change({ xy_until: v }, 250), v => `${Math.round(100 * v)} %`)].filter(Boolean)));
   };
   sync.push(show);

@@ -1215,7 +1215,7 @@ df = from_table(found.table).canonical_df()     # pour toutes les autres figures
 Contrôle : sur la séance publique de [LaserTRAM](https://github.com/jlubbersgeo/laserTRAM-DB) (USGS, domaine public), les médianes de
 BHVO-2G, ATHO-G et NIST 612 pour 13 éléments s'écartent de 5 % au plus des teneurs calculées par ce logiciel, à part Fe dans NIST 612 (8 %, 50 ppm).
 
-### Courbes de modèle : mélange, cristallisation, fusion
+### Courbes de modèle : mélange, cristallisation, assimilation, fusion
 
 Sur « Deux axes au choix », une courbe montre ce que donnerait un processus, avec un repère
 par étape :
@@ -1224,6 +1224,7 @@ par étape :
 |---|---|---|
 | Mélange de deux compositions | `C = (1 − f) Ca + f Cb` ; un rapport isotopique est pondéré par la teneur de son élément | les deux compositions |
 | Cristallisation fractionnée (Rayleigh) | `C = C0 F^(D − 1)`, F : liquide restant | la composition de départ et D de chaque élément des axes |
+| Assimilation et cristallisation ([DePaolo, 1981](https://doi.org/10.1016/0012-821X(81)90153-9)) | `C = C0 F^−z + r/(r − 1) Ca/z (1 − F^−z)`, `z = (r + D − 1)/(r − 1)`, rapports isotopiques compris | le magma, la roche encaissante, r (assimilé sur cristallisé) et D |
 | Fusion partielle à l'équilibre | `C = C0 / (D + F (1 − D))`, F : part fondue | la source et D de chaque élément |
 
 Une composition est un échantillon, la moyenne d'un groupe ou une composition publiée
@@ -1237,6 +1238,7 @@ from geochem.models import Model
 
 xy(df, x="Sr", y="87Sr/86Sr", model=Model("mix", df.iloc[0], df.iloc[7], names=("basalte", "granite")))
 xy(df, x="Rb", y="Sr", model=Model("crystals", df.iloc[0], d={"Rb": 0.1, "Sr": 1.8}, until=0.6))
+xy(df, x="Sr", y="87Sr/86Sr", model=Model("afc", df.iloc[0], df.iloc[7], d={"Sr": 1.8}, r=0.3))
 ```
 
 ### Planche : plusieurs figures sur une page

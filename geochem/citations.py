@@ -25,6 +25,7 @@ REFERENCES = {
     "liu2008": _r("Liu et al. (2008)", "Liu Y., Hu Z., Gao S., Günther D., Xu J., Gao C., Chen H. (2008). In situ analysis of major and trace elements of anhydrous minerals by LA-ICP-MS without applying an internal standard. Chemical Geology 257, 34-43.", "10.1016/j.chemgeo.2008.08.004"),
     "lebas1986": _r("Le Bas et al. (1986)", "Le Bas M.J., Le Maitre R.W., Streckeisen A., Zanettin B. (1986). A chemical classification of volcanic rocks based on the total alkali-silica diagram. Journal of Petrology 27, 745-750.", "10.1093/petrology/27.3.745"),
     "irvine1971": _r("Irvine & Baragar (1971)", "Irvine T.N., Baragar W.R.A. (1971). A guide to the chemical classification of the common volcanic rocks. Canadian Journal of Earth Sciences 8, 523-548.", "10.1139/e71-055"),
+    "depaolo1981": _r("DePaolo (1981)", "DePaolo D.J. (1981). Trace element and isotopic effects of combined wallrock assimilation and fractional crystallization. Earth and Planetary Science Letters 53, 189-202.", "10.1016/0012-821X(81)90153-9"),
     "rickwood1989": _r("Rickwood (1989)", "Rickwood P.C. (1989). Boundary lines within petrologic diagrams which use oxides of major and minor elements. Lithos 22, 247-263."),
     "peccerillo1976": _r("Peccerillo & Taylor (1976)", "Peccerillo A., Taylor S.R. (1976). Geochemistry of Eocene calc-alkaline volcanic rocks from the Kastamonu area, northern Turkey. Contributions to Mineralogy and Petrology 58, 63-81.", "10.1007/BF00384745"),
     "winchester1977": _r("Winchester & Floyd (1977)", "Winchester J.A., Floyd P.A. (1977). Geochemical discrimination of different magma series and their differentiation products using immobile elements. Chemical Geology 20, 325-343.", "10.1016/0009-2541(77)90057-2"),
@@ -240,6 +241,8 @@ def cited(name: str, settings: dict | None = None) -> list[Reference]:
     if name == "Spectre d'âges U-Pb (zircons détritiques)":
         keys = [k for k, used in (("vermeesch2012", s.get("spec_curve", "kde") == "kde"), ("botev2010", s.get("spec_curve", "kde") == "kde" and not s.get("spec_bandwidth")),
                                   ("dickinson2009", s.get("spec_youngest", "yc2s") not in (None, "mla")), ("vermeesch2021", s.get("spec_youngest") == "mla")) if used]
+    if name == "Deux axes au choix" and s.get("xy_model") == "afc":
+        keys.append("depaolo1981")
     if name == "Log stratigraphique" and str(s.get("ages", "")).strip():
         keys.append("cohen2025")
     found = [REFERENCES[key] for key in keys]

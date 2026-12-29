@@ -1962,5 +1962,14 @@
 "formules_des_mineraux": "mineral_formulas",
 "bilan_de_masse": "mass_balance",
 "Voir toutes les analyses": "See all the analyses",
-"Ne voir que celles-là": "See only those"
+"Ne voir que celles-là": "See only those",
+"Assimilation et cristallisation (AFC)": "Assimilation and crystallization (AFC)",
+"DePaolo (1981) : le magma fond la roche encaissante pendant qu'il cristallise.": "DePaolo (1981): the magma melts the wall rock while it crystallizes.",
+"r : masse assimilée sur masse cristallisée.": "r: mass assimilated over mass crystallized.",
+"Un repère par part de magma perdue.": "A mark at each share of magma lost.",
+"Magma de départ": "Starting magma",
+"Roche encaissante": "Wall rock",
+"Assimilé sur cristallisé (r)": "Assimilated over crystallized (r)",
+"Magma perdu jusqu'à": "Magma lost up to",
+": DePaolo (1981),": ": DePaolo (1981),"
 }

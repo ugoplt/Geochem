@@ -98,3 +98,43 @@ def test_the_curve_with_log_axes_and_a_fit():
     fig.canvas.draw()
     text = next(t.get_text() for t in fig.axes[0].texts if "crystallization" in t.get_text())
     assert "R²" in text and "D(Rb) = 0.1" in text
+
+
+def followed(start, wall, d, r, share, isotopes=None):
+    """The same process, step by step: a little is crystallized, r times as much wall rock is melted."""
+    mass, content, ratio, n = 1.0, start, isotopes and isotopes[0], 200_000
+    step = share / n / (1 - r)
+    for _ in range(n):
+        held = mass * content
+        added = r * step * wall
+        kept = held - d * content * step
+        if isotopes:
+            ratio = (kept * ratio + added * isotopes[1]) / (kept + added)
+        mass += (r - 1) * step
+        content = (kept + added) / mass
+    return content, ratio
+
+
+@pytest.mark.parametrize("d, r", [(0.1, 0.3), (1.8, 0.3), (1.8, 0.6), (0.7, 0.3)])          # D = 1 - r has a formula of its own
+def test_assimilation_with_crystallization_is_the_sum_of_its_steps(d, r):
+    content, ratio = followed(500, 100, d, r, 0.5, (0.703, 0.730))
+    model = Model("afc", A, B, d={"Sr": d}, r=r, until=0.9)
+    x, y = at(model, "Sr", "87Sr/86Sr", 0.5)
+    assert x == pytest.approx(content, rel=1e-4) and y == pytest.approx(ratio, abs=1e-6)
+
+
+def test_assimilation_of_nothing_is_crystallization():
+    alone, both = Model("crystals", A, d={"Rb": 0.1, "Sr": 2}), Model("afc", A, B, d={"Rb": 0.1, "Sr": 2}, r=0)
+    assert at(alone, "Rb", "Sr", 0.4) == pytest.approx(at(both, "Rb", "Sr", 0.4))
+
+
+def test_assimilation_asks_for_the_element_of_an_isotope_ratio():
+    assert needed_elements(DF, "Rb", "87Sr/86Sr", kind="afc") == ["Rb", "Sr"] and needed_elements(DF, "Rb", "87Sr/86Sr") == ["Rb"]
+    with pytest.raises(FormulaError) as e:
+        Model("afc", A, B).places("Sr", "87Sr/86Sr", DF)
+    assert e.value.kind == "coefficient" and e.value.what == "Sr"
+
+
+def test_assimilation_says_what_it_is():
+    said = Model("afc", A, B, d={"Sr": 1.8}, r=0.3, names=("Basalt", "Granite")).said()
+    assert "Assimilation" in said and "Basalt" in said and "Granite" in said and "r = 0.3" in said and "D(Sr) = 1.8" in said

@@ -2308,6 +2308,16 @@ def test_the_coefficients_that_a_model_asks_for():
     assert s["xy_d"] == {"Sr": 2} and s["xy_until"] == 0.5 and s["xy_model"] is None and s["xy_from"] is None
 
 
+def test_assimilation_with_crystallization_takes_a_wall_rock_and_a_rate():
+    mixed, s, model = model_of(xy_model="afc", xy_y="87Sr/86Sr", xy_x="Sr", xy_r=0.4)
+    assert model["elements"] == ["Sr"] and model["to"] == "sample:B2" and "coefficient" in model["why"]
+    mixed, s, model = model_of(xy_model="afc", xy_y="87Sr/86Sr", xy_x="Sr", xy_from="group:Basalt", xy_to="group:Granite", xy_d={"Sr": 1.8}, xy_r=0.4)
+    assert model["why"] is None and curve(mixed, s)[-1][1] > 0.704
+    cited = [short for short, *_ in mixed.show("Deux axes au choix", s, 60)[1]["cited"]]
+    assert "DePaolo (1981)" in cited
+    assert mixed.usable({**s, "xy_r": 1})["xy_r"] == 0.3
+
+
 def test_a_pole_that_is_no_longer_there_gives_the_first_choice():
     assert model_of(xy_from="sample:gone")[2]["from"] == "sample:B1"
 
