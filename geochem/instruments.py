@@ -169,6 +169,68 @@ def glitter(text: str) -> pd.DataFrame | None:
     return pd.DataFrame(rows, columns=names, index=range(starts[0] + 3, starts[0] + 3 + len(rows)))
 
 
+# NPOC and POC are organic, IC is inorganic
+_CARBON = {"TOC": "TOC", "TC": "TC", "IC": "TIC", "POC": "POC", "NPOC": "NPOC", "TN": "TN"}
+
+
+def carbon_analyzer(text: str) -> pd.DataFrame | None:
+    """
+    Shimadzu, TOC-L or TOC-V: "Result(TOC)", "Result(IC)"… of each vial, or a line for each injection with
+    the mean in "Result", as "NPOC:2.530mg/L". A row for each vial, without the standards nor the rinses.
+    """
+    lines = text.split("\n")
+    start = next((i for i, line in enumerate(lines[:80]) if line.startswith("Type\tAnal.\tSample Name\tSample ID\t")), None)
+    if start is None:
+        return None
+    names = [cell.strip() for cell in lines[start].split("\t")]
+    vials, aside, struck = [], 0, 0
+    before = None
+    for number, line in enumerate(lines[start + 1:], start + 2):
+        cells = [cell.strip() for cell in line.split("\t")]
+        if len(cells) < len(names) - 1:
+            continue
+        row = dict(zip(names, cells))
+        said = [row["Sample Name"], row["Sample ID"]]
+        name = " ".join(dict.fromkeys(part for part in said if part and part != "Untitled"))
+        if row["Type"] != "Unknown" or any(_CHECK_RE.fullmatch(_plain(part)) or _BLANK_RE.fullmatch(part) for part in said if part):
+            aside, before = aside + 1, None
+            continue
+        if "Inj. No." not in row:
+            unit = parse_unit(row.get("Unit", "")) or "mg/L"
+            found = {column[7:-1]: _to_number(row[column]) for column in names if column.startswith("Result(")}
+            vials.append((number, name, {f"{_CARBON.get(kind, kind)} ({unit})": v for kind, v in found.items() if v is not None}, {}))
+            continue
+        if row.get("Excluded") == "1":
+            struck += 1
+            continue
+        if before != name:
+            vials.append((number, name, {}, {}))
+            before = name
+        _, _, results, injected = vials[-1]
+        for kind, value, unit in re.findall(r"([A-Z]+):\s*(-?[\d.,]+)\s*([^\s:]*)", row.get("Result", "")):
+            results[f"{_CARBON.get(kind, kind)} ({parse_unit(unit) or 'mg/L'})"] = _to_number(value)
+        if (value := _to_number(row.get("Conc.", ""))) is not None:
+            kind = row.get("Analysis(Inj.)") or row["Anal."]
+            injected.setdefault(f"{_CARBON.get(kind, kind)} (mg/L)", []).append(value)
+    rows = [{"Sample": name, **(results or {kind: float(np.mean(v)) for kind, v in injected.items()})} for _, name, results, injected in vials]
+    if not any(len(row) > 1 for row in rows):
+        return None
+    table = pd.DataFrame(rows, index=[number for number, *_ in vials])
+    table.attrs["note"] = ("Lu dans l'export d'un analyseur de carbone Shimadzu : une ligne par flacon"
+                           + (f", {aside} ligne{'s' * (aside > 1)} de rinçage, de blanc ou d'étalonnage retirée{'s' * (aside > 1)}" if aside else "")
+                           + (f", {struck} injection{'s' * (struck > 1)} exclue{'s' * (struck > 1)} dans le logiciel" if struck else ""))
+    return table
+
+
+def refuse_plate(rows: list[list]) -> None:
+    """The wells of a plate, A to H and 1 to 12, that a spectrophotometer read."""
+    for i, row in enumerate(rows[:20]):
+        if [_to_number(cell) for cell in row[1:13]] == list(range(1, 13)) \
+                and [str(under[0]).strip() for under in rows[i + 1:i + 5]] == list("ABCD"):
+            raise ValueError("ce sont les puits d'une microplaque lue au spectrophotomètre (lignes A à H, colonnes 1 à 12), sans le nom des échantillons. "
+                             "Fais un tableau avec une ligne par échantillon et le nom de ce qui est dosé en en-tête")
+
+
 _CHROMATOGRAPHY = {"rettime", "retentiontime"}
 
 

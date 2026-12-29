@@ -163,3 +163,75 @@ def test_the_full_report_of_sulfides_has_no_oxides(tmp_path):
     ds = read(tmp_path, jeol(*[(f"py{i}", {"Fe": (.61, 99, 46.5, "-"), "S": (.14, 59, 53.3, "-"), "As": (4, 59, .3, "-")}) for i in range(3)]), "all.txt")
     assert {"Fe (wt%)", "S (wt%)", "As (wt%)"} <= set(ds.df) and "Fe2O3 (wt%)" not in ds.df
     assert ds.df["O (wt%)"].tolist() == [43.21] * 3
+
+
+def test_ages_under_a_title_with_an_empty_line_between(tmp_path):
+    rows = [["Standards"], [None, "Element content", None, "Ratios", None, None, None, "Ages (Ma)"], [],
+            ["Spot", "U (ppm)", "Th (ppm)", "207Pb/235U", "± 2SD", "206Pb/238U", "± 2SD", "206Pb/238U", "± 2SD", "207Pb/206Pb", "± 2SD"],
+            ["A - 1", 80, 30, 1.88, .1, .18, .007, 1072, 40, 1067, 68], ["A - 2", 82, 31, 1.86, .1, .181, .007, 1070, 41, 1050, 60]]
+    pd.DataFrame(rows).to_excel(tmp_path / "a.xlsx", header=False, index=False)
+    df = geochem.load(tmp_path / "a.xlsx").canonical_df()
+    assert df["206Pb/238U age"].tolist() == [1072, 1070] and df["207Pb/206Pb age"].tolist() == [1067, 1050]
+    assert df["206Pb/238U"].tolist() == [.18, .181]
+
+
+# Shimadzu TOC-L and TOC-V, the short table: a column for each kind of carbon, another line for each vial
+SHIMADZU = ("[Header]\t\nSystem\tTOC ASI\t\nUser\tX\t\n\n[System]\t\nInstrument Options\tTOC/ASI/IC Unit/\t\n\n[Data]\t\n"
+            "Type\tAnal.\tSample Name\tSample ID\tResult(TOC)\tResult(TC)\tResult(IC)\tResult(POC)\tResult(NPOC)\tResult(TN)\tUnit\tVial\tDate / Time\t\n"
+            "Unknown\tTOC\tRinse\tRinse\t8.3\t0.14\t-8.1\t\t\t\tmg/L\t0\t10/22/2021 11:07:23 AM\t\n"
+            "Standard\tIC\tIC-Lab Chem\tcal\t\t\t100.0\t\t\t\tmg/L\t1, 1, 2\t10/22/2021 12:09:07 PM\t\n"
+            "Unknown\tTOC\tRiver\tP1\t2.5\t12.5\t10.0\t\t\t0.4\tmg/L\t3\t10/22/2021 1:57:36 PM\t\n"
+            "Unknown\tTOC\tRiver\tP2\t3.5\t14.5\t11.0\t\t\t0.6\tmg/L\t4\t10/22/2021 2:11:31 PM\t\n")
+
+# the detailed one: a line for each injection, some of them excluded, the mean written in "Result"
+INJECTIONS = ("[Header]\t\nSystem\tTOC-VCPH\t\n\n[Data]\t\n"
+              "Type\tAnal.\tSample Name\tSample ID\tOrigin\tCal. Curve\tManual Dilution\tNotes\tDate / Time\tSpl. No.\tInj. No.\tAnalysis(Inj.)\tArea\tConc.\tResult\tExcluded\tInj. Vol.\t\n"
+              "Standard\tNPOC\tstandard\t50 mg/L\tC:\\a.cal\t\t1.00\t\t3/2/2022 1:53:54 PM\t1\t1\tNPOC\t183.2\t50.00\t \t0\t50\t\n"
+              "Unknown\tNPOC\t1\tupper\tC:\\a.cal\tC:\\b.cal\t1.00\t\t3/2/2022 2:12:42 PM\t1\t1\tNPOC\t9.8\t2.525\tNPOC:2.530mg/L\t0\t50\t\n"
+              "Unknown\tNPOC\t1\tupper\tC:\\a.cal\tC:\\b.cal\t1.00\t\t3/2/2022 2:14:43 PM\t1\t2\tNPOC\t9.9\t2.535\tNPOC:2.530mg/L\t0\t50\t\n"
+              "Unknown\tNPOC\t1\tupper\tC:\\a.cal\tC:\\b.cal\t1.00\t\t3/2/2022 2:16:43 PM\t1\t3\tNPOC\t99\t25.35\tNPOC:2.530mg/L\t1\t50\t\n"
+              "Unknown\tNPOC\t1\tmid\tC:\\a.cal\tC:\\b.cal\t1.00\t\t3/2/2022 2:22:45 PM\t1\t1\tNPOC\t8.5\t2.177\tNPOC:2.184mg/L\t0\t50\t\n"
+              "Unknown\tNPOC\t1\tmid\tC:\\a.cal\tC:\\b.cal\t1.00\t\t3/2/2022 2:24:47 PM\t1\t2\tNPOC\t8.5\t2.191\tNPOC:2.184mg/L\t0\t50\t\n")
+
+
+def test_the_table_of_a_carbon_analyzer(tmp_path):
+    ds = read(tmp_path, SHIMADZU, "toc.txt")
+    assert list(ds.df["Sample"]) == ["River P1", "River P2"]
+    assert ds.df["TOC (mg/L)"].tolist() == [2.5, 3.5] and ds.df["TN (mg/L)"].tolist() == [.4, .6] and ds.df["TIC (mg/L)"].tolist() == [10, 11]
+    assert not any("POC" in str(c) for c in ds.df.columns)                         # nothing was measured there
+    assert any("Shimadzu" in note for note in ds.notes)
+
+
+def test_the_injections_of_a_carbon_analyzer_make_one_line(tmp_path):
+    ds = read(tmp_path, INJECTIONS, "npoc.txt")
+    assert list(ds.df["Sample"]) == ["1 upper", "1 mid"]
+    assert ds.df["NPOC (mg/L)"].tolist() == pytest.approx([2.530, 2.184])
+    assert any("1 injection" in note for note in ds.notes)
+
+
+def test_qtegra_with_the_isotope_above_the_column_of_values(tmp_path):
+    rows = [["LabBook", None, None, "Sample List", None, "88Sr", "137Ba"],
+            ["Filename", "Instrument", "Evaluation", "Run", "Label", "Value（ppb）", "Value（ppb）"],
+            ["a.imexp", "iCAP RQ", "eQuant", 1, "200-1", 16138.6, 20], ["a.imexp", "iCAP RQ", "eQuant", 1, "200-4", 18718.3, 30]]
+    for width in (6, 7):
+        pd.DataFrame([row[:width] for row in rows]).to_excel(tmp_path / "q.xlsx", header=False, index=False)
+        df = geochem.load(tmp_path / "q.xlsx").canonical_df()
+        assert df["Sr"].tolist() == pytest.approx([16.1386, 18.7183]) and list(df["Sample"]) == ["200-1", "200-4"]
+        assert ("Ba" in df) == (width == 7)
+
+
+def test_the_samples_come_before_the_calibration(tmp_path):
+    with pd.ExcelWriter(tmp_path / "b.xlsx") as book:
+        pd.DataFrame({"Sample": ["s1", "s2"], "Mn (ppb)": [1, 2], "As (ppb)": [3, 4], "Al (ppb)": [3, 4], "Fe (ppb)": [3, 4]}).to_excel(book, sheet_name="Calibration Std", index=False)
+        pd.DataFrame({"Sample": ["w1", "w2"], "Mn (ppb)": [10, 20], "As (ppb)": [30, 40]}).to_excel(book, sheet_name="Data", index=False)
+    ds = geochem.load(tmp_path / "b.xlsx")
+    assert ds.sheet == "Data" and "Calibration Std" in ds.sheets
+
+
+def test_the_plate_of_a_spectrophotometer_is_refused(tmp_path):
+    plate = [["254", *range(1, 13)], *([letter, *(k / 10 for k in range(12))] for letter in "ABCDEFGH")]
+    with pd.ExcelWriter(tmp_path / "p.xlsx") as book:
+        for name in ("254", "275"):
+            pd.DataFrame(plate).to_excel(book, sheet_name=name, header=False, index=False)
+    with pytest.raises(ValueError, match="microplaque"):
+        geochem.load(tmp_path / "p.xlsx")
