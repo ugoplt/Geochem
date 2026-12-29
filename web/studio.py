@@ -35,7 +35,7 @@ from geochem import uncertainty
 from geochem.aliases import ALIASES
 from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FILL_LABELS, MAX_GROUPS, MAX_NAMES, OUTLINES, PALETTE_LABELS,
-    RENAMED, SHAPE_LABELS, file_name, group_columns,
+    RENAMED, SHAPE_LABELS, file_name, group_columns, name_choices,
 )
 from geochem.citations import TOOL, cited, written
 from geochem.customize import PlotConfig, all_offsets, customize
@@ -71,7 +71,7 @@ from geochem.places import coordinates
 from geochem.isochron import SYSTEMS, isochron_data, usable_points
 from geochem.markers import symbol_chart
 from geochem.recognizer import (
-    COMPANIONS, DATED, ERROR, ISOTOPES, LEVELS, MAJOR_OXIDES, METADATA, PB6U8, PB7PB6, PB7U5, REE, TITLES, TRACES, U8PB6, UPB_RATIOS,
+    COMPANIONS, DATED, ERROR, LEVELS, PB6U8, PB7PB6, PB7U5, TITLES, U8PB6, UPB_RATIOS,
     _canonical_unit, _coerce_numeric,
 )
 from geochem.reference_materials import MATERIALS, accuracy_table, materials_of
@@ -1882,17 +1882,6 @@ def rocks() -> bytes:
     return out.getvalue()
 
 
-def _name_choices() -> list:
-    """[[family, [[label, canonical name], …]], …] : what a column can be read as."""
-    labels = {"Sample": "Nom de l'échantillon", "Rock_type": "Lithologie", "Age": "Âge (Ma)", "LOI": "Perte au feu",
-              "pH": "pH", "HCO3": "Bicarbonate (HCO₃⁻)", "CO3": "Carbonate (CO₃²⁻)", "SO4": "Sulfate (SO₄²⁻)", "NO3": "Nitrate (NO₃⁻)", "NO2": "Nitrite (NO₂⁻)", "NH4": "Ammonium (NH₄⁺)", "EC": "Conductivité", "TDS": "Solides dissous (TDS)", "Depth": "Profondeur", "Height": "Côte (hauteur dans la coupe)",
-              "FeOT": "FeO total", "Fe2O3T": "Fe2O3 total", "eNd": "εNd", "eSr": "εSr", "eHf": "εHf"}
-    families = {"Échantillon": METADATA, "Majeurs": MAJOR_OXIDES, "Terres rares": REE, "Traces": TRACES,
-                "Rapports isotopiques": ISOTOPES}
-    return [[family, [[labels.get(name, name), name] for name in (ALIASES if family != "Traces" else sorted(names))
-                      if name in names]] for family, names in families.items()]
-
-
 def _standard_choices(usable) -> list:
     """[family, [[key, label, where it comes from], …]], …"""
     families = {}
@@ -1907,7 +1896,7 @@ OPTIONS = {
     "standards": {"norm_ree": _standard_choices(REE_STANDARDS), "norm_spider": _standard_choices(SPIDER_STANDARDS)},
     "guidelines": [[key, g.label, g.source] for key, g in GUIDELINES.items()],
     "backgrounds": [[key, b.label, b.source] for key, b in BACKGROUNDS.items()],
-    "names": _name_choices(), "units": list(UNITS), "renamed": RENAMED,
+    "names": name_choices(), "units": list(UNITS), "renamed": RENAMED,
     "palettes": [[label, name, [matplotlib.colors.to_hex(c) for c in palette_colors(name, 6)]]
                  for name, label in PALETTE_LABELS.items()],
     "scales": [[label, name, [matplotlib.colors.to_hex(matplotlib.colormaps[name](i / 11)) for i in range(12)]] for name, label in zip(SCALES, SCALE_LABELS)],
