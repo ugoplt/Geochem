@@ -668,8 +668,8 @@ Calibri, est fournie avec l'outil (licence [SIL OFL](geochem/fonts/OFL.txt)).
 
 ### Matériaux de référence
 
-Les analyses de verres et de minéraux de référence sont reconnues à leur nom dans ton
-tableau (`NIST612_5`, `BHVO-2G`, `DUR_286`, `GJ-1`…). « Matériaux de référence » trace
+Les analyses de verres, de minéraux et de poudres de référence sont reconnues à leur nom dans ton
+tableau (`NIST612_5`, `BHVO-2G`, `AGV-2`, `DUR_286`, `GJ-1`…). « Matériaux de référence » trace
 mesuré / recommandé, élément par élément, et le tableau des écarts (moyenne, dispersion,
 écart en %) se télécharge. Une case les retire des autres figures. Rien n'est retiré sans
 que tu le demandes. En Python :
@@ -683,7 +683,7 @@ rocks = df[materials_of(df).isna()]      # sans les matériaux de référence
 ```
 
 <details>
-<summary>Les 31 matériaux et leurs sources</summary>
+<summary>Les 57 matériaux et leurs sources</summary>
 
 | Matériau | Famille | Valeurs | Source |
 |---|---|---|---|
@@ -718,14 +718,47 @@ rocks = df[materials_of(df).isna()]      # sans les matériaux de référence
 | BLR-1 | Titanites | 24 | [Droubi et al. (2023)](https://doi.org/10.1111/ggr.12488) |
 | R632 | Rutiles | 11 | [Axelsson et al. (2018)](https://doi.org/10.1111/ggr.12213) |
 | KNW | Rutiles | 6 | [Meng et al. (2024)](https://doi.org/10.1039/D4JA00190G) |
+| BHVO-1 | Poudres de roches (USGS) | 34 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| BHVO-2 | Poudres de roches (USGS) | 33 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| BCR-1 | Poudres de roches (USGS) | 34 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| BCR-2 | Poudres de roches (USGS) | 39 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| BIR-1 | Poudres de roches (USGS) | 31 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) ; [USGS Bulletin 1623](https://doi.org/10.3133/b1623) ; [USGS Open-File Report 86-220](https://doi.org/10.3133/ofr86220) |
+| DNC-1 | Poudres de roches (USGS) | 37 | [USGS Bulletin 1623](https://doi.org/10.3133/b1623) ; [USGS Open-File Report 86-220](https://doi.org/10.3133/ofr86220) |
+| W-2 | Poudres de roches (USGS) | 41 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) ; [USGS Bulletin 1623](https://doi.org/10.3133/b1623) ; [USGS Open-File Report 86-220](https://doi.org/10.3133/ofr86220) |
+| AGV-1 | Poudres de roches (USGS) | 47 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| AGV-2 | Poudres de roches (USGS) | 43 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| GSP-1 | Poudres de roches (USGS) | 30 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| GSP-2 | Poudres de roches (USGS) | 37 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| G-2 | Poudres de roches (USGS) | 12 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| RGM-1 | Poudres de roches (USGS) | 6 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| SY-3 | Autres poudres de roches | 12 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| JA-2 | Autres poudres de roches | 10 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| NIST SRM 2704 | Sols et sédiments | 34 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| NIST SRM 2709 | Sols et sédiments | 26 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| NIST SRM 2710 | Sols et sédiments | 30 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| NIST SRM 2711 | Sols et sédiments | 40 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| TILL-4 | Sols et sédiments | 39 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| LKSD-3 | Sols et sédiments | 34 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| STSD-2 | Sols et sédiments | 41 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| GSD-3 | Sols et sédiments | 32 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| GSD-5 | Sols et sédiments | 31 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| GSD-6 | Sols et sédiments | 42 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| GSD-12 | Sols et sédiments | 10 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
 
 </details>
 
 Un minéral naturel varie d'un cristal à l'autre : pour les apatites et les zircons, la
 valeur est la moyenne des sources citées, et la bande grise de la figure montre l'étendue
 des analyses publiées. Ce n'est pas une valeur certifiée. Plešovice est zoné, prends ses
-écarts avec prudence. Les poudres de roches (BHVO-2, BCR-2…) ne sont pas les verres
-(BHVO-2G, BCR-2G…) et ne sont pas comparées.
+écarts avec prudence.
+
+Les poudres (BHVO-2, BCR-2, AGV-2, NIST 2710…) sont distinguées des verres faits avec elles
+(BHVO-2G, BCR-2G…). Leurs valeurs sont celles du Service géologique des États-Unis : les
+« proposed values » du rapport 02-223, complétées pour W-2, DNC-1 et BIR-1 par le Bulletin 1623
+et ses corrections. Elles datent de 1984 à 2002 : pour publier, compare au certificat
+d'aujourd'hui ou à GeoReM. Un nom court (`W-2`, `G-2`, `GSD-3`…) n'est pris pour un matériau
+que si l'analyse lui ressemble. NIST 2709a, 2710a et 2711a sont d'autres poudres, et ne sont
+pas comparées.
 
 Les valeurs des verres viennent de bibliothèques publiques (latools, lasertram, iolite) qui
 reprennent GeoReM : NIST 610, 612, 614 et 616, BCR-2G, BHVO-2G et GSD-1G y concordent,
