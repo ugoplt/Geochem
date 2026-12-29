@@ -640,8 +640,27 @@ function showPicture({ png, places: found }, name, dpi) {
   $("#picture").hidden = false;
   $("#zoom").hidden = $("#mark").hidden = false;
   $("#message").hidden = true;
+  showCited(found.cited ?? []);
   showDownloads(true);
 }
+
+/** Under the figure: the articles its fields, equations and constants come from. */
+function showCited(references) {
+  $("#cited").hidden = !references.length;
+  const all = () => {
+    const copy = el("button", { className: "plain", onclick: async () => {
+      await navigator.clipboard.writeText(references.map(([, full, where]) => `${full} ${address(where)}`.trim()).join("\n"));
+      copy.textContent = "Copié";
+    } }, "Copier la liste");
+    dialog(el("h2", {}, "À citer avec cette figure"),
+      el("ul", {}, ...references.map(([, full, where]) => el("li", {}, `${full} `, where ? el("a", { href: address(where), target: "_blank", rel: "noopener" }, where) : null))),
+      navigator.clipboard?.writeText ? copy : null);
+  };
+  $("#cited").replaceChildren("À citer : ", el("button", { className: "link", title: "Voir les références complètes", onclick: all },
+    references.map(([short]) => short).join(", ")));
+}
+
+const address = where => !where || where.includes("://") ? where : `https://doi.org/${where}`;
 
 function showMessage(text) {
   $("#message").textContent = text;
@@ -651,6 +670,7 @@ function showMessage(text) {
   stopMarking();
   places = null;
   leavePoint();
+  $("#cited").hidden = true;
   showDownloads(false);
 }
 
@@ -2197,8 +2217,9 @@ function besidesLog(node) {
 // Figures that draw no sample one by one, and among them those that no group changes
 const MAP = "Carte des échantillons", SIGNAL = "Signal du laser (temps)", PROFILE = "Profil en profondeur", WEIGHTED = "Âge moyen pondéré";
 const WITHOUT_POINTS = ["Minéraux normatifs (CIPW)", "Boîtes à moustaches", "Histogrammes", "Matrice de corrélation", "Densité de points (2D)", "Dendrogramme", SIGNAL];
-const WITHOUT_GROUPS = ["Matrice de corrélation", "Densité de points (2D)", SIGNAL];
+const WITHOUT_GROUPS = ["Matrice de corrélation", "Densité de points (2D)", SIGNAL, "Dérive de la séance"];
 const OWN_COLORS = ["Minéraux normatifs (CIPW)", "Dendrogramme"];
+const DRIFT = "Dérive de la séance";
 
 /** What only concerns the open diagram. */
 function ownField() {
@@ -2214,6 +2235,11 @@ function ownField() {
   if (current === "Terres rares, autre normalisation") return normField("norm_ree");
   if (current === "Spider, autre normalisation") return normField("norm_spider");
   if (current === "Matériaux de référence") return accuracyField();
+  if (current === DRIFT) return el("div", {}, el("p", { className: "note" },
+    "Chaque point est une analyse d’un matériau de référence, dans l’ordre du tableau. Une ligne et son pourcentage n’apparaissent que si la dérive dépasse la dispersion (95 %). Bande grise : ± 10 %."),
+    el("div", { className: "field" }, el("div", { className: "label" }, "Éléments"),
+      tags(info.drift, settings.elements, (v, on) => change({ elements: toggled(settings.elements, v, on) }, 300)),
+      el("p", {}, "Aucun choisi : choix automatique. 9 au plus.")));
   if (current === "Profil en profondeur") return profileField();
   if (current === LOG) return logField();
   if (current === "Sr-Nd") return ageField();
@@ -2787,6 +2813,7 @@ function accuracyField() {
       const [head, ...rows] = await ask("accuracy", { settings: JSON.stringify(settings) });
       const order = [1, 6, 3, 5, 4, 2];   // the difference first: a phone shows three or four columns
       dialog(el("h2", {}, "Mesuré et recommandé"),
+        info.recalibration ? el("p", {}, `Concentrations recalées sur ${info.recalibration.name}.`) : null,
         el("p", {}, "Oxydes en %, éléments en ppm. Un minéral naturel varie d’un cristal à l’autre : sa valeur est la moyenne des sources citées. ", el("button", { className: "link", onclick: () =>
           save("\ufeff" + [head, ...rows].map(r => r.join(";")).join("\n"), "materiaux_de_reference.csv") }, "Télécharger (.csv)")),
         ...[...new Set(rows.map(r => r[0]))].flatMap(name => [el("h3", {}, name),
@@ -2808,13 +2835,56 @@ async function showCalculated() {
       el("tbody", {}, ...shown.map(r => el("tr", {}, ...r.map(c => el("td", {}, c))))))));
 }
 
+/** n, mean and scatter of every value, by group: a table for the paper. */
+async function showSummary() {
+  const { rows: [head, ...rows], file } = await ask("summary", { settings: JSON.stringify(settings) });
+  const groups = [...new Set(rows.map(r => r[0]))], shown = groups.slice(0, 30);
+  if (!rows.length) return dialog(el("h2", {}, "Résumé"), el("p", {}, "Rien à résumer avec les colonnes de ce tableau."));
+  dialog(el("h2", {}, settings.group ? "Résumé par groupe" : "Résumé"),
+    el("p", {}, `${settings.group ? plural(groups.length, "groupe") + (groups.length > shown.length ? `, les ${shown.length} premiers ici` : "") : "Toutes les analyses ensemble"}${info.materials.length && !settings.hide_materials ? ", matériaux de référence compris" : ""}. `,
+      el("button", { className: "link", onclick: () => save(file, "resume_par_groupe.csv") }, "Télécharger (.csv)")),
+    ...shown.flatMap(name => [settings.group ? el("h3", {}, name) : null,
+      el("div", { className: "wide" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.slice(1).map(h => el("th", {}, h)))),
+        el("tbody", {}, ...rows.filter(r => r[0] === name).map(r => el("tr", {}, ...r.slice(1).map(c => el("td", {}, c)))))))]).filter(Boolean));
+}
+
+/** The whole table put back on the recommended values of one material. */
+function recalibrateField() {
+  const box = el("div", {});
+  const key = () => JSON.stringify([info.materials, info.recalibration, settings.recalibrate, settings.recalibrate_drift]);
+  let drawn = null;
+  const show = () => {
+    if (key() === drawn) return;
+    drawn = key();
+    if (!info.materials.length) return box.replaceChildren();
+    const done = info.recalibration, chosen = info.materials.find(m => m.key === settings.recalibrate);
+    const drift = chosen && check("Suivre la dérive", "recalibrate_drift", undefined, chosen.count < 3
+      ? "Il faut trois analyses de ce matériau." : "Une droite par ses analyses, dans l’ordre du tableau, au lieu de leur moyenne.");
+    if (drift) drift.querySelector("input").disabled = chosen.count < 3;
+    box.replaceChildren(...[
+      field("Recaler les concentrations sur", select([["Aucun matériau", null], ...info.materials.map(m => [`${m.name} (${m.count})`, m.key])],
+        settings.recalibrate, v => change({ recalibrate: v, recalibrate_drift: false })),
+        { hint: chosen ? null : "Multiplie chaque élément par valeur recommandée / valeur mesurée. À faire si ton appareil ne l’a pas déjà fait." }),
+      drift,
+      done && el("div", { className: "note" }, el("details", {}, el("summary", {}, `${plural(done.factors.length, "valeur")} recalée${done.factors.length > 1 ? "s" : ""}`),
+        el("p", {}, done.factors.map(([c, f]) => `${c} ${f}`).join(", ") || "Aucune")),
+        ...[done.scattered.length ? el("p", {}, `Pas recalés, leurs analyses de ${done.name} sont trop dispersées : ${done.scattered.join(", ")}.`) : null,
+        done.unknown.length ? el("p", {}, `Pas recalés, sans valeur recommandée : ${done.unknown.join(", ")}.`) : null,
+        el("p", {}, "Choisis un matériau proche de tes échantillons : un verre ne corrige pas bien un minéral ou une poudre.")].filter(Boolean)),
+    ].filter(Boolean));
+  };
+  show();
+  sync.push(show);
+  return box;
+}
+
 /** The analyses of glasses and minerals of known composition, among the samples. */
 function materialsField() {
   const box = check("Retirer les matériaux de référence", "hide_materials", undefined, " ");
   sync.push(() => {
     box.hidden = !info.materials.length;
     box.lastChild.textContent = info.materials.map(m => `${m.name} (${m.count})`).join(", ")
-      + ". Ils restent dans le diagramme «\u00a0Matériaux de référence\u00a0».";
+      + ". Ils restent dans les figures de qualité des mesures.";
   });
   return box;
 }
@@ -3060,7 +3130,7 @@ function titleField() {
 }
 
 // Kept out of the settings file: they belong to one table, not to a style
-const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "average", "errors_read",
+const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "recalibrate", "recalibrate_drift", "average", "errors_read",
                     "points", "zones", "named", "names_col", "density_x", "density_y", "color_value", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "iso_re", "iso_os", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
@@ -3151,7 +3221,7 @@ function buildPanel() {
     lookField(),
     grouping && field(dots || colors ? "Colorer par" : "Grouper par", select([[dots || colors ? "Une seule couleur" : "Aucun groupe", null], ...info.group_options.map(c => [c === "Rock_type" ? "Lithologie" : c, c])],
       settings.group, v => { change({ group: v }); buildPanel(); })),
-    dots && current !== LOG && current !== PROFILE ? valueField([one, palette].filter(Boolean)) : null,
+    dots && ![LOG, PROFILE, DRIFT].includes(current) ? valueField([one, palette].filter(Boolean)) : null,
     ...(dots ? [pointsForAll(), ...sizes, ...namesField()] : []),
     grouped ? colors && besidesLog(groupsField()) : one,
     palette,
@@ -3171,6 +3241,7 @@ function buildPanel() {
     history,
     ...(current === LOG ? [ownField(), findField(), removedField()] : current === SIGNAL ? [ownField()] : [findField(), removedField(), ownField()]),
     materialsField(),
+    recalibrateField(),
     ...(current === LOG ? [fold("Points et style", ...points)] : points),
     zonesFold(),
     errorsFold(),
@@ -3189,7 +3260,9 @@ function buildPanel() {
     cleaningFold(),
     fold("Valeurs calculées", el("div", { className: "field" },
       el("p", {}, "Nom dans le TAS, Mg#, A/CNK, CIA, (La/Yb)N, Eu/Eu*, températures des zircons… selon les colonnes de ton tableau."),
-      el("button", { className: "plain", onclick: showCalculated }, "Voir et télécharger"))),
+      el("button", { className: "plain", onclick: showCalculated }, "Voir et télécharger"),
+      el("p", {}, "Nombre d’analyses, moyenne, écart-type, médiane, minimum et maximum, pour chaque groupe."),
+      el("button", { className: "plain", onclick: showSummary }, "Résumé par groupe"))),
     fold("Fichiers",
       el("div", { className: "field" }, el("div", { className: "label" }, "Formats"),
         tags(options.formats, settings.formats, (v, on) => {

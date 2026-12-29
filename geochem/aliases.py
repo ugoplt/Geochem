@@ -336,7 +336,7 @@ _FOOTNOTE_RE = re.compile(r"[a-g*#†‡]$")
 
 
 # "7  Li  [ He ]", "137Ba (KED)", "75 -> 91  As  [ O2 ]": the gas in the cell, the mass after it
-_GAS_RE = re.compile(r"^(\d{1,3})\s*(?:->\s*\d{1,3}\s*)?([a-z]{1,2})\s*(?:[\[(]\s*(?:no\s*gas|he|hehe|h2|o2|nh3|ked|std|dt|cct|stdr?)\s*[\])])?$")
+_GAS_RE = re.compile(r"^(\d{1,3})\s*(?:->\s*\d{1,3}\s*)?\[?([a-z]{1,2})\]?\s*(?:[\[(]\s*(?:no\s*gas|he|hehe|h2|o2|nh3|ked|std|dt|cct|stdr?)\s*[\])])?$")
 # "Al 396.153", "Al 396.152 {85} (Axial)": the wavelength of an ICP-OES
 _LINE_RE = re.compile(r"^([a-z]{1,2})\s*\(?\d{3}[.,]\d{2,4}(?:\s*nm)?\)?(?:\s*\{[^}]*\})?(?:\s*[\[(]?\s*(?:axial|radial)\s*[\])]?)?$")
 # "Zn_icp", "Al Concentration", "Mg, filtered"
@@ -544,7 +544,8 @@ def recognize(raw: str) -> str | None:
     if key in _REVERSE:
         if _REVERSE[key] in ("H2O", "CO2") and unit not in ("wt%", "ppm"):       # not the gas of a water, nor a flux
             return None
-        return _REVERSE[key] if unit or _REVERSE[key] not in NEEDS_UNIT else None
+        said = _REVERSE[key] in ("S", "Hg") and re.search(r"\bconcentration\b", str(raw), re.I)       # what "Hg" alone does not say
+        return _REVERSE[key] if unit or said or _REVERSE[key] not in NEEDS_UNIT else None
     hit = _recognize_laicpms(raw) or (_recognize_mass(key) if unit else None)
     if hit:
         return hit

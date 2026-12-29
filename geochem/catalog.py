@@ -17,7 +17,7 @@ from .diagrams import (
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
-    measured_vs_recommended, depth_profile, strat_log, xy, ternary,
+    measured_vs_recommended, session_drift, depth_profile, strat_log, xy, ternary,
     feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides,
     a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
@@ -135,6 +135,7 @@ DIAGRAMS = {
 
     "Signal du laser (temps)":                     (laser_signal, "Qualité des mesures", {}),
     "Matériaux de référence":                      (measured_vs_recommended, "Qualité des mesures", {}),
+    "Dérive de la séance":                         (session_drift, "Qualité des mesures", {}),
 }
 
 # Names that settings already saved may still hold

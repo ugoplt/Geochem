@@ -21,7 +21,7 @@ from . import (
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
-    measured_vs_recommended, depth_profile, strat_log,
+    measured_vs_recommended, session_drift, depth_profile, strat_log,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
 
@@ -160,6 +160,7 @@ def auto_plot_all(dataset: RecognizedDataset,
 
     # ── Quality of the measurements
     _try("reference_materials", measured_vs_recommended)
+    _try("session_drift",       session_drift)
 
     print(f"\n{len(saved)} figure(s) saved to '{out.resolve()}'\n")
     return saved

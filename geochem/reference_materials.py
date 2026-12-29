@@ -21,14 +21,18 @@ Oxides in wt%, elements in ppm. Provenance of the values, typed by others and co
 - CTA-AC-1: certified values, as quoted by Mao et al. (2016).
 - Titanites and rutiles: tables of the articles, as in upb-standards. Of KNW, only the
   elements known within 25 %.
-Rock powders (BHVO-2, BCR-2…) are not the glasses made from them, and are not here.
+Rock powders (BHVO-2, BCR-2…) are not the glasses made from them: see rock_powders.py.
 """
 from __future__ import annotations
 import re
 import unicodedata
 from typing import NamedTuple
 
+import numpy as np
 import pandas as pd
+
+from .from_elements import SHARES
+from .rock_powders import POWDERS, SHORT, with_elements
 
 
 class Material(NamedTuple):
@@ -497,6 +501,8 @@ MATERIALS = {
         }),
 }
 
+MATERIALS |= {key: Material(*named, with_elements(values)) for key, (*named, values) in POWDERS.items()}
+
 # "USGS BCR-2G", "zircon GJ-1"
 _BEFORE = "(?:(?:standard|std|ref|usgs|mpi-ding|glass|verre|apatite|titanite|sphene|rutile|zircon)-)*"
 # "NIST612_5", "GJ-1 - 5", but not "GJ-12" nor "R632a"
@@ -519,18 +525,32 @@ def find_material(written) -> str | None:
     return next((key for key, pattern in _PATTERNS.items() if pattern.match(name)), None)
 
 
+def _looks_like(analyses: pd.DataFrame, key: str) -> bool:
+    """Three elements at least, half of them within a factor of 1.5 of the material."""
+    elements = shared_elements(analyses, key)
+    ratios = analyses[elements].median() / pd.Series(MATERIALS[key].values)[elements]
+    return len(elements) >= 3 and np.log(ratios.where(ratios > 0, np.inf)).abs().median() < np.log(1.5)
+
+
 def materials_of(df: pd.DataFrame, names_col: str = "Sample") -> pd.Series:
     """The material each row is an analysis of, None for the samples."""
     if names_col not in df:
         return pd.Series(None, index=df.index, dtype=object)
     found = {name: find_material(name) for name in df[names_col].dropna().unique()}
+    for key in SHORT & set(found.values()):
+        names = [name for name, material in found.items() if material == key]
+        if not _looks_like(df[df[names_col].isin(names)], key):
+            found |= dict.fromkeys(names)
     return pd.Series([found.get(name) for name in df[names_col]], index=df.index, dtype=object)
 
 
 def shared_elements(df: pd.DataFrame, key: str) -> list[str]:
     """What was measured in these analyses and has a recommended value."""
     values = MATERIALS[key].values
-    return [e for e in ATOMIC_ORDER if e in values and e in df and df[e].notna().any()]
+    # an oxide that the reading calculated from its element says nothing more
+    twice = {oxide for oxide, (element, share) in SHARES.items() if {oxide, element} <= set(df)
+             and np.allclose(df[oxide] * share * 1e4, df[element], rtol=1e-3, equal_nan=True)}
+    return [e for e in ATOMIC_ORDER if e in values and e in df and e not in twice and df[e].notna().any()]
 
 
 def accuracy_table(df: pd.DataFrame, names_col: str = "Sample") -> pd.DataFrame:

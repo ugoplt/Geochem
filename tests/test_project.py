@@ -57,7 +57,7 @@ def test_figures_are_written_in_english(name):
         df = df.assign(Depth=range(len(df)))
     if name in ("piper", "schoeller", "gibbs", "ionic_balance", "drinking_water"):
         df = geochem.load("examples/published/yucatan_groundwater.csv").canonical_df(keep=["Zone"]).rename(columns={"Zone": "Rock_type"})
-    if name == "reference_materials":
+    if name in ("reference_materials", "session_drift"):
         df = df.assign(Sample="NIST612")
     fig = fn(df, group_col="Rock_type", **kw)
     texts = {t.get_text() for t in fig.findobj(Text)}

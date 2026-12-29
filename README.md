@@ -154,7 +154,7 @@ correspond au tableau ouvert passe en tête.
 | **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC), `usda_texture` (sable, limon, argile) |
 | **Environnement : eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance`, `drinking_water` (UE, OMS) |
 | **Statistiques** | `boxplot`, `violin`, `histogram`, `density_scatter`, `correlation_heatmap`, `scatter_matrix`, `pca_biplot`, `dendrogram` |
-| **Qualité des mesures** | `measured_vs_recommended` (matériaux de référence) |
+| **Qualité des mesures** | `measured_vs_recommended` (matériaux de référence), `session_drift` (dérive de la séance) |
 
 **Graphique au choix** : chaque axe s'écrit comme sur le papier. `La/Yb`, `Na2O + K2O`,
 `10000*Ga/Al`, `(La/Yb)N` (N : divisé par la chondrite de McDonough & Sun 1995), `log(Zr)`,
@@ -318,6 +318,15 @@ La largeur de bande, les densités et l'âge par maximum de vraisemblance sont t
 YC1σ et YC2σ comparés à detritalPy 1.4.16. Aucun code n'en est repris.
 
 ### Sources des limites
+
+La page donne sous chaque figure les articles à citer, selon les réglages choisis (normalisation, fond géochimique,
+norme d'eau potable) ; l'archive les réunit dans `a_citer.txt`. En Python :
+
+```python
+from geochem.citations import cited, written
+
+print(written(cited("TAS")))
+```
 
 | Diagramme | Limites et valeurs |
 |-----------|--------------------|
@@ -668,8 +677,8 @@ Calibri, est fournie avec l'outil (licence [SIL OFL](geochem/fonts/OFL.txt)).
 
 ### Matériaux de référence
 
-Les analyses de verres et de minéraux de référence sont reconnues à leur nom dans ton
-tableau (`NIST612_5`, `BHVO-2G`, `DUR_286`, `GJ-1`…). « Matériaux de référence » trace
+Les analyses de verres, de minéraux et de poudres de référence sont reconnues à leur nom dans ton
+tableau (`NIST612_5`, `BHVO-2G`, `AGV-2`, `DUR_286`, `GJ-1`…). « Matériaux de référence » trace
 mesuré / recommandé, élément par élément, et le tableau des écarts (moyenne, dispersion,
 écart en %) se télécharge. Une case les retire des autres figures. Rien n'est retiré sans
 que tu le demandes. En Python :
@@ -682,8 +691,25 @@ accuracy_table(df)                       # une ligne par matériau et par élém
 rocks = df[materials_of(df).isna()]      # sans les matériaux de référence
 ```
 
+« Dérive de la séance » suit ces analyses dans l'ordre du tableau : une ligne et son pourcentage
+apparaissent quand la dérive dépasse la dispersion (95 %). « Recaler les concentrations sur » un
+matériau multiplie chaque élément par valeur recommandée / valeur mesurée, avec la moyenne de ses
+analyses ou une droite qui suit la dérive. Un élément sans valeur recommandée, ou dont les
+analyses se dispersent de plus de 30 %, reste comme mesuré : la page et `recalage.txt` le disent.
+
+```python
+from geochem.diagrams import session_drift
+from geochem.session import correction, recalibrated
+session_drift(df)
+correction(df, "AGV-2").factors             # le facteur de chaque élément, ligne par ligne
+df = recalibrated(df, "AGV-2", drift=True)
+```
+
+« Résumé par groupe » donne le nombre d'analyses, la moyenne, l'écart-type, la médiane, le minimum
+et le maximum de chaque valeur : `geochem.summary.summary(df, "Rock_type")` en Python.
+
 <details>
-<summary>Les 31 matériaux et leurs sources</summary>
+<summary>Les 57 matériaux et leurs sources</summary>
 
 | Matériau | Famille | Valeurs | Source |
 |---|---|---|---|
@@ -718,14 +744,47 @@ rocks = df[materials_of(df).isna()]      # sans les matériaux de référence
 | BLR-1 | Titanites | 24 | [Droubi et al. (2023)](https://doi.org/10.1111/ggr.12488) |
 | R632 | Rutiles | 11 | [Axelsson et al. (2018)](https://doi.org/10.1111/ggr.12213) |
 | KNW | Rutiles | 6 | [Meng et al. (2024)](https://doi.org/10.1039/D4JA00190G) |
+| BHVO-1 | Poudres de roches (USGS) | 34 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| BHVO-2 | Poudres de roches (USGS) | 33 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| BCR-1 | Poudres de roches (USGS) | 34 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| BCR-2 | Poudres de roches (USGS) | 39 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| BIR-1 | Poudres de roches (USGS) | 31 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) ; [USGS Bulletin 1623](https://doi.org/10.3133/b1623) ; [USGS Open-File Report 86-220](https://doi.org/10.3133/ofr86220) |
+| DNC-1 | Poudres de roches (USGS) | 37 | [USGS Bulletin 1623](https://doi.org/10.3133/b1623) ; [USGS Open-File Report 86-220](https://doi.org/10.3133/ofr86220) |
+| W-2 | Poudres de roches (USGS) | 41 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) ; [USGS Bulletin 1623](https://doi.org/10.3133/b1623) ; [USGS Open-File Report 86-220](https://doi.org/10.3133/ofr86220) |
+| AGV-1 | Poudres de roches (USGS) | 47 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| AGV-2 | Poudres de roches (USGS) | 43 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| GSP-1 | Poudres de roches (USGS) | 30 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| GSP-2 | Poudres de roches (USGS) | 37 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| G-2 | Poudres de roches (USGS) | 12 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| RGM-1 | Poudres de roches (USGS) | 6 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| SY-3 | Autres poudres de roches | 12 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| JA-2 | Autres poudres de roches | 10 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| NIST SRM 2704 | Sols et sédiments | 34 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| NIST SRM 2709 | Sols et sédiments | 26 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| NIST SRM 2710 | Sols et sédiments | 30 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| NIST SRM 2711 | Sols et sédiments | 40 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| TILL-4 | Sols et sédiments | 39 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| LKSD-3 | Sols et sédiments | 34 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| STSD-2 | Sols et sédiments | 41 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| GSD-3 | Sols et sédiments | 32 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| GSD-5 | Sols et sédiments | 31 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| GSD-6 | Sols et sédiments | 42 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
+| GSD-12 | Sols et sédiments | 10 | [USGS Open-File Report 02-223](https://doi.org/10.3133/ofr02223) |
 
 </details>
 
 Un minéral naturel varie d'un cristal à l'autre : pour les apatites et les zircons, la
 valeur est la moyenne des sources citées, et la bande grise de la figure montre l'étendue
 des analyses publiées. Ce n'est pas une valeur certifiée. Plešovice est zoné, prends ses
-écarts avec prudence. Les poudres de roches (BHVO-2, BCR-2…) ne sont pas les verres
-(BHVO-2G, BCR-2G…) et ne sont pas comparées.
+écarts avec prudence.
+
+Les poudres (BHVO-2, BCR-2, AGV-2, NIST 2710…) sont distinguées des verres faits avec elles
+(BHVO-2G, BCR-2G…). Leurs valeurs sont celles du Service géologique des États-Unis : les
+« proposed values » du rapport 02-223, complétées pour W-2, DNC-1 et BIR-1 par le Bulletin 1623
+et ses corrections. Elles datent de 1984 à 2002 : pour publier, compare au certificat
+d'aujourd'hui ou à GeoReM. Un nom court (`W-2`, `G-2`, `GSD-3`…) n'est pris pour un matériau
+que si l'analyse lui ressemble. NIST 2709a, 2710a et 2711a sont d'autres poudres, et ne sont
+pas comparées.
 
 Les valeurs des verres viennent de bibliothèques publiques (latools, lasertram, iolite) qui
 reprennent GeoReM : NIST 610, 612, 614 et 616, BCR-2G, BHVO-2G et GSD-1G y concordent,
@@ -971,8 +1030,12 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | Datation U-Pb, bases de l'USGS | en-têtes `207Pb_235U_Ratio_Unc_1sig_abs`, `Pb206U238Unc`, `RHOWetherill`, `204Pbcorr_…` | tableaux publiés par l'USGS |
 | Ablation laser, tableaux d'iolite ou de LADR | en-têtes `Fe_ppm_m57`, `57Fe`, colonnes `_LOD` | tableaux publiés qui gardent ces en-têtes |
 | Microsonde CAMECA | en-têtes `Weight% SiO2`, `W%(Si)` ou `Ox%(Si)`, noms pris dans « Comment », atomes % et limites de détection laissés de côté | en-têtes imités |
+| ICP-MS Agilent, MassHunter | élément au-dessus de plusieurs colonnes (`Conc.`, `CPS`, `RSD`), modes de gaz, étalons internes laissés de côté, blancs, étalons et analyses rejetées (`Rjct`) retirés | exports réels |
+| ICP-OES PerkinElmer, Syngistix | une ligne par raie (`Analyte Name`, `Reported Conc (Samp)`) réunie en une ligne par échantillon | un export réel |
+| Chromatographie ionique, Chromeleon | une feuille par ion, réunies avec leur colonne « Amount » | exports réels |
+| Microsonde JEOL, rapport complet | trois tableaux par analyse réunis en une ligne, avec l'erreur de comptage et la limite de détection de chaque élément | exports réels, comparés au tableau récapitulatif |
 | Microsonde JEOL | tableau récapitulatif en mass %, noms pris dans « Comment », lignes Minimum, Maximum, Average et Sigma retirées | exports réels |
-| pXRF Olympus Vanta | en-têtes en français ou en anglais | un export réel |
+| pXRF Olympus Vanta | en-têtes en français ou en anglais, première ligne `sep = ","` | exports réels |
 | pXRF Niton | colonne « Units » | un export réel |
 | pXRF Bruker | tout en % sans que le fichier le dise : reconnu à ses valeurs, et signalé | exports réels |
 | Scanner de carottes (Itrax) | position, coups en profil et en log seulement, mesures non valides retirées | exports réels |
@@ -1003,8 +1066,8 @@ cadre chacun, 12 au plus. L'outil ne calcule pas de teneurs à partir du signal 
 GLITTER. Essayé sur 13 fichiers réels, des dépôts publics [KJ.jl](https://github.com/pvermees/KJ.jl) et
 [DRUID](https://github.com/chengkaide/DRUID).
 
-Refusés, avec la marche à suivre : le rapport
-complet de la microsonde, et ses tableaux en mole %, atom %, K-ratio ou cations.
+Refusés, avec la marche à suivre : les conditions de mesure de la microsonde, et ses tableaux en mole %, atom %, K-ratio
+ou cations.
 
 Tout ce que l'outil a déduit ou retiré est écrit à la lecture. Sur la page, « Voir » permet de corriger. Quand le fichier
 ne dit pas l'unité de ses éléments (`As [75]`, `Cd`), la page la demande, et un clic la donne à toutes ces colonnes.

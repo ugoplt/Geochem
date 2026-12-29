@@ -94,6 +94,7 @@ body.over::after { content: "Lâche ton tableau ici"; position: fixed; inset: 14
 @media (max-width: 1380px) { .bar h2 { font-size: 1.15rem } }
 .note { background: var(--soft); border-radius: 6px; padding: .65em .8em; font-size: .95rem; line-height: 1.4 }
 #set > div .note { margin-bottom: 1.2em }
+.note > details ~ p { margin: .5em 0 0 }
 #notes { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px }
 #notes button { flex: none; align-self: start }
 #notes span { flex: 1 }
@@ -101,6 +102,8 @@ body.over::after { content: "Lâche ton tableau ici"; position: fixed; inset: 14
 #units[hidden] { display: none }
 #units .link { border: 0; background: none; padding: .15em 0 }
 #figure { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-top: 10px; position: relative; overflow: hidden }
+#cited { font-size: .9rem; line-height: 1.35; color: var(--quiet); padding-top: 8px }
+#cited .link { font-size: inherit; text-align: left; padding: 0 }
 #picture { width: 100%; height: 100%; object-fit: contain; transition: opacity .15s; transform-origin: 0 0; user-select: none; -webkit-user-select: none }
 #picture.zoomed { cursor: grab; touch-action: none }
 #picture.zoomed:active { cursor: grabbing }
@@ -356,6 +359,7 @@ dialog table.reading { table-layout: fixed }
   /* the figure stays in sight while the settings scroll under it */
   #view { display: contents }
   .bar, #notes, #units { margin: 12px 20px 0 }
+  #cited { margin: 4px 20px 0 }
   #pens { margin: 12px 20px 0; padding: 8px; font-size: .95rem }
   #pens button:not(.link) { padding-inline: .5em }
   #figure { min-height: 200px; padding: 8px 20px; background: #fff; border-bottom: 1px solid var(--rule); z-index: 2 }

@@ -37,6 +37,7 @@ from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FILL_LABELS, MAX_GROUPS, MAX_NAMES, OUTLINES, PALETTE_LABELS,
     RENAMED, SHAPE_LABELS, file_name, group_columns,
 )
+from geochem.citations import TOOL, cited, written
 from geochem.customize import PlotConfig, all_offsets, customize
 from geochem.diagrams.apatite import deposit_pairs, discriminant, elements_of, halogen_sites, percent_as_ppm, with_metals
 from geochem.diagrams.fertility import _is_zircon, is_apatite
@@ -51,6 +52,7 @@ from geochem.diagrams.facies import library
 from geochem.diagrams.lithology import ROCKS, draw_bed
 from geochem.diagrams.strat import COLUMNS as LOG_COLUMNS
 from geochem.diagrams.strat import ACCENT as LOG_ACCENT, BAND as LOG_BAND
+from geochem.diagrams.drift import followed
 from geochem.diagrams.reference import comparable_materials
 from geochem.diagrams.standards import REE_STANDARDS, SPIDER_STANDARDS, STANDARDS
 from geochem.diagrams.stats import (
@@ -73,7 +75,10 @@ from geochem.recognizer import (
     _canonical_unit, _coerce_numeric,
 )
 from geochem.reference_materials import MATERIALS, accuracy_table, materials_of
+from geochem.session import correction
+from geochem.from_elements import SHARES
 from geochem.style import palette_colors
+from geochem.summary import summary
 from geochem.highlight import PLACES as ZONE_PLACES, SHAPES as ZONE_SHAPES, frames, highlight
 from geochem.uncertainty import average, error_bars, stem
 from geochem.together import FILE, SHEET
@@ -227,7 +232,7 @@ def _text(v):
 
 
 REE_OTHER, SPIDER_OTHER = "Terres rares, autre normalisation", "Spider, autre normalisation"
-COMPARISON = "Matériaux de référence"
+COMPARISON, DRIFT = "Matériaux de référence", "Dérive de la séance"
 
 GROUP_RULES = {
     "color": lambda v: isinstance(v, str) and bool(COLOR.fullmatch(v)),
@@ -332,6 +337,7 @@ def _rules(df) -> dict:
         "errors": _one_of(None, 1, 2), "errors_read": _one_of(1, 2), "error_width": _within(0.2, 4),
         "average": _one_of(None, "name", "stem"),
         "threshold": _within(1.5, 6), "per_group": _flag, "drop": _flag, "hide_materials": _flag,
+        "recalibrate": _one_of(None, *MATERIALS), "recalibrate_drift": _flag,
     }
 
 
@@ -380,7 +386,7 @@ def default_settings(df, group=None) -> dict:
         "formats": ["pdf", "png"], "dpi": 300, "plate_figures": [], "plate_columns": 2, "plate_width": 190, "plate_letters": "a", "plate_text": 1.3, "plate_titles": True,
         "impossible": False, "totals": False, "total_min": 95, "total_max": 105,
         "errors": None, "errors_read": 1, "error_width": 0.8, "average": None,
-        "outliers": None, "threshold": 3.5, "per_group": False, "drop": False, "hide_materials": False,
+        "outliers": None, "threshold": 3.5, "per_group": False, "drop": False, "hide_materials": False, "recalibrate": None, "recalibrate_drift": False,
     }
 
 
@@ -441,7 +447,7 @@ def _styles(given: dict, rules: dict) -> dict:
 
 
 # What decides which rows are drawn
-FILTER = ("points", "hide_materials", "impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop",
+FILTER = ("recalibrate", "recalibrate_drift", "points", "hide_materials", "impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop",
           "group", "names_col", "average", "errors_read")
 
 
@@ -496,6 +502,18 @@ def _without_title(fig):
     titled = [ax for ax in fig.axes if any(ax.get_title(where) for where in ("left", "center", "right"))]
     for where in ("left", "center", "right") if len(titled) == 1 else ():
         titled[0].set_title("", loc=where)
+
+
+def _with_comma(value, digits=3) -> str:
+    """A number for a table in French; nothing for no value."""
+    return "" if pd.isna(value) else np.format_float_positional(float(f"{value:.{digits}g}") + 0.0, trim="-").replace(".", ",")
+
+
+def _spreadsheet(lines) -> str:
+    out = io.StringIO()
+    # a name that begins like a formula stays a name
+    csv.writer(out, delimiter=";", lineterminator="\n").writerows([("'" + cell if cell[:1] in "=+@" and cell else cell) for cell in line] for line in lines)
+    return "\ufeff" + out.getvalue()
 
 
 def _cut_out(fig, box) -> Image.Image:
@@ -559,6 +577,7 @@ class Studio:
                  *[STEMS] * (has_ages(df) and any(name + ERROR in df for name in DATED)), SHEET, FILE)
         self.settings = default_settings(df, next((g for g in usual if g in found), None))
         self._cleaned = lru_cache(maxsize=4)(self._clean)
+        self._corrections = lru_cache(maxsize=4)(self._correction)
         self._averaged = lru_cache(maxsize=4)(self._average)
         self._described = lru_cache(maxsize=8)(self._describe)
         self._sigmas = lru_cache(maxsize=2)(lambda unsaid: uncertainty.table(self.dataset, unsaid).reindex(self.rows).reset_index(drop=True))
@@ -748,9 +767,11 @@ class Studio:
             "average": {"samples": len(df), "several": len(members), "most": max(map(len, members.values()), default=1)}
             if settings["average"] else None,
             "members": members,                  # {row of a mean: the rows it is made of}
-            "materials": [{"name": MATERIALS[key].name, "count": int(count),
+            "materials": [{"key": key, "name": MATERIALS[key].name, "count": int(count),
                            "sources": [list(s) for s in MATERIALS[key].sources.items()]}
                           for key, count in self._materials(settings).value_counts().items()],
+            "recalibration": self._recalibration(settings),
+            "drift": self._followed(settings),
             "initial": self._initial(df, settings),
             "errors_given": {name: bool(usable_points(self._points(name, df, settings))["given"].all())
                              for name in possible if name.startswith("Isochrone")}
@@ -802,8 +823,7 @@ class Studio:
         names, group = self._names(s), s["group"] if s["group"] not in (self._names_column(s), RECOGNIZED, STEMS) else None
 
         def written(value):
-            return "" if pd.isna(value) else value if isinstance(value, str) else np.format_float_positional(
-                float(f"{value:.4g}") + 0.0, trim="-").replace(".", ",")
+            return value if isinstance(value, str) else _with_comma(value, 4)
 
         return [["Colonne" if self.dataset.across else "Ligne", "Nom", *([group] if group else []), *found.columns],
                 *([str(self.lines[row] or ""), str(names[row]), *([written(df[group].iloc[i]) if pd.notna(df[group].iloc[i]) else ""] if group else []),
@@ -811,11 +831,25 @@ class Studio:
 
     def calculated_file(self, settings) -> str:
         """The same, for a spreadsheet in French."""
-        out = io.StringIO()
-        # a name that begins like a formula stays a name
-        csv.writer(out, delimiter=";", lineterminator="\n").writerows(
-            [("'" + cell if cell[:1] in "=+@" and cell else cell) for cell in line] for line in self.calculated(settings))
-        return "\ufeff" + out.getvalue()
+        return _spreadsheet(self.calculated(settings))
+
+    def summary(self, settings) -> list[list[str]]:
+        """Header, then one line per group and per value, measured or calculated."""
+        s, df, _, more = self._calculated(settings)
+        units = {"wt%": "%", None: "", "ratio": ""}
+
+        def unit(name):
+            if name in more.columns:
+                return "°C" if name.endswith("(°C)") else ""
+            return units.get(found := _canonical_unit(name) if name in ALIASES else None, found)
+
+        return [["Groupe", "Valeur", "Unité", "Analyses", "Moyenne", "Écart-type", "Médiane", "Minimum", "Maximum"],
+                *([group or "Toutes les analyses", column.removesuffix(" (°C)"), unit(column), str(n),
+                   *(_with_comma(x, 3 if x is sd else 7 if column in ALIASES and _canonical_unit(column) == "ratio" else 4) for x in (mean, sd, *others))]
+                  for group, column, n, mean, sd, *others in summary(df, s["group"], more).itertuples(index=False))]
+
+    def summary_file(self, settings) -> str:
+        return _spreadsheet(self.summary(settings))
 
     def sample_calculated(self, row: int, settings=None) -> list[list[str]]:
         """[name, value, unit] of what is calculated from one sample."""
@@ -853,6 +887,8 @@ class Studio:
         """The settings for this diagram: the comparison keeps the reference materials."""
         if name == SIGNAL:                       # a panel per file
             return {**s, "group": FILE if FILE in df.columns else None, "average": None, "errors": None}
+        if name == DRIFT:                        # its colors are the materials
+            return {**s, "hide_materials": False, "average": None, "errors": None, "group": None, "color_value": None}
         return {**s, "hide_materials": False, "average": None, "errors": None} if name == COMPARISON else s
 
     def usable(self, settings) -> dict:
@@ -861,6 +897,12 @@ class Studio:
             s["age"] = None
         if missing_for_age(self.df, "Age", self.initial):
             s["age_column"] = False
+        if s["recalibrate"]:                      # a page that comes back over another table
+            there = int((self._materials(s) == s["recalibrate"]).sum())
+            if not there:
+                s["recalibrate"] = None
+            if there < 3:
+                s["recalibrate_drift"] = False
         if s["profile_unit"] not in self._profile_units:
             s["profile_unit"] = "file"
         return s
@@ -999,7 +1041,7 @@ class Studio:
         """table(), then the errors at 1σ of its rows, and the rows of the opened table that each one is made of."""
         df, report, rows = self._filtered(s)
         if not s["average"]:
-            errors = self._sigmas(s["errors_read"]) if s["errors"] else pd.DataFrame(index=self.df.index)
+            errors = self._errors_of(s) if s["errors"] else pd.DataFrame(index=self.df.index)
             return df, report, rows, errors.iloc[rows].reset_index(drop=True), [[r] for r in rows]
         return self._averaged(json.dumps({k: s[k] for k in FILTER}, sort_keys=True))
 
@@ -1009,18 +1051,54 @@ class Studio:
         by = [self._names(s).iloc[rows].reset_index(drop=True)]
         by += [df[c].astype(str) for c in (*LEVELS, s["group"]) if c in df.columns]
         keys = [key if key[0] else None for key in zip(*by)]           # one sample: same name, same level, same group
-        df, errors, members = average(df, keys, self._sigmas(s["errors_read"]).iloc[rows])
+        df, errors, members = average(df, keys, self._errors_of(s).iloc[rows])
         for name in COMPANIONS & set(df.columns):                      # the isochrons take the scatter as the error at 2σ
             if name.endswith(ERROR) and (ratio := name.removesuffix(ERROR)) in errors:
                 df[name] = (2 * errors[ratio]).where([len(who) > 1 for who in members], df[name])
         members = [[rows[i] for i in who] for who in members]
         return df, report, [who[0] for who in members], errors, members
 
+    # ── The table put back on a reference material ──
+
+    def _correction(self, key, drift, names) -> tuple:
+        done = correction(self.df, key, names, drift)
+        return self.df.assign(**{c: self.df[c].astype(float) * done.factors[c] for c in done.factors}), done
+
+    def _corrected(self, s) -> tuple:
+        """The opened table, or what a material makes of it, and how."""
+        if not s["recalibrate"]:
+            return self.df, None
+        return self._corrections(s["recalibrate"], s["recalibrate_drift"], self._names_column(s))
+
+    def _errors_of(self, s) -> pd.DataFrame:
+        """The errors at 1σ of the opened table: in the unit of the values, they follow their correction."""
+        errors, (_, done) = self._sigmas(s["errors_read"]), self._corrected(s)
+        return errors if done is None else errors.assign(**{c: errors[c] * done.factors[c] for c in done.factors if c in errors})
+
+    def _recalibration(self, s) -> dict | None:
+        _, done = self._corrected(s)
+        if done is None:
+            return None
+
+        def written(column):
+            first, last = (np.format_float_positional(float(f"{done.factors[column].iloc[i]:.3g}"), trim="-").replace(".", ",") for i in (0, -1))
+            return f"× {first}" + (f" à {last}" if last != first else "")
+
+        known, factors = MATERIALS[s["recalibrate"]].values, [c for c in done.factors if c not in SHARES or SHARES[c][0] not in done.factors]
+        return {"name": MATERIALS[s["recalibrate"]].name, "analyses": done.analyses, "factors": [[c, written(c)] for c in factors],
+                "scattered": list(done.left),
+                "unknown": [c for c in _chemistry_cols(self.df) if _canonical_unit(c) in ("ppm", "wt%") and c not in known and c not in done.factors and self.df[c].notna().any()]}
+
+    def _followed(self, s) -> list[str]:
+        """The elements whose drift can be drawn."""
+        there = set().union(*(set(seen.columns[seen.notna().sum() >= 3]) for seen in followed(self.df, self._names_column(s)).values()))
+        return [c for c in self.df if c in there]
+
     def _filtered(self, s) -> tuple[pd.DataFrame, dict | None, list[int]]:
         removed = tuple(self._removed(s))
         if not (s["impossible"] or s["totals"] or s["outliers"] or removed):
-            return self.df, None, list(self.df.index)
-        return self._cleaned(removed, s["impossible"], s["totals"], s["total_min"], s["total_max"],
+            return self._corrected(s)[0], None, list(self.df.index)
+        return self._cleaned((s["recalibrate"], s["recalibrate_drift"], s["names_col"]), removed, s["impossible"], s["totals"], s["total_min"], s["total_max"],
                              s["outliers"], s["threshold"],
                              s["group"] if s["per_group"] else None, s["drop"])
 
@@ -1032,9 +1110,9 @@ class Studio:
             removed |= set(found.index[found.notna()])
         return sorted(removed)
 
-    def _clean(self, removed, impossible, totals, low, high, outliers, threshold, by, drop):
+    def _clean(self, correction, removed, impossible, totals, low, high, outliers, threshold, by, drop):
         rows = [i for i in self.df.index if i not in set(removed)]
-        df = self.df.iloc[rows].reset_index(drop=True)
+        df = self._corrected(dict(zip(("recalibrate", "recalibrate_drift", "names_col"), correction)))[0].iloc[rows].reset_index(drop=True)
         if not (impossible or totals or outliers):
             return df, None, rows
         df, report = geochem.quality.clean(
@@ -1058,6 +1136,11 @@ class Studio:
         df = self.table(settings)[0]
         if df.empty:
             return "Toutes les analyses sont retirées"
+        if name == DRIFT:
+            names = self._names_column(settings)
+            if materials_of(df, names).isna().all():
+                return "Aucun matériau de référence reconnu dans les noms (NIST 612, BHVO-2, Durango…)"
+            return None if followed(df, names) else "Il faut trois analyses du même matériau de référence"
         if name == COMPARISON:
             names = self._names_column(settings)
             if materials_of(df, names).isna().all():
@@ -1493,8 +1576,10 @@ class Studio:
             kw["elements"] = s["metals"]
         if name == DRINKING:
             kw["guideline"] = s["guideline"]
-        if name == COMPARISON:
+        if name in (COMPARISON, DRIFT):
             kw["names_col"] = self._names_column(s)
+        if name == DRIFT and s["elements"]:
+            kw["elements"] = s["elements"]
         if name == REE_OTHER:
             kw["standard"] = s["norm_ree"]
         if name == SPIDER_OTHER:
@@ -1607,6 +1692,7 @@ class Studio:
                 fig.savefig(out, format="png", dpi=dpi, bbox_inches=box)
         return out.getvalue(), {"panels": panels, "points": points, "columns": columns, "errors": errors, "named": named,
                                 "ignored": getattr(fig, "_ignored", []), "unread": getattr(fig, "_unread", []), "not_ages": getattr(fig, "_not_ages", []), "hidden_ages": getattr(fig, "_hidden_ages", []), "own_colors": getattr(fig, "_own_colors", False), "by_value": fig._by_value,
+                                "cited": [list(r) for r in cited(name, s)],
                                 "log": self._log(fig, box), "frames": self._frames(fig, box), "zones": fig._drawn_zones}
 
     @staticmethod
@@ -1741,8 +1827,19 @@ class Studio:
                         failed.append(f"planche ({fmt}) : {e}")
             if self._materials(s).notna().any():
                 z.writestr("materiaux_de_reference.csv", "\ufeff" + "\n".join(map(";".join, self.accuracy(s))))
+            if told := self._recalibration(s):
+                z.writestr("recalage.txt", "\n".join(
+                    [f"Concentrations recalées sur {told['name']}, {told['analyses']} analyses" + (", en suivant la dérive" if s["recalibrate_drift"] else ""),
+                     *(f"{c} {factor}" for c, factor in told["factors"]),
+                     *([f"Trop dispersés, non recalés : {', '.join(told['scattered'])}"] if told["scattered"] else []),
+                     *([f"Sans valeur recommandée, non recalés : {', '.join(told['unknown'])}"] if told["unknown"] else [])]))
             if len(self._calculated(s)[3].columns):
                 z.writestr("valeurs_calculees.csv", self.calculated_file(s))
+            z.writestr("resume_par_groupe.csv", self.summary_file(s))
+            sources = {name: found for name in names if (found := cited(name, s))}
+            z.writestr("a_citer.txt", "\n".join(
+                [*(f"{name} : {', '.join(r.short for r in found)}" for name, found in sources.items()), "",
+                 written([TOOL, *(r for found in sources.values() for r in found)])]))
             if removed := self._removed(s):
                 names = self._names(s)
                 z.writestr("analyses_retirees.txt", "\n".join(
