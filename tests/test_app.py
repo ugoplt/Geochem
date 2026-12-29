@@ -253,7 +253,10 @@ def opened(text, name="labo.csv"):
 
 
 def correct(app, changes):
-    """{en-tête: {"Lue comme": nom, "Changer l'unité": unité}}, comme si on modifiait les cases du tableau."""
+    """{en-tête: {"Lue comme": nom, "Changer l'unité": unité}}, comme si on modifiait les cases du tableau.
+
+    À faire en dernier : avant Streamlit 1.69, AppTest oublie ces cases au run() suivant (un navigateur les renvoie).
+    """
     [editor] = [d for d in app.dataframe if "Lue comme" in d.value]
     headers = list(editor.value["Colonne du fichier"])
     app.session_state[editor.key] = {"edited_rows": {headers.index(raw): cells for raw, cells in changes.items()},
@@ -261,10 +264,13 @@ def correct(app, changes):
     return app.run()
 
 
-def figures(app, category):
-    app.radio[0].set_value(category).run()
+def shown_figures(app):
     assert not app.exception
     return {h.value for h in app.subheader}
+
+
+def figures(app, category):
+    return shown_figures(app.radio[0].set_value(category).run())
 
 
 @newer
@@ -272,7 +278,7 @@ def test_a_corrected_column_reaches_the_figures():
     app = opened(SPANISH)
     assert "TAS" not in figures(app, "Classification des roches")
     correct(app, {"Sodio": {"Lue comme": "Na2O"}, "Potasio": {"Lue comme": "K2O"}})
-    assert "TAS" in figures(app, "Classification des roches")
+    assert "TAS" in shown_figures(app)
     assert any("5/6 colonnes reconnues" in c.value for c in app.caption)
 
 
@@ -289,10 +295,11 @@ def test_a_corrected_unit_reaches_the_figures(monkeypatch):
 
 def test_a_column_left_out_and_the_automatic_reading_back():
     app = AppTest.from_file("../app.py", default_timeout=120).run()
-    correct(app, {"K2O": {"Lue comme": "Pas lue"}})
-    assert "TAS" not in figures(app, "Classification des roches")
-    app.button(key="automatic_reading").click().run()
     assert "TAS" in figures(app, "Classification des roches")
+    correct(app, {"K2O": {"Lue comme": "Pas lue"}})
+    assert "TAS" not in shown_figures(app)
+    app.button(key="automatic_reading").click().run()
+    assert "TAS" in shown_figures(app)
     assert not [b for b in app.button if b.key == "automatic_reading"]
 
 
@@ -309,7 +316,7 @@ def test_a_correction_that_an_example_cannot_take_is_refused():
     before = figures(app, "Fertilité et gisements")
     correct(app, {"Excluded_median": {"Lue comme": "Zr"}})
     assert any("Excluded_median" in e.value for e in app.error)
-    assert figures(app, "Fertilité et gisements") == before
+    assert shown_figures(app) == before
 
 
 def test_every_column_can_be_left_out():
