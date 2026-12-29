@@ -123,7 +123,9 @@ class RecognizedDataset:
         better = {raw: v for raw, v in found.items() if 2 * v.notna().sum() >= len(v) and (
             not pd.api.types.is_numeric_dtype(v) and _coerce_numeric(v).isna().mean() > 0.5 if names.get(raw) == "Sample"
             else oxide_fraction(raw, names.get(raw)) == 1)}
-        return _best_column(better or found)
+        # the first when equal: two modes of an ICP-MS, one of them blind to the lowest values
+        below = {raw: self.df[raw].map(lambda v: isinstance(v, str) and v.lstrip().startswith("<")).sum() if raw in self.df else 0 for raw in found}
+        return _best_column(dict(sorted((better or found).items(), key=lambda item: below[item[0]])))
 
     @property
     def water(self) -> bool:
@@ -700,6 +702,7 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
         text = raw.decode("utf-8", errors="replace")
 
     text = text.replace("\r\n", "\n").replace("\r", "\n")          # an old Mac ends its lines with \r alone
+    text = re.sub(r"\A\s*\"?sep\s*=[^\n]{1,6}\n", "\n", text)        # "sep=;", for Excel; the lines keep their numbers
     instruments.refuse_text(text)
     if (concentrations := instruments.glitter(text)) is not None:
         return concentrations
@@ -870,7 +873,13 @@ def _sheet_table(raw: pd.DataFrame) -> pd.DataFrame:
         name = f"Unnamed: {k}" if pd.isna(cell) else str(cell)
         seen[name] = seen.get(name, -1) + 1
         names.append(f"{name}.{seen[name]}" if seen[name] else name)
-    table = raw.set_axis(range(1, len(raw) + 1), axis=0).iloc[i + 1:].dropna(how="all").infer_objects()
+    table = raw.set_axis(range(1, len(raw) + 1), axis=0).iloc[i + 1:].dropna(how="all")
+    if len(table) > 1000:                                  # a formula pulled down to the last row of the sheet
+        full = np.flatnonzero(table.notna().sum(axis=1) > 1)
+        after = table.iloc[full[-1] + 1 if len(full) else 0:]
+        if len(after) > 0.5 * len(table) and after.stack().nunique() <= 1:
+            table = table.iloc[:len(table) - len(after)]
+    table = table.infer_objects()
     table.columns = names
     table.attrs["above"] = "\n".join("\t".join(_filled(row)) for row in raw.iloc[:i].values.tolist())
     return table
@@ -1035,6 +1044,8 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     df = _errors_apart(_clean_frame(df))
     mapping = recognize_dataframe(df)
     mapping |= _ages_named_as_ratios(df, mapping)
+    if instruments.is_chromatography(df):                   # the height of a peak, not of a bed
+        mapping |= {raw: None for raw, canon in mapping.items() if canon in LEVELS}
 
     names = next((raw for raw, canon in mapping.items() if canon == "Sample"), None)
     first = df.columns[0] if df.shape[1] else None
@@ -1085,9 +1096,13 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     checks = instruments.not_analyses(df, [raw for raw, canon in mapping.items() if canon == "Sample" or raw == first])
     if checks.any():
         label = next((raw for raw, canon in mapping.items() if canon == "Sample"), first)
-        gone = list(dict.fromkeys(df.loc[checks, label].astype(str)))
+        gone = list(dict.fromkeys(df.loc[checks, label].map(lambda v: "sans nom" if pd.isna(v) else str(v))))
         notes.append(("1 ligne de blanc ou d'étalonnage retirée : " if checks.sum() == 1 else f"{checks.sum()} lignes de blancs ou d'étalonnage retirées : ") + ", ".join(gone[:8]) + ("…" if len(gone) > 8 else ""))
         df = df[~checks]
+    if (struck := instruments.rejected(df)).any():
+        label = next((raw for raw, canon in mapping.items() if canon == "Sample"), first)
+        notes.append(f"{struck.sum()} analyse{'s' * int(struck.sum() > 1)} rejetée{'s' * int(struck.sum() > 1)} dans le logiciel de l'appareil (Rjct) : " + ", ".join(df.loc[struck, label].dropna().astype(str)))
+        df = df[~struck]
     for raw, canon in mapping.items():
         unit = row_units.get(raw) or _detect_unit(canon, raw)
         if canon and factor(unit, _canonical_unit(canon), canon) is None:
@@ -1169,7 +1184,12 @@ def _load_excel(path: Path, sheet: str | None = None, kind: str = workbook.EXCEL
     from . import together
 
     tables, reports, refused = {}, {}, None
-    for name, raw in workbook.sheets(path, kind).items():
+    sheets = workbook.sheets(path, kind)
+    if sheet is None and (ions := instruments.one_ion_per_sheet(sheets)) is not None:
+        dataset = _recognize_table(ions)
+        dataset.notes.insert(0, f"Une feuille par ion : {len(ions.attrs['ions'])} feuilles réunies, avec leur colonne « Amount »")
+        return dataset
+    for name, raw in sheets.items():
         if raw.empty:
             continue
         table = _sheet_table(raw)
