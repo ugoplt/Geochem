@@ -456,8 +456,9 @@ def test_all_figures_in_one_zip(rocks):
     seen = []
     data = rocks.archive({**rocks.settings, "formats": ["png"], "dpi": 72}, lambda i, n: seen.append((i, n)))
     names = zipfile.ZipFile(io.BytesIO(data)).namelist()
-    assert len(names) == 51 + 3 == len(set(names)) and {"a_citer.txt", "resume_par_groupe.csv"} <= set(names) and "valeurs_calculees.csv" in names and "Classification_des_roches/TAS.png" in names
-    assert all(n.isascii() for n in names) and seen[-1] == (51, 51)
+    assert len(names) == 53 + 5 == len(set(names))
+    assert {"a_citer.txt", "resume_par_groupe.csv", "legendes_et_methode.txt", "captions_and_methods.txt"} <= set(names) and "valeurs_calculees.csv" in names and "Classification_des_roches/TAS.png" in names
+    assert all(n.isascii() for n in names) and seen[-1] == (53, 53)
 
 
 def test_the_symbols_can_be_seen():
@@ -504,8 +505,8 @@ def test_the_build_publishes_every_file_the_page_needs(tmp_path):
     subprocess.run(["sh", "web/build.sh", str(tmp_path)], cwd=ROOT, check=True)
     pages = "".join((tmp_path / f).read_text(encoding="utf-8")
                     for f in ("index.html", "site.css", "site.js", "exemples.js", "worker.js"))
-    needed = set(re.findall(r"""["'(](?:\./)?([\w-]+\.(?:css|js|svg|png|woff2|tar\.gz))["')]""", pages))
-    assert needed == {"site.css", "site.js", "exemples.js", "work.js", "worker.js", "logo.svg", "logo.png",
+    needed = set(re.findall(r"""["'(](?:\./)?([\w-]+\.(?:css|js|json|svg|png|woff2|tar\.gz))["')]""", pages)) - {"style_geochem.json"}     # the settings the visitor saves
+    assert needed == {"site.css", "site.js", "exemples.js", "work.js", "worker.js", "logo.svg", "logo.png", "english.js", "english.json",
                       "archivo.woff2", "app.tar.gz"}
     assert needed | {"partage.png"} <= {f.name for f in tmp_path.iterdir()}      # the last one is asked by other sites
     assert {f.stem for f in (tmp_path / "vues").iterdir()} == set(accueil.SHOWN)
@@ -1128,7 +1129,7 @@ def test_the_apatites_open_on_the_type_of_deposit():
 
 
 def test_rocks_get_no_apatite_diagram(rocks):
-    assert all(rocks.why_not(name, rocks.settings) for name in DIAGRAMS if "apatite" in name)
+    assert all(rocks.why_not(name, rocks.settings) for name in DIAGRAMS if "apatite" in name and not name.startswith("Saturation"))
 
 
 @pytest.mark.parametrize("name, text", [
@@ -1176,7 +1177,7 @@ def test_the_log_takes_what_is_typed():
              "marks": "11 - 12 : F\nHg/TOC | 13 : I"}
     figure = drawn(studio, LOG, **typed)
     words = {t.get_text() for t in figure.findobj(plt.Text)}
-    assert {"Étage", "Yprésien", "Sand", "Clay", "F", "I", "Hg/TOC (ppb/%)", "Depth (m)"} <= words
+    assert {"Étage", "Yprésien", "Sand", "Clay", "F", "I", "Hg/TOC (ppb/wt%)", "Depth (m)"} <= words
     _, places = studio.show(LOG, typed, 60)
     assert places["ignored"] == ["Nb"] and len(places["points"]) == 36
     x, y, row, panel, value, level, column = places["points"][0]
@@ -1620,6 +1621,7 @@ def test_each_mineral_or_granite_diagram_says_what_it_is_for():
     page = (ROOT / "web/site.js").read_text(encoding="utf-8")
     notes = page[page.index("const FIGURE_NOTES"):]
     notes = notes[:notes.index("\n};")]
+    notes = notes.replace("[ZR_SATURATION]:", '"Saturation en zircon (Zr, M)":')
     assert all(f'"{name}":' in notes for name in DIAGRAMS if "zircon" in name or "apatite" in name or "granite" in name)
 
 
@@ -2378,7 +2380,7 @@ def test_the_signal_of_a_session_becomes_a_table_of_concentrations():
     assert [r[0] for r in table.show("Boîtes à moustaches", table.settings, 60)[1]["cited"]] == ["Longerich et al. (1996)"]
     assert table.signal is signal and table.reduced({**how, "content": 25}).signal is signal
     lines = table.laser()["file"].lstrip("\ufeff").splitlines()
-    assert lines[0].startswith("Sample;Si (ppm);Si 1σ (ppm)") and lines[3].startswith("aa-1;") and "," in lines[3] and "." not in lines[3]
+    assert lines[0].startswith("Sample;Si (ppm);Ca (ppm);Ca 1σ (ppm)") and lines[3].startswith("aa-1;") and "," in lines[3] and "." not in lines[3]
     # read otherwise, it still knows where it comes from
     again, _ = table.read_as({"Sr (ppm)": {"name": None, "unit": None}}, table.settings)
     assert again.signal is signal and again.describe()["laser"]["reduced"] == how
