@@ -1037,10 +1037,10 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
         df = df.rename(columns={c: f"{c} ({cell})" for c, cell in df.iloc[0].items() if isinstance(cell, str) and " as " in cell
                                 and of_something_else(cell) | clean_text(c).startswith("alk") and recognize(f"{c} ({cell})")})
     instruments.refuse_table(df, above)
-    if (signal := instruments.raw_signal(df)) is not None:
+    if (signal := instruments.raw_signal(df, above)) is not None:
         return RecognizedDataset(df=signal.reset_index(drop=True), columns=[ColumnInfo(c, None, "unknown", "") for c in signal.columns],
                                  notes=["C'est le signal brut du laser, en coups par seconde, et pas encore des teneurs. Pour les autres figures, "
-                                        "réduis-le d'abord (iolite, LADR, GLITTER…)"],
+                                        "calcule d'abord les teneurs, avec un verre de référence passé dans la même séance"],
                                  lines=[int(i) if i > 0 else None for i in signal.index])
     if (pivoted := instruments.one_row_per_analysis(df)) is not None:
         df = pivoted

@@ -190,23 +190,36 @@ def _below(base: RecognizedDataset, other: RecognizedDataset, label: str) -> Non
     base.lines += other.lines if other.across == base.across else [None] * len(other.lines)
 
 
+def _session(tables: dict[str, RecognizedDataset]) -> bool:
+    """Whether these are the raw signals of a laser, all with the same isotopes: hundreds of files, one for each analysis."""
+    first = next(iter(tables.values())).df.columns
+    return all(first.equals(t.df.columns) for t in tables.values()) and bool(channels(next(iter(tables.values())).df))
+
+
 def stack(tables: dict[str, RecognizedDataset], column: str) -> RecognizedDataset:
     """These tables one below the other; `column` says where each row comes from."""
     if len(tables) == 1:
         return next(iter(tables.values()))
-    commas = {name: _comma(table) for name, table in tables.items()}
-    if len(set(commas.values())) > 1:
+    signals = _session(tables)
+    commas = {} if signals else {name: _comma(table) for name, table in tables.items()}
+    if len(set(commas.values())) > 1 and not signals:
         tables = {name: _with_points(t) if commas[name] == "decimal" else t for name, t in tables.items()}
     (first, base), *others = tables.items()
     base = replace(base, df=base.df.copy(), columns=list(base.columns), lines=list(base.lines), notes=[],
                    row_units=dict(base.row_units), without_unit=dict(base.without_unit), spelled=dict(base.spelled))
-    origins, twice = [first] * len(base.df), []
+    origins, twice, kept = [first] * len(base.df), [], {first: base}
     for name, table in others:
-        if any(table.df.equals(t.df) for n, t in tables.items() if n in origins):
+        if any(len(table.df) == len(t.df) and table.df.equals(t.df) for t in kept.values()):
             twice.append(name)
             continue
-        _below(base, table, name)
+        kept[name] = table
+        if signals:
+            base.lines += table.lines
+        else:
+            _below(base, table, name)
         origins += [name] * len(table.df)
+    if signals:
+        base.df = pd.concat([t.df for t in kept.values()], ignore_index=True)
     inner = [t.origins[i] if t.origins else None for n, t in tables.items() if n not in twice for i in range(len(t.df))]
     notes = {name: [n for n in t.notes] for name, t in tables.items() if name not in twice}
     for name, own in notes.items():
@@ -281,8 +294,9 @@ def load_together(paths, names: list[str] | None = None) -> RecognizedDataset:
             refused[label] = str(e) or type(e).__name__
     if not tables:
         raise ValueError(" ; ".join(f"« {name} » : {why}" for name, why in refused.items()))
-    richest = max(tables, key=lambda n: sum(alike(tables[n], t) for t in tables.values()) * 1000 + len(_measured(tables[n])))
-    tables = {richest: tables[richest], **tables}
+    if not _session(tables):
+        richest = max(tables, key=lambda n: sum(alike(tables[n], t) for t in tables.values()) * 1000 + len(_measured(tables[n])))
+        tables = {richest: tables[richest], **tables}
     data, below, beside, apart = gather(tables, FILE, labels)
     if len(below) > 1:
         data.notes.insert(0, f"{len(below)} fichiers réunis : {', '.join(below)}. La colonne « {FILE} » dit d'où vient chaque ligne")
