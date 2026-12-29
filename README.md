@@ -154,7 +154,7 @@ correspond au tableau ouvert passe en tête.
 | **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC), `usda_texture` (sable, limon, argile) |
 | **Environnement : eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance`, `drinking_water` (UE, OMS) |
 | **Statistiques** | `boxplot`, `violin`, `histogram`, `density_scatter`, `correlation_heatmap`, `scatter_matrix`, `pca_biplot`, `dendrogram` |
-| **Qualité des mesures** | `measured_vs_recommended` (matériaux de référence) |
+| **Qualité des mesures** | `measured_vs_recommended` (matériaux de référence), `session_drift` (dérive de la séance) |
 
 **Graphique au choix** : chaque axe s'écrit comme sur le papier. `La/Yb`, `Na2O + K2O`,
 `10000*Ga/Al`, `(La/Yb)N` (N : divisé par la chondrite de McDonough & Sun 1995), `log(Zr)`,
@@ -681,6 +681,23 @@ measured_vs_recommended(df)
 accuracy_table(df)                       # une ligne par matériau et par élément
 rocks = df[materials_of(df).isna()]      # sans les matériaux de référence
 ```
+
+« Dérive de la séance » suit ces analyses dans l'ordre du tableau : une ligne et son pourcentage
+apparaissent quand la dérive dépasse la dispersion (95 %). « Recaler les concentrations sur » un
+matériau multiplie chaque élément par valeur recommandée / valeur mesurée, avec la moyenne de ses
+analyses ou une droite qui suit la dérive. Un élément sans valeur recommandée, ou dont les
+analyses se dispersent de plus de 30 %, reste comme mesuré : la page et `recalage.txt` le disent.
+
+```python
+from geochem.diagrams import session_drift
+from geochem.session import correction, recalibrated
+session_drift(df)
+correction(df, "AGV-2").factors             # le facteur de chaque élément, ligne par ligne
+df = recalibrated(df, "AGV-2", drift=True)
+```
+
+« Résumé par groupe » donne le nombre d'analyses, la moyenne, l'écart-type, la médiane, le minimum
+et le maximum de chaque valeur : `geochem.summary.summary(df, "Rock_type")` en Python.
 
 <details>
 <summary>Les 57 matériaux et leurs sources</summary>

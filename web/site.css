@@ -94,6 +94,7 @@ body.over::after { content: "Lâche ton tableau ici"; position: fixed; inset: 14
 @media (max-width: 1380px) { .bar h2 { font-size: 1.15rem } }
 .note { background: var(--soft); border-radius: 6px; padding: .65em .8em; font-size: .95rem; line-height: 1.4 }
 #set > div .note { margin-bottom: 1.2em }
+.note > details ~ p { margin: .5em 0 0 }
 #notes { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px }
 #notes button { flex: none; align-self: start }
 #notes span { flex: 1 }

@@ -853,6 +853,67 @@ def test_the_materials_can_leave_the_other_figures():
     assert next(d for d in lab.describe(s)["diagrams"] if d["name"] == COMPARISON)["why"] is None
 
 
+SESSION_CSV = "Sample,Rock_type,Ti (ppm),Zn (ppm),Sr (ppm),Zr (ppm),Au (ppm)\n" + "".join(
+    f"AGV-2,,{6290 * 1.2:.5g},{86 * (1 + i / 50):.5g},{658 * 0.8:.5g},{230 * (3 if i % 10 else 0.4):.5g},\n" if i % 5 == 0 else
+    f"R{i},{'Granite' if i % 2 else 'Basalt'},{4000 * 1.2:.5g},{60 * (1 + i / 50):.5g},{300 * 0.8:.5g},170,0.5\n" for i in range(26))
+DRIFT = "Dérive de la séance"
+
+
+def test_the_drift_of_a_session_leads_back_to_its_rows():
+    lab = table(SESSION_CSV)
+    assert lab.why_not(DRIFT, lab.settings) is None
+    found = lab.show(DRIFT, lab.settings, 80)[1]                    # colored by lithology: the materials keep their colors
+    assert {p[2] for p in found["points"]} == set(range(0, 26, 5)) and found["own_colors"]
+    with lab._figure(DRIFT, lab.settings) as (fig, *_):
+        assert [t.get_text() for t in fig.legends[0].get_texts()] == ["AGV-2"]
+    assert lab.describe()["drift"] == ["Ti", "Zn", "Sr", "Zr"]           # gold has no recommended value
+    assert "trois" in table(MATERIALS_CSV).why_not(DRIFT, lab.settings) and "référence" in table("Sample,La\nA,1\nB,2\n").why_not(DRIFT, lab.settings)
+
+
+def test_the_table_is_put_back_on_a_material():
+    lab = table(SESSION_CSV)
+    assert lab.settings["recalibrate"] is None and lab.describe()["recalibration"] is None          # never without being asked
+    s = lab.settings | {"recalibrate": "AGV-2"}
+    df = lab.table(lab.usable(s))[0]
+    assert df["Ti"].iloc[1] == pytest.approx(4000, rel=1e-3) and df["Sr"].iloc[1] == pytest.approx(300, rel=1e-3) and df["Au"].iloc[1] == 0.5
+    told = lab.describe(s)["recalibration"]
+    assert told["name"] == "AGV-2" and dict(told["factors"])["Sr"] == "× 1,25"
+    assert told["scattered"] == ["Zr"] and told["unknown"] == ["Au"]
+    assert lab.df["Ti"].iloc[1] == pytest.approx(4800)                # the opened table is left as it is
+
+
+def test_the_table_follows_the_drift():
+    lab = table(SESSION_CSV)
+    s = lab.settings | {"recalibrate": "AGV-2", "recalibrate_drift": True}
+    zinc = lab.table(lab.usable(s))[0]["Zn"]
+    assert zinc[[1, 12, 24]].to_numpy() == pytest.approx(60, rel=2e-3)
+    assert dict(lab.describe(s)["recalibration"]["factors"])["Zn"] == "× 1 à 0,667"
+
+
+def test_the_correction_comes_before_the_filters_and_reaches_the_errors():
+    lab = table(SESSION_CSV.replace("Au (ppm)", "Sr_1s (ppm)"))
+    s = lab.settings | {"recalibrate": "AGV-2", "hide_materials": True, "impossible": True, "errors": 1}
+    df, _, rows, errors, _ = lab._prepared(lab.usable(s))
+    assert len(df) == 20 and df["Sr"].to_numpy() == pytest.approx(300, rel=1e-3)
+    assert errors["Sr"].to_numpy() == pytest.approx(0.625, rel=1e-3)
+
+
+def test_a_material_that_is_not_there_corrects_nothing():
+    lab = table(SESSION_CSV)
+    s = lab.settings | {"recalibrate": "GSP-2"}
+    assert lab.usable(s)["recalibrate"] is None and lab.table(lab.usable(s))[0] is lab.df
+    few = table(MATERIALS_CSV)
+    assert few.usable(few.settings | {"recalibrate": "NIST612", "recalibrate_drift": True})["recalibrate_drift"] is False
+
+
+def test_the_archive_says_how_the_table_was_corrected():
+    lab = table(SESSION_CSV)
+    import io, zipfile
+    data = lab.archive(lab.settings | {"recalibrate": "AGV-2", "formats": ["png"], "dpi": 72})
+    text = zipfile.ZipFile(io.BytesIO(data)).read("recalage.txt").decode()
+    assert "AGV-2" in text and "Sr" in text and "1,25" in text and "Zr" in text
+
+
 def test_the_names_can_come_from_another_column():
     lab = table(MATERIALS_CSV.replace("Rock_type", "Note").replace(",,", ",BHVO-2G,"))
     assert [m["name"] for m in lab.describe()["materials"]] == ["NIST SRM 612"]
@@ -2249,3 +2310,24 @@ def test_a_pole_that_is_no_longer_there_gives_the_first_choice():
 
 def test_no_model_no_work():
     assert model_of(xy_model=None)[2] is None
+
+
+# ── Résumé par groupe ────────────────────────────────────────────────────────
+
+def test_the_summary_of_the_groups():
+    lab = table("Sample,Rock_type,SiO2 (wt%),Sr (ppm),MgO (wt%)\nA,Granite,70,300,1\nB,Basalt,50,200,8\nC,Granite,72,310,1.5\n")
+    head, *rows = lab.summary(lab.settings)
+    assert head == ["Groupe", "Valeur", "Unité", "Analyses", "Moyenne", "Écart-type", "Médiane", "Minimum", "Maximum"]
+    assert ["Granite", "Sr", "ppm", "2", "305", "7,07", "305", "300", "310"] in rows
+    assert ["Basalt", "SiO2", "%", "1", "50", "", "50", "50", "50"] in rows
+    ratios = table("Sample,87Sr/86Sr,143Nd/144Nd\nA,0.704512,0.512638\nB,0.704534,0.512642\n")
+    assert [r[4] for r in ratios.summary(ratios.settings | {"group": None}) if r[1] == "87Sr/86Sr"] == ["0,704523"]
+    whole = lab.summary(lab.settings | {"group": None})
+    assert {r[0] for r in whole[1:]} == {"Toutes les analyses"}
+    assert lab.summary_file(lab.settings).startswith("\ufeffGroupe;Valeur;Unité")
+
+
+def test_the_archive_has_the_summary():
+    import io, zipfile
+    lab = table("Sample,Rock_type,SiO2,Sr\nA,Granite,70,300\nB,Basalt,50,200\n")
+    assert "resume_par_groupe.csv" in zipfile.ZipFile(io.BytesIO(lab.archive(lab.settings | {"formats": ["png"], "dpi": 72}))).namelist()

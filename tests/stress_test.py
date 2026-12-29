@@ -45,7 +45,7 @@ from geochem.diagrams import (
     scatter_matrix, pca_biplot, dendrogram, density_scatter, xy, ternary,
     a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
     feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides,
-    measured_vs_recommended, depth_profile, strat_log,
+    measured_vs_recommended, session_drift, depth_profile, strat_log,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
 
@@ -75,7 +75,7 @@ ALL_DIAGRAMS = {
     "pca": (pca_biplot, {}), "dendrogram": (dendrogram, {}),
     "density_scatter": (density_scatter, {}), "xy": (xy, {"fit": "all"}), "ternary": (ternary, {}),
     **{fn.__name__: (fn, {}) for fn in (a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
-    "reference_materials": (measured_vs_recommended, {}),
+    "reference_materials": (measured_vs_recommended, {}), "session_drift": (session_drift, {}),
     "depth_profile": (depth_profile, {"marks": "3-5 : F"}),
     "strat_log": (strat_log, {"marks": "3-5 : F\nPb | 4 : I\nPb | 5 - 3 : II", "beds": "0-4 : sand, shells\n4-9 : clay, roots",
                               "layers": "Unit\n0-9 : U1", "curves": "Pb #C4302B + Zn tirets : 20\nSr/Y [0 - 50]\nLa log",

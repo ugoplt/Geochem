@@ -25,7 +25,7 @@ from geochem.catalog import (
     OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns,
 )
 from geochem.diagrams import (
-    age_spectrum, weighted_mean_age, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
+    age_spectrum, weighted_mean_age, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, session_drift, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
     re_os_isochron, lu_hf_isochron, ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
 )
 from geochem.diagrams.free import default_axes, default_corners
@@ -648,7 +648,7 @@ cfg = build_config()
 
 
 def table_for(fn) -> pd.DataFrame:
-    return every_analysis if fn is measured_vs_recommended else df
+    return every_analysis if fn in (measured_vs_recommended, session_drift) else df
 
 
 def zip_all_figures() -> tuple[bytes, int]:

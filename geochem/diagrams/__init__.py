@@ -2,6 +2,7 @@ from .major import harker, tas, afm, k2o_sio2, anorthite_alkali, shand
 from .ree import ree_pattern, ree_normalized, la_yb_yb, eu_anomaly
 from .spider import spider_pm, spider_morb, spider_normalized
 from .reference import measured_vs_recommended
+from .drift import session_drift
 from .trace import nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb
 from .granite import granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb
 from .isotopes import sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, sr_nd_mantle_array

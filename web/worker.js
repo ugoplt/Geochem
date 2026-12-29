@@ -43,6 +43,9 @@ def accuracy(settings):
 def calculated(settings):
     return json.dumps({"rows": current.calculated(json.loads(settings)), "file": current.calculated_file(json.loads(settings))})
 
+def summary(settings):
+    return json.dumps({"rows": current.summary(json.loads(settings)), "file": current.summary_file(json.loads(settings))})
+
 def sample_calculated(row, settings):
     return json.dumps(current.sample_calculated(row, json.loads(settings)))
 
@@ -128,6 +131,7 @@ const actions = {
   read_as: ({ changes, settings }) => JSON.parse(call("read_as")(changes, settings)),
   formula: ({ text, settings }) => JSON.parse(call("formula")(text, settings)),
   calculated: ({ settings }) => JSON.parse(call("calculated")(settings)),
+  summary: ({ settings }) => JSON.parse(call("summary")(settings)),
   sample_calculated: ({ row, settings }) => JSON.parse(call("sample_calculated")(row, settings)),
   accuracy: ({ settings }) => JSON.parse(call("accuracy")(settings)),
   sample: ({ row, settings }) => JSON.parse(call("sample")(row, settings)),
