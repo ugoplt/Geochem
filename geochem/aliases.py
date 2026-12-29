@@ -317,8 +317,8 @@ _REJECT_SUBSTR = (
 _MASS_RE = re.compile(r"(?:\d{2,3}|[79])([a-z]{1,2})|([a-z]{1,2})(?:\d{2,3}|[79])")
 _LAICPMS_RE = re.compile(r"^\s*([A-Za-z]{1,2})(\d{0,3})_(?:ppm|ppb|wt%?|pct)(?:_(?:mean|median))?\s*$", re.I)
 
-# "Age", "Age (Ma)": the age of the sample. Spot ages, errors and dates are not.
-_AGE_RE = re.compile(r"[aâ]ge[\s_]*(\(?ma\)?)?$")
+# "Age", "Age (Ma)", "w_mean_age_Ma": the age of the sample. Spot ages, errors and dates are not.
+_AGE_RE = re.compile(r"(?:(?:w(?:eigh)?te?d\.?|w)[\s_]*mean[\s_]*)?[aâ]ge[\s_]*(\(?ma\)?)?$")
 
 # "Sediment depth (cm)", "Côte (m)", "mbsf": where the sample is in a core or a section.
 # Not the depth of the water, nor the bottom of an interval whose top is there too.

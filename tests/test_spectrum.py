@@ -263,7 +263,7 @@ def test_names_cut_on_two_rows(tmp_path, excel):
 @pytest.mark.parametrize("header, name", [
     ("206Pb/238U age (Ma)", AGE[PB6U8]), ("207Pb/206Pb (Ma)", AGE[PB7PB6]), ("Age 207Pb/235U", AGE[PB7U5]), ("6/8 Age (Ma)", AGE[PB6U8]),
     ("7/6 age", AGE[PB7PB6]), ("Best age (Ma)", "Best age"), ("Preferred Age", "Best age"), ("FinalAge206_238", AGE[PB6U8]),
-    ("Final Age 207/206", AGE[PB7PB6]), ("206Pb*/238U date (Ma)", AGE[PB6U8]), ("Age (Ma)", "Age"),
+    ("Final Age 207/206", AGE[PB7PB6]), ("206Pb*/238U date (Ma)", AGE[PB6U8]), ("Age (Ma)", "Age"), ("w_mean_age_Ma", "Age"), ("Weighted mean age (Ma)", "Age"), ("Wtd. mean age", "Age"), ("w_mean_age_Ma_2sigma", None),
     ("206Pb/238U age 2s", None), ("FinalAge206_238_Int2SE", None), ("age type", None), ("206/238", None)])
 def test_the_ages_are_recognized(header, name):
     assert geochem.recognizer.recognize(header) == name
@@ -413,3 +413,9 @@ def test_nothing_goes_through_the_names(groups):
     rows = [(g, age) for g, peaks in groups.items() for center, n in peaks for age in rng.normal(center, 8, n)]
     df = pd.DataFrame(rows, columns=["Group", "Age"]).assign(**{"Age" + ERROR: 10.0})
     assert _struck(age_spectrum(df, "Group", youngest="yc2s")) == []
+
+
+def test_the_error_of_a_weighted_mean_age(tmp_path):
+    (tmp_path / "a.csv").write_text("sample,w_mean_age_Ma,w_mean_age_Ma_2sigma,MSWD\nA,97.2,0.8,1.2\nB,104.1,0.9,0.8\nC,99,1.1,2\n")
+    ds = geochem.load(tmp_path / "a.csv")
+    assert ds.uncertainties["w_mean_age_Ma_2sigma"][0] == "Age" and ds.canonical_df()["Age"].tolist() == [97.2, 104.1, 99]
