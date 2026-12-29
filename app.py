@@ -24,6 +24,7 @@ from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FAMILIES, FILL_LABELS, MAX_GROUPS, MAX_NAMES,
     OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns, name_choices,
 )
+from geochem.naming import NAMES as SAID
 from geochem.stable import stable
 from geochem.thermometers import ZIRCON, sample_columns
 from geochem.diagrams import (
@@ -767,7 +768,8 @@ for name in [n for n, (_, cat, _) in DIAGRAMS.items() if cat == category]:
     fn, _, kw = DIAGRAMS[name]
     slot = st.empty()
     with slot.container(border=True):
-        st.subheader(name)
+        st.subheader(SAID[name].name)
+        st.caption(SAID[name].usual)
         run_kw = {**kw, **options.get(fn, {}),
                   **(typed_axes(fn) if fn in (xy, ternary, density_scatter) else {})}
         args = (name, table_for(fn), group_col, run_kw, cfg, base_font)

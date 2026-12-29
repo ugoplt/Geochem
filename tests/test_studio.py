@@ -457,7 +457,7 @@ def test_all_figures_in_one_zip(rocks):
     data = rocks.archive({**rocks.settings, "formats": ["png"], "dpi": 72}, lambda i, n: seen.append((i, n)))
     names = zipfile.ZipFile(io.BytesIO(data)).namelist()
     assert len(names) == 53 + 5 == len(set(names))
-    assert {"a_citer.txt", "resume_par_groupe.csv", "legendes_et_methode.txt", "captions_and_methods.txt"} <= set(names) and "valeurs_calculees.csv" in names and "Classification_des_roches/TAS.png" in names
+    assert {"a_citer.txt", "resume_par_groupe.csv", "legendes_et_methode.txt", "captions_and_methods.txt"} <= set(names) and "valeurs_calculees.csv" in names and "Roches_magmatiques/TAS.png" in names
     assert all(n.isascii() for n in names) and seen[-1] == (53, 53)
 
 
@@ -2535,3 +2535,9 @@ def test_what_organic_matter_needs():
     why = {d["name"]: d["why"] for d in page["diagrams"]}
     assert why["Soufre et carbone organique (S, COT)"] is None and why["Potentiel pétrolier (S2, COT)"] == "Il manque S2 (mg/g)"
     assert why["Source de la matière organique (C/N, δ¹³C)"] == "Il manque C/N (ou TOC et l’azote total, en %)"
+
+
+def test_the_page_knows_where_each_figure_stands():
+    figures = OPTIONS["figures"]
+    assert set(figures) == set(DIAGRAMS)
+    assert figures["TAS"] == ["Roches magmatiques", "Nom de la roche", "Nom des roches volcaniques", "TAS : Na₂O + K₂O, SiO₂"]

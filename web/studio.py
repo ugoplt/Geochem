@@ -70,6 +70,7 @@ from geochem.laser import RUN, channels, isotope
 from geochem.grain_size import distribution, has_grain_sizes, size_columns
 from geochem.texture import grain_columns, grain_shares
 from geochem.plate import FORMATS as PLATE_FORMATS, LETTERS, WIDTHS, draw_plate
+from geochem.naming import NAMES
 from geochem.places import coordinates
 from geochem.isochron import SYSTEMS, isochron_data, usable_points
 from geochem.markers import symbol_chart
@@ -2000,7 +2001,7 @@ class Studio(Analyses):
                 z.writestr(f"{file_name(_said(name))}.{ending}", content)
 
             for i, name in enumerate(names, 1):
-                folder = file_name(_said(DIAGRAMS[name][1]))
+                folder = file_name(_said(NAMES[name].theme))
                 left = list(s["formats"])
                 try:
                     with self._figure(name, s) as (fig, df, rows, own):
@@ -2102,5 +2103,5 @@ OPTIONS = {
     "scales": [[label, name, [matplotlib.colors.to_hex(matplotlib.colormaps[name](i / 11)) for i in range(12)]] for name, label in zip(SCALES, SCALE_LABELS)],
     "shapes": [[label, code] for label, code in SHAPE_LABELS.items()],
     "fills": [[label, code] for label, code in FILL_LABELS.items()],
-    "facies": library(), "ages": chart(), "published": [[label, key] for key, label in PUBLISHED_KINDS.items()], "compared": sorted(COMPARED), "outlines": list(OUTLINES), "formats": EXPORT_FORMATS, "plate_widths": list(WIDTHS.items()), "plate_letters": list(LETTERS),
+    "facies": library(), "ages": chart(), "published": [[label, key] for key, label in PUBLISHED_KINDS.items()], "compared": sorted(COMPARED), "figures": {key: list(said) for key, said in NAMES.items()}, "outlines": list(OUTLINES), "formats": EXPORT_FORMATS, "plate_widths": list(WIDTHS.items()), "plate_letters": list(LETTERS),
 }

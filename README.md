@@ -134,31 +134,37 @@ fig = geochem.diagrams.tas(df, group_col="Pluton")
 
 ## Diagrammes disponibles
 
-Les figures sont rangées par la question à laquelle elles répondent. Sur le site, la famille qui
-correspond au tableau ouvert passe en tête.
+Les figures sont rangées en neuf thèmes, puis par question. Chacune porte un nom qui dit à quoi elle sert ;
+son nom usuel et ses axes sont écrits dessous, et la recherche trouve les deux (`TAS`, `spider`, `Pearce`…).
+Le classement est dans `geochem/naming.py`.
 
-| Catégorie | Fonctions |
-|-----------|-----------|
-| **Classification des roches** | `tas`, `k2o_sio2`, `zr_ti` (Zr/TiO₂ vs Nb/Y), `afm`, `shand`, `anorthite_alkali` (MALI), `miyashiro` (tholéiitique ou calco-alcalin), `fe_number` (ferreux ou magnésien, Frost & Frost 2008), `jensen`, `norm_basalt` et `norm_minerals` (norme CIPW) |
-| **Graphique au choix** | `xy` (deux axes) et `ternary` (triangle), avec des formules : voir plus bas |
-| **Évolution du magma** | `harker`, `cr_ni`, `eu_anomaly` |
-| **Terres rares et multi-éléments** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
-| **Source du magma** | `sr_nd`, `pb_pb`, `hf_age`, `la_yb_nb_yb`, `nb_y_zr_y`, `zr_nb`, `la_yb_yb` |
-| **Contexte tectonique** | `th_yb_nb_yb`, `ti_v` (basaltes, Shervais 1982), et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
-| **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `weighted_mean_age`, `rb_sr_isochron`, `sm_nd_isochron`, `lu_hf_isochron`, `re_os_isochron`, `molybdenite_isochron` |
-| **Isotopes stables** | `stable_water` (δ¹⁸O, δD), `carbon_oxygen` (carbonates), `sulfur` (δ³⁴S), `mercury` (Δ¹⁹⁹Hg, δ²⁰²Hg) |
-| **Températures et pressions** | roche totale : `zircon_saturation`, `apatite_saturation` ; minéraux : `amphibole_pt`, `clinopyroxene_t`, `garnet_biotite` |
-| **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
-| **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica`, `white_mica`, `sulfides` |
-| **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès), `folk_texture` (sable, silt, argile), `grain_curves`, `grain_cumulative`, `grain_sorting` (granulométrie) |
-| **Matière organique** | `source_rock` (S2, TOC), `hydrogen_tmax`, `hydrogen_oxygen` (Rock-Eval), `carbon_nitrogen` (C/N, δ¹³C), `carbon_sulfur` |
-| **Carte** | `sample_map` (latitude et longitude, ou mètres d'une grille), couleur par groupe ou par teneur |
-| **Laser** | `laser_signal` (signal brut au cours du temps, blanc de gaz et ablation repérés) |
-| **Coupes et carottes** | `depth_profile`, `strat_log` |
-| **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC), `usda_texture` (sable, limon, argile) |
-| **Environnement : eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance`, `drinking_water` (UE, OMS) |
-| **Statistiques** | `boxplot`, `violin`, `histogram`, `density_scatter`, `correlation_heatmap`, `scatter_matrix`, `pca_biplot`, `dendrogram` |
-| **Qualité des mesures** | `measured_vs_recommended` (matériaux de référence), `session_drift` (dérive de la séance) |
+| Thème | Question | Figures et fonctions |
+|-------|----------|----------------------|
+| **Roches magmatiques** | Nom de la roche | Nom des roches volcaniques `tas`, Nom des volcanites altérées `zr_ti`, Komatiites, tholéiites, calco-alcalins `jensen`, Type de basalte `norm_basalt`, Minéraux calculés de la roche `norm_minerals` |
+| **Roches magmatiques** | Série magmatique | Tholéiitique ou calco-alcalin (AFM) `afm`, Tholéiitique ou calco-alcalin (FeO/MgO) `miyashiro`, Richesse en potassium `k2o_sio2`, Alcalin ou calcique `anorthite_alkali`, Ferreux ou magnésien `fe_number`, Saturation en alumine `shand` |
+| **Roches magmatiques** | Évolution du magma | Oxydes selon la silice `harker`, Départ d’olivine et de pyroxène `cr_ni`, Rôle du plagioclase `eu_anomaly` |
+| **Roches magmatiques** | Terres rares et traces | Spectre de terres rares `ree_pattern`, Spectre de terres rares (Boynton) `ree_pattern`, Spectre de terres rares, norme au choix `ree_normalized`, Spectre multi-éléments `spider_pm`, Spectre multi-éléments (N-MORB) `spider_morb`, Spectre multi-éléments, norme au choix `spider_normalized` |
+| **Roches magmatiques** | Source du magma | Enrichissement de la source `la_yb_nb_yb`, Basalte de panache ou non `nb_y_zr_y`, Source et taux de fusion `zr_nb`, Fractionnement des terres rares `la_yb_yb` |
+| **Roches magmatiques** | Contexte tectonique | Arc ou manteau `th_yb_nb_yb`, Contexte des basaltes `ti_v`, Contexte des granites `granite_rb_ynb`, Contexte des granites (Nb, Y) `granite_nb_y`, Contexte des granites (Rb, Yb + Ta) `granite_rb_ybta`, Contexte des granites (Ta, Yb) `granite_ta_yb` |
+| **Roches magmatiques** | Température du magma | Température de saturation du zircon `zircon_saturation`, Température de saturation de l’apatite `apatite_saturation` |
+| **Isotopes et âges** | Âge U-Pb | Concordia (Wetherill) `concordia_wetherill`, Concordia (Tera-Wasserburg) `concordia_tera_wasserburg`, Âges des zircons détritiques `age_spectrum`, Âge moyen pondéré `weighted_mean_age` |
+| **Isotopes et âges** | Isochrones | Âge Rb-Sr `rb_sr_isochron`, Âge Sm-Nd `sm_nd_isochron`, Âge Lu-Hf `lu_hf_isochron`, Âge Re-Os `re_os_isochron`, Âge Re-Os de la molybdénite `molybdenite_isochron` |
+| **Isotopes et âges** | Origine de la matière | Manteau ou croûte (Sr, Nd) `sr_nd`, Réservoirs du plomb `pb_pb`, Manteau ou croûte recyclée (Hf) `hf_age` |
+| **Isotopes et âges** | Isotopes stables | Origine des eaux `stable_water`, Origine des carbonates `carbon_oxygen`, Origine du soufre `sulfur`, Isotopes du mercure `mercury` |
+| **Minéraux** | Nom et composition | Feldspaths `feldspar`, Pyroxènes `pyroxene`, Olivines `olivine`, Amphiboles calciques `amphibole`, Micas noirs `dark_mica`, Micas blancs `white_mica`, Grenats `garnet`, Spinelles `spinel_trivalent`, Spinelles, Cr# et Mg# `spinel_cr_mg`, Sulfures `sulfides` |
+| **Minéraux** | Température et pression | Pression et température par l’amphibole `amphibole_pt`, Température par le clinopyroxène `clinopyroxene_t`, Température par le grenat et la biotite `garnet_biotite` |
+| **Gisements** | Magma fertile | Fertilité par Sr/Y `sr_y`, Fertilité par La/Yb `la_yb`, Fertilité par Sr/Y et La/Yb `fertility_crossplot`, Fertilité par le zircon `zircon_fertility`, Oxydation du magma par le zircon `zircon_redox` |
+| **Gisements** | Type de gisement | Altération hydrothermale `alteration_box`, Roche ou gisement par l’apatite `apatite_source`, Type de gisement par l’apatite `apatite_deposit`, Porphyre ou skarn par l’apatite `apatite_porphyry`, Fluor et chlore de l’apatite `apatite_halogens` |
+| **Roches sédimentaires** | Composition | Altération météorique `a_cn_k`, Nom des grès et argilites `herron`, Nom des grès `pettijohn` |
+| **Roches sédimentaires** | Taille des grains | Texture des sédiments `folk_texture`, Courbes granulométriques `grain_curves`, Courbes cumulées `grain_cumulative`, Taille et tri des grains `grain_sorting` |
+| **Roches sédimentaires** | Matière organique | Potentiel pétrolier `source_rock`, Type et maturité de la matière organique `hydrogen_tmax`, Type de matière organique `hydrogen_oxygen`, Origine de la matière organique `carbon_nitrogen`, Oxygénation du milieu de dépôt `carbon_sulfur` |
+| **Environnement** | Sols et sédiments | Texture des sols `usda_texture`, Enrichissement en métaux `enrichment_factor`, Niveau de pollution par métal `geoaccumulation`, Pollution globale `contamination`, Risque pour les organismes `sediment_quality` |
+| **Environnement** | Eaux | Type d’eau `piper`, Profil des ions `schoeller`, Pluie, roche ou évaporation `gibbs`, Eau potable ou non `drinking_water`, Contrôle de l’analyse d’eau `ionic_balance` |
+| **Terrain** | Carte, coupe et carotte | Carte des échantillons `sample_map`, Log stratigraphique `strat_log`, Profil en profondeur `depth_profile` |
+| **Graphiques libres et statistiques** | Axes au choix | Deux axes au choix `xy`, Triangle au choix `ternary` |
+| **Graphiques libres et statistiques** | Comparer les groupes | Boîtes à moustaches `boxplot`, Violons `violin`, Histogrammes `histogram` |
+| **Graphiques libres et statistiques** | Chercher des liens | Éléments qui varient ensemble `correlation_heatmap`, Tous les couples d’éléments `scatter_matrix`, Où les points se concentrent `density_scatter`, Tous les éléments en deux axes `pca_biplot`, Échantillons qui se ressemblent `dendrogram` |
+| **Qualité des mesures** | Laser et étalons | Signal du laser `laser_signal`, Justesse sur les étalons `measured_vs_recommended`, Dérive de la séance `session_drift` |
 
 **Graphique au choix** : chaque axe s'écrit comme sur le papier. `La/Yb`, `Na2O + K2O`,
 `10000*Ga/Al`, `(La/Yb)N` (N : divisé par la chondrite de McDonough & Sun 1995), `log(Zr)`,

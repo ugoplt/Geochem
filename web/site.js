@@ -558,42 +558,85 @@ function afterReading() {
 
 // ── List of diagrams ─────────────────────────────────────────────────────────
 
-/** A long name goes to the next line at its brackets, not in the middle of them. */
-function lines(name) {
-  const at = name.lastIndexOf(" (") + 1;
-  return at ? [name.slice(0, at), el("span", {}, name.slice(at))] : [name];
-}
+/** Of a figure: its theme, its section, what it is for, and what it is called in the articles. */
+const called = key => { const [theme, section, name, usual] = options.figures[key]; return { theme, section, name, usual }; };
+const figureName = key => called(key).name;
 
+/** What is between brackets stays on one line. */
+const whole = name => name.replace(/\([^)]*\)$/, inside => inside.replaceAll(" ", "\u00a0"));
+
+/** [[theme, [[section, [diagram]]]]], always in the same order. */
+function arranged(diagrams) {
+  const known = new Map(diagrams.map(d => [d.name, d])), themes = new Map();
+  for (const [key, [theme, section]] of Object.entries(options.figures)) {
+    if (!known.has(key)) continue;
+    if (!themes.has(theme)) themes.set(theme, new Map());
+    const sections = themes.get(theme);
+    sections.set(section, [...sections.get(section) ?? [], known.get(key)]);
+  }
+  return [...themes].map(([theme, sections]) => [theme, [...sections]]);
+}
+/** The same in a menu. */
+const menuOf = diagrams => arranged(diagrams).flatMap(([theme, sections]) => sections.map(([section, list]) =>
+  el("optgroup", { label: `${tr(theme)}, ${tr(section).toLowerCase()}` }, ...list.map(d => el("option", { value: d.name }, figureName(d.name))))));
+
+let openTheme = null, openSection = null;               // null: that of the figure
+const LONG = 12;                                        // figures of a theme, beyond which its sections open one by one
 function showList() {
   const possible = info.diagrams.filter(d => !d.why), others = info.diagrams.filter(d => d.why);
-  const rows = [], groups = [];
-  let family;
-  for (const { name, family: f } of possible) {
-    if (f !== family) {
-      family = f;
-      rows.push(el("h2", {}, f));
-      groups.push(el("optgroup", { label: f }));
-    }
-    rows.push(el("button", { "data-name": name, onclick: () => choose(name) }, ...lines(tr(name))));
-    groups.at(-1).append(el("option", { value: name }, name));
-  }
-  const wasOpen = $("#list details")?.open && !$("#find").value, top = $("#list").scrollTop;
-  if (others.length) rows.push(el("details", { open: Boolean(wasOpen) },
-    el("summary", {}, plural(others.length, "indisponible")),
-    ...[...new Set(others.map(d => d.family))].flatMap(f => [el("h3", {}, f),
-      el("ul", {}, ...others.filter(d => d.family === f).map(d => el("li", { "data-name": d.name }, el("b", {}, d.name), d.why)))])));
+  const wasOpen = $("#others")?.open && !$("#find").value, top = $("#list").scrollTop;
   // rebuilding would take the focus away while the arrow keys are used
   const key = JSON.stringify(info.diagrams);
   if ($("#list").dataset.key !== key) {
     $("#list").dataset.key = key;
+    const rows = arranged(possible).map(([theme, sections]) => el("details", { className: "theme", "data-theme": theme },
+      el("summary", { onclick: e => { e.preventDefault(); toggleTheme(theme); } }, el("span", {}, theme),
+        el("small", {}, String(sections.reduce((n, [, list]) => n + list.length, 0)))),
+      ...sections.map(([section, list]) => el("section", { "data-section": section },
+        el("h3", {}, el("button", { type: "button", className: "fold", onclick: () => toggleSection(section) }, section)),
+        ...list.map(({ name }) => el("button", { "data-name": name, onclick: () => choose(name) },
+          el("span", {}, whole(tr(figureName(name)))), el("small", {}, called(name).usual)))))));
+    if (others.length) rows.push(el("details", { id: "others", open: Boolean(wasOpen) },
+      el("summary", {}, plural(others.length, "indisponible")),
+      ...arranged(others).map(([theme, sections]) => el("section", {}, el("h3", {}, theme),
+        el("ul", {}, ...sections.flatMap(([, list]) => list.map(d => el("li", { "data-name": d.name }, el("b", {}, figureName(d.name)), el("small", {}, called(d.name).usual), d.why))))))));
     $("#figures").replaceChildren(...rows);
     filterList();
     $("#list").scrollTop = top;
-    $("#pick-select").replaceChildren(...groups);
+    $("#pick-select").replaceChildren(...menuOf(possible));
   }
   $("#pick-select").value = current;
   $("#all").textContent = `Tout télécharger (${possible.length})`;
   markCurrent();
+}
+
+/** One theme open at a time: the list stays short. */
+function toggleTheme(theme) {
+  openTheme = (openTheme ?? called(current).theme) === theme ? "" : theme;
+  openSection = null;
+  openThemes();
+}
+function toggleSection(section) {
+  const box = $$("#figures section").find(s => s.dataset.section === section);
+  openSection = box.classList.contains("folded") ? section : "";
+  openThemes();
+  box.scrollIntoView({ block: "nearest" });
+}
+function openThemes() {
+  if ($("#find").value.trim()) return;                  // the search opens what it finds
+  const { theme, section } = called(current);
+  for (const d of $$("#figures .theme")) {
+    d.open = d.dataset.theme === (openTheme ?? theme);
+    const long = d.querySelectorAll("[data-name]").length > LONG, sections = [...d.querySelectorAll("section")];
+    const shown = openSection ?? (d.dataset.theme === theme ? section : sections[0].dataset.section);
+    for (const s of sections) {
+      const folded = long && s.dataset.section !== shown, fold = s.querySelector(".fold");
+      s.classList.toggle("long", long);
+      s.classList.toggle("folded", folded);
+      fold.disabled = !long;
+      fold.ariaExpanded = long ? String(!folded) : null;
+    }
+  }
 }
 
 const bare = text => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -604,42 +647,43 @@ const ALSO = [[/^Terres rares/, "ree"], [/^Spider/, "multi-elements araignee"], 
 
 function filterList() {
   const words = bare($("#find").value).split(/\s+/).filter(Boolean);
-  const fits = (name, family) => {
-    const text = bare([name, tr(name), family, ...ALSO.filter(([re]) => re.test(name)).map(([, more]) => more)].join(" "));
+  const fits = key => {
+    const text = bare([key, tr(key), ...options.figures[key].flatMap(t => [t, tr(t)]),
+      ...ALSO.filter(([re]) => re.test(key)).map(([, more]) => more)].join(" "));
     return words.every(w => text.includes(w));
   };
-  let some = false;
-  const pass = (nodes, title, name) => {
-    let head = null;
-    for (const node of nodes) {
-      if (node.matches(title)) { head = node; head.hidden = words.length > 0; continue; }
-      for (const item of name(node)) {
-        const seen = fits(item.dataset.name, head.textContent);
-        item.hidden = !seen;
-        if (seen) { head.hidden = false; some = true; }
+  const pass = box => {
+    let found = 0;
+    for (const section of box.querySelectorAll("section")) {
+      let here = 0;
+      for (const item of section.querySelectorAll("[data-name]")) {
+        item.hidden = !fits(item.dataset.name);
+        here += !item.hidden;
       }
+      section.hidden = !here;
+      if (words.length) section.classList.remove("folded", "long");
+      found += here;
     }
+    box.hidden = !found;
+    if (box.matches(".theme")) box.querySelector("summary small").textContent = found;
+    return found > 0;
   };
-  pass([...$("#figures").children].filter(n => n.matches("h2, button")), "h2", n => [n]);
-  const others = $("#figures details");
-  if (others) {
-    const before = some;
-    some = false;
-    pass([...others.children].filter(n => n.matches("h3, ul")), "h3", n => [...n.children]);
-    others.hidden = words.length > 0 && !some;
-    if (words.length) others.open = some && !before;
-    some ||= before;
-  }
-  $("#none").hidden = some;
+  const some = [...$$("#figures .theme")].map(box => { const found = pass(box); if (words.length) box.open = found; return found; }).some(Boolean);
+  const others = $("#others"), more = others ? pass(others) : false;
+  if (others && words.length) others.open = more && !some;
+  if (!words.length) openThemes();
+  $("#none").hidden = some || more;
 }
 $("#find").oninput = filterList;
 $("#find").onkeydown = e => {
   if (e.key === "Escape" && $("#find").value) { $("#find").value = ""; filterList(); e.stopPropagation(); }
-  if (e.key === "Enter") $("#figures > button:not([hidden])")?.click();
+  if (e.key === "Enter") $("#figures .theme button[data-name]:not([hidden])")?.click();
 };
 
 function markCurrent() {
-  for (const b of $$("#list button")) {
+  openThemes();
+  $("#pick-usual").textContent = tr(called(current).usual);
+  for (const b of $$("#list button[data-name]")) {
     b.setAttribute("aria-current", b.dataset.name === current);
     if (b.dataset.name === current) b.scrollIntoView({ block: "nearest" });
   }
@@ -648,6 +692,7 @@ function markCurrent() {
 function choose(name) {
   if (name === current) return;
   current = name;
+  openTheme = openSection = null;
   zoneAt = null;
   stopMarking();
   $("#pick-select").value = name;
@@ -658,11 +703,11 @@ function choose(name) {
 $("#pick-select").onchange = e => choose(e.target.value);
 $("#list").onkeydown = e => {
   const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-  const all = $$("#list button:not([hidden])"), next = all[all.indexOf(e.target) + move];
+  const all = $$("#list button[data-name]:not([hidden])"), next = all[all.indexOf(e.target) + move];
   if (!move || !next) return;
   e.preventDefault();
-  next.focus();
   next.click();
+  next.focus();
 };
 
 // ── Figure ───────────────────────────────────────────────────────────────────
@@ -673,7 +718,7 @@ let drawing = false, again = false;
 /** Asks for the figure. While one is being drawn, only the last request counts. */
 async function refresh() {
   keepWork();
-  $("#title").textContent = current;
+  $("#title").replaceChildren(el("span", {}, figureName(current)), el("small", {}, called(current).usual));
   if (current !== LOG) closeLayer();
   if (drawing) { again = true; return; }
   drawing = true;
@@ -770,7 +815,7 @@ function showPicture({ png, places: found }, name, dpi) {
   $("#tip").hidden = true;
   URL.revokeObjectURL($("#picture").src);
   $("#picture").src = URL.createObjectURL(new Blob([png], { type: "image/png" }));
-  $("#picture").alt = `Diagramme ${name}`;
+  $("#picture").alt = `Diagramme ${figureName(name)}`;
   $("#picture").hidden = false;
   $("#zoom").hidden = $("#mark").hidden = false;
   $("#message").hidden = true;
@@ -1911,7 +1956,7 @@ async function drawPlate() {
     const mm = v => v.toLocaleString(english ? "en" : "fr", { maximumFractionDigits: 1 });
     said.textContent = [`${mm(settings.plate_width / 10)} × ${mm(height / 10)} cm une fois imprimée, textes de ${mm(least)} à ${mm(most)} points.`,
       height > 260 && "C’est plus haut qu’une page A4 : enlève des figures ou mets-en plus par ligne.",
-      missing.length && `Impossible avec ces données : ${missing.join(", ")}.`].filter(Boolean).join(" ");
+      missing.length && `Impossible avec ces données : ${missing.map(figureName).join(", ")}.`].filter(Boolean).join(" ");
   } catch (e) {
     if (free()) { img.hidden = true; said.textContent = `La planche n’a pas pu être tracée : ${e.message}`; }
   }
@@ -1927,15 +1972,14 @@ function plateControls() {
   };
   const add = el("select", { id: "plate-add", onchange: () => { if (add.value) changePlate({ plate_figures: [...chosen, add.value] }); $("#plate-add").focus(); } },
     el("option", { value: "" }, chosen.length ? "Ajouter une figure…" : "Choisir une figure…"),
-    ...[...new Set(possible.map(d => d.family))].map(family => el("optgroup", { label: family },
-      ...possible.filter(d => d.family === family).map(d => el("option", { value: d.name }, d.name)))));
+    ...menuOf(possible));
   const one = (label, key, choices) => field(label, select(choices, settings[key], v => changePlate({ [key]: v })));
   const text = range("Taille des textes et des points", settings.plate_text, [1, 2, 0.1], v => changePlate({ plate_text: v }, 250), v => `× ${v.toLocaleString(english ? "en" : "fr")}`);
   $("#plate .choices").replaceChildren(
-    el("ol", {}, ...chosen.map((name, i) => el("li", {}, el("span", {}, name),
-      el("button", { "data-by": -1, disabled: !i, title: "Monter", ariaLabel: `Monter ${name}`, onclick: () => move(i, -1) }, "↑"),
-      el("button", { "data-by": 1, disabled: i === chosen.length - 1, title: "Descendre", ariaLabel: `Descendre ${name}`, onclick: () => move(i, 1) }, "↓"),
-      el("button", { title: "Enlever", ariaLabel: `Enlever ${name}`, onclick: () => { changePlate({ plate_figures: chosen.filter(n => n !== name) }); $("#plate-add").focus(); } }, "×")))),
+    el("ol", {}, ...chosen.map((name, i) => el("li", {}, el("span", {}, figureName(name)),
+      el("button", { "data-by": -1, disabled: !i, title: "Monter", ariaLabel: `Monter ${figureName(name)}`, onclick: () => move(i, -1) }, "↑"),
+      el("button", { "data-by": 1, disabled: i === chosen.length - 1, title: "Descendre", ariaLabel: `Descendre ${figureName(name)}`, onclick: () => move(i, 1) }, "↓"),
+      el("button", { title: "Enlever", ariaLabel: `Enlever ${figureName(name)}`, onclick: () => { changePlate({ plate_figures: chosen.filter(n => n !== name) }); $("#plate-add").focus(); } }, "×")))),
     el("label", { htmlFor: "plate-add", className: "unseen" }, "Ajouter une figure"), add,
     el("div", { className: "two" },
       one("Par ligne", "plate_columns", [1, 2, 3, 4].map(n => [String(n), n])),
@@ -1981,7 +2025,7 @@ $("#analyses-close").onclick = () => $("#analyses").close();
 /** To what a line is about: the point on the figure, or the figure of a column. */
 const goTo = (label, title, act) => el("button", { className: "link", title, onclick: () => { $("#analyses").close(); act(); } }, label);
 const toPoint = (label, row) => goTo(label || "?", "Choisir ce point", () => pick([row]));
-const toFigure = name => { const known = info.diagrams.find(d => d.name === name && !d.why); return known ? goTo(name, "Voir cette figure", () => choose(name)) : name; };
+const toFigure = name => { const known = info.diagrams.find(d => d.name === name && !d.why); return known ? goTo(figureName(name), "Voir cette figure", () => choose(name)) : figureName(name); };
 
 /** A long table, its first lines only; the file has them all. */
 function longTable({ head, rows, ids, file }, name, cell = c => c, heading = h => h) {
