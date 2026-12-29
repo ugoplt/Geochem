@@ -14,6 +14,7 @@ from .grain_size import grain_statistics
 from .hafnium import hafnium
 from .minerals import described
 from .norm import cipw
+from . import thermometers
 from .texture import SOIL, folk_name, grain_shares, usda_name
 
 # {column: formula}, see formula.py
@@ -35,8 +36,29 @@ def tas_name(silica: pd.Series, alkalis: pd.Series) -> pd.Series:
     return names
 
 
-def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = False, initial=()) -> pd.DataFrame:
-    """One row per row of df, one column per value that at least one analysis allows. carbonates : see sediments.cia(), plutonic : see norm.cipw(), initial : see hafnium()."""
+def _temperatures(df, mineral, pressure, sample, method) -> dict[str, pd.Series]:
+    """Of a rock its saturation in zircon and apatite, of minerals what they say of their pressure and temperature."""
+    found = {}
+    if not mineral:
+        for name, answer in (("T zircon saturation (°C)", lambda: thermometers.zircon_temperature(df, method)), ("T apatite saturation (°C)", lambda: thermometers.apatite_temperature(df))):
+            try:
+                found[name] = answer()
+            except ValueError:                             # a column is missing
+                pass
+        return found
+    there = set(thermometers.minerals.mineral_of(df))
+    if "Amphibole" in there:
+        found["P amphibole (kbar)"], found["T amphibole (°C)"] = thermometers.amphibole_conditions(df)
+    if "Pyroxene" in there:
+        found[f"T clinopyroxene, {pressure:g} kbar (°C)"] = thermometers.clinopyroxene_temperature(df, pressure)
+    if column := thermometers.sample_column(df, sample):
+        found[f"T garnet-biotite, {pressure:g} kbar (°C)"] = thermometers.garnet_biotite_temperature(*thermometers.biotites_of_garnets(df, column), pressure)
+    return found
+
+
+def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = False, initial=(),
+               pressure: float = 5, sample: str = None, zircon_saturation: str = "boehnke2013") -> pd.DataFrame:
+    """One row per row of df, one column per value that at least one analysis allows. carbonates : see sediments.cia(), plutonic : see norm.cipw(), initial : see hafnium(). pressure (kbar), sample, zircon_saturation : see thermometers."""
     zircon = _is_zircon(df)
     if df.attrs.get("water"):
         return pd.DataFrame(index=df.index)
@@ -60,6 +82,7 @@ def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = Fals
             pass
         else:
             found |= {f"{name} (norm)": norm[name] for name in norm if norm[name].max() > 0}
+    found |= _temperatures(df, mineral, pressure, sample, zircon_saturation)
     if zircon:
         if "Ti" in df:
             found["T Ti-in-zircon (°C)"] = ti_in_zircon(df["Ti"])

@@ -10,6 +10,8 @@ from .concordia import concordia_wetherill, concordia_tera_wasserburg
 from .spectrum import age_spectrum
 from .weighted_mean import weighted_mean_age
 from .hafnium import hf_age
+from .stable import stable_water, carbon_oxygen, sulfur, mercury
+from .thermometers import zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite
 from .texture import folk_texture, usda_texture
 from .laser import laser_signal
 from .map import sample_map

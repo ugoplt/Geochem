@@ -94,6 +94,8 @@ from geochem.diagrams.sediments import alteration_indices, herron_places, pettij
 from geochem.diagrams.normative import norm_basalt_places, rock_norm
 from geochem.diagrams.series import MAX_SIO2, fe_number_places, jensen_places, miyashiro_places, ti_v_places
 from geochem.calculated import calculated
+from geochem.thermometers import ZIRCON, amphibole_conditions, apatite_temperature, clinopyroxene_temperature, sample_column, sample_columns, zircon_temperature
+from geochem.stable import carbonate_places, mercury_places, oxygen_scale, stable, stable_columns, sulfur_values, water_places
 from geochem.models import KINDS as MODELS, Model, composition_of, needed_elements
 from geochem.formula import FormulaError, names_of, read
 from geochem.norm import NEEDED as NORM_NEEDS
@@ -134,6 +136,13 @@ APATITES = {"Roche ou gisement (apatite)": ("DP1-1", "DP1-2"), "Type de gisement
             "Porphyre ou skarn (apatite)": ("DP3-1", "DP3-2", "DP3-3")}
 HALOGENS = "Halogènes F-Cl-OH (apatite)"
 FERTILITY, REDOX = "Fertilité du magma (zircon, Lu et al. 2016)", "Oxybarométrie et température (zircon)"
+
+WATERS, CARBONATES, SULFUR, MERCURY = "Eaux (δ¹⁸O, δD)", "Carbonates (δ¹³C, δ¹⁸O)", "Soufre (δ³⁴S)", "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)"
+# {figure: (what gives its points, {what it needs: columns that hold it})}
+STABLE = {WATERS: (water_places, {"δ¹⁸O": ["18O"], "δD": ["2H"]}), CARBONATES: (carbonate_places, {"δ¹³C": ["13C"], "δ¹⁸O": ["18O"]}),
+          SULFUR: (sulfur_values, {"δ³⁴S": ["34S"]}), MERCURY: (mercury_places, {"δ²⁰²Hg": ["202Hg"], "Δ¹⁹⁹Hg": ["Δ199Hg", "199Hg"]})}
+
+ZR_SATURATION, P_SATURATION, AMPHIBOLE_PT, CPX_T, GARNET_BIOTITE = "Saturation en zircon (Zr, M)", "Saturation en apatite (P₂O₅, SiO₂)", "Pression et température (amphibole)", "Température (clinopyroxène)", "Température (grenat et biotite)"
 
 AXES, TRIANGLE = "Deux axes au choix", "Triangle au choix"
 
@@ -316,7 +325,7 @@ def _rules(df) -> dict:
         "norm_ree": _one_of(*REE_STANDARDS), "norm_spider": _one_of(*SPIDER_STANDARDS),
         **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y", "color_value"), lambda v: v is None or _readable(v, df)),
         "mean_reject": _flag, "signal_parts": _flag, "mean_order": _one_of("age", "table"),
-        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "xy_model": _one_of(None, *MODELS), "xy_until": _within(0.01, 0.95),
+        "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "water_line": _flag, "sulfur_sources": _flag, "pt_pressure": _within(0, 100), "zr_method": _one_of(*ZIRCON), "pt_sample": lambda v: v is None or v in df, "carbonate_scale": _one_of("VPDB", "VSMOW"), "carbonate_given": _one_of(None, "VPDB", "VSMOW"), "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "xy_model": _one_of(None, *MODELS), "xy_until": _within(0.01, 0.95),
         **dict.fromkeys(("xy_from", "xy_to"), lambda v: v is None or _text(v) and len(v) <= 300), "color_scale": _one_of(None, "linear", "log"), "color_map": _one_of(*SCALES),
         "look": _one_of("simple", "band"), "band_color": GROUP_RULES["color"],
         "core": _text, "marks": lambda v: _text(v) and len(v) <= 2000, "column_colors": _one_of(*PALETTE_LABELS),
@@ -375,7 +384,7 @@ def default_settings(df, group=None) -> dict:
         "upb_fit": "auto", "upb_68": 2.0, "upb_76": 1.0,
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
         "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "xy_model": None, "xy_from": None, "xy_to": None, "xy_d": {}, "xy_until": 0.5, "color_value": None, "color_scale": None, "color_map": "viridis",
-        "mean_reject": True, "signal_parts": True, "mean_order": "age", "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "tri_top": None, "tri_left": None, "tri_right": None,
+        "mean_reject": True, "signal_parts": True, "mean_order": "age", "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "water_line": False, "sulfur_sources": True, "pt_pressure": 5, "zr_method": "boehnke2013", "pt_sample": None, "carbonate_scale": "VPDB", "carbonate_given": None, "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
         "curves": "", "layers": "", "beds": "", "facies": "", "ages": "", "log_columns": None, "log_facies_text": "auto", 
@@ -646,7 +655,7 @@ class Studio:
     def _opened(cls, dataset):
         if dataset.df.empty:
             raise ValueError("Ce tableau n'a pas de lignes de valeurs sous ses en-têtes.")
-        if all(c.group in ("metadata", "unknown") for c in dataset.columns) and not any(c.canonical in DATED for c in dataset.columns) \
+        if all(c.group in ("metadata", "unknown") for c in dataset.columns) and not any(c.canonical in DATED for c in dataset.columns) and not stable_columns(dataset.df) \
                 and sum(bool(_coerce_numeric(dataset.df[c.raw_name]).notna().any()) for c in dataset.columns) < 2:
             raise ValueError("Aucune colonne reconnue : il faut une ligne d'en-têtes avec le nom "
                              "des oxydes ou des éléments (SiO2, La, Sr…).")
@@ -787,6 +796,8 @@ class Studio:
             "laser": {"signal": self.signal is None, "reduced": self.reduction} if self.signal or channels(self.dataset.df) else None,
             "columns_of_profile": profile_columns(df), "isotopes": channels(df), "level_range": self._level_range(), "level_unit": self.dataset.level_unit or "",
             "profile_units": self._profile_units,
+            "oxygen_scale": oxygen_scale(oxygen) if (oxygen := stable(df, "18O")) else None,
+            "pt_sample": sample_column(df), "pt_samples": [str(c) for c in sample_columns(df)],
             "metals": metals_of(df, settings["background"]), "references": references_of(df),
             "limited": limited_metals(df),
             "levels": any(c in df.columns and df[c].notna().any() for c in LEVELS),
@@ -848,7 +859,7 @@ class Studio:
         """(settings, table, row in the opened table of each of its rows, what is calculated from it)"""
         s = self.usable(settings)
         df, _, rows, *_ = self._prepared(s)
-        return s, df, rows, calculated(df, s["cia_carbonates"], s["norm_plutonic"], self.initial)
+        return s, df, rows, calculated(df, s["cia_carbonates"], s["norm_plutonic"], self.initial, s["pt_pressure"], s["pt_sample"], s["zr_method"])
 
     def calculated(self, settings) -> list[list[str]]:
         """Header, then one line per analysis kept: where it is, its name, its group, what is calculated from it."""
@@ -1257,6 +1268,17 @@ class Studio:
             return self._why_no_concordia(df, settings)
         if name == HAFNIUM:
             return self._why_no_hafnium(df)
+        if name in STABLE:
+            places, needed = STABLE[name]
+            if gone := [said for said, ways in needed.items() if not any(stable(df, way) for way in ways)]:
+                return "Il manque " + " et ".join(gone)
+            try:
+                places(df)
+            except ValueError as e:
+                return "Réservé aux carbonates : ici le carbone est organique" if "required" in str(e) else "Aucune analyse n'a toutes ces valeurs"
+            return None
+        if name in (ZR_SATURATION, P_SATURATION, AMPHIBOLE_PT, CPX_T, GARNET_BIOTITE):
+            return self._why_no_temperature(name, df, settings)
         if name == SPECTRUM:
             return self._why_no_spectrum(df, settings)
         if name == WEIGHTED:
@@ -1291,6 +1313,24 @@ class Studio:
         if family == "Statistiques":
             return self._why_no_statistics(name, df, settings)
         return missing(*NEEDS[name]) or ("Réservé aux roches totales" if family == "Classification des roches" and is_mineral(df) else None)
+
+    @staticmethod
+    def _why_no_temperature(name, df, settings):
+        if name in (ZR_SATURATION, P_SATURATION):
+            if _is_zircon(df) or is_apatite(df) or is_mineral(df):
+                return "Réservé aux roches totales"
+            if gone := [c for c in (["Zr", "SiO2", "Al2O3", "CaO", "Na2O", "K2O"] if name == ZR_SATURATION else ["SiO2", "P2O5"]) if c not in df or df[c].isna().all()]:
+                return "Il manque " + ", ".join(gone)
+            found = zircon_temperature(df, settings["zr_method"]) if name == ZR_SATURATION else apatite_temperature(df)
+            return None if found.notna().any() else "Aucune roche n'est dans le domaine des expériences"
+        seen = set(mineral_of(df))
+        if name == GARNET_BIOTITE:
+            if not {"Garnet", "Biotite"} <= seen:
+                return "Il faut des analyses de grenat et de biotite (oxydes en %)"
+            return None if sample_column(df, settings["pt_sample"]) else "Il faut une colonne qui dit quel grenat et quelle biotite vont ensemble"
+        if name == AMPHIBOLE_PT:
+            return None if "Amphibole" in seen and amphibole_conditions(df)[0].notna().any() else "Réservé aux analyses d’amphiboles calciques (oxydes en %)"
+        return None if "Pyroxene" in seen and clinopyroxene_temperature(df).notna().any() else "Réservé aux analyses de clinopyroxènes (oxydes en %)"
 
     @staticmethod
     def _why_no_mineral(mineral, places, whose, df):
@@ -1626,6 +1666,18 @@ class Studio:
             kw |= {"fit": s["upb_fit"], "by_group": s["iso_by_group"], "error_68": s["upb_68"], "error_76": s["upb_76"]}
         if name == HAFNIUM:
             kw |= {"initial": self.initial, "crust_lines": s["hf_crust"]}
+        if name == ZR_SATURATION:
+            kw["method"] = s["zr_method"]
+        if name in (CPX_T, GARNET_BIOTITE):
+            kw["pressure"] = s["pt_pressure"]
+        if name == GARNET_BIOTITE:
+            kw["sample"] = s["pt_sample"]
+        if name == WATERS:
+            kw["local_line"] = s["water_line"]
+        if name == CARBONATES:
+            kw |= {"scale": s["carbonate_scale"], "given": s["carbonate_given"]}
+        if name == SULFUR:
+            kw["sources"] = s["sulfur_sources"]
         if name == WEIGHTED:
             kw |= {"reject": s["mean_reject"], "order": s["mean_order"], "cutoff": s["spec_cutoff"], "discordance": s["spec_discordance"]}
         if name == SPECTRUM:

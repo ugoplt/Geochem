@@ -2400,3 +2400,66 @@ def test_other_tables_have_no_laser_signal():
     assert studio.describe()["laser"] is None
     with pytest.raises(ValueError):
         studio.reduced({"glass": "NIST612", "internal": "Si29", "content": 50})
+
+
+WATERS, CARBONATES, SULFUR, MERCURY = "Eaux (δ¹⁸O, δD)", "Carbonates (δ¹³C, δ¹⁸O)", "Soufre (δ³⁴S)", "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)"
+
+
+def test_stable_isotopes_are_proposed_where_they_are_measured():
+    rain = table("Sample,Site,d18O (‰ VSMOW),dD\n" + "\n".join(f"p{i},{'nord' if i % 2 else 'sud'},{-6 - i},{-38 - 8 * i}" for i in range(6)))
+    said = {d["name"]: d["why"] for d in rain.describe()["diagrams"]}
+    assert said[WATERS] is None and rain.describe()["first"] == WATERS
+    assert said[CARBONATES] == "Il manque δ¹³C" and said[SULFUR] == "Il manque δ³⁴S" and said[MERCURY] == "Il manque δ²⁰²Hg et Δ¹⁹⁹Hg"
+    assert not any("Samples" in t.get_text() for t in drawn(rain, WATERS).axes[0].texts)
+    assert any("Samples: δD = 8.00" in t.get_text() for t in drawn(rain, WATERS, water_line=True).axes[0].texts)
+    two = table("Sample,d18O,dD\na,-6,-38\nb,-7,-46\n")
+    assert two.why_not(WATERS, two.usable({"water_line": True})) is None and drawn(two, WATERS, water_line=True)
+
+
+def test_the_scale_of_carbonates_is_a_setting():
+    veins = table("Sample,d13C,d18O\n" + "\n".join(f"v{i},{-5 + i / 2},{8 + i}" for i in range(6)))
+    assert veins.why_not(CARBONATES, veins.settings) is None
+    fig = drawn(veins, CARBONATES)
+    assert "VPDB" in fig.axes[0].get_xlabel()
+    assert "VSMOW" in drawn(veins, CARBONATES, carbonate_scale="VSMOW").axes[0].get_xlabel()
+    assert drawn(veins, CARBONATES, carbonate_given="VPDB").axes[0].get_xlim()[1] > 10 > fig.axes[0].get_xlim()[1]
+    assert veins.describe()["oxygen_scale"] == "VSMOW"
+
+
+def test_sulfur_and_mercury_figures():
+    ores = table("Sample,Type,d34S\n" + "\n".join(f"s{i},{'ABC'[i % 3]},{i - 4}" for i in range(9)))
+    assert "MORB" in {t.get_text() for t in drawn(ores, SULFUR).axes[0].texts} and "MORB" not in {t.get_text() for t in drawn(ores, SULFUR, sulfur_sources=False).axes[0].texts}
+    soils = table("Sample,Hg (ppb),d202Hg,D199Hg,D201Hg\n" + "\n".join(f"h{i},{20 + i},{-i / 5},{i / 20 - 0.2},{i / 21 - 0.2}" for i in range(8)))
+    assert soils.why_not(MERCURY, soils.settings) is None and len(drawn(soils, MERCURY).axes) == 2
+
+
+def test_each_point_of_an_isotope_figure_is_found_back():
+    ores = table("Sample,Type,d34S\n" + "\n".join(f"s{i},{'ABC'[i % 3]},{i - 4 if i != 4 else ''}" for i in range(9)))
+    _, places = ores.show(SULFUR, ores.settings)
+    assert sorted(p[2] for p in places["points"]) == [0, 1, 2, 3, 5, 6, 7, 8]
+
+
+def test_temperatures_and_pressures_of_minerals():
+    garnet, biotite = [37.4, 0, 21.2, 34, 4.2, 1.5, 0.02, 0], [35.2, 2.4, 19, 19, 10, 0.05, 0.25, 9.2]
+    hornblende, augite = [44.1, 1.4, 9.6, 19.2, 10, 10.4, 1.6, 1], [52.7, 0.5, 2.2, 6.7, 18.2, 18.2, 0.35, 0]
+    table = pd.DataFrame([["S1", "R1", *garnet], ["S1", "R1", *biotite], ["S2", "R1", *garnet], ["S2", "R1", *biotite], ["S3", "R2", *hornblende], ["S3", "R2", *augite]],
+                         columns=["Thin section", "Region", "SiO2", "TiO2", "Al2O3", "FeOT", "MgO", "CaO", "Na2O", "K2O"])
+    minerals = Studio.read("m.csv", table.to_csv(index=False).encode())
+    pair, cpx = "Température (grenat et biotite)", "Température (clinopyroxène)"
+    for name in (pair, cpx, "Pression et température (amphibole)"):
+        assert minerals.why_not(name, minerals.settings) is None
+    assert minerals.why_not("Saturation en zircon (Zr, M)", minerals.settings)
+    told = minerals.describe()
+    assert told["pt_sample"] == "Thin section" and told["pt_samples"] == ["Thin section", "Region"]
+    assert "8 kbar" in drawn(minerals, pair, pt_pressure=8).axes[0].get_title()
+    points = lambda fig: np.ma.filled(fig.axes[0].collections[-1].get_offsets(), np.nan)
+    assert len({round(x, 6) for x in points(drawn(minerals, pair, group=None))[:, 0] if x == x}) == 1
+    assert "8 kbar" in drawn(minerals, cpx, pt_pressure=8).axes[0].get_ylabel()
+    assert any("8 kbar" in name for name in minerals.calculated({**minerals.settings, "pt_pressure": 8})[0])
+
+
+def test_the_saturation_of_a_granite(rocks):
+    name = "Saturation en zircon (Zr, M)"
+    assert rocks.why_not(name, rocks.settings) is None and rocks.why_not("Saturation en apatite (P₂O₅, SiO₂)", rocks.settings) is None
+    assert "Watson" in drawn(rocks, name, zr_method="watson1983").axes[0].get_title()
+    assert "grenat" in rocks.why_not("Température (grenat et biotite)", rocks.settings)

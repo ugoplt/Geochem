@@ -146,6 +146,8 @@ correspond au tableau ouvert passe en tête.
 | **Source du magma** | `sr_nd`, `pb_pb`, `hf_age`, `la_yb_nb_yb`, `nb_y_zr_y`, `zr_nb`, `la_yb_yb` |
 | **Contexte tectonique** | `th_yb_nb_yb`, `ti_v` (basaltes, Shervais 1982), et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
 | **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `weighted_mean_age`, `rb_sr_isochron`, `sm_nd_isochron`, `lu_hf_isochron`, `re_os_isochron` |
+| **Isotopes stables** | `stable_water` (δ¹⁸O, δD), `carbon_oxygen` (carbonates), `sulfur` (δ³⁴S), `mercury` (Δ¹⁹⁹Hg, δ²⁰²Hg) |
+| **Températures et pressions** | roche totale : `zircon_saturation`, `apatite_saturation` ; minéraux : `amphibole_pt`, `clinopyroxene_t`, `garnet_biotite` |
 | **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
 | **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica`, `white_mica`, `sulfides` |
 | **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès), `folk_texture` (sable, silt, argile), `grain_curves`, `grain_cumulative`, `grain_sorting` (granulométrie) |
@@ -317,6 +319,43 @@ panneau par groupe sur le même axe. Chaque point sous la courbe est un grain.
 
 La largeur de bande, les densités et l'âge par maximum de vraisemblance sont testés contre IsoplotR 7.2,
 YC1σ et YC2σ comparés à detritalPy 1.4.16. Aucun code n'en est repris.
+
+### Isotopes stables
+
+```python
+from geochem.diagrams import stable_water, carbon_oxygen, sulfur, mercury
+
+df = dataset.df                          # les colonnes d'origine : δ18O, dD, d13C_VPDB, δ34S…
+stable_water(df, "Roche", local_line=True)
+carbon_oxygen(df, "Roche", scale="VSMOW")
+```
+
+- **Eaux** : ligne météorique de Craig (1961) et, si un échantillon dépasse 0 ‰, la boîte des eaux magmatiques
+  (δ¹⁸O de 5 à 9 ‰, δD de −80 à −20 ‰, John et al. 2010). `local_line` ajoute la droite des échantillons, à partir de trois eaux.
+- **Carbonates** : δ¹⁸O est lu sur VPDB ou VSMOW d'après l'en-tête, sinon d'après les valeurs (`given` l'impose), et converti par
+  δ¹⁸O(VSMOW) = 1,03092 δ¹⁸O(VPDB) + 30,92 (Brand et al. 2014). La boîte des carbonatites va de 6 à 10 ‰ (VSMOW) et de −8 à −4 ‰ ;
+  ses limites varient d'un auteur à l'autre.
+- **Soufre** : une ligne par groupe et sa médiane, avec le soufre des basaltes de dorsale (0 ± 2 ‰) et le sulfate de l'océan actuel (21 ‰).
+- **Mercure** : Δ¹⁹⁹Hg = δ¹⁹⁹Hg − 0,2520 δ²⁰²Hg et Δ²⁰¹Hg = δ²⁰¹Hg − 0,7520 δ²⁰²Hg (Blum & Bergquist 2007) quand le tableau ne les donne pas.
+  Les pentes 1,00 et 1,36 sont celles de la photoréduction de Hg(II) et de la photodégradation du méthylmercure (Bergquist & Blum 2007).
+
+Ces valeurs sont prises dans des articles et rapports qui citent ces sources, sauf la boîte magmatique, lue dans le rapport de l'USGS.
+
+### Températures et pressions
+
+| Figure | Équation | Domaine |
+|---|---|---|
+| `zircon_saturation` | ln D(Zr) = 10108/T − 1,16 (M − 1) − 1,48, Boehnke et al. (2013). `method="watson1983"` : 12900/T − 0,85 (M − 1) − 3,80 | M de 0,88 à 2,1 (0,9 à 1,7 en 1983) |
+| `apatite_saturation` | ln D(P) = (8400 + 26400 (SiO₂ − 0,5))/T − 3,1 − 12,4 (SiO₂ − 0,5), Harrison & Watson (1984) | 45 à 75 % de SiO₂, pas les roches hyperalumineuses |
+| `amphibole_pt` | P = 0,5 + 0,331 Al + 0,995 Al² (kbar, ± 16 %), Mutch et al. (2016) ; T = 1781 − 132,74 Si + 116,6 Ti − 69,41 Fe + 101,62 Na (± 30 °C), Putirka (2016), équation 5 | granites presque solides, bord des cristaux |
+| `clinopyroxene_t` | Putirka (2008), équation 32d, à la pression donnée (± 58 °C, ± 87 °C avec de l'eau) | clinopyroxène seul |
+| `garnet_biotite` | 12454 − 4,662 T + 0,057 P + 3RT ln K = 0 (T en K, P en bars), Ferry & Spear (1978) | 550 à 800 °C, grenat pauvre en Ca et Mn |
+
+T en kelvins ; M = (Na + K + 2 Ca)/(Al × Si) en fractions de cations. Une roche hors du domaine n'est pas dessinée. Un grenat est
+comparé à la moyenne des biotites du même échantillon (`sample="Lame"` dit la colonne). `calculated()` donne ces valeurs en colonnes.
+
+Les équations sont prises dans des programmes et articles qui les citent. Sur les expériences qui ont servi à les établir, l'écart type est
+de 27 °C pour l'amphibole de Putirka et de 1,6 kbar pour la pression de Mutch.
 
 ### Sources des limites
 
@@ -1238,6 +1277,8 @@ geochem/
   reduction.py      teneurs d'une séance de laser depuis son signal brut
   uncertainty.py    colonnes d'erreur, barres d'erreur, moyenne des mesures répétées
   highlight.py      zones surlignées
+  stable.py         isotopes stables : colonnes, échelles, Δ du mercure
+  thermometers.py   températures et pressions des roches et des minéraux
   style.py          style publication
   customize.py      couche de personnalisation fine
   markers.py        les 145 symboles (formes et remplissages)

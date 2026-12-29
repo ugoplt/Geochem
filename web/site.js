@@ -1030,6 +1030,8 @@ new ResizeObserver(() => { if (view.scale !== 1) lookAt(view.scale, view.x, view
 // A click on the log, or a slide along it, opens a small window to say what is there.
 // It writes in the same settings as the boxes of the panel, one line per layer.
 
+const WATERS = "Eaux (δ¹⁸O, δD)", CARBONATES = "Carbonates (δ¹³C, δ¹⁸O)", SULFUR = "Soufre (δ³⁴S)";
+const ZR_SATURATION = "Saturation en zircon (Zr, M)", CPX_T = "Température (clinopyroxène)", GARNET_BIOTITE = "Température (grenat et biotite)";
 const HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)";
 const LOG = "Log stratigraphique";
 const KINDS = { beds: ["Roche", "Roches"], facies: ["Faciès", "Faciès"], ages: ["Âge", "Âges"], layers: ["Autre", "Âges"], marks: ["Repère", "Repères"] };
@@ -2326,6 +2328,17 @@ const OWN_COLORS = ["Minéraux normatifs (CIPW)", "Dendrogramme"];
 const DRIFT = "Dérive de la séance";
 
 /** What only concerns the open diagram. */
+// Zircon in rocks, clinopyroxene, garnet and biotite: what the calculation cannot know
+function temperatureField() {
+  const pressure = el("input", { type: "number", min: 0, max: 100, step: "any", value: settings.pt_pressure, oninput: () =>
+    pressure.value !== "" && pressure.validity.valid && change({ pt_pressure: +pressure.value }, 400) });
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]),
+    current === ZR_SATURATION ? selectField("Équation", "zr_method", [["Boehnke et al. (2013)", "boehnke2013"], ["Watson et Harrison (1983)", "watson1983"]])
+      : field("Pression supposée (kbar)", pressure, { hint: current === CPX_T ? "1 kbar de plus : environ 8 °C de plus." : "1 kbar de plus : environ 4 °C de plus." }),
+    current === GARNET_BIOTITE ? selectField("Colonne des échantillons", "pt_sample", [[`Reconnue : ${info.pt_sample}`, null], ...info.pt_samples.map(c => [c, c])], {},
+      { hint: "Un grenat est comparé à la moyenne des biotites du même échantillon." }) : null);
+}
+
 function ownField() {
   if (["Boîtes à moustaches", "Violons", "Histogrammes", "Matrice de nuages"].includes(current)) {
     const six = current === "Matrice de nuages" ? " Au moins 2, et 6 au plus." : "";
@@ -2353,6 +2366,15 @@ function ownField() {
   if (current.startsWith("Spectre d'âges")) return spectrumField();
   if (current === HAFNIUM) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[HAFNIUM]),
     check("Lignes de la croûte", "hf_crust", undefined, "Le chemin d’une croûte moyenne (¹⁷⁶Lu/¹⁷⁷Hf = 0,015) sortie du manteau tous les 500 millions d’années."));
+  if (current === WATERS) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[WATERS]),
+    check("Droite des échantillons", "water_line", undefined, "La droite météorique locale, à partir de trois eaux."));
+  if (current === CARBONATES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[CARBONATES]),
+    selectField("Échelle de δ¹⁸O sur la figure", "carbonate_scale", [["VPDB", "VPDB"], ["VSMOW", "VSMOW"]]),
+    selectField("Échelle de δ¹⁸O dans le tableau", "carbonate_given", [[`Reconnue : ${info.oxygen_scale}`, null], ["VPDB", "VPDB"], ["VSMOW", "VSMOW"]], {},
+      { hint: "Lue dans l’en-tête. Sinon, devinée : des valeurs au-dessus de + 5 ‰ sont sur VSMOW." }));
+  if (current === SULFUR) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[SULFUR]),
+    check("Basaltes de dorsale et eau de mer", "sulfur_sources", undefined, "Soufre des basaltes de dorsale frais : 0 ± 2 ‰. Sulfate de l’océan actuel : 21 ‰."));
+  if ([ZR_SATURATION, CPX_T, GARNET_BIOTITE].includes(current)) return temperatureField();
   if (current in FIGURE_NOTES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]));
   if (current === "Gibbs") return el("div", {}, el("p", { className: "note" },
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
@@ -2604,6 +2626,15 @@ const FIGURE_NOTES = {
   "Texture des sédiments (Folk)": "Sable, silt et argile, ramenés à 100 % sans les graviers. Le nom de chaque échantillon est dans le tableau à télécharger.",
   "Texture des sols (USDA)": "Les douze classes américaines, avec la limite sable-silt à 50 µm. Sable, limon et argile sont ramenés à 100 % sans les cailloux.",
   "Grès (Pettijohn)": "Fait pour des grès. Une roche magmatique y tombe aussi quelque part, sans que ce nom ait un sens.",
+  [WATERS]: "Une eau de pluie est près de la ligne météorique. À droite de la ligne, l’eau s’est évaporée ou a échangé son oxygène avec des roches. La boîte des eaux magmatiques apparaît si un échantillon dépasse 0 ‰.",
+  [CARBONATES]: "δ¹⁸O est converti d’une échelle à l’autre (Brand et al. 2014). La boîte des carbonatites apparaît si un échantillon en est proche.",
+  [SULFUR]: "Une ligne par groupe, avec sa médiane. Choisis dans Groupes la colonne qui dit le minéral, le gisement ou la formation.",
+  "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)": "En hauteur, ce que la lumière fait au mercure (fractionnement indépendant de la masse). En largeur, le fractionnement ordinaire. Avec Δ²⁰¹Hg, un second graphique : la pente sépare la photoréduction de Hg(II) de celle du méthylmercure. Si le tableau n’a que δ¹⁹⁹Hg, Δ¹⁹⁹Hg est calculé.",
+  [ZR_SATURATION]: "La température à laquelle ce magma, s’il était liquide, serait juste saturé en zircon. C’est une température maximale si la roche a des zircons hérités, minimale si elle n’en a pas. Une roche riche en cristaux accumulés n’est pas un liquide. Les roches hors du domaine des expériences ne sont pas dessinées.",
+  "Saturation en apatite (P₂O₅, SiO₂)": "La température à laquelle ce magma serait juste saturé en apatite. Trop haute pour un granite hyperalumineux (A/CNK au-dessus de 1,1), où l’apatite est plus soluble. Les roches hors de 45 à 75 % de SiO₂ ne sont pas dessinées.",
+  "Pression et température (amphibole)": "La pression vient de l’aluminium. Elle vaut pour un granite presque solide, avec quartz, plagioclase, feldspath potassique, biotite, magnétite et ilménite ou titanite, et pour le bord des cristaux. La température est celle de l’équation 5 de Putirka (2016).",
+  [CPX_T]: "Le clinopyroxène seul, sans le verre ni le liquide. L’équation demande la pression.",
+  [GARNET_BIOTITE]: "L’échange de fer et de magnésium entre le grenat et la biotite. Les expériences vont de 550 à 800 °C, avec un grenat pauvre en calcium et en manganèse (moins de 20 % du site) et une biotite pauvre en titane et en aluminium.",
   [HAFNIUM]: "L’hafnium des zircons dit d’où venait leur magma. Près de la ligne du manteau, il vient d’en sortir. Sous zéro (CHUR), une vieille croûte a refondu, et les lignes grises donnent l’époque où elle avait quitté le manteau.",
   "Spectre d'âges U-Pb (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
   "Contexte des granites (Rb, Y + Nb)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
@@ -3236,7 +3267,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "recalibrate", "recalibrate_drift", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "color_value", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "color_value", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "carbonate_given", "pt_pressure", "pt_sample", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "iso_re", "iso_os", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {

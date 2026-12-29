@@ -16,6 +16,8 @@ from .diagrams import (
     sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
+    stable_water, carbon_oxygen, sulfur, mercury,
+    zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite,
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
     measured_vs_recommended, session_drift, depth_profile, strat_log, xy, ternary,
@@ -78,6 +80,17 @@ DIAGRAMS = {
     "Isochrone Sm-Nd":                             (sm_nd_isochron, "Datation", {}),
     "Isochrone Lu-Hf":                             (lu_hf_isochron, "Datation", {}),
     "Isochrone Re-Os":                             (re_os_isochron, "Datation", {}),
+
+    "Eaux (δ¹⁸O, δD)":                             (stable_water, "Isotopes stables", {}),
+    "Carbonates (δ¹³C, δ¹⁸O)":                     (carbon_oxygen, "Isotopes stables", {}),
+    "Soufre (δ³⁴S)":                               (sulfur, "Isotopes stables", {}),
+    "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)":                    (mercury, "Isotopes stables", {}),
+
+    "Saturation en zircon (Zr, M)":                (zircon_saturation, "Températures et pressions", {}),
+    "Saturation en apatite (P₂O₅, SiO₂)":          (apatite_saturation, "Températures et pressions", {}),
+    "Pression et température (amphibole)":         (amphibole_pt, "Températures et pressions", {}),
+    "Température (clinopyroxène)":                 (clinopyroxene_t, "Températures et pressions", {}),
+    "Température (grenat et biotite)":             (garnet_biotite, "Températures et pressions", {}),
 
     "Sr/Y vs Y":                                   (sr_y, "Fertilité et gisements", {}),
     "(La/Yb)N vs Y":                               (la_yb, "Fertilité et gisements", {}),
