@@ -190,6 +190,11 @@ def caption(name: str, facts: dict, language: str = "en") -> str:
         said += " Chaque échantillon est la moyenne de ses analyses." if french else " Each sample is the mean of its analyses."
     if facts.get("errors"):
         said += f" Barres d'erreur : {facts['errors']}σ." if french else f" Error bars: {facts['errors']}σ."
+    if facts.get("published"):
+        kind, many = facts["published"]
+        named = {"volcanic": "volcaniques", "plutonic": "plutoniques", "sedimentary": "sédimentaires"}[kind] if french else kind
+        said += (f" En gris, les contours qui contiennent 50, 75 et 90 % de roches {named} publiées (n = {many}), Gard et al. (2019)." if french
+                 else f" Gray outlines hold 50, 75 and 90 % of published {named} rocks (n = {many}), Gard et al. (2019).")
     if facts.get("references"):
         said += (" Champs, courbes et constantes : " if french else " Fields, curves and constants: ") + ", ".join(facts["references"]) + "."
     return said

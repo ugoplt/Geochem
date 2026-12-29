@@ -106,6 +106,7 @@ REFERENCES = {
     "aitchison2002": _r("Aitchison & Greenacre (2002)", "Aitchison J., Greenacre M. (2002). Biplots of compositional data. Journal of the Royal Statistical Society, Series C 51, 375-392.", "10.1111/1467-9876.00275"),
 }
 
+PUBLISHED = _r("Gard et al. (2019)", "Gard M., Hasterok D., Halpin J.A. (2019). Global whole-rock geochemical database compilation. Earth System Science Data 11, 1553-1566.", "10.5194/essd-11-1553-2019")
 TOOL = _r("geochem-autoplotter (2026)", "geochem-autoplotter (2026). Automatic geochemical diagrams from any spreadsheet. Zenodo.", "10.5281/zenodo.25570552")
 
 _U_PB = ("ludwig1998", "york2004", "jaffey1971", "hiess2012")

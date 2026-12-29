@@ -58,6 +58,27 @@ def calculated(settings):
 def summary(settings):
     return json.dumps({"rows": current.summary(json.loads(settings)), "file": current.summary_file(json.loads(settings))})
 
+def classes(settings, kind):
+    return json.dumps(current.classes(json.loads(settings), kind or None))
+
+def review(settings, kind):
+    return json.dumps(current.review(json.loads(settings), kind or None))
+
+def near(row, settings):
+    return json.dumps(current.near(row, json.loads(settings)))
+
+def formulas(settings):
+    return json.dumps(current.formulas(json.loads(settings)))
+
+def balance_form(settings):
+    return json.dumps(current.balance_form(json.loads(settings)))
+
+def balance(settings, parent, daughter, minerals):
+    return json.dumps(current.balance(json.loads(settings), parent, daughter, json.loads(minerals)))
+
+def best_balances(settings, parent, daughter):
+    return json.dumps(current.best_balances(json.loads(settings), parent, daughter))
+
 def sample_calculated(row, settings):
     return json.dumps(current.sample_calculated(row, json.loads(settings)))
 
@@ -138,6 +159,17 @@ const isWorkbook = data => {
 const scipy = () => need("scipy", () => py.loadPackage("scipy", { messageCallback() {} }));
 const scipyFor = name => /^(Dendrogramme|Isochrone|Concordia|Spectre d'âges|Âge moyen)/.test(name) && scipy();
 
+const rocks = () => need("published", async () => {
+  const found = await fetch("published.npz");
+  if (!found.ok) throw Error("Les roches publiées n’ont pas pu être chargées");
+  py.FS.writeFile("geochem/published.npz", new Uint8Array(await found.arrayBuffer()));
+});
+/** What a figure asks for beyond the tool: scipy, the published rocks. */
+async function partsFor(names, settings) {
+  for (const name of names) await scipyFor(name);
+  if (JSON.parse(settings).published) await rocks();
+}
+
 const actions = {
   // name and data: a work kept before several files could be opened
   async open({ example, name, data, files = [{ name, data }] }) {
@@ -150,11 +182,11 @@ const actions = {
   sheet: ({ sheet }) => JSON.parse(call("change_sheet")(sheet)),
   update: ({ settings }) => JSON.parse(call("update")(settings)),
   async draw({ name, settings, fmt, dpi }) {
-    await scipyFor(name);
+    await partsFor([name], settings);
     return bytes(call("draw")(name, settings, fmt, dpi));
   },
   async show({ name, settings, dpi }) {
-    await scipyFor(name);
+    await partsFor([name], settings);
     const found = call("show")(name, settings, dpi);
     const answer = { png: bytes(found.get(0)), places: JSON.parse(found.get(1)) };
     found.destroy();
@@ -162,11 +194,11 @@ const actions = {
     return answer;
   },
   async caption({ name, settings, language }) {
-    await scipyFor(name);
+    await partsFor([name], settings);
     return JSON.parse(call("caption")(name, settings, language));
   },
   async plate({ settings, fmt, dpi }) {
-    for (const name of JSON.parse(settings).plate_figures) await scipyFor(name);
+    await partsFor(JSON.parse(settings).plate_figures, settings);
     const found = call("plate")(settings, fmt, dpi);
     const answer = { file: bytes(found.get(0)), said: JSON.parse(found.get(1)) };
     found.destroy();
@@ -178,11 +210,25 @@ const actions = {
   formula: ({ text, settings }) => JSON.parse(call("formula")(text, settings)),
   calculated: ({ settings }) => JSON.parse(call("calculated")(settings)),
   summary: ({ settings }) => JSON.parse(call("summary")(settings)),
+  classes: ({ settings, kind }) => JSON.parse(call("classes")(settings, kind ?? "")),
+  async review({ settings, kind }) {
+    await rocks();
+    return JSON.parse(call("review")(settings, kind ?? ""));
+  },
+  async near({ row, settings }) {
+    await rocks();
+    return JSON.parse(call("near")(row, settings));
+  },
+  formulas: ({ settings }) => JSON.parse(call("formulas")(settings)),
+  balance_form: ({ settings }) => JSON.parse(call("balance_form")(settings)),
+  balance: ({ settings, parent, daughter, minerals }) => JSON.parse(call("balance")(settings, parent, daughter, JSON.stringify(minerals))),
+  best_balances: ({ settings, parent, daughter }) => JSON.parse(call("best_balances")(settings, parent, daughter)),
   sample_calculated: ({ row, settings }) => JSON.parse(call("sample_calculated")(row, settings)),
   accuracy: ({ settings }) => JSON.parse(call("accuracy")(settings)),
   sample: ({ row, settings }) => JSON.parse(call("sample")(row, settings)),
   async archive({ settings }) {
     await scipy();
+    await partsFor([], settings);
     return bytes(call("archive")(settings, (done, total) => postMessage({ done, total })));
   },
   symbols: () => bytes(call("symbols")()),

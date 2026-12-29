@@ -383,6 +383,37 @@ comparé à la moyenne des biotites du même échantillon (`sample="Lame"` dit l
 Les équations sont prises dans des programmes et articles qui les citent. Sur les expériences qui ont servi à les établir, l'écart type est
 de 27 °C pour l'amphibole de Putirka et de 1,6 kbar pour la pression de Mutch.
 
+### Analyser tout le tableau
+
+Sur la page, « Analyser » travaille sur toutes les analyses à la fois :
+
+- **Noms des roches** : le nom de chaque roche dans 17 diagrammes (2 pour les grès), avec la part des tirages qui restent dans le même
+  champ quand les valeurs varient selon leurs erreurs, et l'accord entre les diagrammes qui posent la même question.
+- **Contrôle des valeurs** : chaque teneur est comparée à celles des roches publiées de même silice. Une colonne 1000 ou 10 000 fois trop
+  forte ou trop faible est signalée comme une unité mal lue, et les totaux hors de 95 à 102 % sont listés.
+- **Bilan de masse** : les minéraux à retirer d'une roche mère pour obtenir une roche fille, par moindres carrés sur les éléments majeurs,
+  la recherche des meilleurs assemblages et les coefficients de partage que demandent les traces.
+- **Formules des minéraux** : pour des analyses de microsonde, le minéral, les cations par formule, Fe²⁺ et Fe³⁺, les pôles, et ce qui est à vérifier.
+
+« Roches publiées en fond » trace derrière les points les contours qui contiennent 50, 75 et 90 % des roches volcaniques, plutoniques ou
+sédimentaires publiées. La fiche d'un point donne les six roches publiées les plus proches, avec le DOI de leur article.
+
+```python
+from geochem import balance, classified, published, structural
+
+classified.classified(df)                       # un nom par roche et par diagramme
+classified.certainty(df)                        # la part des tirages qui le gardent
+published.review(df).units                      # {"Zr": 1000} : une colonne lue dans une autre unité
+published.nearest(df.iloc[0])                   # les roches publiées les plus proches
+balance.balance(df.iloc[0], df.iloc[5], {"olivine": 85, "clinopyroxene": 84, "plagioclase": None}).minerals
+structural.formulas(minerals)                   # une formule par analyse de microsonde
+```
+
+Les 26 605 roches viennent de la compilation de Gard, Hasterok et Halpin (2019, [10.5194/essd-11-1553-2019](https://doi.org/10.5194/essd-11-1553-2019),
+données [10.5281/zenodo.3359791](https://doi.org/10.5281/zenodo.3359791), CC BY 4.0), choisies par `tools/published_rocks.py`. Bilan de masse :
+Bryan et al. (1969), [10.1126/science.163.3870.926](https://doi.org/10.1126/science.163.3870.926). Olivine à l'équilibre : Roeder et Emslie (1970),
+[10.1007/BF00371276](https://doi.org/10.1007/BF00371276) ; pyroxènes : Putirka (2008), [10.2138/rmg.2008.69.3](https://doi.org/10.2138/rmg.2008.69.3).
+
 ### Légende et méthode
 
 Sous chaque figure, « Légende et méthode » donne une légende (nombre d'analyses dessinées, groupes, articles), un paragraphe sur ce qui a été
