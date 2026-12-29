@@ -380,8 +380,8 @@ def _recognize_mass(key: str) -> str | None:
     return symbol
 
 
-# iolite: "Final206_238", "FInal207_206", "Final Pb206/U238 mean". Not "FinalAge206_238"
-_FINAL_RE = re.compile(r"final[\s_]*(?:pb|u)?(\d{3})[/_](?:pb|u)?(\d{3})(?:[\s_]*mean)?$")
+# iolite: "Final206_238", "FInal207_206", "Final Pb206/U238 mean", "Final 206Pb/238U". Not "FinalAge206_238"
+_FINAL_RE = re.compile(r"final[\s_]*(?:pb|u)?(\d{3})(?:pb|u)?[/_](?:pb|u)?(\d{3})(?:pb|u)?(?:[\s_]*mean)?$")
 _UPB = {("206", "238"): "206Pb/238U", ("207", "235"): "207Pb/235U", ("238", "206"): "238U/206Pb", ("207", "206"): "207Pb/206Pb"}
 
 

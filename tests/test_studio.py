@@ -2512,6 +2512,14 @@ def test_black_shales_open_on_their_petroleum_potential():
     assert [name for name in shales.calculated(shales.settings)[0] if "HI" in name or "C/N" in name] == ["C/N (atomic)"]          # HI is in the table
 
 
+def test_a_single_column_of_values_asks_for_another_table():
+    rows = "Sample,TIC (mg/L)\nP1,20\nP2,22\nP3,23\nP4,24\nP5,25\n".encode()
+    with pytest.raises(ValueError, match="« TIC .mg/L. », sans figure pour elle seule"):
+        Studio.read("ic.csv", rows)
+    both = Studio.read_together([("ic.csv", rows), ("icp.csv", b"Sample,Sr (ppm),Ca (ppm)\nP1,1,2\nP2,2,3\nP3,3,4\nP4,4,5\nP5,5,6\n")])
+    assert {"TIC (mg/L)", "Sr (ppm)"} <= set(both.dataset.df.columns)
+
+
 def test_what_organic_matter_needs():
     page = Studio.read("a.csv", b"Sample,TOC (%),S (%)\na,1.2,0.4\nb,2.2,0.6\n").describe()
     why = {d["name"]: d["why"] for d in page["diagrams"]}

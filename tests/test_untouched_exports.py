@@ -209,6 +209,19 @@ def test_the_injections_of_a_carbon_analyzer_make_one_line(tmp_path):
     assert any("1 injection" in note for note in ds.notes)
 
 
+def test_the_name_of_a_vial_is_that_of_its_first_injection(tmp_path):
+    """The software gives another identifier to each injection, and the checks are samples like the others for it."""
+    def line(name, code, injection, value, mean, out=0):
+        return f"Unknown\tIC\t{name}\t{code}\tC:\\a.cal\tC:\\b.cal\t1\t\t12/29/2021 14:55\t1\t{injection}\tIC\t9\t{value}\tIC:{mean}mg/L\t{out}\t50\n"
+    text = INJECTIONS[:INJECTIONS.index("Standard\t")] + "".join([
+        line("std 50mg/l", "", 1, 50.1, 50.3), line("std 50mg/l", "AB-1 ICV 1", 2, 50.6, 50.3), line("DIW", "", 1, .2, .2), line("DIW", "AB-1 ICB 1", 2, .2, .2),
+        line("1 Wick", "WO-1", 1, 15.4, 15.6), line("1 Wick", "AB-1 DUP-mean 1", 2, 15.8, 15.6),
+        line("2 Wick", "", 1, 16.6, 19.5, 1), line("2 Wick", "WO-2", 2, 20.4, 19.5), line("2 Wick", "AB-1 DUP-mean 2", 3, 18.7, 19.5),
+        line("Pond", "P1", 1, 8, 8.1), line("Pond", "P1", 2, 8.2, 8.1), line("Pond", "P2", 1, 9, 9.1), line("Pond", "P2", 2, 9.2, 9.1)])
+    ds = read(tmp_path, text, "ic.txt")
+    assert list(ds.df["Sample"]) == ["1 Wick WO-1", "2 Wick WO-2", "Pond P1", "Pond P2"] and ds.df["TIC (mg/L)"].tolist() == [15.6, 19.5, 8.1, 9.1]
+
+
 def test_qtegra_with_the_isotope_above_the_column_of_values(tmp_path):
     rows = [["LabBook", None, None, "Sample List", None, "88Sr", "137Ba"],
             ["Filename", "Instrument", "Evaluation", "Run", "Label", "Value（ppb）", "Value（ppb）"],

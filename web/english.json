@@ -1853,5 +1853,8 @@
 ": Blattmann et al. (2024),": ": Blattmann et al. (2024),",
 ", CC BY 4.0, pyrolyse, azote et isotopes": ", CC BY 4.0, pyrolysis, nitrogen and isotopes",
 "Fais un tableau avec une ligne par échantillon et le nom de ce qui est dosé en en-tête": "Make a table with one row per sample and the name of what is measured as a header",
-"Fais un tableau avec une ligne par échantillon et le nom de ce qui est dosé en en-tête.": "Make a table with one row per sample and the name of what is measured as a header."
+"Fais un tableau avec une ligne par échantillon et le nom de ce qui est dosé en en-tête.": "Make a table with one row per sample and the name of what is measured as a header.",
+"Il n'y a qu'une colonne de valeurs, « {} », sans figure pour elle seule. Ouvre ce fichier avec un autre tableau des mêmes échantillons : leurs colonnes seront réunies.": "There is only one column of values, “{}”, without a figure for it alone. Open this file with another table of the same samples: their columns will be joined.",
+"aucune colonne reconnue, ni les mêmes échantillons que les autres": "no column recognized, nor the same samples as the others",
+"« {} » laissé de côté : aucune colonne reconnue, ni les mêmes échantillons que les autres": "“{}” left out: no column recognized, nor the same samples as the others"
 }

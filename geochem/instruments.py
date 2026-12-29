@@ -173,6 +173,11 @@ def glitter(text: str) -> pd.DataFrame | None:
 _CARBON = {"TOC": "TOC", "TC": "TC", "IC": "TIC", "POC": "POC", "NPOC": "NPOC", "TN": "TN"}
 
 
+# "std 50mg/l", "DOC Check Std", "DIW", "MilliQ Water", "AB-221027-03 ICV 1"
+_VIAL_CHECK_RE = re.compile(r"(?:.*\W)?(?:std|standard)(?:\W.*)?|(?:di|dd|ro|up|mq|milli-?\s?q|pure|ultra-?pure|deioni[sz]ed|distilled)\s?w(?:ater)?"
+                            r"|.*\b[ic]c[vb]\b.*|qc\b.*(?:ppm|mg).*|flush.*", re.I)
+
+
 def carbon_analyzer(text: str) -> pd.DataFrame | None:
     """
     Shimadzu, TOC-L or TOC-V: "Result(TOC)", "Result(IC)"… of each vial, or a line for each injection with
@@ -184,7 +189,7 @@ def carbon_analyzer(text: str) -> pd.DataFrame | None:
         return None
     names = [cell.strip() for cell in lines[start].split("\t")]
     vials, aside, struck = [], 0, 0
-    before = None
+    before = None                                   # name, identifier and rank of the last injection kept or left out
     for number, line in enumerate(lines[start + 1:], start + 2):
         cells = [cell.strip() for cell in line.split("\t")]
         if len(cells) < len(names) - 1:
@@ -192,20 +197,24 @@ def carbon_analyzer(text: str) -> pd.DataFrame | None:
         row = dict(zip(names, cells))
         said = [row["Sample Name"], row["Sample ID"]]
         name = " ".join(dict.fromkeys(part for part in said if part and part != "Untitled"))
-        if row["Type"] != "Unknown" or any(_CHECK_RE.fullmatch(_plain(part)) or _BLANK_RE.fullmatch(part) for part in said if part):
-            aside, before = aside + 1, None
+        if row["Type"] != "Unknown" or any(_CHECK_RE.fullmatch(_plain(part)) or _BLANK_RE.fullmatch(part) or _VIAL_CHECK_RE.fullmatch(part) for part in said if part):
+            aside += 1
             continue
         if "Inj. No." not in row:
             unit = parse_unit(row.get("Unit", "")) or "mg/L"
             found = {column[7:-1]: _to_number(row[column]) for column in names if column.startswith("Result(")}
             vials.append((number, name, {f"{_CARBON.get(kind, kind)} ({unit})": v for kind, v in found.items() if v is not None}, {}))
             continue
+        # each injection can have its own identifier: the vial has the first one
+        rank = _to_number(row["Inj. No."]) or 0
+        if before is None or before[0] != said[0] or before[1] != said[1] and rank <= before[2]:
+            vials.append((number, name, {}, {}))
+        elif vials[-1][1] == said[0] and name != said[0]:
+            vials[-1] = (vials[-1][0], name, *vials[-1][2:])
+        before = (*said, rank)
         if row.get("Excluded") == "1":
             struck += 1
             continue
-        if before != name:
-            vials.append((number, name, {}, {}))
-            before = name
         _, _, results, injected = vials[-1]
         for kind, value, unit in re.findall(r"([A-Z]+):\s*(-?[\d.,]+)\s*([^\s:]*)", row.get("Result", "")):
             results[f"{_CARBON.get(kind, kind)} ({parse_unit(unit) or 'mg/L'})"] = _to_number(value)
