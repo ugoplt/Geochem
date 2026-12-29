@@ -79,17 +79,43 @@ const call = name => py.globals.get(name);
 const step = (text, share) => postMessage({ step: text, share });
 const bytes = proxy => { const array = proxy.toJs(); proxy.destroy(); return array; };
 
+// What Python made of the libraries and of the tool, kept in the browser for the next visit: it takes seconds to make.
+// Never a table. For this Python and this version of the tool only
+const KEPT = "geochem-python";
+let kept = null;                                               // its name there, null when it is there already
+async function recall(app) {
+  try {
+    const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", app));
+    const name = `/python?${encodeURIComponent(PYODIDE)}&${[...sum].map(b => b.toString(16).padStart(2, "0")).join("")}`;
+    const found = await (await caches.open(KEPT)).match(name);
+    if (found) py.unpackArchive(await found.arrayBuffer(), "tar", { extractDir: "/" });
+    else kept = name;
+  } catch { /* a private window: made again each time */ }
+}
+async function keep() {
+  if (!kept) return;
+  const name = kept;
+  kept = null;
+  try {
+    const data = bytes(py.runPython("from compiled import compiled; compiled()"));
+    await caches.delete(KEPT);                                 // that of the version before
+    await (await caches.open(KEPT)).put(name, new Response(data));
+  } catch { /* no room, or not allowed */ }
+}
+
 async function start() {
   step("Chargement de Python", 0.1);
+  // all at once: the libraries come down while Python starts
+  const files = fetch("app.tar.gz").then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); });
+  files.catch(() => {});                                       // told below, once Python is there
   const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
-  py = await loadPyodide({ indexURL: PYODIDE });
-  step("Chargement des bibliothèques", 0.35);
-  const [, app] = await Promise.all([
-    py.loadPackage(["pandas", "matplotlib"], { messageCallback() {} }),
-    fetch("app.tar.gz").then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }),
-  ]);
+  py = await loadPyodide({ indexURL: PYODIDE, packages: ["pandas", "matplotlib"] });
+  step("Chargement des bibliothèques", 0.6);
+  const app = await files;
   py.unpackArchive(app, "gztar");
   step("Préparation des diagrammes", 0.8);
+  await recall(app);
+  if (kept) py.runPython("import sys; sys.dont_write_bytecode = False");
   py.runPython(PYTHON);
   if (self.location.search === "?en") py.runPython('studio.LANGUAGE = "en"');
   postMessage({ ready: JSON.parse(call("options")) });
@@ -132,6 +158,7 @@ const actions = {
     const found = call("show")(name, settings, dpi);
     const answer = { png: bytes(found.get(0)), places: JSON.parse(found.get(1)) };
     found.destroy();
+    if (kept) setTimeout(keep, 2000);
     return answer;
   },
   async caption({ name, settings, language }) {
