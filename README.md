@@ -488,6 +488,9 @@ les courbes cumulées, `grain_sorting` la taille moyenne et le tri de Folk et Wa
 à télécharger contient D10, D50, D90, la moyenne, le tri, l'asymétrie, l'acuité et leurs noms.
 La texture se déduit des mêmes colonnes quand le sable, le silt et l'argile ne sont pas donnés.
 
+Les tailles peuvent aussi être les unes sous les autres, avec une colonne par échantillon, comme Mastersizer les exporte
+en colonnes : le tableau est remis dans le bon sens.
+
 Sur un export Beckman Coulter publié par l'USGS, D10, D50 et D90 sont retrouvés à 0,2 % près.
 
 ### Texture : sable, silt, argile
@@ -1046,6 +1049,7 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | ICP-MS MassHunter | en-têtes sur deux lignes, blancs et étalons retirés | fichier imité, pas d'export réel trouvé |
 | ICP-OES, ICP-MS, une ligne par élément | longueurs d'onde, gaz de cellule, tableau remis en colonnes | fichiers imités |
 | Ablation laser, signal brut | une figure du signal, blanc de gaz et ablation repérés | exports réels d'Agilent et de Qtegra |
+| Granulomètre laser Malvern, Mastersizer | export en lignes ou en colonnes (`Ordering`) : les mesures en colonnes sont remises en lignes, les répétitions gardent le même nom | exports réels, dans les deux sens |
 | WD-XRF, une feuille par échantillon | feuilles réunies | classeurs réels |
 
 Le signal brut du laser (coups par seconde au cours du temps, un fichier par analyse) s'ouvre sur sa propre figure :
@@ -1074,7 +1078,7 @@ ne dit pas l'unité de ses éléments (`As [75]`, `Cd`), la page la demande, et 
 
 Fichiers qui ont servi à ces essais, tous en accès libre sur Zenodo (numéro de dépôt) : 11452155 (Vanta), 17183951 (Niton),
 15471723 et 23919092 (Bruker), 21415547 et 17414107 (scanners), 6349264 (microsonde JEOL), 7516492 et 4593408 (microsonde et ablation laser),
-17122783 (zircons), 8290569 (WD-XRF). Aucune de leurs valeurs n'est copiée ici : les tests utilisent des fichiers inventés.
+17122783 (zircons), 8290569 (WD-XRF), 6479186, 6479200, 13276138, 4951518 et 7076157 (granulométrie laser). Aucune de leurs valeurs n'est copiée ici : les tests utilisent des fichiers inventés.
 
 ### Courbes de modèle : mélange, cristallisation, fusion
 
@@ -1147,7 +1151,7 @@ Fichier d'exemple corrompu pour tester : `examples/messy_data.csv`.
 Le **loader** (`geochem.load`) gère automatiquement les fichiers du monde réel :
 
 - **Délimiteur auto** : virgule, point-virgule, tabulation, pipe, **espaces** (`.txt`/`.dat`)
-- **Tableau transposé** : éléments en lignes / échantillons en colonnes → **remis dans le bon sens**
+- **Tableau transposé** : éléments ou tailles de grains en lignes / échantillons en colonnes → **remis dans le bon sens**
 - **Préambule** : lignes de commentaires/titres avant l'en-tête → ignorées (CSV et Excel)
 - **Lignes ajoutées par les labos** : limites de détection, méthodes, moyennes, écarts-types → retirées, elles ne sont pas tracées comme des échantillons
 - **En-tête détecté** : la bonne ligne d'en-tête est trouvée même précédée de texte
