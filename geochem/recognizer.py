@@ -123,9 +123,11 @@ class RecognizedDataset:
         better = {raw: v for raw, v in found.items() if 2 * v.notna().sum() >= len(v) and (
             not pd.api.types.is_numeric_dtype(v) and _coerce_numeric(v).isna().mean() > 0.5 if names.get(raw) == "Sample"
             else oxide_fraction(raw, names.get(raw)) == 1)}
-        # the first when equal: two modes of an ICP-MS, one of them blind to the lowest values
-        below = {raw: self.df[raw].map(lambda v: isinstance(v, str) and v.lstrip().startswith("<")).sum() if raw in self.df else 0 for raw in found}
-        return _best_column(dict(sorted((better or found).items(), key=lambda item: below[item[0]])))
+        if all(_GAS_MODE.search(raw) and raw in self.df for raw in found):       # the mode that sees the lowest values
+            below = {raw: self.df[raw].map(lambda v: isinstance(v, str) and v.lstrip().startswith("<")).sum() for raw in found}
+            found = dict(sorted((better or found).items(), key=lambda item: below[item[0]]))
+            return _best_column(found)
+        return _best_column(better or found)
 
     @property
     def water(self) -> bool:
@@ -437,6 +439,10 @@ def _above(cells: pd.Series) -> pd.Series:
     if pd.api.types.is_numeric_dtype(cells):
         return pd.Series(False, index=cells.index)
     return cells.map(lambda v: isinstance(v, str) and v.strip().startswith(">")).astype(bool)
+
+
+# "208  Pb  [ He ]": the gas in the cell of an ICP-MS
+_GAS_MODE = re.compile(r"[\[(]\s*(?:no\s*gas|he|hehe|h2|o2|nh3|ked|std)\s*[\])]", re.I)
 
 
 def _best_column(found: dict[str, pd.Series]) -> str:

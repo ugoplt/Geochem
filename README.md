@@ -319,6 +319,15 @@ YC1σ et YC2σ comparés à detritalPy 1.4.16. Aucun code n'en est repris.
 
 ### Sources des limites
 
+La page donne sous chaque figure les articles à citer, selon les réglages choisis (normalisation, fond géochimique,
+norme d'eau potable) ; l'archive les réunit dans `a_citer.txt`. En Python :
+
+```python
+from geochem.citations import cited, written
+
+print(written(cited("TAS")))
+```
+
 | Diagramme | Limites et valeurs |
 |-----------|--------------------|
 | TAS | Champs de Le Bas et al. (1986), Le Maitre et al. (2002) ; limite alcaline d'Irvine & Baragar (1971), coordonnées de Rickwood (1989) |

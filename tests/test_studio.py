@@ -2331,3 +2331,18 @@ def test_the_archive_has_the_summary():
     import io, zipfile
     lab = table("Sample,Rock_type,SiO2,Sr\nA,Granite,70,300\nB,Basalt,50,200\n")
     assert "resume_par_groupe.csv" in zipfile.ZipFile(io.BytesIO(lab.archive(lab.settings | {"formats": ["png"], "dpi": 72}))).namelist()
+
+
+def test_the_figure_comes_with_what_to_cite(rocks):
+    cited = rocks.show("TAS", rocks.settings)[1]["cited"]
+    assert [short for short, *_ in cited] == ["Le Bas et al. (1986)", "Irvine & Baragar (1971)", "Rickwood (1989)"]
+    assert all(full.endswith(".") for _, full, _ in cited) and cited[0][2] == "10.1093/petrology/27.3.745"
+    assert rocks.show("Harker (oxydes vs SiO₂)", rocks.settings)[1]["cited"] == []
+
+
+def test_the_archive_lists_what_to_cite(rocks):
+    data = rocks.archive(rocks.settings | {"formats": ["png"], "dpi": 72})
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        text = z.read("a_citer.txt").decode()
+    assert "TAS : Le Bas et al. (1986), Irvine & Baragar (1971), Rickwood (1989)" in text
+    assert text.count("Rickwood P.C. (1989)") == 1 and "10.5281/zenodo.25570552" in text and "Harker" not in text

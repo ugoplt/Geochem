@@ -37,6 +37,7 @@ from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FILL_LABELS, MAX_GROUPS, MAX_NAMES, OUTLINES, PALETTE_LABELS,
     RENAMED, SHAPE_LABELS, file_name, group_columns,
 )
+from geochem.citations import TOOL, cited, written
 from geochem.customize import PlotConfig, all_offsets, customize
 from geochem.diagrams.apatite import deposit_pairs, discriminant, elements_of, halogen_sites, percent_as_ppm, with_metals
 from geochem.diagrams.fertility import _is_zircon, is_apatite
@@ -1691,6 +1692,7 @@ class Studio:
                 fig.savefig(out, format="png", dpi=dpi, bbox_inches=box)
         return out.getvalue(), {"panels": panels, "points": points, "columns": columns, "errors": errors, "named": named,
                                 "ignored": getattr(fig, "_ignored", []), "unread": getattr(fig, "_unread", []), "not_ages": getattr(fig, "_not_ages", []), "hidden_ages": getattr(fig, "_hidden_ages", []), "own_colors": getattr(fig, "_own_colors", False), "by_value": fig._by_value,
+                                "cited": [list(r) for r in cited(name, s)],
                                 "log": self._log(fig, box), "frames": self._frames(fig, box), "zones": fig._drawn_zones}
 
     @staticmethod
@@ -1834,6 +1836,10 @@ class Studio:
             if len(self._calculated(s)[3].columns):
                 z.writestr("valeurs_calculees.csv", self.calculated_file(s))
             z.writestr("resume_par_groupe.csv", self.summary_file(s))
+            sources = {name: found for name in names if (found := cited(name, s))}
+            z.writestr("a_citer.txt", "\n".join(
+                [*(f"{name} : {', '.join(r.short for r in found)}" for name, found in sources.items()), "",
+                 written([TOOL, *(r for found in sources.values() for r in found)])]))
             if removed := self._removed(s):
                 names = self._names(s)
                 z.writestr("analyses_retirees.txt", "\n".join(

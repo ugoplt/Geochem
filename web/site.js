@@ -640,8 +640,27 @@ function showPicture({ png, places: found }, name, dpi) {
   $("#picture").hidden = false;
   $("#zoom").hidden = $("#mark").hidden = false;
   $("#message").hidden = true;
+  showCited(found.cited ?? []);
   showDownloads(true);
 }
+
+/** Under the figure: the articles its fields, equations and constants come from. */
+function showCited(references) {
+  $("#cited").hidden = !references.length;
+  const all = () => {
+    const copy = el("button", { className: "plain", onclick: async () => {
+      await navigator.clipboard.writeText(references.map(([, full, where]) => `${full} ${address(where)}`.trim()).join("\n"));
+      copy.textContent = "Copié";
+    } }, "Copier la liste");
+    dialog(el("h2", {}, "À citer avec cette figure"),
+      el("ul", {}, ...references.map(([, full, where]) => el("li", {}, `${full} `, where ? el("a", { href: address(where), target: "_blank", rel: "noopener" }, where) : null))),
+      navigator.clipboard?.writeText ? copy : null);
+  };
+  $("#cited").replaceChildren("À citer : ", el("button", { className: "link", title: "Voir les références complètes", onclick: all },
+    references.map(([short]) => short).join(", ")));
+}
+
+const address = where => !where || where.includes("://") ? where : `https://doi.org/${where}`;
 
 function showMessage(text) {
   $("#message").textContent = text;
@@ -651,6 +670,7 @@ function showMessage(text) {
   stopMarking();
   places = null;
   leavePoint();
+  $("#cited").hidden = true;
   showDownloads(false);
 }
 

@@ -37,6 +37,12 @@ def test_masshunter_as_it_exports(tmp_path):
     assert not any("ISTD" in note for note in ds.notes)
 
 
+def test_total_iron_stays_the_first_choice_in_water(tmp_path):
+    """Only the modes of an ICP-MS are compared by what they do not see."""
+    ds = read(tmp_path, "Sample,Fe_T_mgL,Fe_mgL,Ca_mgL\nA,<0.002,0.001,4\nB,0.53,0.4,5\nC,0.2,0.1,5\n")
+    assert ds.canonical_df()["Fe"].tolist() == pytest.approx([.001, .53, .2])
+
+
 def test_the_counts_of_masshunter_are_counts(tmp_path):
     ds = read(tmp_path, MASSHUNTER.replace("Conc. [ ppb ]", "CPS").replace("Conc.", "CPS"))
     assert "Fe" not in ds.canonical_df()
