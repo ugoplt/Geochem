@@ -31,6 +31,7 @@ from matplotlib.transforms import Bbox
 from PIL import Image
 
 import geochem
+from english import in_english
 from geochem import uncertainty
 from geochem.aliases import ALIASES
 from geochem.catalog import (
@@ -521,14 +522,26 @@ def _without_title(fig):
 
 
 def _with_comma(value, digits=3) -> str:
-    """A number for a table in French; nothing for no value."""
+    """A number, with the comma of French; nothing for no value."""
     return "" if pd.isna(value) else np.format_float_positional(float(f"{value:.{digits}g}") + 0.0, trim="-").replace(".", ",")
 
 
-def _spreadsheet(lines) -> str:
+LANGUAGE = "fr"                 # of the files to download: "en" when the page is in English
+
+
+def _said(text: str) -> str:
+    return in_english(text) if LANGUAGE == "en" else text
+
+
+def _spreadsheet(lines, own=None) -> str:
+    """For a spreadsheet in the language of the page. own: {position: is its header too} of the columns whose words come from the opened file."""
+    own = own or {}
     out = io.StringIO()
+    if LANGUAGE == "en":
+        lines = [[cell if n in own and (i or own[n]) else in_english(cell) for n, cell in enumerate(line)] for i, line in enumerate(lines)]
     # a name that begins like a formula stays a name
-    csv.writer(out, delimiter=";", lineterminator="\n").writerows([("'" + cell if cell[:1] in "=+@" and cell else cell) for cell in line] for line in lines)
+    csv.writer(out, delimiter="," if LANGUAGE == "en" else ";", lineterminator="\n").writerows(
+        [("'" + cell if cell[:1] in "=+@" and cell else cell) for cell in line] for line in lines)
     return "\ufeff" + out.getvalue()
 
 
@@ -693,7 +706,8 @@ class Studio:
     def laser_file(self) -> str:
         """The concentrations calculated from the signal, as a spreadsheet opens them."""
         table = self.automatic.df
-        return _spreadsheet([["" if pd.isna(v) else str(v).replace(".", ",") if c != "Sample" else v for c, v in zip(table, row)] for row in [table.columns, *table.itertuples(index=False)]])
+        return _spreadsheet([["" if pd.isna(v) else str(v).replace(".", ",") if c != "Sample" else v for c, v in zip(table, row)] for row in [table.columns, *table.itertuples(index=False)]],
+                            {i: False for i, c in enumerate(table) if c == "Sample"})
 
     def reduced(self, how: dict) -> "Studio":
         """The concentrations of a session, calculated from the raw signal."""
@@ -881,8 +895,10 @@ class Studio:
                    *map(written, found.iloc[i])] for i, row in enumerate(rows))]
 
     def calculated_file(self, settings) -> str:
-        """The same, for a spreadsheet in French."""
-        return _spreadsheet(self.calculated(settings))
+        """The same, for a spreadsheet."""
+        lines = self.calculated(settings)
+        s = self.usable(settings)
+        return _spreadsheet(lines, {1: False} | ({2: True} if s["group"] and lines[0][2:3] == [s["group"]] else {}))
 
     def summary(self, settings) -> list[list[str]]:
         """Header, then one line per group and per value, measured or calculated."""
@@ -900,7 +916,7 @@ class Studio:
                   for group, column, n, mean, sd, *others in summary(df, s["group"], more).itertuples(index=False))]
 
     def summary_file(self, settings) -> str:
-        return _spreadsheet(self.summary(settings))
+        return _spreadsheet(self.summary(settings), {0: False} if self.usable(settings)["group"] else None)
 
     def sample_calculated(self, row: int, settings=None) -> list[list[str]]:
         """[name, value, unit] of what is calculated from one sample."""
@@ -1938,59 +1954,62 @@ class Studio:
         names = [n for n in DIAGRAMS if self.why_not(n, s) is None]
         failed, out, facts = [], io.BytesIO(), {}
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            def put(name, content):
+                name, ending = name.rsplit(".", 1)
+                z.writestr(f"{file_name(_said(name))}.{ending}", content)
+
             for i, name in enumerate(names, 1):
-                folder = file_name(DIAGRAMS[name][1])
+                folder = file_name(_said(DIAGRAMS[name][1]))
                 left = list(s["formats"])
                 try:
                     with self._figure(name, s) as (fig, df, rows, own):
                         for fmt in s["formats"]:
                             drawn = io.BytesIO()
                             fig.savefig(drawn, format=fmt, dpi=s["dpi"], bbox_inches="tight")
-                            z.writestr(f"{folder}/{file_name(name)}.{fmt}", drawn.getvalue())
+                            z.writestr(f"{folder}/{file_name(_said(name))}.{fmt}", drawn.getvalue())
                             left.remove(fmt)
                         facts[name] = self._facts(name, fig, df, rows, own)
                 except Exception as e:
-                    failed += [f"{name} ({fmt}) : {e}" for fmt in left]
+                    failed += [_said(f"{name} ({fmt}) : {e}") for fmt in left]
                 progress(i, len(names))
             if any(self.why_not(name, s) is None for name in s["plate_figures"]):
                 for fmt in [f for f in s["formats"] if f in PLATE_FORMATS]:
                     try:
-                        z.writestr(f"planche.{fmt}", self.plate(s, fmt, s["dpi"])[0])
+                        put(f"planche.{fmt}", self.plate(s, fmt, s["dpi"])[0])
                     except Exception as e:
-                        failed.append(f"planche ({fmt}) : {e}")
+                        failed.append(_said(f"planche ({fmt}) : {e}"))
             if self._materials(s).notna().any():
-                z.writestr("materiaux_de_reference.csv", "\ufeff" + "\n".join(map(";".join, self.accuracy(s))))
+                put("materiaux_de_reference.csv", _spreadsheet(self.accuracy(s)))
             if told := self._recalibration(s):
-                z.writestr("recalage.txt", "\n".join(
+                put("recalage.txt", "\n".join(map(_said,
                     [f"Concentrations recalées sur {told['name']}, {told['analyses']} analyses" + (", en suivant la dérive" if s["recalibrate_drift"] else ""),
                      *(f"{c} {factor}" for c, factor in told["factors"]),
                      *([f"Trop dispersés, non recalés : {', '.join(told['scattered'])}"] if told["scattered"] else []),
-                     *([f"Sans valeur recommandée, non recalés : {', '.join(told['unknown'])}"] if told["unknown"] else [])]))
+                     *([f"Sans valeur recommandée, non recalés : {', '.join(told['unknown'])}"] if told["unknown"] else [])])))
             if len(self._calculated(s)[3].columns):
-                z.writestr("valeurs_calculees.csv", self.calculated_file(s))
+                put("valeurs_calculees.csv", self.calculated_file(s))
             if self.reduction:
-                z.writestr("teneurs_laser.csv", self.laser_file())
-            z.writestr("resume_par_groupe.csv", self.summary_file(s))
+                put("teneurs_laser.csv", self.laser_file())
+            put("resume_par_groupe.csv", self.summary_file(s))
             for language, file, heading in (("fr", "legendes_et_methode", "Méthode"), ("en", "captions_and_methods", "Methods")):
                 z.writestr(f"{file}.txt", "\n\n".join(
-                    ["\n".join(filter(None, (name, caption(name, own, language), details(name, own, language)))) for name, own in facts.items()]
+                    ["\n".join(filter(None, (in_english(name) if language == "en" else name, caption(name, own, language), details(name, own, language)))) for name, own in facts.items()]
                     + [f"{heading}\n" + method(None, self._history(s), language)]))
             sources = {name: found for name in names if (found := self._cited(name, s))}
-            z.writestr("a_citer.txt", "\n".join(
-                [*(f"{name} : {', '.join(r.short for r in found)}" for name, found in sources.items()), "",
+            put("a_citer.txt", "\n".join(
+                [*(f"{_said(name)}{(": " if LANGUAGE == "en" else " : ")}{', '.join(r.short for r in found)}" for name, found in sources.items()), "",
                  written([TOOL, *(r for found in sources.values() for r in found)])]))
             if removed := self._removed(s):
                 names = self._names(s)
-                z.writestr("analyses_retirees.txt", "\n".join(
-                    f"{names[r]} ({self._where(r)})" if self._where(r) else names[r]
+                put("analyses_retirees.txt", "\n".join(
+                    f"{names[r]} ({_said(self._where(r))})" if self._where(r) else names[r]
                     for r in removed))
             if self.changes:
-                z.writestr("lecture_corrigee.txt", "\n".join(
-                    f"« {raw} » : " + ("pas lue" if name is None else f"lue comme {name}"
-                                       + (f", en {unit}" if unit in UNITS else ""))
+                put("lecture_corrigee.txt", "\n".join(
+                    _said(f"« {raw} » : " + ("pas lue" if name is None else f"lue comme {name}" + (f", en {unit}" if unit in UNITS else "")))
                     for raw, (name, unit) in self.changes.items()))
             if failed:
-                z.writestr("figures_manquantes.txt", "\n".join(failed))
+                put("figures_manquantes.txt", "\n".join(failed))
         return out.getvalue()
 
 

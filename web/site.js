@@ -1,5 +1,23 @@
 import * as work from "./work.js";
 import { SHOWN } from "./exemples.js";
+import { keepEnglish, translator } from "./english.js";
+
+// ── Language ─────────────────────────────────────────────────────────────────
+
+// The page is written in French, and index.html has already chosen. The texts in English only come when they are asked for.
+let english = document.documentElement.lang === "en", tr = text => text;
+if (english) try {
+  tr = translator(await fetch("english.json").then(r => { if (!r.ok) throw Error(r.status); return r.json(); }));
+  keepEnglish(document.documentElement, tr);
+} catch {
+  english = false;
+  document.documentElement.lang = "fr";
+}
+document.documentElement.classList.add("ready");
+/** The name of an example is a text of the page, that of a file is not. */
+const labelOf = table => table.request.example ? tr(table.label) : table.label;
+/** A number as it is written, with the comma of French. */
+const decimal = v => english ? String(v) : String(v).replace(".", ",");
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -13,6 +31,7 @@ function el(tag, props = {}, ...children) {
     else node.setAttribute(key, value);
   }
   // no line may start with the ":" or the "%" of a French sentence
+  if (english && props.translate !== false && tag !== "textarea") children = children.map(c => typeof c === "string" ? tr(c) : c);
   const glue = c => typeof c === "string" && /^(P|LI)$/.test(node.tagName) ? c.replace(/ ([:%»])/g, "\u00a0$1") : c;
   node.append(...children.filter(c => c != null).map(glue).map(c => tag === "option" ? c : raised(c)));
   return node;
@@ -41,13 +60,22 @@ function dialog(...content) {
   $("#info").scrollTop = 0;
 }
 $("#info-close").onclick = () => $("#info").close();
+// The other language is the same page read again: the table comes back as it was
+$$("[data-language]").forEach(b => {
+  [b.textContent, b.lang] = english ? ["Français", "fr"] : ["English", "en"];
+  b.onclick = () => {
+    try { localStorage.setItem("language", b.lang); } catch { location.search = `?lang=${b.lang}`; return; }
+    if (location.search) history.replaceState(null, "", location.pathname + location.hash);
+    location.reload();
+  };
+});
 $$("[data-info]").forEach(b => { b.onclick = () => dialog($("#" + b.dataset.info).content.cloneNode(true)); });
 
 const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
 // ── Python, in worker.js ─────────────────────────────────────────────────────
 
-const python = new Worker("worker.js", { type: "module" });
+const python = new Worker(english ? "worker.js?en" : "worker.js", { type: "module" });
 const waiting = new Map();
 let options, lastId = 0, onProgress = () => {};
 let stage = { text: "", share: 0 }, broken = false;
@@ -203,8 +231,8 @@ function showExample(id) {
   $("#shot").alt = `${title} : figure « ${diagram} », tracée par l’outil`;
   $("#raw-size").textContent = `${EXAMPLES[id]} : ${lines} lignes, ${width} colonnes`;
   $("#raw").replaceChildren(
-    el("tr", {}, el("td"), ...columns.map((c, i) => el("th", { className: i < first ? "" : "read" }, c))),
-    ...rows.map(row => el("tr", {}, ...row.map((v, i) => el("td", { className: i <= first ? "" : "read" }, `${v}`)))));
+    el("tr", {}, el("td"), ...columns.map((c, i) => el("th", { className: i < first ? "" : "read", translate: false }, c))),
+    ...rows.map(row => el("tr", {}, ...row.map((v, i) => el("td", { className: i <= first ? "" : "read", translate: false }, `${v}`)))));
   $$("#shown button").forEach(b => b.setAttribute("aria-pressed", b.dataset.show === id));
 }
 $("#shown").replaceChildren(...SHOWN.map(({ id, title }) => {
@@ -245,7 +273,7 @@ addEventListener("popstate", () => {
   const tool = location.hash === "#outil" && info?.first;
   $("#tool").hidden = !tool;
   $("#home").hidden = Boolean(tool);
-  document.title = tool ? `${table.label} · GeoChem` : "GeoChem";
+  document.title = tool ? `${labelOf(table)} · GeoChem` : "GeoChem";
   if (!tool) offerResume();
 });
 
@@ -260,8 +288,8 @@ function showTool(diagram) {
   $("#tool").hidden = false;
   if (location.hash !== "#outil") history.pushState(null, "", "#outil");
   scrollTo(0, 0);
-  $("#file-name").textContent = table.label;
-  document.title = `${table.label} · GeoChem`;
+  $("#file-name").textContent = labelOf(table);
+  document.title = `${labelOf(table)} · GeoChem`;
   showSheets();
   showNotes();
   buildPanel();
@@ -273,7 +301,7 @@ function showSheets() {
   $("#sheet").hidden = info.sheets.length < 2;
   $("#sheet select").replaceChildren(
     ...info.together.length ? [el("option", { value: "*" }, info.together.length === info.sheets.length
-      ? `Les ${info.sheets.length} ensemble` : `${info.together.length} ensemble`)] : [], ...info.sheets.map(s => el("option", { value: s }, s)));
+      ? `Les ${info.sheets.length} ensemble` : `${info.together.length} ensemble`)] : [], ...info.sheets.map(s => el("option", { value: s, translate: false }, s)));
   $("#sheet select").value = info.sheet;
 }
 $("#sheet select").onchange = async e => {
@@ -315,7 +343,7 @@ function laserBar() {
   const link = (text, onclick) => el("button", { className: "link", onclick }, text);
   box.replaceChildren(...laser.signal
     ? [el("span", {}, "Signal brut du laser, en coups par seconde. "), el("button", { className: "main", onclick: showLaser }, "Calculer les teneurs")]
-    : [el("span", {}, "Teneurs du laser :"), link("Télécharger le tableau", async () => save((await ask("laser")).file, "teneurs_laser.csv")), link("Revoir le calcul", showLaser), link("Revoir le signal", async e => {
+    : [el("span", {}, "Teneurs du laser :"), link("Télécharger le tableau", async () => save((await ask("laser")).file, `${tr("teneurs_laser")}.csv`)), link("Revoir le calcul", showLaser), link("Revoir le signal", async e => {
       e.currentTarget.disabled = true;
       await toTable(null);
     })]);
@@ -343,7 +371,7 @@ async function showLaser() {
   const wrong = el("p", { className: "error", role: "alert", hidden: true });
   const stem = name => name.replace(/[\s_.-]*\(?\d*\)?$/, "") || name;
   const count = key => can.runs.filter(r => r.material === key).length;
-  const input = (key, props = {}) => el("input", { type: "text", inputMode: "decimal", value: how[key] == null ? "" : String(how[key]).replace(".", ","),
+  const input = (key, props = {}) => el("input", { type: "text", inputMode: "decimal", value: how[key] == null ? "" : decimal(how[key]),
     oninput: e => { how[key] = commaNumber(e.currentTarget.value.trim()); }, ...props });
   const area = (key, many, placeholder) => el("textarea", { placeholder, value: Object.entries(how[key] ?? {}).map(([k, v]) => [k, v].flat().join(" ; ")).join("\n"),
     oninput: e => { how[key] = pairsIn(e.currentTarget.value, many); } });
@@ -358,7 +386,7 @@ async function showLaser() {
     const mineral = el("select", { onchange: () => {
       if (!mineral.value) return;
       how.content = Math.round(100 * can.contents[mineral.value][oxide]) / 100;
-      content.value = String(how.content).replace(".", ",");
+      content.value = decimal(how.content);
     } }, el("option", { value: "" }, "Autre : je donne la teneur"), ...minerals.map(m => el("option", { value: m }, MINERALS_IN_LASER[m])));
     mineral.value = minerals.find(sameAs) ?? "";
     const stems = [...new Set(can.runs.map(r => stem(r.name)))], mine = how.glass_runs ?? [];
@@ -489,7 +517,7 @@ function showReading() {
       edit({});
     });
     return el("tr", { className: c.changed ? "changed" : "" },
-      el("td", {}, el("b", {}, c.raw), el("small", {}, c.examples.join(" ; "))),
+      el("td", {}, el("b", { translate: false }, c.raw), el("small", {}, c.examples.join(english ? "; " : " ; "))),
       el("td", {}, name, c.fills ? el("small", {}, `Comble les trous de « ${c.fills} ».`)
         : c.name && !c.used ? el("small", {}, "Pas utilisée : une autre colonne l’est à sa place.") : null),
       el("td", {}, unit));
@@ -544,7 +572,7 @@ function showList() {
       rows.push(el("h2", {}, f));
       groups.push(el("optgroup", { label: f }));
     }
-    rows.push(el("button", { "data-name": name, onclick: () => choose(name) }, ...lines(name)));
+    rows.push(el("button", { "data-name": name, onclick: () => choose(name) }, ...lines(tr(name))));
     groups.at(-1).append(el("option", { value: name }, name));
   }
   const wasOpen = $("#list details")?.open && !$("#find").value, top = $("#list").scrollTop;
@@ -575,7 +603,7 @@ const ALSO = [[/^Terres rares/, "ree"], [/^Spider/, "multi-elements araignee"], 
 function filterList() {
   const words = bare($("#find").value).split(/\s+/).filter(Boolean);
   const fits = (name, family) => {
-    const text = bare([name, family, ...ALSO.filter(([re]) => re.test(name)).map(([, more]) => more)].join(" "));
+    const text = bare([name, tr(name), family, ...ALSO.filter(([re]) => re.test(name)).map(([, more]) => more)].join(" "));
     return words.every(w => text.includes(w));
   };
   let some = false;
@@ -784,7 +812,7 @@ async function showCaption(language = new Intl.Locale(document.documentElement.l
         await navigator.clipboard.writeText(text);
         copy.textContent = "Copié";
       } }, "Copier");
-      return el("section", {}, el("h3", {}, title, navigator.clipboard?.writeText ? copy : null), el("p", { className: "paste" }, text));
+      return el("section", {}, el("h3", {}, title, navigator.clipboard?.writeText ? copy : null), el("p", { className: "paste", translate: false }, text));
     }));
   }
   const choice = el("div", { className: "seg", role: "group", ariaLabel: "Langue du texte" }, ...languages.map(([label, code]) => el("button", { type: "button", lang: code, onclick: () => write(code) }, label)));
@@ -909,7 +937,7 @@ for (const end of ["touchend", "touchcancel"]) $("#figure").addEventListener(end
 
 let places = null, pointed = null, picked = [], adding = false;
 let scope = "points", clicked = null;      // what the card changes; the column of the clicked point, on a profile or a log
-const number = v => v.toLocaleString("fr", { maximumSignificantDigits: 6 });
+const number = v => v.toLocaleString(english ? "en" : "fr", { maximumSignificantDigits: 6 });
 
 /** Column 28 of a sheet is AB. */
 const letters = n => (n > 26 ? letters(Math.floor((n - 1) / 26)) : "") + String.fromCharCode(65 + (n - 1) % 26);
@@ -1072,7 +1100,7 @@ const COLOR = /\s*#[0-9A-Fa-f]{6}\b/;
 let layer = null, lastKind = "beds", slide = null, patterns;      // layer: { kind, column, from, to, words, index of its line }
 
 const levelIn = text => /^\s*[-−]?\d+(?:[.,]\d+)?\s*$/.test(text) ? Number(text.trim().replace(",", ".").replace("−", "-")) : null;
-const levelOut = v => String(+v.toFixed(6)).replace(".", ",");
+const levelOut = v => decimal(+v.toFixed(6));
 const plainText = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replaceAll("’", "'").toLowerCase();
 const partsOf = words => words.replace(COLOR, "").split(",").map(w => w.trim()).filter(Boolean);
 const colorOf = words => words.match(COLOR)?.[0].trim() || "";
@@ -1364,7 +1392,7 @@ function fillLayer() {
     if (e.key === "Enter" && search.value.trim()) lists.querySelector(".tags button")?.click();
   } });
   const lists = el("div", { className: "lists" });
-  const matches = text => plainText(text).includes(plainText(search.value.trim()));
+  const matches = text => [text, tr(text)].some(t => plainText(t).includes(plainText(search.value.trim())));
   /** One family at a time, or all of them when a name is looked for. */
   const list = (label, of, families, items, draw, name) => {
     const wanted = search.value.trim();
@@ -1878,7 +1906,7 @@ async function drawPlate() {
     URL.revokeObjectURL(plateDrawn);
     img.src = plateDrawn = URL.createObjectURL(new Blob([file], { type: "image/png" }));
     img.hidden = false;
-    const mm = v => v.toLocaleString("fr", { maximumFractionDigits: 1 });
+    const mm = v => v.toLocaleString(english ? "en" : "fr", { maximumFractionDigits: 1 });
     said.textContent = [`${mm(settings.plate_width / 10)} × ${mm(height / 10)} cm une fois imprimée, textes de ${mm(least)} à ${mm(most)} points.`,
       height > 260 && "C’est plus haut qu’une page A4 : enlève des figures ou mets-en plus par ligne.",
       missing.length && `Impossible avec ces données : ${missing.join(", ")}.`].filter(Boolean).join(" ");
@@ -1900,7 +1928,7 @@ function plateControls() {
     ...[...new Set(possible.map(d => d.family))].map(family => el("optgroup", { label: family },
       ...possible.filter(d => d.family === family).map(d => el("option", { value: d.name }, d.name)))));
   const one = (label, key, choices) => field(label, select(choices, settings[key], v => changePlate({ [key]: v })));
-  const text = range("Taille des textes et des points", settings.plate_text, [1, 2, 0.1], v => changePlate({ plate_text: v }, 250), v => `× ${v.toLocaleString("fr")}`);
+  const text = range("Taille des textes et des points", settings.plate_text, [1, 2, 0.1], v => changePlate({ plate_text: v }, 250), v => `× ${v.toLocaleString(english ? "en" : "fr")}`);
   $("#plate .choices").replaceChildren(
     el("ol", {}, ...chosen.map((name, i) => el("li", {}, el("span", {}, name),
       el("button", { "data-by": -1, disabled: !i, title: "Monter", ariaLabel: `Monter ${name}`, onclick: () => move(i, -1) }, "↑"),
@@ -1914,7 +1942,7 @@ function plateControls() {
     text,
     el("label", { className: "check" }, el("input", { type: "checkbox", checked: settings.plate_titles, onchange: e => changePlate({ plate_titles: e.target.checked }) }), "Garder les titres des figures"),
     el("div", { className: "end" }, ...["pdf", "png", "svg"].map(fmt => el("button", { className: "plain", disabled: !chosen.length, title: `Télécharger en ${fmt.toUpperCase()}`, onclick: e =>
-      whileBusy(e.currentTarget, "…", async () => save((await ask("plate", { settings: JSON.stringify(settings), fmt, dpi: settings.dpi })).file, `planche.${fmt}`)) }, fmt.toUpperCase())),
+      whileBusy(e.currentTarget, "…", async () => save((await ask("plate", { settings: JSON.stringify(settings), fmt, dpi: settings.dpi })).file, `${tr("planche")}.${fmt}`)) }, fmt.toUpperCase())),
       el("button", { className: "main", onclick: () => $("#plate").close() }, "Fermer")));
 }
 
@@ -2801,7 +2829,7 @@ function logField() {
   };
   const color = (label, key) => field(label, el("input", { type: "color", value: settings[key],
     oninput: e => change({ [key]: e.target.value }, 80) }));
-  const cm = v => `${String(v).replace(".", ",")} cm`;
+  const cm = v => `${decimal(v)} cm`;
   const examples = rows => el("ul", {}, ...rows.map(([typed, does]) => el("li", {}, el("code", {}, typed), " : " + does)));
   const parts = [
     ["Couches", () => [unread, notAges, outOfSight, layersNow(told => sync.push(told)),
@@ -2832,19 +2860,19 @@ function logField() {
         rangeField("Largeur de la lithologie", "log_bed_width", [1, 8, 0.1], cm),
         rangeField("Largeur des âges et du milieu", "log_layer_width", [0.5, 5, 0.1], cm),
         rangeField("Largeur des faciès", "log_facies_width", [0.5, 6, 0.1], cm),
-        rangeField("Taille des pictos", "log_picto_size", [0.5, 3, 0.1], v => `× ${String(v).replace(".", ",")}`)),
+        rangeField("Taille des pictos", "log_picto_size", [0.5, 3, 0.1], v => `× ${decimal(v)}`)),
       fold("Couleurs et traits",
         selectField("Couleurs des courbes", "log_colors", [["Noir", null], ...options.palettes.map(([name, id]) => [name, id])], {},
           { hint: "Pour la première courbe de chaque colonne. Plusieurs carottes ensemble gardent la couleur de leur groupe." }),
-        rangeField("Épaisseur des courbes", "log_line", [0.2, 5, 0.1], v => String(v).replace(".", ",")),
+        rangeField("Épaisseur des courbes", "log_line", [0.2, 5, 0.1], decimal),
         color("Zones nommées", "log_band"), color("Lignes, flèches et noms des repères", "log_accent"))]],
   ];
   const inside = el("div");
   const tabs = el("div", { className: "parts", role: "group", ariaLabel: "Parties du log" }, ...parts.map(([name]) =>
-    el("button", { type: "button", onclick: () => open(name) }, name)));
+    el("button", { type: "button", "data-part": name, onclick: () => open(name) }, name)));
   const open = name => {
     partOfLog = name;
-    [...tabs.children].forEach(b => b.setAttribute("aria-pressed", b.textContent === name));
+    [...tabs.children].forEach(b => b.setAttribute("aria-pressed", b.dataset.part === name));
     inside.replaceChildren(...parts.find(([n]) => n === name)[1]().filter(Boolean));
     syncPanel();
   };
@@ -2982,7 +3010,7 @@ function accuracyField() {
       dialog(el("h2", {}, "Mesuré et recommandé"),
         info.recalibration ? el("p", {}, `Concentrations recalées sur ${info.recalibration.name}.`) : null,
         el("p", {}, "Oxydes en %, éléments en ppm. Un minéral naturel varie d’un cristal à l’autre : sa valeur est la moyenne des sources citées. ", el("button", { className: "link", onclick: () =>
-          save("\ufeff" + [head, ...rows].map(r => r.join(";")).join("\n"), "materiaux_de_reference.csv") }, "Télécharger (.csv)")),
+          save("\ufeff" + [head, ...rows].map(r => r.map(tr).join(english ? "," : ";")).join("\n"), `${tr("materiaux_de_reference")}.csv`) }, "Télécharger (.csv)")),
         ...[...new Set(rows.map(r => r[0]))].flatMap(name => [el("h3", {}, name),
           el("div", { className: "wide" }, el("table", {},
             el("thead", {}, el("tr", {}, ...order.map(i => el("th", {}, head[i])))),
@@ -2997,7 +3025,7 @@ async function showCalculated() {
   const shown = rows.slice(0, 200);
   dialog(el("h2", {}, "Valeurs calculées"),
     el("p", {}, `${plural(rows.length, "analyse")}${rows.length > shown.length ? `, les ${shown.length} premières ici` : ""}. `,
-      el("button", { className: "link", onclick: () => save(file, "valeurs_calculees.csv") }, "Télécharger (.csv)")),
+      el("button", { className: "link", onclick: () => save(file, `${tr("valeurs_calculees")}.csv`) }, "Télécharger (.csv)")),
     el("div", { className: "wide long" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map(h => el("th", {}, h)))),
       el("tbody", {}, ...shown.map(r => el("tr", {}, ...r.map(c => el("td", {}, c))))))));
 }
@@ -3009,7 +3037,7 @@ async function showSummary() {
   if (!rows.length) return dialog(el("h2", {}, "Résumé"), el("p", {}, "Rien à résumer avec les colonnes de ce tableau."));
   dialog(el("h2", {}, settings.group ? "Résumé par groupe" : "Résumé"),
     el("p", {}, `${settings.group ? plural(groups.length, "groupe") + (groups.length > shown.length ? `, les ${shown.length} premiers ici` : "") : "Toutes les analyses ensemble"}${info.materials.length && !settings.hide_materials ? ", matériaux de référence compris" : ""}. `,
-      el("button", { className: "link", onclick: () => save(file, "resume_par_groupe.csv") }, "Télécharger (.csv)")),
+      el("button", { className: "link", onclick: () => save(file, `${tr("resume_par_groupe")}.csv`) }, "Télécharger (.csv)")),
     ...shown.flatMap(name => [settings.group ? el("h3", {}, name) : null,
       el("div", { className: "wide" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.slice(1).map(h => el("th", {}, h)))),
         el("tbody", {}, ...rows.filter(r => r[0] === name).map(r => el("tr", {}, ...r.slice(1).map(c => el("td", {}, c)))))))]).filter(Boolean));

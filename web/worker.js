@@ -91,6 +91,7 @@ async function start() {
   py.unpackArchive(app, "gztar");
   step("Préparation des diagrammes", 0.8);
   py.runPython(PYTHON);
+  if (self.location.search === "?en") py.runPython('studio.LANGUAGE = "en"');
   postMessage({ ready: JSON.parse(call("options")) });
 }
 const started = start();

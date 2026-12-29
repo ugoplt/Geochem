@@ -14,6 +14,9 @@ a { color: inherit; text-underline-offset: .18em }
 .main:hover:enabled { background: #333 }
 .plain { background: #fff; border: 1.5px solid #000; border-radius: 6px; padding: .5em .95em; font-weight: 550 }
 .plain:hover:enabled { background: var(--pick) }
+/* English comes with its own file: nothing is shown in French meanwhile, nor hidden for long if it does not come */
+html[lang=en]:not(.ready) body { visibility: hidden; animation: shown 0s 4s forwards }
+@keyframes shown { to { visibility: visible } }
 .link { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: .18em; text-align: left }
 .error { background: #fde4df; border-radius: 6px; padding: .65em .8em; margin-top: 1rem }
 
@@ -360,6 +363,7 @@ dialog table.reading { table-layout: fixed }
   #tool > header .logo { order: -2 }
   #tool > header .file { order: -1; flex: 1 1 calc(100% - 60px) }
   #tool > header > button { padding: .45em .7em; font-size: .95rem }
+  #tool > header [data-language] { display: none }        /* it is on the first page */
   #list, #title { display: none }
   #pick { display: block; padding: 14px 20px 0 }
   #pick select { width: 100%; padding: .7em; border: 2px solid #000; border-radius: 6px; background: var(--pick); font-weight: 650 }

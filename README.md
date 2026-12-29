@@ -369,6 +369,17 @@ Sous chaque figure, « Légende et méthode » donne une légende (nombre d'anal
 fait au tableau (limites de détection, analyses retirées, normalisation, recalage…) et les références, en français ou en anglais.
 L'archive les donne pour toutes les figures : `legendes_et_methode.txt` et `captions_and_methods.txt`. Le code est dans `geochem/captions.py`.
 
+### Site en anglais
+
+Un lien en haut de la page passe du français à l'anglais et le choix est gardé. Sans choix, le site
+est en français pour un navigateur réglé en français, en anglais pour les autres. L'adresse
+`https://geochem-autoplotter.vercel.app/?lang=en` ouvre directement l'anglais. Les tableaux et
+l'archive à télécharger suivent la langue : en anglais, des virgules entre les colonnes et un point
+pour les décimales.
+
+Les textes sont écrits en français dans le code, et `web/english.json` donne leur traduction. Un
+texte ajouté sans traduction fait échouer `tests/test_english.py`.
+
 ### Sources des limites
 
 La page donne sous chaque figure les articles à citer, selon les réglages choisis (normalisation, fond géochimique,

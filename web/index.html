@@ -15,6 +15,18 @@
   <link rel="apple-touch-icon" href="logo.png">
   <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
+  <script>
+    // French for who reads it, English for the others, and what was chosen last. An address ending with ?lang=en is in English.
+    {
+      const asked = new URLSearchParams(location.search).get("lang");
+      let kept;
+      try {
+        if (asked === "en" || asked === "fr") localStorage.setItem("language", asked);
+        kept = localStorage.getItem("language");
+      } catch { kept = asked; }
+      document.documentElement.lang = kept ?? (navigator.languages.some(l => l.startsWith("fr")) ? "fr" : "en");
+    }
+  </script>
 </head>
 <body>
 <noscript>Cette page a besoin de JavaScript.</noscript>
@@ -25,6 +37,7 @@
     <nav>
       <button class="link" data-info="sources">Sources</button>
       <button class="link" data-info="cite">Citer</button>
+      <button class="link" data-language lang="en" translate="no">English</button>
       <a href="https://github.com/ugoplt/geochem-autoplotter">Code</a>
     </nav>
   </header>
@@ -39,7 +52,7 @@
     </figure>
     <section class="raw" aria-label="L’exemple">
       <p><b>Le tableau, tel quel</b> <span id="raw-size"></span></p>
-      <div tabindex="0" role="region" aria-label="Le tableau"><table id="raw"></table></div>
+      <div tabindex="0" role="region" aria-label="Le tableau"><table id="raw" translate="no"></table></div>
       <small><mark>En jaune</mark>, ce que la figure utilise. Les colonnes et les unités sont reconnues toutes seules.</small>
     </section>
     <div class="go">
@@ -73,10 +86,11 @@
   <header>
     <img class="logo" src="logo.svg" width="40" height="40" alt="GeoChem">
     <button class="plain" id="back">Changer de fichier</button>
-    <div class="file"><h1 id="file-name"></h1><button class="link" id="file-summary"></button></div>
+    <div class="file"><h1 id="file-name" translate="no"></h1><button class="link" id="file-summary"></button></div>
     <label id="sheet" hidden>Feuille <select></select></label>
     <button class="plain" id="plate-open" title="Plusieurs figures sur une page, avec a, b, c">Planche</button>
     <button class="main" id="all"></button>
+    <button class="link" data-language lang="en" translate="no">English</button>
   </header>
   <nav id="list" aria-label="Diagrammes">
     <div id="finder"><input type="search" id="find" placeholder="Chercher une figure" aria-label="Chercher une figure" autocomplete="off" spellcheck="false"></div>
@@ -155,7 +169,7 @@
   <p>GeoChem est la page web de geochem-autoplotter : c’est ce nom qu’il faut citer.</p>
   <p>geochem-autoplotter (2026): automatic geochemical diagrams from any spreadsheet. Zenodo.
     <a href="https://doi.org/10.5281/zenodo.25570552">10.5281/zenodo.25570552</a></p>
-  <p>Cite aussi l’article dont vient chaque diagramme : elle est donnée sous chaque figure, et la liste complète est dans « Sources ».</p>
+  <p>Cite aussi l’article dont vient chaque diagramme : il est donné sous chaque figure, et la liste complète est dans « Sources ».</p>
 </template>
 <script type="module" src="site.js"></script>
 </body>
