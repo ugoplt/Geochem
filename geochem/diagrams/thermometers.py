@@ -46,10 +46,10 @@ def _across(values, low, high, room=0.08):
     return max(low, values.min() - margin), min(high, values.max() + margin)
 
 
-def _nothing(*values):
+def _usable(needed, *values):
     some = pd.concat(values, axis=1).notna().all(axis=1)
     if not some.any():
-        raise ValueError("No analysis allows this calculation")
+        raise ValueError(f"{needed} required")
     return some
 
 
@@ -65,7 +65,7 @@ def zircon_saturation(df: pd.DataFrame, group_col: str = None, method: str = "bo
     df = df.reset_index(drop=True)
     m, zr = found.melt_m(df), df["Zr"].where(df["Zr"] > 0)
     said, *_, (low, high) = found.ZIRCON[method]
-    some = _nothing(found.zircon_temperature(df, method))
+    some = _usable("Igneous rocks within the range of the experiments", found.zircon_temperature(df, method))
     left, right = _across(m[some], low, high)
     top = 1.25 * zr[some].max()
     fig, ax = plt.subplots(figsize=figsize)
@@ -84,7 +84,7 @@ def zircon_saturation(df: pd.DataFrame, group_col: str = None, method: str = "bo
 def apatite_saturation(df: pd.DataFrame, group_col: str = None, figsize=(8, 6)) -> plt.Figure:
     """P2O5 against SiO2 of igneous rocks, with the temperatures of apatite saturation (Harrison & Watson 1984)."""
     df = df.reset_index(drop=True)
-    some = _nothing(found.apatite_temperature(df))
+    some = _usable("Igneous rocks within the range of the experiments", found.apatite_temperature(df))
     left, right = _across(df["SiO2"][some], *found.SILICA)
     top = 1.25 * df["P2O5"][some].max()
     fig, ax = plt.subplots(figsize=figsize)
@@ -104,7 +104,7 @@ def amphibole_pt(df: pd.DataFrame, group_col: str = None, figsize=(7.5, 6.5)) ->
     """Pressure (Mutch et al. 2016) and temperature (Putirka 2016) of calcic amphiboles, the surface on top."""
     df = df.reset_index(drop=True)
     pressure, celsius = found.amphibole_conditions(df)
-    _nothing(pressure, celsius)
+    _usable("Analyses of calcic amphiboles", pressure, celsius)
     fig, ax = plt.subplots(figsize=figsize)
     by_group(ax, df, celsius, pressure, group_col)
     ax.set_ylim(1.12 * pressure.max(), 0, auto=True)
@@ -120,7 +120,7 @@ def clinopyroxene_t(df: pd.DataFrame, group_col: str = None, pressure: float = 5
     """Temperature of clinopyroxenes at a given pressure in kbar (Putirka 2008, equation 32d), against their Mg#."""
     df = df.reset_index(drop=True)
     celsius = found.clinopyroxene_temperature(df, pressure)
-    _nothing(celsius)
+    _usable("Analyses of clinopyroxenes", celsius)
     f = found.minerals.cations(df, 6)
     fig, ax = plt.subplots(figsize=figsize)
     by_group(ax, df, (100 * f["Mg"] / (f["Mg"] + f["Fe"])).where(celsius.notna()), celsius, group_col)
@@ -143,7 +143,7 @@ def garnet_biotite(df: pd.DataFrame, group_col: str = None, pressure: float = 5,
     if column is None:
         raise ValueError("Garnet and biotite of the same sample required, and a column that names it")
     garnet, biotite = found.biotites_of_garnets(df, column)
-    _nothing(garnet, biotite)
+    _usable("Garnet and biotite of the same sample", garnet, biotite)
     across, up = 1.2 * biotite.max(), 1.25 * garnet.max()
     fig, ax = plt.subplots(figsize=figsize)
     _isotherms(ax, lambda t, x: found.garnet_over_biotite(t, pressure) * x, np.linspace(0, across, 200), up, range(400, 1001, 50))
