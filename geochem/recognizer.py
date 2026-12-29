@@ -1272,12 +1272,17 @@ def _calculated_notes(dataset: RecognizedDataset) -> list[str]:
     return ["Oxydes calculés d'après les éléments : " + ", ".join(found) + (" (tout le fer compté en FeO)" if "FeOT" in found else "")] if found else []
 
 
-def _limit_notes(dataset: RecognizedDataset) -> list[str]:
+def out_of_limits(dataset: RecognizedDataset) -> tuple[int, int]:
+    """How many values are given as below ("<0.5") and as above (">100") what the method measures."""
     cells = [str(v).strip() for c in dataset.columns if c.group not in ("metadata", "unknown")
              for v in dataset.df[c.raw_name] if isinstance(v, str)]
     cells = [v for v in cells if re.match(r"[<>]\s*[\d.,]", v)]
     below = sum(v[0] == "<" for v in cells)
-    above = len(cells) - below
+    return below, len(cells) - below
+
+
+def _limit_notes(dataset: RecognizedDataset) -> list[str]:
+    below, above = out_of_limits(dataset)
     notes = []
     if below:
         notes.append(f"{below} valeur{'s' * (below > 1)} sous la limite de détection, "

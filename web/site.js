@@ -745,6 +745,7 @@ function showPicture({ png, places: found }, name, dpi) {
   $("#zoom").hidden = $("#mark").hidden = false;
   $("#message").hidden = true;
   showCited(found.cited ?? []);
+  $("#caption").hidden = false;
   showDownloads(true);
 }
 
@@ -764,6 +765,35 @@ function showCited(references) {
     references.map(([short]) => short).join(", ")));
 }
 
+/** The caption of the figure and how it was made, in the language chosen, ready to paste. */
+async function showCaption(language = new Intl.Locale(document.documentElement.lang).language) {
+  const name = current, languages = [["Français", "fr"], ["English", "en"]];
+  const body = el("div", { id: "caption-body" });
+  async function write(asked) {
+    for (const b of choice.children) b.setAttribute("aria-pressed", b.dataset.language === asked);
+    body.replaceChildren(el("p", { className: "note" }, "Un instant…"));
+    let found;
+    try { found = await ask("caption", { name, settings: JSON.stringify(settings), language: asked }); }
+    catch (error) { found = { failed: error.message }; }
+    if (!choice.querySelector(`[data-language="${asked}"][aria-pressed="true"]`)) return;     // the other language was asked since
+    if (found.failed) { body.replaceChildren(el("p", { className: "note" }, found.failed)); return; }
+    const english = asked === "en";
+    body.lang = asked;
+    body.replaceChildren(...[[english ? "Caption" : "Légende", found.caption], [english ? "Methods" : "Méthode", found.method], [english ? "References" : "Références", found.references]].map(([title, text]) => {
+      const copy = el("button", { className: "plain", lang: document.documentElement.lang, onclick: async () => {
+        await navigator.clipboard.writeText(text);
+        copy.textContent = "Copié";
+      } }, "Copier");
+      return el("section", {}, el("h3", {}, title, navigator.clipboard?.writeText ? copy : null), el("p", { className: "paste" }, text));
+    }));
+  }
+  const choice = el("div", { className: "seg", role: "group", ariaLabel: "Langue du texte" }, ...languages.map(([label, code]) => el("button", { type: "button", lang: code, onclick: () => write(code) }, label)));
+  for (const [i, b] of [...choice.children].entries()) b.dataset.language = languages[i][1];
+  dialog(el("h2", {}, "Légende et méthode"), choice, body);
+  await write(language);
+}
+$("#caption").onclick = () => showCaption();
+
 const address = where => !where || where.includes("://") ? where : `https://doi.org/${where}`;
 
 function showMessage(text) {
@@ -774,7 +804,7 @@ function showMessage(text) {
   stopMarking();
   places = null;
   leavePoint();
-  $("#cited").hidden = true;
+  $("#cited").hidden = $("#caption").hidden = true;
   showDownloads(false);
 }
 

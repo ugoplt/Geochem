@@ -29,6 +29,10 @@ def show(name, settings, dpi):
     png, places = current.show(name, json.loads(settings), dpi)
     return png, json.dumps(places)
 
+def caption(name, settings, language):
+    return json.dumps(current.caption(name, json.loads(settings), language))
+
+
 def read_as(changes, settings):
     global current
     current, settings = current.read_as(json.loads(changes), json.loads(settings))
@@ -128,6 +132,10 @@ const actions = {
     const answer = { png: bytes(found.get(0)), places: JSON.parse(found.get(1)) };
     found.destroy();
     return answer;
+  },
+  async caption({ name, settings, language }) {
+    await scipyFor(name);
+    return JSON.parse(call("caption")(name, settings, language));
   },
   async plate({ settings, fmt, dpi }) {
     for (const name of JSON.parse(settings).plate_figures) await scipyFor(name);

@@ -363,6 +363,12 @@ comparé à la moyenne des biotites du même échantillon (`sample="Lame"` dit l
 Les équations sont prises dans des programmes et articles qui les citent. Sur les expériences qui ont servi à les établir, l'écart type est
 de 27 °C pour l'amphibole de Putirka et de 1,6 kbar pour la pression de Mutch.
 
+### Légende et méthode
+
+Sous chaque figure, « Légende et méthode » donne une légende (nombre d'analyses dessinées, groupes, articles), un paragraphe sur ce qui a été
+fait au tableau (limites de détection, analyses retirées, normalisation, recalage…) et les références, en français ou en anglais.
+L'archive les donne pour toutes les figures : `legendes_et_methode.txt` et `captions_and_methods.txt`. Le code est dans `geochem/captions.py`.
+
 ### Sources des limites
 
 La page donne sous chaque figure les articles à citer, selon les réglages choisis (normalisation, fond géochimique,

@@ -109,7 +109,11 @@ body.over::after { content: "Lâche ton tableau ici"; position: fixed; inset: 14
 .laser .tags { max-height: 11em; overflow: auto }
 #units .link, #laser .link { border: 0; background: none; padding: .15em 0 }
 #figure { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-top: 10px; position: relative; overflow: hidden }
-#cited { font-size: .9rem; line-height: 1.35; color: var(--quiet); padding-top: 8px }
+#under { display: flex; justify-content: space-between; gap: 4px 20px; flex-wrap: wrap; font-size: .9rem; line-height: 1.35; color: var(--quiet); padding-top: 8px }
+#caption { font-size: inherit }
+.paste { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; user-select: text }
+#caption-body h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 1.2em 0 .3em }
+#caption-body h3 .plain { font-weight: 400 }
 #cited .link { font-size: inherit; text-align: left; padding: 0 }
 #picture { width: 100%; height: 100%; object-fit: contain; transition: opacity .15s; transform-origin: 0 0; user-select: none; -webkit-user-select: none }
 #picture.zoomed { cursor: grab; touch-action: none }
@@ -366,7 +370,7 @@ dialog table.reading { table-layout: fixed }
   /* the figure stays in sight while the settings scroll under it */
   #view { display: contents }
   .bar, #notes, #units, #laser { margin: 12px 20px 0 }
-  #cited { margin: 4px 20px 0 }
+  #under { margin: 4px 20px 0 }
   #pens { margin: 12px 20px 0; padding: 8px; font-size: .95rem }
   #pens button:not(.link) { padding-inline: .5em }
   #figure { min-height: 200px; padding: 8px 20px; background: #fff; border-bottom: 1px solid var(--rule); z-index: 2 }

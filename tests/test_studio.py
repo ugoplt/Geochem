@@ -2475,3 +2475,22 @@ def test_molybdenites_open_on_their_isochron():
 
 def test_a_rock_without_osmium_has_no_molybdenite_isochron(rocks):
     assert "¹⁸⁷Os" in rocks.why_not("Isochrone Re-Os (molybdénite)", rocks.settings)
+
+
+def test_a_caption_counts_what_is_drawn(rocks):
+    settings = {**rocks.settings, "points": {"0": {"removed": True}}}
+    found = rocks.caption("TAS", settings, "en")
+    drawn_there = {p[2] for p in rocks.show("TAS", settings)[1]["points"]}
+    assert f"for {len(drawn_there)} analyses" in found["caption"] and 0 not in drawn_there
+    assert "1 analysis was removed by hand" in found["method"]
+    assert "Le Bas" in found["references"] and "zenodo.25570552" in found["references"]
+    assert "analyses" in rocks.caption("TAS", settings, "fr")["caption"]
+
+
+def test_the_zip_has_the_captions_of_its_figures(rocks):
+    import zipfile
+    from io import BytesIO
+    small = Studio.read("s.csv", b"Sample,Cr,Ni\na,10,20\nb,30,44\nc,50,60\n")
+    with zipfile.ZipFile(BytesIO(small.archive({**small.settings, "formats": ["svg"]}))) as z:
+        french, english = z.read("legendes_et_methode.txt").decode(), z.read("captions_and_methods.txt").decode()
+    assert "Ni selon Cr, pour 3 analyses." in french and "Ni versus Cr, for 3 analyses." in english

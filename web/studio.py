@@ -37,6 +37,7 @@ from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FILL_LABELS, MAX_GROUPS, MAX_NAMES, OUTLINES, PALETTE_LABELS,
     RENAMED, SHAPE_LABELS, file_name, group_columns, name_choices,
 )
+from geochem.captions import caption, details, method
 from geochem.citations import TOOL, cited, of_laser, written
 from geochem.customize import PlotConfig, all_offsets, customize
 from geochem.diagrams.apatite import deposit_pairs, discriminant, elements_of, halogen_sites, percent_as_ppm, with_metals
@@ -72,7 +73,7 @@ from geochem.isochron import SYSTEMS, isochron_data, usable_points
 from geochem.markers import symbol_chart
 from geochem.recognizer import (
     COMPANIONS, DATED, ERROR, LEVELS, PB6U8, PB7PB6, PB7U5, TITLES, U8PB6, UPB_RATIOS,
-    _canonical_unit, _coerce_numeric,
+    _canonical_unit, _coerce_numeric, out_of_limits,
 )
 from geochem.reference_materials import MATERIALS, accuracy_table, materials_of
 from geochem.session import correction
@@ -1725,11 +1726,13 @@ class Studio:
                 fig = DIAGRAMS[name][0](df, group_col=s["group"], **kw)
         except FormulaError as e:
             raise ValueError(_in_french(e)) from e
+        fig._error_bars = False
         try:
             if s["errors"] and DIAGRAMS[name][1] != "Statistiques" and not name.startswith("Isochrone") and name not in (*CONCORDIAS, SPECTRUM, MAP, WEIGHTED):
                 with _laid_out_later():
                     error_bars(fig, lambda many: DIAGRAMS[name][0](many, group_col=s["group"], **{k: v for k, v in kw.items() if k != "names"}),
                                df, errors, s["errors"])
+                fig._error_bars = True
             if closer != 1 and name != LOG:
                 fig.set_size_inches(fig.get_size_inches() / closer)
             if not titled:
@@ -1790,6 +1793,35 @@ class Studio:
 
     def _cited(self, name, s) -> list:
         return cited(name, s) + (of_laser(self.reduction) if self.reduction else [])
+
+    # ── Its caption, and how it was made ──
+
+    def caption(self, name, settings, language="en") -> dict:
+        """The caption of a figure, the paragraph on how it was made, and its references."""
+        with self._figure(name, settings) as (fig, df, rows, s):
+            fig.canvas.draw()
+            facts = self._facts(name, fig, df, rows, s)
+        return {"caption": caption(name, facts, language), "method": method(name, facts, language), "references": written([TOOL, *self._cited(name, s)])}
+
+    def _facts(self, name, fig, df, rows, s) -> dict:
+        """What geochem/captions.py says of a figure."""
+        place = {row: i for i, row in enumerate(rows)}
+        panels, points, *_ = self._places(fig, fig.bbox_inches, df, rows, s)
+        drawn = sorted({place[p[2]] for p in points})
+        return {"analyses": len(drawn) or None, "groups": {str(g): len(i) for g, i in df.iloc[drawn].groupby(s["group"]).indices.items()} if s["group"] else {},
+                "axes": next((p[:2] for p in panels if p), None), "errors": s["errors"] if fig._error_bars else None, "references": [r.short for r in self._cited(name, s)], **self._history(s)}
+
+    def _history(self, s) -> dict:
+        """What was done to the table."""
+        by_hand = sum(bool(own.get("removed")) for own in s["points"].values())
+        report, done = self._filtered(s)[1], self._corrected(s)[1]
+        laser = self.reduction and {**self.reduction, "glass": MATERIALS[self._glass()].name}
+        return {"rows": len(self.df), "means": bool(s["average"]), "below": out_of_limits(self.dataset)[0], "by_hand": by_hand, "materials": len(self._removed(s)) - by_hand,
+                "cleaned": report, "recalibrated": (MATERIALS[s["recalibrate"]].name, done.analyses, s["recalibrate_drift"]) if done else None, "laser": laser, "settings": s}
+
+    def _glass(self) -> str:
+        df = self.signal.dataset.df
+        return reduction.settings_from(self.reduction, df).glass or reduction.default_settings(df).glass
 
     @staticmethod
     def _frame(fig) -> tuple[Bbox, bool]:
@@ -1904,16 +1936,21 @@ class Studio:
         """ZIP of every figure the data allow, in the chosen formats."""
         s = self.usable(settings)
         names = [n for n in DIAGRAMS if self.why_not(n, s) is None]
-        failed, out = [], io.BytesIO()
+        failed, out, facts = [], io.BytesIO(), {}
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             for i, name in enumerate(names, 1):
                 folder = file_name(DIAGRAMS[name][1])
-                for fmt in s["formats"]:
-                    try:
-                        z.writestr(f"{folder}/{file_name(name)}.{fmt}",
-                                   self.draw(name, s, fmt, s["dpi"]))
-                    except Exception as e:
-                        failed.append(f"{name} ({fmt}) : {e}")
+                left = list(s["formats"])
+                try:
+                    with self._figure(name, s) as (fig, df, rows, own):
+                        for fmt in s["formats"]:
+                            drawn = io.BytesIO()
+                            fig.savefig(drawn, format=fmt, dpi=s["dpi"], bbox_inches="tight")
+                            z.writestr(f"{folder}/{file_name(name)}.{fmt}", drawn.getvalue())
+                            left.remove(fmt)
+                        facts[name] = self._facts(name, fig, df, rows, own)
+                except Exception as e:
+                    failed += [f"{name} ({fmt}) : {e}" for fmt in left]
                 progress(i, len(names))
             if any(self.why_not(name, s) is None for name in s["plate_figures"]):
                 for fmt in [f for f in s["formats"] if f in PLATE_FORMATS]:
@@ -1934,6 +1971,10 @@ class Studio:
             if self.reduction:
                 z.writestr("teneurs_laser.csv", self.laser_file())
             z.writestr("resume_par_groupe.csv", self.summary_file(s))
+            for language, file, heading in (("fr", "legendes_et_methode", "Méthode"), ("en", "captions_and_methods", "Methods")):
+                z.writestr(f"{file}.txt", "\n\n".join(
+                    ["\n".join(filter(None, (name, caption(name, own, language), details(name, own, language)))) for name, own in facts.items()]
+                    + [f"{heading}\n" + method(None, self._history(s), language)]))
             sources = {name: found for name in names if (found := self._cited(name, s))}
             z.writestr("a_citer.txt", "\n".join(
                 [*(f"{name} : {', '.join(r.short for r in found)}" for name, found in sources.items()), "",
