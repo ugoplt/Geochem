@@ -105,7 +105,11 @@ THEMES = {
             "Pression et température (clinopyroxène et liquide)": ("Pression et température, pyroxène-liquide", "Clinopyroxène et son liquide"),
             "Température (olivine et liquide)": ("Température, olivine-liquide", "Olivine et son liquide"),
             "Température (plagioclase et liquide)": ("Température, plagioclase-liquide", "Plagioclase et son liquide"),
+            "Eau du magma (plagioclase et liquide)": ("Eau du magma, plagioclase-liquide", "Hygromètre : H₂O, An"),
             "Équilibre du cristal et du liquide (Rhodes)": ("Cristal et liquide en équilibre", "Diagramme de Rhodes, KD Fe-Mg"),
+        },
+        "Cristaux zonés": {
+            "Durée de diffusion (olivine)": ("Durée depuis la recharge, olivine zonée", "Chronométrie par diffusion Fe-Mg"),
         },
     },
     "Gisements": {

@@ -116,3 +116,13 @@ XFo sont ceux des auteurs : les tests y comparent les formules calculées ici.
 Données de l'USGS, domaine public. Changements : les tableaux des clinopyroxènes, orthopyroxènes, olivines,
 plagioclases, amphiboles, verres et roches totales (XRF) sont mis l'un sous l'autre, la colonne `Analysis`
 dit duquel vient chaque ligne ; les limites de détection et les incertitudes sont retirées.
+
+## `kilauea_olivines.csv` : 156 analyses le long de trois olivines zonées du Kīlauea (Hawaï)
+
+> Lynn, K.J., DeSmither, L.G., 2023, Creating oriented and precisely sectioned mineral mounts for in situ
+> chemical analyses. An example using olivine for diffusion chronometry studies: U.S. Geological Survey
+> Techniques and Methods, book 5, chap. D5, 36 p., https://doi.org/10.3133/tm5D5
+
+Publication de l'USGS, domaine public. Changements : les tableaux 2.1 à 2.3 du PDF sont mis l'un sous l'autre,
+la colonne `Sample` dit l'olivine. Températures, orientations et largeurs de bord des auteurs sont dans les
+réglages de l'exemple : leurs durées (7, 276 et 168 jours, à 30 % près) servent de contrôle au calcul.

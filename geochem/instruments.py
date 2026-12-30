@@ -136,6 +136,51 @@ def jeol_report(text: str) -> pd.DataFrame | None:
     return table
 
 
+_PLACE_RE = re.compile(r"(?:stage|beam|platine|pos(?:ition)?)?[\s_-]*([xy])[\s_-]*(?:pos(?:ition)?|coord(?:inate)?)?[\s_]*[(\[/]?\s*(mm|[µμu]m|microns?)?\s*[)\]]?$", re.I)
+_TRAVERSE = 6                          # analyses in a row, at least
+_FARTHEST = 500                        # µm between two of them
+
+
+def along_the_stage(df: pd.DataFrame, names) -> pd.Series | None:
+    """
+    µm from the first point of its traverse, for the analyses that a microprobe did one after the other along a line. The
+    stage is in mm for a JEOL and in whole µm for a CAMECA. None without any traverse.
+    """
+    from .uncertainty import stem                           # it reads the recognizer, that reads this module
+
+    found = {}
+    for c in df.columns:
+        if place := _PLACE_RE.match(str(c).strip()):
+            found.setdefault(place[1].lower(), (c, place[2]))
+    if len(found) < 2:
+        return None
+    (x, unit), (y, _) = found["x"], found["y"]
+    x, y = (pd.to_numeric(df[c], errors="coerce").to_numpy(float) for c in (x, y))
+    known = np.isfinite(x) & np.isfinite(y)
+    if known.sum() < _TRAVERSE:
+        return None
+    whole = np.all(x[known] % 1 == 0) and np.all(y[known] % 1 == 0)
+    scale = 1000 if unit == "mm" else 1 if unit else 1 if whole else 1000 if max(np.abs(x[known]).max(), np.abs(y[known]).max()) < 300 else None
+    if scale is None:
+        return None
+    x, y = x * scale, y * scale
+    of = [stem(v) for v in df[names].astype(str)] if names is not None else [""] * len(df)
+    steps = np.hypot(np.diff(x), np.diff(y))
+    away, first = np.full(len(df), np.nan), 0
+    while first < len(df) - 1:
+        last = first + 1
+        while last < len(df) and of[last] == of[first] and 0 < steps[last - 1] <= min(_FARTHEST, 3 * np.median(steps[first:last])):
+            last += 1
+        run = slice(first, last)
+        straight = np.hypot(x[last - 1] - x[first], y[last - 1] - y[first]) > 0.9 * steps[first:last - 1].sum()
+        if last - first >= _TRAVERSE and straight:
+            away[run] = np.hypot(x[run] - x[first], y[run] - y[first]).round(3)
+            first = last
+        else:
+            first = max(first + 1, last - 1)
+    return pd.Series(away, df.index) if np.isfinite(away).any() else None
+
+
 def glitter(text: str) -> pd.DataFrame | None:
     """The block of the concentrations, below their detection limits as "<0.30"; elements in rows."""
     if not text.lstrip().startswith("GLITTER"):

@@ -133,6 +133,7 @@ const EXAMPLES = {
   taurus: "Apatites du porphyre de Taurus, Alaska (Kelley et al., 2022)",
   matan: "Minéraux des volcans de Matan, Arabie (Stelten & Downs, 2022)",
   misti: "Cristaux et verres du Misti, Pérou (Takach et al., 2024)",
+  kilauea: "Olivines zonées du Kīlauea, Hawaï (Lynn & DeSmither, 2023)",
   zircons: "Zircons d’Alaska (Kreiner & Vazquez, 2022)",
   svalbard: "Schistes noirs du Spitzberg (Blattmann et al., 2024)",
   stockholm: "Carottes de sédiments (Paul et al., 2024)",
@@ -1208,7 +1209,9 @@ const ZR_SATURATION = "Saturation en zircon (Zr, M)", CPX_T = "Température (cli
 // Crystals, and the glasses and rocks they are set against
 const CPX_LIQUID = "Pression et température (clinopyroxène et liquide)", TWO_PYROXENES = "Pression et température (deux pyroxènes)", OLIVINE_LIQUID = "Température (olivine et liquide)";
 const PLAGIOCLASE_LIQUID = "Température (plagioclase et liquide)", RHODES = "Équilibre du cristal et du liquide (Rhodes)";
-const CRYSTALS = [CPX_LIQUID, TWO_PYROXENES, OLIVINE_LIQUID, PLAGIOCLASE_LIQUID, RHODES];
+const WET = "Eau du magma (plagioclase et liquide)";
+const CRYSTALS = [CPX_LIQUID, TWO_PYROXENES, OLIVINE_LIQUID, PLAGIOCLASE_LIQUID, WET, RHODES];
+const DURATION = "Durée de diffusion (olivine)";
 const MELTING = "Fusion du manteau (Lee, Plank et Forsyth)";
 const MOLYBDENITE = "Isochrone Re-Os (molybdénite)";
 const HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)";
@@ -2077,7 +2080,7 @@ $("#plate-open").onclick = () => {
 
 // ── The whole table at once ──────────────────────────────────────────────────
 
-const ANALYSES = { names: ["Noms des roches", showNames], review: ["Contrôle des valeurs", showReview], balance: ["Bilan de masse", showBalance], formulas: ["Formules des minéraux", showFormulas] };
+const ANALYSES = { names: ["Noms des roches", showNames], review: ["Contrôle des valeurs", showReview], balance: ["Bilan de masse", showBalance], formulas: ["Formules des minéraux", showFormulas], durations: ["Durées de diffusion", showDurations] };
 let analysis = null, analysisAt = 0;                    // the one shown, and how many were asked for
 
 function showAnalysis(key) {
@@ -2144,6 +2147,14 @@ async function showFormulas(put, doubtful = false) {
     odd ? el("p", {}, `${plural(odd, "analyse")} à vérifier, voir la dernière colonne. `,
       el("button", { className: "link", onclick: () => showFormulas(put, !doubtful) }, doubtful ? "Voir toutes les analyses" : "Ne voir que celles-là")) : null,
     ...longTable(doubtful ? { ...found, rows: found.rows.filter(r => r.at(-1)), ids: found.ids.filter((_, i) => found.rows[i].at(-1)) } : found, "formules_des_mineraux"));
+}
+
+async function showDurations(put) {
+  const found = await ask("durations", { settings: JSON.stringify(settings) });
+  put(el("p", {}, "La durée que chaque cristal a passée à cette température, entre l’arrivée du nouveau magma et le refroidissement. L’intervalle « De » et « À » est à 1σ."),
+    ...longTable(found, "durees_de_diffusion"),
+    el("p", { className: "note" }, "Part du profil : l’erreur sur la durée qui vient de l’ajustement seul. Le reste vient de la température et de l’oxydation, et compte souvent bien plus."),
+    el("p", {}, el("button", { className: "link", onclick: () => { $("#analyses").close(); choose(DURATION); } }, "Changer les conditions, sous la figure")));
 }
 
 let balanced = {};                                      // {file: what was asked for its balance}
@@ -2719,9 +2730,40 @@ function mantleField() {
     check("Solidus et adiabates du manteau", "mantle_solidus"));
 }
 
+// Zoned crystals: how hot, how oxidized, and in which direction the profile goes
+function diffusionField() {
+  const own = Object.fromEntries(settings.diff_crystals.map(([name, ...values]) => [name, values]));
+  const cell = (name, at, min, max, usual) => {
+    const box = el("input", { type: "number", min, max, step: "any", value: own[name]?.[at] ?? "", placeholder: usual, "aria-label": `${name}, ${tr(["T (°C)", "Angle avec c (°)", "Bord (µm)"][at])}`, oninput: () => {
+      if (!box.validity.valid) return;
+      (own[name] ??= [null, null, null])[at] = box.value === "" ? null : +box.value;
+      change({ diff_crystals: Object.entries(own).filter(([, values]) => values.some(v => v !== null)).map(([key, values]) => [key, ...values]) }, 500);
+    } });
+    return el("td", {}, box);
+  };
+  const named = info.group_options;
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[DURATION]),
+    field("Température (°C)", amount("diff_t", 1600, 500), { hint: "Celle du magma, d’après un verre ou un autre thermomètre. 10 °C de plus : environ 15 % de moins." }),
+    field("Oxydation du magma (ΔFMQ)", amount("diff_fmq", 8, -6), { hint: "0 : au tampon FMQ. Environ 0 pour une dorsale, + 0,5 à + 2 pour un arc. 1 de plus : environ 30 % de moins." }),
+    field("Pression (MPa)", amount("diff_p", 5000), { hint: "Elle compte peu : 100 MPa de plus, environ 3 % de plus." }),
+    field("Angle entre le profil et l’axe c (°)", amount("diff_angle", 90), { hint: "Mesuré par EBSD. Le fer et le magnésium vont 6 fois plus vite le long de c (0°) que de a ou b (90°)." }),
+    selectField("Au départ", "diff_shape", [["Choix automatique", "best"], ["Cristal homogène, le bord change", "edge"], ["Un nouveau bord a d’abord poussé", "step"]], {},
+      { hint: "Automatique : le premier, sauf si le second est nettement plus proche des analyses." }),
+    info.zoned.length ? el("details", { open: settings.diff_crystals.length > 0 }, el("summary", {}, "Conditions propres à chaque cristal"),
+      el("table", { className: "crystals" }, el("thead", {}, el("tr", {}, ...["Cristal", "T (°C)", "Angle avec c (°)", "Bord (µm)"].map(h => el("th", {}, h)))),
+        el("tbody", {}, ...info.zoned.slice(0, 60).map(name => el("tr", {}, el("th", { translate: false }, name), cell(name, 0, 500, 1600, settings.diff_t), cell(name, 1, 0, 90, settings.diff_angle), cell(name, 2, 0, 100000, ""))))),
+      el("p", { className: "note" }, "Case vide : la valeur du dessus. Bord : la largeur du bord qui a poussé, si un élément lent comme le phosphore ou l’aluminium la montre.")) : null,
+    named.length ? selectField("Colonne des cristaux", "diff_by", [["Reconnue", null], ...named.map(c => [c, c])]) : null,
+    el("details", {}, el("summary", {}, "Erreurs prises en compte (1σ)"),
+      field("Température (± °C)", amount("diff_sigma_t", 200)), field("ΔFMQ (±)", amount("diff_sigma_fmq", 5))),
+    el("p", {}, el("button", { className: "link", onclick: () => { $("#analyses").showModal(); showAnalysis("durations"); } }, "Voir les durées et leurs réserves")));
+}
+
 // A crystal and its liquid: which ones go together, and what the calculation cannot know
 function crystalField() {
   const { crystals, liquids, columns } = info.pairs[current], two = current === TWO_PYROXENES;
+  const warmth = el("input", { type: "number", min: 700, max: 1300, step: "any", value: settings.pt_t ?? "", placeholder: tr("Calculée"), oninput: () =>
+    warmth.validity.valid && change({ pt_t: warmth.value === "" ? null : +warmth.value }, 500) });
   const among = [...columns.map(c => [`${tr("Du même échantillon")} (${c})`, c]), ...(current === RHODES ? [] : [[two ? "Tous les orthopyroxènes du tableau" : "Tous les liquides du tableau", "*"]])];
   return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]),
     current === RHODES ? selectField("Cristaux", "pt_mineral", [["Olivine, sinon clinopyroxène", null], ["Olivine", "Olivine"], ["Clinopyroxène", "Clinopyroxene"]]) : null,
@@ -2729,6 +2771,8 @@ function crystalField() {
       { hint: two ? `${crystals} clinopyroxènes et ${liquids} orthopyroxènes dans le tableau.` : `${crystals} cristaux et ${liquids} liquides (verres et roches) dans le tableau.` }) : null,
     [CPX_LIQUID, OLIVINE_LIQUID, PLAGIOCLASE_LIQUID].includes(current) ? field("Eau dans le liquide (% H₂O)", amount("pt_water", 15), {
       hint: { [CPX_LIQUID]: "1 % de plus : environ 13 °C de moins.", [OLIVINE_LIQUID]: "1 % de plus : environ 16 °C de moins.", [PLAGIOCLASE_LIQUID]: "1 % de plus : environ 30 °C de moins." }[current] }) : null,
+    current === WET ? field("Température du magma (°C)", warmth, { hint: "10 °C de plus : environ 0,2 % d’eau de moins. Case vide : calculée avec l’eau (Putirka 2008), et l’erreur passe de 0,4 à 1,3 %." }) : null,
+    current === WET ? field("Pression supposée (kbar)", amount("pt_pressure", 100), { hint: "Elle compte peu. L’équation est calée de 0 à 3,5 kbar." }) : null,
     [OLIVINE_LIQUID, PLAGIOCLASE_LIQUID].includes(current) ? field("Pression supposée (kbar)", amount("pt_pressure", 100), { hint: "1 kbar de plus : environ 5 °C de plus." }) : null,
     current === CPX_LIQUID ? selectField("Baromètre", "pt_barometer", [["Putirka (2008), équation 31", "putirka2008"], ["Neave et Putirka (2017)", "neave2017"]], {},
       { hint: "Celui de 2017 est fait pour les basaltes tholéiitiques. Sur des magmas d’arc, il s’écarte de 3,9 kbar en moyenne (Wieser et al. 2023)." }) : null,
@@ -2775,6 +2819,7 @@ function ownField() {
   if ([ZR_SATURATION, CPX_T, GARNET_BIOTITE].includes(current)) return temperatureField();
   if (CRYSTALS.includes(current)) return crystalField();
   if (current === MELTING) return mantleField();
+  if (current === DURATION) return diffusionField();
   if (current in FIGURE_NOTES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]));
   if (current === "Gibbs") return el("div", {}, el("p", { className: "note" },
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
@@ -3045,8 +3090,10 @@ const FIGURE_NOTES = {
   [CPX_LIQUID]: "Chaque clinopyroxène est comparé aux verres et aux roches du tableau. La pression et la température sont la moyenne de celles des liquides avec qui il peut être en équilibre (fer et magnésium). La croix donne l’erreur des équations : la profondeur d’un seul cristal est peu précise, regarde le nuage entier. Une roche riche en cristaux accumulés n’est pas un liquide.",
   [TWO_PYROXENES]: "Chaque clinopyroxène est comparé aux orthopyroxènes avec qui il peut être en équilibre (fer et magnésium). Ni la composition du liquide ni son eau ne comptent. La croix donne l’erreur des équations.",
   [OLIVINE_LIQUID]: "La température à laquelle l’olivine et un liquide du tableau sont en équilibre. Seuls les liquides au bon rapport Fe/Mg comptent. L’équation demande la pression et l’eau.",
+  [WET]: "Plus un magma est riche en eau, plus le plagioclase qui y pousse est calcique. L’eau est celle du liquide avec lequel il est en équilibre. Calé de 750 à 1244 °C, de An 17 à 95 et de 45 à 80 % de SiO₂.",
   [PLAGIOCLASE_LIQUID]: "La température à laquelle le plagioclase et un liquide du tableau sont en équilibre. L’eau change beaucoup le résultat : donne-la si tu la connais.",
   [MELTING]: "La pression et la température auxquelles chaque basalte a quitté le manteau. On lui rend l’olivine qu’il a perdue, jusqu’à ce qu’il soit en équilibre avec celle du manteau. Un basalte qui a perdu d’autres minéraux, ou qui vient d’une pyroxénite, donne un résultat faux.",
+  [DURATION]: "Le bord d’une olivine change quand un magma plus chaud arrive, puis le fer et le magnésium diffusent vers le cœur. La forme du profil donne le temps écoulé jusqu’à l’éruption. Neuf cristaux au plus sur la figure, tous dans le tableau des durées. L’intervalle ne compte pas l’erreur de la loi de diffusion : ses auteurs trouvent les mesures à moins d’un facteur 3 d’elle.",
   [RHODES]: "Un cristal dans la bande grise a pu cristalliser du liquide de son échantillon. Au-dessus, il vient d’un liquide plus riche en magnésium, ou la roche a perdu des cristaux. En dessous, il vient d’un liquide plus évolué, ou la roche en a accumulé.",
   [GARNET_BIOTITE]: "L’échange de fer et de magnésium entre le grenat et la biotite. Les expériences vont de 550 à 800 °C, avec un grenat pauvre en calcium et en manganèse (moins de 20 % du site) et une biotite pauvre en titane et en aluminium.",
   [HAFNIUM]: "L’hafnium des zircons dit d’où venait leur magma. Près de la ligne du manteau, il vient d’en sortir. Sous zéro (CHUR), une vieille croûte a refondu, et les lignes grises donnent l’époque où elle avait quitté le manteau.",

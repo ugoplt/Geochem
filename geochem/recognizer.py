@@ -12,7 +12,7 @@ from pathlib import Path
 from dataclasses import dataclass, field, replace
 
 from . import instruments, uncertainty, workbook
-from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, other_than_u_pb, oxide_fraction, recognize, recognize_dataframe, recognize_level
+from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, distance_factor, other_than_u_pb, oxide_fraction, recognize, recognize_dataframe, recognize_level
 from .places import degrees
 from .from_elements import SHARES, oxides_of
 from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, of_something_else, parse_unit, split_unit, unit_in, written_unit
@@ -23,7 +23,7 @@ REE = {"La","Ce","Pr","Nd","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu"}
 ISOTOPES = {*ISOTOPE_RATIOS, "eNd", "eSr", "eHf"}
 HF, LU_HF = "176Hf/177Hf", "176Lu/177Hf"
 LEVELS = ("Depth", "Height")
-METADATA = {"Sample","Latitude","Longitude","Altitude","Rock_type","Age", BEST_AGE, *UPB_AGES, "pH", "EC", *LEVELS}
+METADATA = {"Sample","Latitude","Longitude","Altitude","Rock_type","Age", BEST_AGE, *UPB_AGES, "pH", "EC", "Distance", "Fo", *LEVELS}
 TRACES = set(ALIASES.keys()) - MAJOR_OXIDES - REE - ISOTOPES - METADATA
 
 
@@ -371,6 +371,8 @@ class RecognizedDataset:
         cells = self.df[of or raw_name]
         if column.canonical in LEVELS:
             return _middles(cells, file_comma)
+        if column.canonical == "Distance":                                      # µm
+            return _coerce_numeric(cells, file_comma=file_comma) * (distance_factor(raw_name) or 1)
         if column.canonical in ("Latitude", "Longitude"):
             places = degrees(cells)
             # "Longitude W" with plain numbers
@@ -1166,6 +1168,12 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
         label = next((raw for raw, canon in mapping.items() if canon == "Sample"), first)
         notes.append(f"{struck.sum()} analyse{'s' * int(struck.sum() > 1)} rejetée{'s' * int(struck.sum() > 1)} dans le logiciel de l'appareil (Rjct) : " + ", ".join(df.loc[struck, label].dropna().astype(str)))
         df = df[~struck]
+    if {"SiO2", "MgO"} <= set(mapping.values()) and "LOI" not in mapping.values() and "Fo" not in mapping.values() \
+            and (away := instruments.along_the_stage(df, next((raw for raw, canon in mapping.items() if canon == "Sample"), None))) is not None \
+            and not any(canon == "Distance" and split_unit(raw)[0][:1] == "d" for raw, canon in mapping.items()):
+        mapping |= {raw: None for raw, canon in mapping.items() if canon == "Distance"} | {"Distance (µm)": "Distance"}
+        df = df.assign(**{"Distance (µm)": away})
+        notes.append("Distance le long de chaque traversée calculée depuis les coordonnées X et Y de la platine, à partir de son premier point")
     for raw, canon in mapping.items():
         unit = row_units.get(raw) or _detect_unit(canon, raw)
         if canon and factor(unit, _canonical_unit(canon), canon) is None:

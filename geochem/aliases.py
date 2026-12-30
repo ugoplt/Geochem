@@ -190,6 +190,8 @@ ALIASES = {
     "Height": [
         "height", "hauteur", "cote", "côte",  # up a section
     ],
+    "Distance": [],                           # along a profile across a crystal, in µm: _DISTANCE_RE below
+    "Fo": ["fo", "fo#", "fo_mol", "fomol", "fo(mol%)", "fo(mol.%)", "fo_mol%", "forsterite", "forsterite(mol%)", "%fo", "xfo"],
     # ── WATERS ────────────────────────────────────────────────────────────────
     "HCO3": ["hco3"], "CO3": ["co3"], "SO4": ["so4"], "NO3": ["no3"], "NO2": ["no2"], "NH4": ["nh4"],
     "TDS": ["tds", "total dissolved solids", "solides dissous", "matières dissoutes"],
@@ -328,6 +330,12 @@ _LEVEL_RE = re.compile(
     r"|profondeur|prof\.?|(?P<along>(?:core[\s_-]*)?position))"
     r"[\s_]*[(\[]?(?P<unit>mm|cm|m|ft|mbsf|cmbsf|mcd|mbgs|cmbgs)?[)\]]?$")
 _LEVEL_UNITS = ("mbsf", "cmbsf", "mcd")
+# "Distance (µm)", "Rim-core distance_um", "x (µm)": across a crystal. Not "Distance (km)", nor "Distance to fault"
+_ACROSS = r"(?:rim|core|edge|bord|c(?:oe|œ)ur|traverse|profile?|line|spot|cumulative|cum\.?)"
+_DISTANCE_RE = re.compile(
+    rf"(?:(?:{_ACROSS}[\s_-]*(?:to[\s_-]*)?){{0,2}}(?P<plain>dist(?:ance|\.)?)(?:[\s_]*(?:from|to|along|au|du|depuis|le)?[\s_]*(?:the|le|la)?[\s_]*{_ACROSS})?|(?P<along>x|position|depth|length))"
+    r"[\s_]*[(\[]?(?P<unit>[µμu]m|microns?|micrometers?|micromètres?|mm|nm)?[)\]]?$")
+_MICRONS = {"mm": 1000.0, "nm": 0.001}
 
 # "(87Sr/86Sr)i", "143Nd/144Nd initial"
 _RATIO_SUFFIX_RE = re.compile(r"(initial|init|measured|meas|i|m|t|0)$")
@@ -443,6 +451,14 @@ def recognize_level(raw: str) -> tuple[str, str] | None:
     return ("Height" if found["up"] else "Depth", found["unit"] or "") if found else None
 
 
+def distance_factor(raw: str) -> float | None:
+    """What brings a distance across a crystal to µm: 1 for 'Distance (µm)', 1000 for 'Distance (mm)'. None for another column."""
+    found = _DISTANCE_RE.match(clean_text(raw))
+    if not found or found["along"] and (not found["unit"] or found["unit"] == "mm"):       # a place, or a level down a core
+        return None
+    return _MICRONS.get(found["unit"], 1.0)
+
+
 def _recognize_ion(name: str, unit: str | None) -> str | None:
     name = re.sub("[−–]", "-", name)
     if found := _ION_RE.match(name):
@@ -521,6 +537,8 @@ def recognize(raw: str) -> str | None:
         return "Age"
     if level := recognize_level(raw):
         return level[0]
+    if distance_factor(raw):
+        return "Distance"
     if ion := _recognize_ion(name, unit):
         return ion
     if any(tok in name for tok in _REJECT_SUBSTR):

@@ -248,6 +248,10 @@ body.over::after { content: "Lâche ton tableau ici"; position: fixed; inset: 14
 .seg button[aria-pressed=true] { background: var(--pick); font-weight: 650 }
 .field label.check, .laser label.check, .choices label.check, .minerals label.check { display: flex; justify-content: flex-start; gap: 10px; align-items: center; margin: 0; cursor: pointer }
 .check input { width: 20px; height: 20px; accent-color: #000; margin: 0; flex: none }
+.crystals { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: .9rem }
+.crystals th { text-align: left; font-weight: 600; padding: 4px 6px 4px 0; overflow-wrap: anywhere }
+.crystals td { padding: 3px 0 3px 6px; width: 25% }
+.crystals input[type=number] { width: 100%; min-width: 0; padding: .4em .45em }
 .who { margin-bottom: 18px; line-height: 1.35 }
 .who > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px }
 .who h3 { margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere }

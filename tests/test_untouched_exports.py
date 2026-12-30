@@ -396,3 +396,38 @@ def test_a_shimadzu_table_saved_as_a_workbook(tmp_path):
     pd.DataFrame(rows).to_excel(tmp_path / "toc.xlsx", header=False, index=False)
     ds = geochem.load(tmp_path / "toc.xlsx")
     assert list(ds.df["Sample"]) == ["Lake L1", "River R1"] and "TOC (mg/L)" in ds.df
+
+
+def traverse(names, x, y, header):
+    """Olivines measured point after point: the name, MgO, FeO, SiO2, then the stage."""
+    rows = [f"{name},{45 + i % 3 / 10},{13 - i % 3 / 10},39.5,97.6,{a:.4f},{b:.4f}" for i, (name, a, b) in enumerate(zip(names, x, y))]
+    return "\n".join([header, *rows]) + "\n"
+
+
+def test_the_stage_of_a_microprobe_gives_the_distance_along_a_traverse(tmp_path):
+    """A JEOL gives the stage in mm, a CAMECA in µm: neither says how far each point is from the first one."""
+    names = [f"OL1_{i}" for i in range(1, 11)] + [f"OL2_{i}" for i in range(1, 9)]
+    x = [12 + .003 * i for i in range(10)] + [40 + .005 * i for i in range(8)]
+    y = [55 + .004 * i for i in range(10)] + [21.0] * 8
+    for header, k in (("Comment,MgO,FeO,SiO2,Total,X,Y", 1), ("Comment,MgO,FeO,SiO2,Total,X (mm),Y (mm)", 1), ("Comment,MgO,FeO,SiO2,Total,Stage X,Stage Y", 1),
+                      ("Comment,MgO,FeO,SiO2,Total,X (µm),Y (µm)", 1000)):
+        ds = read(tmp_path, traverse(names, [k * v for v in x], [k * v for v in y], header), "t.csv")
+        df = ds.canonical_df()
+        assert df["Distance"].tolist() == pytest.approx([5 * i for i in range(10)] + [5 * i for i in range(8)], abs=.01), header
+        assert "Y" not in df and any("platine" in note for note in ds.notes)
+    ds = read(tmp_path, traverse(names, [round(1000 * v) for v in x], [round(1000 * v) for v in y], "Comment,MgO,FeO,SiO2,Total,X,Y").replace(".0000", ""), "cameca.csv")
+    assert ds.canonical_df()["Distance"].iloc[9] == pytest.approx(45, abs=.01)
+
+
+def test_spots_here_and_there_are_no_traverse(tmp_path):
+    names = [f"OL{i}" for i in range(1, 13)]
+    ds = read(tmp_path, traverse(names, [12 + (i * 7 % 5) for i in range(12)], [50 + (i * 3 % 7) for i in range(12)], "Comment,MgO,FeO,SiO2,Total,X,Y"), "t.csv")
+    assert "Distance" not in ds.canonical_df()
+
+
+def test_spots_beside_a_traverse_have_no_distance(tmp_path):
+    names = ["San Carlos", "San Carlos", *[f"OL1 line {i}" for i in range(1, 9)], "San Carlos"]
+    x = [70, 70.02, *[12 + .01 * i for i in range(8)], 70.1]
+    ds = read(tmp_path, traverse(names, x, [50.0] * 11, "Comment,MgO,FeO,SiO2,Total,X,Y"), "t.csv")
+    distance = ds.canonical_df()["Distance"]
+    assert distance.dropna().tolist() == pytest.approx([10 * i for i in range(8)], abs=.01)

@@ -78,6 +78,9 @@ def near(row, settings):
 def formulas(settings):
     return json.dumps(current.formulas(json.loads(settings)))
 
+def durations(settings):
+    return json.dumps(current.durations(json.loads(settings)))
+
 def balance_form(settings):
     return json.dumps(current.balance_form(json.loads(settings)))
 
@@ -165,7 +168,7 @@ const isWorkbook = data => {
   return a === 0x50 && b === 0x4b || a === 0xd0 && b === 0xcf;
 };
 const scipy = () => need("scipy", () => py.loadPackage("scipy", { messageCallback() {} }));
-const scipyFor = name => /^(Dendrogramme|Isochrone|Concordia|Spectre d'âges|Âge moyen)/.test(name) && scipy();
+const scipyFor = name => /^(Dendrogramme|Isochrone|Concordia|Spectre d'âges|Âge moyen|Durée)/.test(name) && scipy();
 
 const rocks = () => need("published", async () => {
   const found = await fetch("published.npz");
@@ -230,6 +233,10 @@ const actions = {
     return JSON.parse(call("near")(row, settings));
   },
   formulas: ({ settings }) => JSON.parse(call("formulas")(settings)),
+  async durations({ settings }) {
+    await scipy();
+    return JSON.parse(call("durations")(settings));
+  },
   balance_form: ({ settings }) => JSON.parse(call("balance_form")(settings)),
   balance: ({ settings, parent, daughter, minerals }) => JSON.parse(call("balance")(settings, parent, daughter, JSON.stringify(minerals))),
   best_balances: ({ settings, parent, daughter }) => JSON.parse(call("best_balances")(settings, parent, daughter)),

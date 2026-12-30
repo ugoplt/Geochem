@@ -119,6 +119,33 @@ def plagioclase_liquid_t(df: pd.DataFrame, group_col: str = None, pressure: floa
                     "An (mol%)", pressure, figsize)
 
 
+def plagioclase_water(df: pd.DataFrame, group_col: str = None, celsius: float = None, pressure: float = 2, sample: str = None, figsize=(8, 6)) -> plt.Figure:
+    """
+    Water of the liquids in equilibrium with each plagioclase (Waters & Lange 2015), against its anorthite.
+
+    celsius : temperature of the magma; without it, that of equation 24a of Putirka (2008), solved together with the water
+    """
+    df = df.reset_index(drop=True)
+    crystals, liquids = found.plagioclases(df), found.is_liquid(df)
+    if not crystals.any() or not liquids.any():
+        raise ValueError("Analyses of plagioclase and of a glass or a rock required")
+    water = found.plagioclase_water(df, celsius, pressure, found.pairing(df, crystals, liquids, sample))["H2O"]
+    _some("A liquid in equilibrium with one of the plagioclases", water)
+    f, error = cations(df, 8), found.WATER_ERRORS[celsius is None]
+    fig, ax = plt.subplots(figsize=figsize)
+    by_group(ax, df, (100 * f["Ca"] / (f["Ca"] + f["Na"] + f["K"])).where(water.notna()), water, group_col)
+    h = water.dropna()
+    ax.set_ylim(-0.03 * max(h.max(), 3 * error), 1.12 * max(h.max(), 3 * error), auto=True)
+    left, right = ax.get_xlim()
+    ax.set_xlim(left, right + 0.2 * (right - left), auto=True)                        # room for the uncertainty beside the data
+    _calibration(ax, dy=error, said=f"± {error:g} wt%")
+    ax.set_xlabel("An (mol%)")
+    ax.set_ylabel("H$_2$O of the liquid (wt%, Waters & Lange 2015)")
+    ax.set_title("Plagioclase and liquid, " + (f"at {celsius:g} °C" if celsius else "temperature of equation 24a of Putirka (2008)"))
+    fig.tight_layout()
+    return fig
+
+
 def rhodes(df: pd.DataFrame, group_col: str = None, mineral: str = None, sample: str = None, ferric: float = 0, figsize=(7.5, 7)) -> plt.Figure:
     """
     Mg# of the olivines, or of the clinopyroxenes, against that of the glass or rock of their sample, with
