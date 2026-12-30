@@ -251,11 +251,19 @@ def _apply_legend(ax: Axes, cfg: LegendConfig):
 _MOST_INSIDE = 12                     # groups, for a legend among the points
 
 
+def _written(ax: Axes) -> list:
+    """The places of the texts of a figure."""
+    texts = [t for t in ax.texts if t.get_visible() and t.get_text().strip()]
+    return [box for box in (t.get_window_extent() for t in texts) if box.width and box.height]
+
+
 def _hides(ax: Axes, legend) -> bool:
-    """Whether a point of the samples is under the legend."""
+    """Whether a point of the samples, or something written in the figure, is under the legend."""
     from matplotlib.collections import PathCollection
 
     box = legend.get_window_extent()
+    if any(there.overlaps(box) for there in _written(ax)):
+        return True
     for points in ax.collections:
         if not isinstance(points, PathCollection) or points.get_gid() == "reference":
             continue
@@ -286,9 +294,23 @@ def _free_the_points(fig: Figure, cfg: LegendConfig):
         return
     ax, legend = having[0]
     entries = legend_entries([ax])
+    if getattr(fig, "_legend_under", False) and cfg.loc == "best" and len(entries) <= _MOST_INSIDE and not getattr(fig, "_legend_beside", False):
+        # beside, it would take the width that the texts are to be larger in
+        style.setdefault("frameon", legend.get_frame_on())
+        columns = [style.pop("ncol")] if "ncol" in style else range(min(len(entries), 6), 0, -1)
+        drawn = [box for box in (artist.get_window_extent() for artist in (*ax.get_xticklabels(), ax.xaxis.label, *ax.texts) if artist.get_visible() and artist.get_text()) if box.height]
+        low = min([box.y0 for box in drawn] + [ax.bbox.y0])
+        for n in columns:
+            legend = ax.legend(entries.values(), entries.keys(), loc="upper center", ncol=n, borderaxespad=0,
+                               bbox_to_anchor=(0.5, (low - ax.bbox.y0) / ax.bbox.height - 0.03), **style)
+            if legend.get_window_extent().width <= 1.1 * ax.bbox.width:
+                break
+        return
     style.setdefault("ncol", max(1, int(np.ceil(legend.get_window_extent().height / ax.bbox.height))))
     style.setdefault("frameon", legend.get_frame_on())
-    ax.legend(entries.values(), entries.keys(), loc="upper left", bbox_to_anchor=(1.02, 1), borderaxespad=0, **style)
+    # further when something is written out of the frame, at the end of a curve
+    end = max((box.x1 for box in _written(ax) if box.x0 >= ax.bbox.x1 - 1 and box.y1 > ax.bbox.y0), default=ax.bbox.x1)
+    ax.legend(entries.values(), entries.keys(), loc="upper left", bbox_to_anchor=((end - ax.bbox.x0) / ax.bbox.width + 0.02, 1), borderaxespad=0, **style)
 
 
 def _apply_figure_legend(fig: Figure, cfg: LegendConfig):
@@ -688,7 +710,7 @@ def customize(fig: Figure, config: PlotConfig | None = None,
         if config.values and not hasattr(fig, "_settle"):
             config.values.curves(ax)
             config.values.legend([ax])
-        if not fig.legends:
+        if not fig.legends and not getattr(fig, "_groups_on_axis", False):
             _apply_legend(ax, config.legend)   # after markers, so swatches match new styles
 
         for ann in config.annotations:

@@ -175,7 +175,7 @@ MATERIALS = {
             "U": (492, 755),
         }),
     "NIST610": Material(
-        "Verres NIST", "NIST SRM 610", r"(?:n|(?:nist-?|srm-?)+)610",
+        "Verres NIST", "NIST SRM 610", r"(?:n|(?:nist-?|srm-?)+)610[a-z]?",
         {"Jochum et al. (2011)": "10.1111/j.1751-908X.2011.00120.x"},
         {
             "SiO2": 69.7, "Al2O3": 1.95, "CaO": 11.4, "Na2O": 13.4, "Li": 468, "Be": 476, "B": 350,
@@ -189,7 +189,7 @@ MATERIALS = {
             "Pt": 3.12, "Au": 23.6, "Tl": 59.6, "Pb": 426, "Bi": 384, "Th": 457.2, "U": 461.5,
         }),
     "NIST612": Material(
-        "Verres NIST", "NIST SRM 612", r"(?:n|(?:nist-?|srm-?)+)612",
+        "Verres NIST", "NIST SRM 612", r"(?:n|(?:nist-?|srm-?)+)612[a-z]?",
         {"Jochum et al. (2011)": "10.1111/j.1751-908X.2011.00120.x"},
         {
             "SiO2": 72.1, "Al2O3": 2.03, "CaO": 11.9, "Na2O": 13.7, "Li": 40.2, "Be": 37.5,
@@ -204,7 +204,7 @@ MATERIALS = {
             "Tl": 14.9, "Pb": 38.57, "Bi": 30.2, "Th": 37.79, "U": 37.38,
         }),
     "NIST614": Material(
-        "Verres NIST", "NIST SRM 614", r"(?:n|(?:nist-?|srm-?)+)614",
+        "Verres NIST", "NIST SRM 614", r"(?:n|(?:nist-?|srm-?)+)614[a-z]?",
         {"Jochum et al. (2011)": "10.1111/j.1751-908X.2011.00120.x"},
         {
             "SiO2": 72.1, "Al2O3": 2.04, "CaO": 11.9, "Na2O": 13.7, "Li": 1.69, "Be": 0.753,
@@ -219,7 +219,7 @@ MATERIALS = {
             "Au": 0.48, "Tl": 0.273, "Pb": 2.32, "Bi": 0.581, "Th": 0.748, "U": 0.823,
         }),
     "NIST616": Material(
-        "Verres NIST", "NIST SRM 616", r"(?:n|(?:nist-?|srm-?)+)616",
+        "Verres NIST", "NIST SRM 616", r"(?:n|(?:nist-?|srm-?)+)616[a-z]?",
         {"GeoReM, Jochum et al. (2005)": "10.1111/j.1751-908X.2005.tb00904.x"},
         {
             "SiO2": 72.5, "Na2O": 1.37, "Li": 0.895, "Be": 0.028, "B": 0.94, "Mg": 34.7,

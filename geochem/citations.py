@@ -21,8 +21,11 @@ def _r(short, full, doi=""):
 
 
 REFERENCES = {
+    "longerich1996": _r("Longerich et al. (1996)", "Longerich H.P., Jackson S.E., Günther D. (1996). Laser ablation inductively coupled plasma mass spectrometric transient signal data acquisition and analyte concentration calculation. Journal of Analytical Atomic Spectrometry 11, 899-904.", "10.1039/JA9961100899"),
+    "liu2008": _r("Liu et al. (2008)", "Liu Y., Hu Z., Gao S., Günther D., Xu J., Gao C., Chen H. (2008). In situ analysis of major and trace elements of anhydrous minerals by LA-ICP-MS without applying an internal standard. Chemical Geology 257, 34-43.", "10.1016/j.chemgeo.2008.08.004"),
     "lebas1986": _r("Le Bas et al. (1986)", "Le Bas M.J., Le Maitre R.W., Streckeisen A., Zanettin B. (1986). A chemical classification of volcanic rocks based on the total alkali-silica diagram. Journal of Petrology 27, 745-750.", "10.1093/petrology/27.3.745"),
     "irvine1971": _r("Irvine & Baragar (1971)", "Irvine T.N., Baragar W.R.A. (1971). A guide to the chemical classification of the common volcanic rocks. Canadian Journal of Earth Sciences 8, 523-548.", "10.1139/e71-055"),
+    "depaolo1981": _r("DePaolo (1981)", "DePaolo D.J. (1981). Trace element and isotopic effects of combined wallrock assimilation and fractional crystallization. Earth and Planetary Science Letters 53, 189-202.", "10.1016/0012-821X(81)90153-9"),
     "rickwood1989": _r("Rickwood (1989)", "Rickwood P.C. (1989). Boundary lines within petrologic diagrams which use oxides of major and minor elements. Lithos 22, 247-263."),
     "peccerillo1976": _r("Peccerillo & Taylor (1976)", "Peccerillo A., Taylor S.R. (1976). Geochemistry of Eocene calc-alkaline volcanic rocks from the Kastamonu area, northern Turkey. Contributions to Mineralogy and Petrology 58, 63-81.", "10.1007/BF00384745"),
     "winchester1977": _r("Winchester & Floyd (1977)", "Winchester J.A., Floyd P.A. (1977). Geochemical discrimination of different magma series and their differentiation products using immobile elements. Chemical Geology 20, 325-343.", "10.1016/0009-2541(77)90057-2"),
@@ -81,10 +84,44 @@ REFERENCES = {
     "mcdonough1995": _r("McDonough & Sun (1995)", "McDonough W.F., Sun S.-s. (1995). The composition of the Earth. Chemical Geology 120, 223-253.", "10.1016/0009-2541(94)00140-4"),
     "sun1989": _r("Sun & McDonough (1989)", "Sun S.-s., McDonough W.F. (1989). Chemical and isotopic systematics of oceanic basalts: implications for mantle composition and processes. Geological Society, London, Special Publications 42, 313-345.", "10.1144/GSL.SP.1989.042.01.19"),
     "boynton1984": _r("Boynton (1984)", "Boynton W.V. (1984). Cosmochemistry of the rare earth elements: meteorite studies. In: Henderson P. (ed.), Rare Earth Element Geochemistry. Elsevier, Amsterdam, 63-114."),
+    "boehnke2013": _r("Boehnke et al. (2013)", "Boehnke P., Watson E.B., Trail D., Harrison T.M., Schmitt A.K. (2013). Zircon saturation re-revisited. Chemical Geology 351, 324-334.", "10.1016/j.chemgeo.2013.05.028"),
+    "watson1983": _r("Watson & Harrison (1983)", "Watson E.B., Harrison T.M. (1983). Zircon saturation revisited: temperature and composition effects in a variety of crustal magma types. Earth and Planetary Science Letters 64, 295-304.", "10.1016/0012-821X(83)90211-X"),
+    "harrison1984": _r("Harrison & Watson (1984)", "Harrison T.M., Watson E.B. (1984). The behavior of apatite during crustal anatexis: equilibrium and kinetic considerations. Geochimica et Cosmochimica Acta 48, 1467-1477.", "10.1016/0016-7037(84)90403-4"),
+    "mutch2016": _r("Mutch et al. (2016)", "Mutch E.J.F., Blundy J.D., Tattitch B.C., Cooper F.J., Brooker R.A. (2016). An experimental study of amphibole stability in low-pressure granitic magmas and a revised Al-in-hornblende geobarometer. Contributions to Mineralogy and Petrology 171, 85.", "10.1007/s00410-016-1298-9"),
+    "putirka2016": _r("Putirka (2016)", "Putirka K. (2016). Amphibole thermometers and barometers for igneous systems and some implications for eruption mechanisms of felsic magmas at arc volcanoes. American Mineralogist 101, 841-858.", "10.2138/am-2016-5506"),
+    "putirka2008": _r("Putirka (2008)", "Putirka K.D. (2008). Thermometers and barometers for volcanic systems. Reviews in Mineralogy and Geochemistry 69, 61-120."),
+    "neave2017": _r("Neave & Putirka (2017)", "Neave D.A., Putirka K.D. (2017). A new clinopyroxene-liquid barometer, and implications for magma storage pressures under Icelandic rift zones. American Mineralogist 102, 777-794.", "10.2138/am-2017-5968"),
+    "neave2019": _r("Neave et al. (2019)", "Neave D.A., Bali E., Guðfinnsson G.H., Halldórsson S.A., Kahl M., Schmidt A.-S., Holtz F. (2019). Clinopyroxene-liquid equilibria and geothermobarometry in natural and experimental tholeiites: the 2014-2015 Holuhraun eruption, Iceland. Journal of Petrology 60, 1653-1680.", "10.1093/petrology/egz042"),
+    "mollo2013": _r("Mollo et al. (2013)", "Mollo S., Putirka K., Misiti V., Soligo M., Scarlato P. (2013). A new test for equilibrium based on clinopyroxene-melt pairs: clues on the solidification temperatures of Etnean alkaline melts at post-eruptive conditions. Chemical Geology 352, 92-100.", "10.1016/j.chemgeo.2013.05.026"),
+    "wieser2023": _r("Wieser et al. (2023)", "Wieser P.E., Kent A.J.R., Till C.B. (2023). Barometers behaving badly II: a critical evaluation of Cpx-only and Cpx-Liq thermobarometry in variably-hydrous arc magmas. Journal of Petrology 64, egad050.", "10.1093/petrology/egad050"),
+    "rhodes1979": _r("Rhodes et al. (1979)", "Rhodes J.M., Dungan M.A., Blanchard D.P., Long P.E. (1979). Magma mixing at mid-ocean ridges: evidence from basalts drilled near 22°N on the Mid-Atlantic Ridge. Tectonophysics 55, 35-61.", "10.1016/0040-1951(79)90334-2"),
+    "lee2009": _r("Lee et al. (2009)", "Lee C.-T.A., Luffi P., Plank T., Dalton H., Leeman W.P. (2009). Constraints on the depths and temperatures of basaltic magma generation on Earth and other terrestrial planets using new thermobarometers for mafic magmas. Earth and Planetary Science Letters 279, 20-33.", "10.1016/j.epsl.2008.12.020"),
+    "plank2016": _r("Plank & Forsyth (2016)", "Plank T., Forsyth D.W. (2016). Thermal structure and melting conditions in the mantle beneath the Basin and Range province from seismology and petrology. Geochemistry, Geophysics, Geosystems 17, 1312-1338.", "10.1002/2015GC006205"),
+    "tamura2000": _r("Tamura et al. (2000)", "Tamura Y., Yuhara M., Ishii T. (2000). Primary arc basalts from Daisen volcano, Japan: equilibrium crystal fractionation versus disequilibrium fractionation during supercooling. Journal of Petrology 41, 431-448."),
+    "hirschmann2000": _r("Hirschmann (2000)", "Hirschmann M.M. (2000). Mantle solidus: experimental constraints and the effects of peridotite composition. Geochemistry, Geophysics, Geosystems 1, 2000GC000070.", "10.1029/2000GC000070"),
+    "waters2015": _r("Waters & Lange (2015)", "Waters L.E., Lange R.A. (2015). An updated calibration of the plagioclase-liquid hygrometer-thermometer applicable to basalts through rhyolites. American Mineralogist 100, 2172-2184.", "10.2138/am-2015-5232"),
+    "dohmen2007": _r("Dohmen & Chakraborty (2007)", "Dohmen R., Chakraborty S. (2007). Fe-Mg diffusion in olivine II: point defect chemistry, change of diffusion mechanisms and a model for calculation of diffusion coefficients in natural olivine. Physics and Chemistry of Minerals 34, 409-430, with its correction, 597-598, https://doi.org/10.1007/s00269-007-0185-3.", "10.1007/s00269-007-0158-6"),
+    "costa2004": _r("Costa & Chakraborty (2004)", "Costa F., Chakraborty S. (2004). Decadal time gaps between mafic intrusion and silicic eruption obtained from chemical zoning patterns in olivine. Earth and Planetary Science Letters 227, 517-530.", "10.1016/j.epsl.2004.08.011"),
+    "frost1991": _r("Frost (1991)", "Frost B.R. (1991). Introduction to oxygen fugacity and its petrologic importance. Reviews in Mineralogy 25, 1-9.", "10.1515/9781501508684"),
+    "katz2003": _r("Katz et al. (2003)", "Katz R.F., Spiegelman M., Langmuir C.H. (2003). A new parameterization of hydrous mantle melting. Geochemistry, Geophysics, Geosystems 4, 1073.", "10.1029/2002GC000433"),
+    "ferry1978": _r("Ferry & Spear (1978)", "Ferry J.M., Spear F.S. (1978). Experimental calibration of the partitioning of Fe and Mg between biotite and garnet. Contributions to Mineralogy and Petrology 66, 113-117.", "10.1007/BF00372150"),
+    "craig1961": _r("Craig (1961)", "Craig H. (1961). Isotopic variations in meteoric waters. Science 133, 1702-1703.", "10.1126/science.133.3465.1702"),
+    "john2010": _r("John et al. (2010)", "John D.A., Ayuso R.A., Barton M.D., et al. (2010). Porphyry copper deposit model. U.S. Geological Survey Scientific Investigations Report 2010-5070-B."),
+    "taylor1967": _r("Taylor et al. (1967)", "Taylor H.P., Frechen J., Degens E.T. (1967). Oxygen and carbon isotope studies of carbonatites from the Laacher See District, West Germany and the Alnö District, Sweden. Geochimica et Cosmochimica Acta 31, 407-430."),
+    "brand2014": _r("Brand et al. (2014)", "Brand W.A., Coplen T.B., Vogl J., Rosner M., Prohaska T. (2014). Assessment of international reference materials for isotope-ratio analysis (IUPAC Technical Report). Pure and Applied Chemistry 86, 425-467.", "10.1515/pac-2013-1023"),
+    "sakai1984": _r("Sakai et al. (1984)", "Sakai H., Des Marais D.J., Ueda A., Moore J.G. (1984). Concentrations and isotope ratios of carbon, nitrogen and sulfur in ocean-floor basalts. Geochimica et Cosmochimica Acta 48, 2433-2441.", "10.1016/0016-7037(84)90295-3"),
+    "rees1978": _r("Rees et al. (1978)", "Rees C.E., Jenkins W.J., Monster J. (1978). The sulphur isotopic composition of ocean water sulphate. Geochimica et Cosmochimica Acta 42, 377-381.", "10.1016/0016-7037(78)90268-5"),
+    "blum2007": _r("Blum & Bergquist (2007)", "Blum J.D., Bergquist B.A. (2007). Reporting of variations in the natural isotopic composition of mercury. Analytical and Bioanalytical Chemistry 388, 353-359.", "10.1007/s00216-007-1236-9"),
+    "bergquist2007": _r("Bergquist & Blum (2007)", "Bergquist B.A., Blum J.D. (2007). Mass-dependent and -independent fractionation of Hg isotopes by photoreduction in aquatic systems. Science 318, 417-420.", "10.1126/science.1148050"),
+    "peters1994": _r("Peters & Cassa (1994)", "Peters K.E., Cassa M.R. (1994). Applied source rock geochemistry. In: Magoon L.B., Dow W.G. (eds.), The petroleum system: from source to trap. AAPG Memoir 60, 93-120."),
+    "meyers1994": _r("Meyers (1994)", "Meyers P.A. (1994). Preservation of elemental and isotopic source identification of sedimentary organic matter. Chemical Geology 114, 289-302.", "10.1016/0009-2541(94)90059-0"),
+    "lamb2006": _r("Lamb et al. (2006)", "Lamb A.L., Wilson G.P., Leng M.J. (2006). A review of coastal palaeoclimate and relative sea-level reconstructions using δ13C and C/N ratios in organic material. Earth-Science Reviews 75, 29-57.", "10.1016/j.earscirev.2005.10.003"),
+    "berner1983": _r("Berner & Raiswell (1983)", "Berner R.A., Raiswell R. (1983). Burial of organic carbon and pyrite sulfur in sediments over Phanerozoic time: a new theory. Geochimica et Cosmochimica Acta 47, 855-862.", "10.1016/0016-7037(83)90151-5"),
     "cohen2025": _r("Cohen et al. (2025)", "Cohen K.M., Harper D.A.T., Gibbard P.L., Car N. (2025). The ICS international chronostratigraphic chart this decade. Episodes 48, 105-115.", "10.18814/epiiugs/2025/025001"),
     "aitchison2002": _r("Aitchison & Greenacre (2002)", "Aitchison J., Greenacre M. (2002). Biplots of compositional data. Journal of the Royal Statistical Society, Series C 51, 375-392.", "10.1111/1467-9876.00275"),
 }
 
+PUBLISHED = _r("Gard et al. (2019)", "Gard M., Hasterok D., Halpin J.A. (2019). Global whole-rock geochemical database compilation. Earth System Science Data 11, 1553-1566.", "10.5194/essd-11-1553-2019")
 TOOL = _r("geochem-autoplotter (2026)", "geochem-autoplotter (2026). Automatic geochemical diagrams from any spreadsheet. Zenodo.", "10.5281/zenodo.25570552")
 
 _U_PB = ("ludwig1998", "york2004", "jaffey1971", "hiess2012")
@@ -127,7 +164,30 @@ CITED = {
     "Isochrone Rb-Sr": ("york2004", "villa2015"),
     "Isochrone Sm-Nd": ("york2004", "villa2020", "jacobsen1980"),
     "Isochrone Lu-Hf": ("york2004", "soderlund2004", "bouvier2008"),
+    "Eaux (δ¹⁸O, δD)": ("craig1961", "john2010"),
+    "Carbonates (δ¹³C, δ¹⁸O)": ("taylor1967", "brand2014"),
+    "Soufre (δ³⁴S)": ("sakai1984", "rees1978"),
+    "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)": ("blum2007", "bergquist2007"),
+    "Potentiel pétrolier (S2, COT)": ("peters1994",),
+    "Type et maturité de la matière organique (HI, Tmax)": ("peters1994",),
+    "Type de matière organique (HI, OI)": ("peters1994",),
+    "Source de la matière organique (C/N, δ¹³C)": ("meyers1994", "lamb2006"),
+    "Soufre et carbone organique (S, COT)": ("berner1983",),
+    "Saturation en zircon (Zr, M)": ("boehnke2013", "watson1983"),
+    "Saturation en apatite (P₂O₅, SiO₂)": ("harrison1984",),
+    "Pression et température (amphibole)": ("mutch2016", "putirka2016", "leake1997"),
+    "Température (clinopyroxène)": ("putirka2008",),
+    "Température (grenat et biotite)": ("ferry1978",),
+    "Pression et température (clinopyroxène et liquide)": ("putirka2008", "wieser2023"),
+    "Pression et température (deux pyroxènes)": ("putirka2008",),
+    "Température (olivine et liquide)": ("putirka2008",),
+    "Température (plagioclase et liquide)": ("putirka2008",),
+    "Eau du magma (plagioclase et liquide)": ("waters2015", "putirka2008"),
+    "Équilibre du cristal et du liquide (Rhodes)": ("rhodes1979", "putirka2008"),
+    "Fusion du manteau (Lee, Plank et Forsyth)": (),
+    "Durée de diffusion (olivine)": ("dohmen2007", "costa2004", "frost1991"),
     "Isochrone Re-Os": ("york2004", "smoliar1996"),
+    "Isochrone Re-Os (molybdénite)": ("york2004", "smoliar1996"),
     "Sr/Y vs Y": ("richards2007",),
     "(La/Yb)N vs Y": ("richards2007",),
     "Sr/Y vs (La/Yb)N": ("richards2007",),
@@ -189,6 +249,11 @@ def _of(published) -> Reference:
     return Reference(short, f"{short}." if link else f"{short}. {published.source}.", published.source if link else "")
 
 
+def of_laser(reduction: dict) -> list[Reference]:
+    """What to cite for concentrations calculated from the raw signal of a laser."""
+    return [REFERENCES[key] for key in ["longerich1996", *["liu2008"] * (reduction.get("internal") == "100")]]
+
+
 def cited(name: str, settings: dict | None = None) -> list[Reference]:
     """What to cite with this figure, given what was chosen for it."""
     s = settings or {}
@@ -198,6 +263,12 @@ def cited(name: str, settings: dict | None = None) -> list[Reference]:
     if name == "Spectre d'âges U-Pb (zircons détritiques)":
         keys = [k for k, used in (("vermeesch2012", s.get("spec_curve", "kde") == "kde"), ("botev2010", s.get("spec_curve", "kde") == "kde" and not s.get("spec_bandwidth")),
                                   ("dickinson2009", s.get("spec_youngest", "yc2s") not in (None, "mla")), ("vermeesch2021", s.get("spec_youngest") == "mla")) if used]
+    if name == "Deux axes au choix" and s.get("xy_model") == "afc":
+        keys.append("depaolo1981")
+    if name == "Pression et température (clinopyroxène et liquide)":
+        keys += ["neave2017"] * (s.get("pt_barometer") == "neave2017") + ["mollo2013", "neave2019"] * bool(s.get("pt_strict"))
+    if name == "Fusion du manteau (Lee, Plank et Forsyth)":
+        keys += ["plank2016" if s.get("mantle_method") == "plank2016" else "lee2009"] + ["tamura2000"] * (not s.get("mantle_kd")) + ["hirschmann2000", "katz2003"] * bool(s.get("mantle_solidus", True))
     if name == "Log stratigraphique" and str(s.get("ages", "")).strip():
         keys.append("cohen2025")
     found = [REFERENCES[key] for key in keys]

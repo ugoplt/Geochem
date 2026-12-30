@@ -6,15 +6,20 @@ import unicodedata
 
 import pandas as pd
 
+from .aliases import ALIASES
 from .diagrams import (
     harker, tas, afm, k2o_sio2, anorthite_alkali, shand,
     ree_pattern, ree_normalized, la_yb_yb, eu_anomaly,
     spider_pm, spider_morb, spider_normalized,
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
-    sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age,
+    sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, molybdenite_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
+    stable_water, carbon_oxygen, sulfur, mercury,
+    source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur,
+    zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite,
+    clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, plagioclase_water, rhodes, mantle_melting, olivine_diffusion,
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
     measured_vs_recommended, session_drift, depth_profile, strat_log, xy, ternary,
@@ -22,6 +27,7 @@ from .diagrams import (
     a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals,
     enrichment_factor, geoaccumulation, contamination, sediment_quality, piper, schoeller, gibbs, ionic_balance, drinking_water,
 )
+from .recognizer import ISOTOPES, MAJOR_OXIDES, METADATA, REE, TRACES
 
 # By what each figure is for, not by what it is drawn with. The order is that of the list.
 # name: (function, family, arguments)
@@ -76,6 +82,26 @@ DIAGRAMS = {
     "Isochrone Sm-Nd":                             (sm_nd_isochron, "Datation", {}),
     "Isochrone Lu-Hf":                             (lu_hf_isochron, "Datation", {}),
     "Isochrone Re-Os":                             (re_os_isochron, "Datation", {}),
+    "Isochrone Re-Os (molybdénite)":               (molybdenite_isochron, "Datation", {}),
+
+    "Eaux (δ¹⁸O, δD)":                             (stable_water, "Isotopes stables", {}),
+    "Carbonates (δ¹³C, δ¹⁸O)":                     (carbon_oxygen, "Isotopes stables", {}),
+    "Soufre (δ³⁴S)":                               (sulfur, "Isotopes stables", {}),
+    "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)":                    (mercury, "Isotopes stables", {}),
+
+    "Saturation en zircon (Zr, M)":                (zircon_saturation, "Températures et pressions", {}),
+    "Saturation en apatite (P₂O₅, SiO₂)":          (apatite_saturation, "Températures et pressions", {}),
+    "Pression et température (amphibole)":         (amphibole_pt, "Températures et pressions", {}),
+    "Température (clinopyroxène)":                 (clinopyroxene_t, "Températures et pressions", {}),
+    "Température (grenat et biotite)":             (garnet_biotite, "Températures et pressions", {}),
+    "Pression et température (deux pyroxènes)":     (two_pyroxene_pt, "Températures et pressions", {}),
+    "Pression et température (clinopyroxène et liquide)": (clinopyroxene_liquid_pt, "Températures et pressions", {}),
+    "Température (olivine et liquide)":            (olivine_liquid_t, "Températures et pressions", {}),
+    "Température (plagioclase et liquide)":        (plagioclase_liquid_t, "Températures et pressions", {}),
+    "Eau du magma (plagioclase et liquide)":       (plagioclase_water, "Températures et pressions", {}),
+    "Équilibre du cristal et du liquide (Rhodes)": (rhodes, "Températures et pressions", {}),
+    "Fusion du manteau (Lee, Plank et Forsyth)":   (mantle_melting, "Températures et pressions", {}),
+    "Durée de diffusion (olivine)":                (olivine_diffusion, "Températures et pressions", {}),
 
     "Sr/Y vs Y":                                   (sr_y, "Fertilité et gisements", {}),
     "(La/Yb)N vs Y":                               (la_yb, "Fertilité et gisements", {}),
@@ -106,6 +132,12 @@ DIAGRAMS = {
     "Granulométrie cumulée":                       (grain_cumulative, "Altération et roches sédimentaires", {}),
     "Taille et tri des grains (Folk et Ward)":     (grain_sorting, "Altération et roches sédimentaires", {}),
     "Texture des sédiments (Folk)":                (folk_texture, "Altération et roches sédimentaires", {}),
+
+    "Potentiel pétrolier (S2, COT)":                         (source_rock, "Matière organique", {}),
+    "Type et maturité de la matière organique (HI, Tmax)":   (hydrogen_tmax, "Matière organique", {}),
+    "Type de matière organique (HI, OI)":                    (hydrogen_oxygen, "Matière organique", {}),
+    "Source de la matière organique (C/N, δ¹³C)":            (carbon_nitrogen, "Matière organique", {}),
+    "Soufre et carbone organique (S, COT)":                  (carbon_sulfur, "Matière organique", {}),
 
     "Carte des échantillons":                      (sample_map, "Carte", {}),
 
@@ -216,3 +248,14 @@ def file_name(name) -> str:
     """Plain ASCII: with a "₂" in it, the browser saves the file as "download"."""
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     return re.sub(r"\W+", "_", ascii_name).strip("_")
+
+
+def name_choices() -> list:
+    """[[family, [[label, canonical name], …]], …] : what a column can be read as."""
+    labels = {"Sample": "Nom de l'échantillon", "Rock_type": "Lithologie", "Age": "Âge (Ma)", "LOI": "Perte au feu",
+              "pH": "pH", "HCO3": "Bicarbonate (HCO₃⁻)", "CO3": "Carbonate (CO₃²⁻)", "SO4": "Sulfate (SO₄²⁻)", "NO3": "Nitrate (NO₃⁻)", "NO2": "Nitrite (NO₂⁻)", "NH4": "Ammonium (NH₄⁺)", "EC": "Conductivité", "TDS": "Solides dissous (TDS)", "Depth": "Profondeur", "Height": "Côte (hauteur dans la coupe)",
+              "FeOT": "FeO total", "Fe2O3T": "Fe2O3 total", "eNd": "εNd", "eSr": "εSr", "eHf": "εHf"}
+    families = {"Échantillon": METADATA, "Majeurs": MAJOR_OXIDES, "Terres rares": REE, "Traces": TRACES,
+                "Rapports isotopiques": ISOTOPES}
+    return [[family, [[labels.get(name, name), name] for name in (ALIASES if family != "Traces" else sorted(names))
+                      if name in names]] for family, names in families.items()]

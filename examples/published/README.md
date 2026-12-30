@@ -58,6 +58,14 @@ unités écrites dans les en-têtes, région répétée sur chaque ligne, colonn
 D'après ces notes, les premiers niveaux de certaines carottes sont une couche floconneuse que
 les auteurs écartent de leurs statistiques.
 
+## `svalbard_shales.csv` : 61 schistes noirs du Trias inférieur, Spitzberg central
+
+> Blattmann, F. R., Schneebeli-Hermann, E., Adatte, T., Bucher, H., Vérard, C., Hammer, Ø., Luz, Z.,
+> Vennemann, T., 2024, Raw Data Stensiöfjellet CSV format: Zenodo, https://doi.org/10.5281/zenodo.17122056
+
+Licence CC BY 4.0. Pyrolyse Rock-Eval, carbone, azote et isotopes. Changements : en-têtes écrits sur une ligne, unité de S3
+ajoutée, lignes vides et colonne du rendement retirées, δ¹⁸O gardé sur la seule échelle VPDB. Un azote de 0,00 % est celui du fichier.
+
 ## `yucatan_groundwater.csv` : 357 eaux souterraines de la péninsule du Yucatán
 
 > Narvaez-Montoya, C., Mondragón Bonilla, R., Goldscheider, N., Mahlknecht, J., 2025,
@@ -98,3 +106,23 @@ Neuf grains ont Eu = 0 dans la source : les diagrammes qui prennent son logarith
 Données de l'USGS, domaine public. Changements : `n/a` devient une case vide, les lignes vides de la
 fin et quelques colonnes sont retirées. `BDL` veut dire sous la limite de détection. XAn, XAb, XOr et
 XFo sont ceux des auteurs : les tests y comparent les formules calculées ici.
+
+## `misti_volcano.csv` : 3821 analyses de cristaux, de verres et de roches du Misti (Pérou)
+
+> Takach, M.K., Tepley III, F.J., Harpel, C.J., Aguilar, R., Rivera, M., 2024, Geochemical data for the
+> Pacheco stage tephra-fall deposits from Misti volcano, Arequipa, Peru: U.S. Geological Survey data
+> release, https://doi.org/10.5066/P9XAY8WD
+
+Données de l'USGS, domaine public. Changements : les tableaux des clinopyroxènes, orthopyroxènes, olivines,
+plagioclases, amphiboles, verres et roches totales (XRF) sont mis l'un sous l'autre, la colonne `Analysis`
+dit duquel vient chaque ligne ; les limites de détection et les incertitudes sont retirées.
+
+## `kilauea_olivines.csv` : 156 analyses le long de trois olivines zonées du Kīlauea (Hawaï)
+
+> Lynn, K.J., DeSmither, L.G., 2023, Creating oriented and precisely sectioned mineral mounts for in situ
+> chemical analyses. An example using olivine for diffusion chronometry studies: U.S. Geological Survey
+> Techniques and Methods, book 5, chap. D5, 36 p., https://doi.org/10.3133/tm5D5
+
+Publication de l'USGS, domaine public. Changements : les tableaux 2.1 à 2.3 du PDF sont mis l'un sous l'autre,
+la colonne `Sample` dit l'olivine. Températures, orientations et largeurs de bord des auteurs sont dans les
+réglages de l'exemple : leurs durées (7, 276 et 168 jours, à 30 % près) servent de contrôle au calcul.

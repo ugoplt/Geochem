@@ -76,7 +76,7 @@ def test_the_published_rocks_are_no_minerals():
     from pathlib import Path
     from geochem import load
     for path in (Path(__file__).parents[1] / "examples" / "published").glob("*.csv"):
-        assert path.name == "matan_minerals.csv" or not mostly_minerals(load(path).canonical_df()), path.name
+        assert path.name in ("matan_minerals.csv", "misti_volcano.csv", "kilauea_olivines.csv") or not mostly_minerals(load(path).canonical_df()), path.name
 
 
 def test_corners_of_the_feldspars():
@@ -143,11 +143,11 @@ def test_the_formulas_are_those_of_the_laboratory():
     from pathlib import Path
     from geochem import load
     from geochem.minerals import feldspar_shares, forsterite
-    given = load(Path(__file__).parents[1] / "examples" / "published" / "matan_minerals.csv").canonical_df(keep=["Mineral phase", "XAn", "XAb", "XOr", "XFo"])
+    given = load(Path(__file__).parents[1] / "examples" / "published" / "matan_minerals.csv").canonical_df(keep=["Mineral phase", "XAn", "XAb", "XOr"])
     found = mineral_of(given)
     same = found == given["Mineral phase"].replace("Plagioclase", "Feldspar")
     assert found.notna().mean() > 0.99 and same[found.notna()].all()
-    for share, column in zip([*feldspar_shares(given), forsterite(given)], ("XAn", "XAb", "XOr", "XFo")):
+    for share, column in zip([*feldspar_shares(given), forsterite(given)], ("XAn", "XAb", "XOr", "Fo")):
         apart = (share - pd.to_numeric(given[column], errors="coerce")).abs()
         assert apart.count() > 390 and apart.max() < 1.5          # their Fo counts Mn too
 

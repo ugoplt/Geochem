@@ -206,6 +206,18 @@ def test_an_iolite_export(tmp_path):
     assert df[PB6U8 + CORRELATION].tolist() == [.4, .5] and df[U8PB6 + CORRELATION].tolist() == [.1, .2]
 
 
+
+@pytest.mark.parametrize("header", [
+    "Final Pb206/U238 mean,Final Pb206/U238 2SE(int),Final Pb206/U238 2SE(prop),Final Pb207/U235 mean,Final Pb207/U235 2SE(int),Final Pb207/U235 2SE(prop),rho 206Pb/238U v 207Pb/235U",
+    "Final Pb206/U238_mean,Final Pb206/U238_2SE(int),Final Pb206/U238_2SE(prop),Final Pb207/U235_mean,Final Pb207/U235_2SE(int),Final Pb207/U235_2SE(prop),rho 206Pb/238U v 207Pb/235U",
+    "Final 206Pb/238U,Final 206Pb/238U_Int2SE,Final 206Pb/238U_Prop2SE,Final 207Pb/235U,Final 207Pb/235U_Int2SE,Final 207Pb/235U_Prop2SE,ErrorCorrelation_6_38vs7_35",
+    "Final_206Pb_238U,Final_206Pb_238U_Int2SE,Final_206Pb_238U_Prop2SE,Final_207Pb_235U,Final_207Pb_235U_Int2SE,Final_207Pb_235U_Prop2SE,rho"])
+def test_the_headers_of_every_iolite(tmp_path, header):
+    df = read(tmp_path, f"Sample,{header}\nZ_1,0.0933,0.001,0.0015,0.76,0.02,0.03,0.4\nZ_2,0.0931,0.001,0.0015,0.75,0.02,0.03,0.5\n").canonical_df()
+    assert df[PB6U8].tolist() == [.0933, .0931] and df[PB6U8 + ERROR].tolist() == [.0015, .0015] and df[PB7U5 + ERROR].tolist() == [.03, .03]
+    assert df[PB6U8 + CORRELATION].tolist() == [.4, .5]
+
+
 TWO_ROWS = ("Table 1. Ages of zircon,,,,,,,,,,,,\n"
             "Analysis No.,Th (ppm),U (ppm),Isotopic ratios,,,,,,,Ages (Ma),,\n"
             ",,,207Pb/206Pb,1σ,207Pb/235U,1σ,206Pb/238U,1σ,ρ,207Pb/206Pb,1σ,206Pb/238U\n"

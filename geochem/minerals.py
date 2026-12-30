@@ -69,6 +69,13 @@ def cations(df: pd.DataFrame, oxygens: float) -> pd.DataFrame:
     return pd.DataFrame(moles * np.array(count) * (oxygens / total)[:, None], index=df.index, columns=[name for name, *_ in OXIDES.values()])
 
 
+def like_an_amphibole(df: pd.DataFrame) -> pd.Series:
+    """The cations of a calcic amphibole, whatever the total."""
+    f = cations(df, 23)
+    small = f.sum(axis=1) - f["Ca"] - f["Na"] - f["K"]
+    return (f["Ca"] >= 1.2) & small.between(12.85, 13.95) & f["Si"].between(5.6, 8.2)
+
+
 def ferric(formula: pd.DataFrame, oxygens: float, ideal: float) -> pd.DataFrame:
     """
     The formula with Fe2 and Fe3 in place of Fe, brought back to the `ideal` number of cations:
@@ -117,14 +124,15 @@ def _names(df: pd.DataFrame) -> np.ndarray:
               & (f["Na"] + f["K"] < 0.1)] = "Garnet"
 
         # Minerals with water: their oxides do not come to 100 %
-        nameless = np.array([n is None for n in names])
+        nameless = np.array([n is None for n in names], dtype=bool)
         f = {name: 23 * v for name, v in per_oxygen.items()}
         small = 23 * every - f["Ca"] - f["Na"] - f["K"]          # what fills the tetrahedra and the M1-M3 sites: 13 at least
         calcic = (f["Ca"] >= 1.2) & _between(small, 12.85, 13.95) & _between(f["Si"], 5.6, 8.2)
         others = (f["Ca"] < 1.3) & (small > 13.3) & _between(small + f["Ca"], 14.6, 15.2) & _between(f["Si"], 6, 8.25) & (f["K"] < 0.3)
         # a pyroxene has 7.67 Si here, and nothing is missing from its total
         wet = nameless | (names == "Pyroxene") & (total < 99) & (f["Si"] + f["Al"] > 7.87)
-        names[_between(total, 92, 99.8) & wet & (calcic | others) & _between(23 * every, 14.7, 16.2)] = "Amphibole"
+        rock = (df["P2O5"].fillna(0) >= 0.1).to_numpy() if "P2O5" in df else np.zeros(len(df), dtype=bool)          # a picrite has these cations too
+        names[_between(total, 92, 99.8) & wet & (calcic | others) & _between(23 * every, 14.7, 16.2) & ~rock] = "Amphibole"
 
         f = {name: 22 * v for name, v in per_oxygen.items()}
         alkalis, small = f["Na"] + f["K"], 22 * every - f["Ca"] - f["Na"] - f["K"]

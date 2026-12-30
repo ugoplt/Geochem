@@ -1,5 +1,23 @@
 import * as work from "./work.js";
 import { SHOWN } from "./exemples.js";
+import { keepEnglish, translator } from "./english.js";
+
+// ── Language ─────────────────────────────────────────────────────────────────
+
+// The page is written in French, and index.html has already chosen. The texts in English only come when they are asked for.
+let english = document.documentElement.lang === "en", tr = text => text;
+if (english) try {
+  tr = translator(await fetch("english.json").then(r => { if (!r.ok) throw Error(r.status); return r.json(); }));
+  keepEnglish(document.documentElement, tr);
+} catch {
+  english = false;
+  document.documentElement.lang = "fr";
+}
+document.documentElement.classList.add("ready");
+/** The name of an example is a text of the page, that of a file is not. */
+const labelOf = table => table.request.example ? tr(table.label) : table.label;
+/** A number as it is written, with the comma of French. */
+const decimal = v => english ? String(v) : String(v).replace(".", ",");
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -13,6 +31,7 @@ function el(tag, props = {}, ...children) {
     else node.setAttribute(key, value);
   }
   // no line may start with the ":" or the "%" of a French sentence
+  if (english && props.translate !== false && tag !== "textarea") children = children.map(c => typeof c === "string" ? tr(c) : c);
   const glue = c => typeof c === "string" && /^(P|LI)$/.test(node.tagName) ? c.replace(/ ([:%»])/g, "\u00a0$1") : c;
   node.append(...children.filter(c => c != null).map(glue).map(c => tag === "option" ? c : raised(c)));
   return node;
@@ -41,13 +60,22 @@ function dialog(...content) {
   $("#info").scrollTop = 0;
 }
 $("#info-close").onclick = () => $("#info").close();
+// The other language is the same page read again: the table comes back as it was
+$$("[data-language]").forEach(b => {
+  [b.textContent, b.lang] = english ? ["Français", "fr"] : ["English", "en"];
+  b.onclick = () => {
+    try { localStorage.setItem("language", b.lang); } catch { location.search = `?lang=${b.lang}`; return; }
+    if (location.search) history.replaceState(null, "", location.pathname + location.hash);
+    location.reload();
+  };
+});
 $$("[data-info]").forEach(b => { b.onclick = () => dialog($("#" + b.dataset.info).content.cloneNode(true)); });
 
 const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
 // ── Python, in worker.js ─────────────────────────────────────────────────────
 
-const python = new Worker("worker.js", { type: "module" });
+const python = new Worker(english ? "worker.js?en" : "worker.js", { type: "module" });
 const waiting = new Map();
 let options, lastId = 0, onProgress = () => {};
 let stage = { text: "", share: 0 }, broken = false;
@@ -104,7 +132,10 @@ const EXAMPLES = {
   caucasus: "Zircons détritiques du Grand Caucase (Vasey et al., 2023)",
   taurus: "Apatites du porphyre de Taurus, Alaska (Kelley et al., 2022)",
   matan: "Minéraux des volcans de Matan, Arabie (Stelten & Downs, 2022)",
+  misti: "Cristaux et verres du Misti, Pérou (Takach et al., 2024)",
+  kilauea: "Olivines zonées du Kīlauea, Hawaï (Lynn & DeSmither, 2023)",
   zircons: "Zircons d’Alaska (Kreiner & Vazquez, 2022)",
+  svalbard: "Schistes noirs du Spitzberg (Blattmann et al., 2024)",
   stockholm: "Carottes de sédiments (Paul et al., 2024)",
   yucatan: "Eaux souterraines du Yucatán (Narvaez-Montoya et al., 2025)",
 };
@@ -147,9 +178,14 @@ async function open(request, label, kept, diagram = kept?.diagram) {
   }
 }
 
-async function restore({ sheet, changes, settings }) {
+async function restore({ sheet, changes, settings, reduction, dilution }) {
   try {
     if (sheet && sheet !== info.sheet) info = await ask("sheet", { sheet });
+    if (reduction) info = await ask("reduce", { how: reduction });
+    if (dilution) {                              // the columns that were corrected in the solutions come first
+      if (Object.keys(dilution.before).length) info = await ask("read_as", { changes: JSON.stringify(dilution.before), settings: "{}" });
+      info = await ask("dilute", { how: dilution.how });
+    }
     // the chosen points are already numbered for the corrected table
     if (Object.keys(changes).length) info = await ask("read_as", { changes: JSON.stringify(changes), settings: "{}" });
     info = await ask("update", { settings: JSON.stringify(settings) });
@@ -159,7 +195,8 @@ async function restore({ sheet, changes, settings }) {
 }
 
 function keepWork() {
-  work.keep(table, { sheet: info.sheet, changes: corrections(), settings, diagram: current });
+  work.keep(table, { sheet: info.sheet, changes: corrections(), settings, diagram: current, reduction: info.laser?.reduced,
+    dilution: info.solution?.done && { how: info.solution.done, before: info.solution.before } });
 }
 
 /** Offers the last table on the first page. */
@@ -189,7 +226,7 @@ async function openFiles(chosen) {
     return;
   }
   const read = await Promise.all(files.map(async f => ({ name: f.name, data: await f.arrayBuffer() })));
-  open({ files: read }, files.length > 1 ? `${files.length} fichiers : ${files.map(f => f.name).join(", ")}` : files[0].name);
+  open({ files: read }, files.length > 1 ? `${files.length} fichiers : ${files.slice(0, 4).map(f => f.name).join(", ")}${files.length > 4 ? "…" : ""}` : files[0].name);
 }
 
 // The first page: each example at a glance, a few lines of its table and the figure they give
@@ -202,8 +239,8 @@ function showExample(id) {
   $("#shot").alt = `${title} : figure « ${diagram} », tracée par l’outil`;
   $("#raw-size").textContent = `${EXAMPLES[id]} : ${lines} lignes, ${width} colonnes`;
   $("#raw").replaceChildren(
-    el("tr", {}, el("td"), ...columns.map((c, i) => el("th", { className: i < first ? "" : "read" }, c))),
-    ...rows.map(row => el("tr", {}, ...row.map((v, i) => el("td", { className: i <= first ? "" : "read" }, `${v}`)))));
+    el("tr", {}, el("td"), ...columns.map((c, i) => el("th", { className: i < first ? "" : "read", translate: false }, c))),
+    ...rows.map(row => el("tr", {}, ...row.map((v, i) => el("td", { className: i <= first ? "" : "read", translate: false }, `${v}`)))));
   $$("#shown button").forEach(b => b.setAttribute("aria-pressed", b.dataset.show === id));
 }
 $("#shown").replaceChildren(...SHOWN.map(({ id, title }) => {
@@ -244,7 +281,7 @@ addEventListener("popstate", () => {
   const tool = location.hash === "#outil" && info?.first;
   $("#tool").hidden = !tool;
   $("#home").hidden = Boolean(tool);
-  document.title = tool ? `${table.label} · GeoChem` : "GeoChem";
+  document.title = tool ? `${labelOf(table)} · GeoChem` : "GeoChem";
   if (!tool) offerResume();
 });
 
@@ -259,8 +296,8 @@ function showTool(diagram) {
   $("#tool").hidden = false;
   if (location.hash !== "#outil") history.pushState(null, "", "#outil");
   scrollTo(0, 0);
-  $("#file-name").textContent = table.label;
-  document.title = `${table.label} · GeoChem`;
+  $("#file-name").textContent = labelOf(table);
+  document.title = `${labelOf(table)} · GeoChem`;
   showSheets();
   showNotes();
   buildPanel();
@@ -272,7 +309,7 @@ function showSheets() {
   $("#sheet").hidden = info.sheets.length < 2;
   $("#sheet select").replaceChildren(
     ...info.together.length ? [el("option", { value: "*" }, info.together.length === info.sheets.length
-      ? `Les ${info.sheets.length} ensemble` : `${info.together.length} ensemble`)] : [], ...info.sheets.map(s => el("option", { value: s }, s)));
+      ? `Les ${info.sheets.length} ensemble` : `${info.together.length} ensemble`)] : [], ...info.sheets.map(s => el("option", { value: s, translate: false }, s)));
   $("#sheet select").value = info.sheet;
 }
 $("#sheet select").onchange = async e => {
@@ -291,10 +328,12 @@ $("#sheet select").onchange = async e => {
 };
 
 function showNotes() {
+  laserBar();
   const known = info.columns.filter(c => c.name || c.beside).length, all = info.columns.length;
   const isotopes = info.isotopes.length;
   $("#file-summary").textContent = isotopes ? `${plural(info.rows, "mesure")}, ${plural(isotopes, "isotope")}` : `${plural(info.rows, "analyse")}, `
     + `${known} colonne${known > 1 ? "s reconnues" : " reconnue"}${known === all ? "" : ` sur ${all}`}`;
+  $("#analyses-open").hidden = !info.analyses.length;
   $("#file-summary").title = "Voir ou corriger la lecture des colonnes";
   $("#file-summary").onclick = showReading;
   const notes = askUnit() ? info.notes.filter(n => !n.startsWith("Colonnes sans unité, laissées de côté")) : info.notes;
@@ -303,6 +342,168 @@ function showNotes() {
     el("span", {}, notes.length > 1 ? `À la lecture : ${notes[0]} (et ${plural(notes.length - 1, "autre")})` : `À la lecture : ${notes[0]}`),
     el("button", { className: "link", onclick: showReading }, "Voir"),
     el("button", { className: "link", onclick: () => { $("#notes").hidden = true; } }, "Masquer"));
+}
+
+/** The signal of a laser gives concentrations, which are another table: from one to the other. */
+function laserBar() {
+  const box = $("#laser"), laser = info.laser, solution = info.solution;
+  box.hidden = !laser && !solution?.offered;
+  if (box.hidden) return;
+  const link = (text, onclick) => el("button", { className: "link", onclick }, text);
+  if (!laser) {
+    box.replaceChildren(...!solution.done
+      ? [el("span", {}, "Ces teneurs sont-elles celles des solutions ? "), el("button", { className: "main", onclick: showSolution }, "Calculer celles des roches")]
+      : [el("span", {}, "Teneurs calculées depuis les solutions :"), link("Télécharger le tableau", async () => save((await ask("solution")).file, `${tr("teneurs_roches")}.csv`)),
+        link("Revoir le calcul", showSolution), link("Revoir les solutions", async e => {
+          e.currentTarget.disabled = true;
+          await toTable(null, "dilute");
+        })]);
+    return;
+  }
+  box.replaceChildren(...laser.signal
+    ? [el("span", {}, "Signal brut du laser, en coups par seconde. "), el("button", { className: "main", onclick: showLaser }, "Calculer les teneurs")]
+    : [el("span", {}, "Teneurs du laser :"), link("Télécharger le tableau", async () => save((await ask("laser")).file, `${tr("teneurs_laser")}.csv`)), link("Revoir le calcul", showLaser), link("Revoir le signal", async e => {
+      e.currentTarget.disabled = true;
+      await toTable(null);
+    })]);
+}
+
+/** how: the choices for the concentrations; null: the signal again */
+async function toTable(how, by = "reduce") {
+  info = await ask(by, { how });
+  settings = info.settings;
+  showTool();
+}
+
+const MINERALS_IN_LASER = { zircon: "Zircon", apatite: "Apatite", calcite: "Calcite", quartz: "Quartz", titanite: "Titanite", rutile: "Rutile",
+  magnetite: "Magnétite", pyrite: "Pyrite", chalcopyrite: "Chalcopyrite" };
+/** "name ; value" on each line. A tab or an equals sign does too. */
+const pairsIn = (text, many = 1) => Object.fromEntries(text.split("\n").map(line => line.trim().split(/\s*[;\t=]\s*/)).filter(cells => cells.length > many && cells[0])
+  .map(([name, ...cells]) => [name, many > 1 ? cells.slice(0, many).map(commaNumber) : commaNumber(cells[0])]));
+const commaNumber = text => text === "" || text == null ? null : Number(String(text).replace(",", "."));
+
+/** What is needed to go from counts to ppm: the glass, the internal standard, what the samples have of it. */
+async function showLaser() {
+  let can;
+  try { can = await ask("laser"); } catch (e) { say(e.message); return; }
+  const how = { drift: "line", ...can.first }, box = el("div", { className: "laser" });
+  const wrong = el("p", { className: "error", role: "alert", hidden: true });
+  const stem = name => name.replace(/[\s_.-]*\(?\d*\)?$/, "") || name;
+  const count = key => can.runs.filter(r => r.material === key).length;
+  const input = (key, props = {}) => el("input", { type: "text", inputMode: "decimal", value: how[key] == null ? "" : decimal(how[key]),
+    oninput: e => { how[key] = commaNumber(e.currentTarget.value.trim()); }, ...props });
+  const area = (key, many, placeholder) => el("textarea", { placeholder, value: Object.entries(how[key] ?? {}).map(([k, v]) => [k, v].flat().join(" ; ")).join("\n"),
+    oninput: e => { how[key] = pairsIn(e.currentTarget.value, many); } });
+  const draw = () => {
+    if (!can.glasses.some(([, key]) => key === how.glass)) how.glass = can.glasses[0][1];
+    const isotopes = can.internal[how.glass], whole = how.internal === "100";
+    if (!whole && !isotopes.some(([i]) => i === how.internal)) how.internal = isotopes[0][0];
+    const oxide = isotopes.find(([i]) => i === how.internal)?.[1];
+    const minerals = Object.keys(MINERALS_IN_LASER).filter(m => can.contents[m][oxide]);
+    const sameAs = m => how.content != null && Math.abs(can.contents[m][oxide] - how.content) < 0.05;
+    const content = input("content", { oninput: e => { how.content = commaNumber(e.currentTarget.value.trim()); mineral.value = minerals.find(sameAs) ?? ""; } });
+    const mineral = el("select", { onchange: () => {
+      if (!mineral.value) return;
+      how.content = Math.round(100 * can.contents[mineral.value][oxide]) / 100;
+      content.value = decimal(how.content);
+    } }, el("option", { value: "" }, "Autre : je donne la teneur"), ...minerals.map(m => el("option", { value: m }, MINERALS_IN_LASER[m])));
+    mineral.value = minerals.find(sameAs) ?? "";
+    const stems = [...new Set(can.runs.map(r => stem(r.name)))], mine = how.glass_runs ?? [];
+    box.replaceChildren(...[
+      field("Verre de référence", select(can.glasses.map(([name, key]) => [count(key) ? `${name} (${plural(count(key), "analyse")})` : name, key]), how.glass,
+        v => { how.glass = v; how.glass_runs = []; draw(); }), { hint: "Passé dans la même séance que tes échantillons." }),
+      count(how.glass) ? null : el("div", { className: "field wide" }, el("div", { className: "label" }, "Quelles analyses sont ce verre ?"),
+        tags(stems, stems.filter(s => can.runs.some(r => stem(r.name) === s && mine.includes(r.name))), (s, on) => {
+          const own = can.runs.filter(r => stem(r.name) === s).map(r => r.name), now = how.glass_runs ?? [];
+          how.glass_runs = on ? [...now, ...own] : now.filter(n => !own.includes(n));
+        }), el("p", {}, "Son nom n’est pas dans les fichiers.")),
+      field("Étalon interne", select([...isotopes.map(([i, o]) => [i === o ? i : `${i} (${o})`, i]), ...can.whole ? [["Aucun : les oxydes font 100 %", "100"]] : []], how.internal,
+        v => { how.internal = v; how.content = null; how.contents = {}; draw(); }), { hint: whole ? "Il faut tous les éléments majeurs dans le signal, et un échantillon sans eau." : "Un élément dont tu connais la teneur dans l’échantillon." }),
+      whole ? null : field("Échantillons", mineral),
+      whole ? null : field(`${oxide} des échantillons (%)`, content, { hint: "Les matériaux de référence gardent la leur." }),
+      whole ? null : el("details", { className: "wide", open: Object.keys(how.contents ?? {}).length > 0 }, el("summary", {}, `Une teneur en ${oxide} pour chaque échantillon`),
+        area("contents", 1, "GRT-1 ; 38,2\nGRT-2 ; 37,9"), el("p", { className: "note" }, "Un nom et une teneur par ligne. « GRT » vaut pour GRT-1, GRT-2…")),
+      field("Dérive de la séance", select([["Droite, quand elle se voit", "line"], ["Interpolée entre deux verres", "between"], ["Aucune correction", "mean"]], how.drift, v => { how.drift = v; }),
+        { hint: can.dated ? "D’après l’heure de chaque analyse." : "L’heure n’est pas dans les fichiers : l’ordre des noms est suivi." }),
+      el("details", { className: "wide", open: Boolean(how.skip || how.keep || how.spikes || Object.keys(how.windows ?? {}).length) }, el("summary", {}, "Partie du signal à intégrer"), el("div", { className: "laser" },
+        field("Secondes sautées au début", input("skip")), field("Secondes gardées ensuite", input("keep", { placeholder: "toutes" })),
+        el("label", { className: "check wide" }, el("input", { type: "checkbox", checked: how.spikes ?? false, onchange: e => { how.spikes = e.currentTarget.checked; } }), " Écarter les pics isolés (inclusions, éclats)"),
+        el("div", { className: "field wide" }, el("div", { className: "label" }, "Intervalle propre à une analyse, en secondes"), area("windows", 2, "GRT-1 ; 32 ; 48")))),
+    ].filter(Boolean));
+  };
+  draw();
+  const go = el("button", { className: "main", onclick: async () => {
+    if (how.internal !== "100" && !(how.content > 0) && !Object.keys(how.contents ?? {}).length) {
+      wrong.textContent = "Donne la teneur de l’étalon interne dans tes échantillons, ou choisis un minéral.";
+      wrong.hidden = false;
+      return;
+    }
+    go.disabled = true;
+    wrong.hidden = true;
+    try {
+      await toTable(how);
+      $("#info").close();
+      say("Teneurs calculées. Toutes les figures s’en servent.");
+    } catch (e) {
+      wrong.textContent = `${e.message.replace(/\.$/, "")}.`;
+      wrong.hidden = false;
+      go.disabled = false;
+    }
+  } }, "Calculer");
+  dialog(el("h2", {}, "Des coups par seconde aux ppm"),
+    el("p", {}, "Le blanc de gaz est retiré, chaque isotope est rapporté à l’étalon interne, puis au verre de référence (",
+      el("a", { href: "https://doi.org/10.1039/JA9961100899", target: "_blank", rel: "noopener" }, "Longerich et al., 1996"), "). Tes fichiers ne changent pas."),
+    box, el("div", { className: "apply" }, wrong, go));
+}
+
+/** What is needed to go from the solutions to the rocks: the mass, the volume, the dilution, the blanks. */
+async function showSolution() {
+  let can;
+  try { can = await ask("solution"); } catch (e) { say(e.message); return; }
+  const how = { ...can.first, samples: { ...can.first.samples }, blanks: [...can.first.blanks ?? []] }, box = el("div", { className: "laser" });
+  const wrong = el("p", { className: "error", role: "alert", hidden: true });
+  const input = (key, props = {}) => el("input", { type: "text", inputMode: "decimal", value: how[key] == null ? "" : decimal(how[key]),
+    oninput: e => { how[key] = commaNumber(e.currentTarget.value.trim()); }, ...props });
+  const written = rows => Object.entries(rows).map(([name, cells]) => [name, ...cells.map(v => v == null ? "" : decimal(v))].join(" ; ").replace(/( ; )+$/, "")).join("\n");
+  const others = can.names.filter(n => !can.blanks.includes(n));
+  const chosen = (names) => tags(names, names.filter(n => how.blanks.includes(n)), (n, on) => { how.blanks = on ? [...how.blanks, n] : how.blanks.filter(b => b !== n); });
+  const draw = () => {
+    const water = how.kind === "water", table = el("textarea", { placeholder: water ? "PUITS-1 ; ; ; 10" : "GR-1 ; 0,1002 ; 50\nGR-2 ; 0,0987 ; 50 ; 10", value: written(how.samples), oninput: e => {
+      how.samples = Object.fromEntries(e.currentTarget.value.split("\n").map(line => line.trim().split(/\s*[;\t]\s*/)).filter(cells => cells.length > 1 && cells[0])
+        .map(([name, ...cells]) => [name, [0, 1, 2].map(k => commaNumber(cells[k]?.trim()))]));
+    } });
+    box.replaceChildren(...[
+      field("Ce qui a été analysé", select([["Une roche ou un minéral mis en solution", "rock"], ["Une eau", "water"]], how.kind, v => { how.kind = v; draw(); })),
+      water ? null : field("Masse dissoute (g)", input("mass", { placeholder: "0,1" })),
+      water ? null : field("Volume de la solution (mL)", input("volume", { placeholder: "50" }), { hint: "Celui dans lequel cette masse a été reprise." }),
+      field("Dilution avant la mesure", input("dilution"), { hint: "10 si la solution a été diluée 10 fois et que le logiciel ne l’a pas comptée. Sinon 1." }),
+      can.dilution ? field(`Colonne « ${can.dilution.column} »`, select([["À préciser", null], ["Déjà comptée dans les teneurs", true], ["À multiplier", false]], how.applied, v => { how.applied = v; }),
+        { hint: can.dilution.applied ? "MassHunter multiplie lui-même les teneurs par cette colonne." : "Sinon la dilution serait comptée deux fois, ou pas du tout." }) : null,
+      el("details", { className: "wide", open: Object.keys(how.samples).length > 0 }, el("summary", {}, "Une masse, un volume ou une dilution propre à chaque échantillon"),
+        table, el("p", { className: "note" }, "Nom ; masse ; volume ; dilution. Tu peux coller ces colonnes depuis un tableur. Une case vide prend la valeur du dessus.")),
+      el("div", { className: "field wide" }, el("div", { className: "label" }, "Blancs à soustraire"),
+        can.blanks.length ? chosen(can.blanks) : el("p", { className: "note" }, "Aucun nom de blanc dans ce fichier."),
+        el("p", { className: "note" }, "Ceux qui ont suivi toute la chimie avec tes échantillons. À partir de trois, ils donnent aussi la limite de détection (3σ).")),
+      others.length > 1 ? el("details", { className: "wide", open: others.some(n => how.blanks.includes(n)) }, el("summary", {}, "Le blanc porte un autre nom"), chosen(others)) : null,
+    ].filter(Boolean));
+  };
+  draw();
+  const go = el("button", { className: "main", onclick: async () => {
+    go.disabled = true;
+    wrong.hidden = true;
+    try {
+      await toTable(how, "dilute");
+      $("#info").close();
+      say("Teneurs calculées. Toutes les figures s’en servent.");
+    } catch (e) {
+      wrong.textContent = `${e.message.replace(/\.$/, "")}.`;
+      wrong.hidden = false;
+      go.disabled = false;
+    }
+  } }, "Calculer");
+  dialog(el("h2", {}, "De la solution à la roche"),
+    el("p", {}, "Teneur = (solution × dilution − blanc) × volume ÷ masse. Tes fichiers ne changent pas."),
+    box, el("div", { className: "apply" }, wrong, go));
 }
 
 /** The columns of elements left aside because the file does not say their unit: one click gives it. True when it is asked. */
@@ -385,7 +586,7 @@ function showReading() {
       edit({});
     });
     return el("tr", { className: c.changed ? "changed" : "" },
-      el("td", {}, el("b", {}, c.raw), el("small", {}, c.examples.join(" ; "))),
+      el("td", {}, el("b", { translate: false }, c.raw), el("small", {}, c.examples.join(english ? "; " : " ; "))),
       el("td", {}, name, c.fills ? el("small", {}, `Comble les trous de « ${c.fills} ».`)
         : c.name && !c.used ? el("small", {}, "Pas utilisée : une autre colonne l’est à sa place.") : null),
       el("td", {}, unit));
@@ -398,6 +599,8 @@ function showReading() {
     info.notes.length ? el("ul", {}, ...info.notes.map(n => el("li", {}, n))) : null,
     el("p", {}, "Une colonne est mal lue ? Choisis ce qu’elle contient, et son unité. Ton fichier ne change pas. "
       + "Une colonne « Pas lue » peut quand même servir à colorer les points."),
+    info.solution && !info.solution.done ? el("p", {}, "Ces teneurs sont celles des solutions mesurées, et non celles des roches ? ",
+      el("button", { className: "link", onclick: showSolution }, "Calculer celles des roches")) : null,
     bare.length > 1 ? el("div", { className: "reading" }, field(`Donner une unité aux ${bare.length} colonnes qui n’en ont pas`,
       select([["Laisser comme elles sont lues", null], ...options.units.map(u => [u, u])], null,
         u => { if (u) for (const c of bare) setters.get(c.raw)(c.bare, u); }),
@@ -424,42 +627,85 @@ function afterReading() {
 
 // ── List of diagrams ─────────────────────────────────────────────────────────
 
-/** A long name goes to the next line at its brackets, not in the middle of them. */
-function lines(name) {
-  const at = name.lastIndexOf(" (") + 1;
-  return at ? [name.slice(0, at), el("span", {}, name.slice(at))] : [name];
-}
+/** Of a figure: its theme, its section, what it is for, and what it is called in the articles. */
+const called = key => { const [theme, section, name, usual] = options.figures[key]; return { theme, section, name, usual }; };
+const figureName = key => called(key).name;
 
+/** What is between brackets stays on one line. */
+const whole = name => name.replace(/\([^)]*\)$/, inside => inside.replaceAll(" ", "\u00a0"));
+
+/** [[theme, [[section, [diagram]]]]], always in the same order. */
+function arranged(diagrams) {
+  const known = new Map(diagrams.map(d => [d.name, d])), themes = new Map();
+  for (const [key, [theme, section]] of Object.entries(options.figures)) {
+    if (!known.has(key)) continue;
+    if (!themes.has(theme)) themes.set(theme, new Map());
+    const sections = themes.get(theme);
+    sections.set(section, [...sections.get(section) ?? [], known.get(key)]);
+  }
+  return [...themes].map(([theme, sections]) => [theme, [...sections]]);
+}
+/** The same in a menu. */
+const menuOf = diagrams => arranged(diagrams).flatMap(([theme, sections]) => sections.map(([section, list]) =>
+  el("optgroup", { label: `${tr(theme)}, ${tr(section).toLowerCase()}` }, ...list.map(d => el("option", { value: d.name }, figureName(d.name))))));
+
+let openTheme = null, openSection = null;               // null: that of the figure
+const LONG = 12;                                        // figures of a theme, beyond which its sections open one by one
 function showList() {
   const possible = info.diagrams.filter(d => !d.why), others = info.diagrams.filter(d => d.why);
-  const rows = [], groups = [];
-  let family;
-  for (const { name, family: f } of possible) {
-    if (f !== family) {
-      family = f;
-      rows.push(el("h2", {}, f));
-      groups.push(el("optgroup", { label: f }));
-    }
-    rows.push(el("button", { "data-name": name, onclick: () => choose(name) }, ...lines(name)));
-    groups.at(-1).append(el("option", { value: name }, name));
-  }
-  const wasOpen = $("#list details")?.open && !$("#find").value, top = $("#list").scrollTop;
-  if (others.length) rows.push(el("details", { open: Boolean(wasOpen) },
-    el("summary", {}, plural(others.length, "indisponible")),
-    ...[...new Set(others.map(d => d.family))].flatMap(f => [el("h3", {}, f),
-      el("ul", {}, ...others.filter(d => d.family === f).map(d => el("li", { "data-name": d.name }, el("b", {}, d.name), d.why)))])));
+  const wasOpen = $("#others")?.open && !$("#find").value, top = $("#list").scrollTop;
   // rebuilding would take the focus away while the arrow keys are used
   const key = JSON.stringify(info.diagrams);
   if ($("#list").dataset.key !== key) {
     $("#list").dataset.key = key;
+    const rows = arranged(possible).map(([theme, sections]) => el("details", { className: "theme", "data-theme": theme },
+      el("summary", { onclick: e => { e.preventDefault(); toggleTheme(theme); } }, el("span", {}, theme),
+        el("small", {}, String(sections.reduce((n, [, list]) => n + list.length, 0)))),
+      ...sections.map(([section, list]) => el("section", { "data-section": section },
+        el("h3", {}, el("button", { type: "button", className: "fold", onclick: () => toggleSection(section) }, section)),
+        ...list.map(({ name }) => el("button", { "data-name": name, onclick: () => choose(name) },
+          el("span", {}, whole(tr(figureName(name)))), el("small", {}, called(name).usual)))))));
+    if (others.length) rows.push(el("details", { id: "others", open: Boolean(wasOpen) },
+      el("summary", {}, plural(others.length, "indisponible")),
+      ...arranged(others).map(([theme, sections]) => el("section", {}, el("h3", {}, theme),
+        el("ul", {}, ...sections.flatMap(([, list]) => list.map(d => el("li", { "data-name": d.name }, el("b", {}, figureName(d.name)), el("small", {}, called(d.name).usual), d.why))))))));
     $("#figures").replaceChildren(...rows);
     filterList();
     $("#list").scrollTop = top;
-    $("#pick-select").replaceChildren(...groups);
+    $("#pick-select").replaceChildren(...menuOf(possible));
   }
   $("#pick-select").value = current;
   $("#all").textContent = `Tout télécharger (${possible.length})`;
   markCurrent();
+}
+
+/** One theme open at a time: the list stays short. */
+function toggleTheme(theme) {
+  openTheme = (openTheme ?? called(current).theme) === theme ? "" : theme;
+  openSection = null;
+  openThemes();
+}
+function toggleSection(section) {
+  const box = $$("#figures section").find(s => s.dataset.section === section);
+  openSection = box.classList.contains("folded") ? section : "";
+  openThemes();
+  box.scrollIntoView({ block: "nearest" });
+}
+function openThemes() {
+  if ($("#find").value.trim()) return;                  // the search opens what it finds
+  const { theme, section } = called(current);
+  for (const d of $$("#figures .theme")) {
+    d.open = d.dataset.theme === (openTheme ?? theme);
+    const long = d.querySelectorAll("[data-name]").length > LONG, sections = [...d.querySelectorAll("section")];
+    const shown = openSection ?? (d.dataset.theme === theme ? section : sections[0].dataset.section);
+    for (const s of sections) {
+      const folded = long && s.dataset.section !== shown, fold = s.querySelector(".fold");
+      s.classList.toggle("long", long);
+      s.classList.toggle("folded", folded);
+      fold.disabled = !long;
+      fold.ariaExpanded = long ? String(!folded) : null;
+    }
+  }
 }
 
 const bare = text => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -470,42 +716,43 @@ const ALSO = [[/^Terres rares/, "ree"], [/^Spider/, "multi-elements araignee"], 
 
 function filterList() {
   const words = bare($("#find").value).split(/\s+/).filter(Boolean);
-  const fits = (name, family) => {
-    const text = bare([name, family, ...ALSO.filter(([re]) => re.test(name)).map(([, more]) => more)].join(" "));
+  const fits = key => {
+    const text = bare([key, tr(key), ...options.figures[key].flatMap(t => [t, tr(t)]),
+      ...ALSO.filter(([re]) => re.test(key)).map(([, more]) => more)].join(" "));
     return words.every(w => text.includes(w));
   };
-  let some = false;
-  const pass = (nodes, title, name) => {
-    let head = null;
-    for (const node of nodes) {
-      if (node.matches(title)) { head = node; head.hidden = words.length > 0; continue; }
-      for (const item of name(node)) {
-        const seen = fits(item.dataset.name, head.textContent);
-        item.hidden = !seen;
-        if (seen) { head.hidden = false; some = true; }
+  const pass = box => {
+    let found = 0;
+    for (const section of box.querySelectorAll("section")) {
+      let here = 0;
+      for (const item of section.querySelectorAll("[data-name]")) {
+        item.hidden = !fits(item.dataset.name);
+        here += !item.hidden;
       }
+      section.hidden = !here;
+      if (words.length) section.classList.remove("folded", "long");
+      found += here;
     }
+    box.hidden = !found;
+    if (box.matches(".theme")) box.querySelector("summary small").textContent = found;
+    return found > 0;
   };
-  pass([...$("#figures").children].filter(n => n.matches("h2, button")), "h2", n => [n]);
-  const others = $("#figures details");
-  if (others) {
-    const before = some;
-    some = false;
-    pass([...others.children].filter(n => n.matches("h3, ul")), "h3", n => [...n.children]);
-    others.hidden = words.length > 0 && !some;
-    if (words.length) others.open = some && !before;
-    some ||= before;
-  }
-  $("#none").hidden = some;
+  const some = [...$$("#figures .theme")].map(box => { const found = pass(box); if (words.length) box.open = found; return found; }).some(Boolean);
+  const others = $("#others"), more = others ? pass(others) : false;
+  if (others && words.length) others.open = more && !some;
+  if (!words.length) openThemes();
+  $("#none").hidden = some || more;
 }
 $("#find").oninput = filterList;
 $("#find").onkeydown = e => {
   if (e.key === "Escape" && $("#find").value) { $("#find").value = ""; filterList(); e.stopPropagation(); }
-  if (e.key === "Enter") $("#figures > button:not([hidden])")?.click();
+  if (e.key === "Enter") $("#figures .theme button[data-name]:not([hidden])")?.click();
 };
 
 function markCurrent() {
-  for (const b of $$("#list button")) {
+  openThemes();
+  $("#pick-usual").textContent = tr(called(current).usual);
+  for (const b of $$("#list button[data-name]")) {
     b.setAttribute("aria-current", b.dataset.name === current);
     if (b.dataset.name === current) b.scrollIntoView({ block: "nearest" });
   }
@@ -514,6 +761,7 @@ function markCurrent() {
 function choose(name) {
   if (name === current) return;
   current = name;
+  openTheme = openSection = null;
   zoneAt = null;
   stopMarking();
   $("#pick-select").value = name;
@@ -524,11 +772,11 @@ function choose(name) {
 $("#pick-select").onchange = e => choose(e.target.value);
 $("#list").onkeydown = e => {
   const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-  const all = $$("#list button:not([hidden])"), next = all[all.indexOf(e.target) + move];
+  const all = $$("#list button[data-name]:not([hidden])"), next = all[all.indexOf(e.target) + move];
   if (!move || !next) return;
   e.preventDefault();
-  next.focus();
   next.click();
+  next.focus();
 };
 
 // ── Figure ───────────────────────────────────────────────────────────────────
@@ -539,7 +787,7 @@ let drawing = false, again = false;
 /** Asks for the figure. While one is being drawn, only the last request counts. */
 async function refresh() {
   keepWork();
-  $("#title").textContent = current;
+  $("#title").replaceChildren(el("span", {}, figureName(current)), el("small", {}, called(current).usual));
   if (current !== LOG) closeLayer();
   if (drawing) { again = true; return; }
   drawing = true;
@@ -636,11 +884,12 @@ function showPicture({ png, places: found }, name, dpi) {
   $("#tip").hidden = true;
   URL.revokeObjectURL($("#picture").src);
   $("#picture").src = URL.createObjectURL(new Blob([png], { type: "image/png" }));
-  $("#picture").alt = `Diagramme ${name}`;
+  $("#picture").alt = `Diagramme ${figureName(name)}`;
   $("#picture").hidden = false;
   $("#zoom").hidden = $("#mark").hidden = false;
   $("#message").hidden = true;
   showCited(found.cited ?? []);
+  $("#caption").hidden = false;
   showDownloads(true);
 }
 
@@ -660,6 +909,35 @@ function showCited(references) {
     references.map(([short]) => short).join(", ")));
 }
 
+/** The caption of the figure and how it was made, in the language chosen, ready to paste. */
+async function showCaption(language = new Intl.Locale(document.documentElement.lang).language) {
+  const name = current, languages = [["Français", "fr"], ["English", "en"]];
+  const body = el("div", { id: "caption-body" });
+  async function write(asked) {
+    for (const b of choice.children) b.setAttribute("aria-pressed", b.dataset.language === asked);
+    body.replaceChildren(el("p", { className: "note" }, "Un instant…"));
+    let found;
+    try { found = await ask("caption", { name, settings: JSON.stringify(settings), language: asked }); }
+    catch (error) { found = { failed: error.message }; }
+    if (!choice.querySelector(`[data-language="${asked}"][aria-pressed="true"]`)) return;     // the other language was asked since
+    if (found.failed) { body.replaceChildren(el("p", { className: "note" }, found.failed)); return; }
+    const english = asked === "en";
+    body.lang = asked;
+    body.replaceChildren(...[[english ? "Caption" : "Légende", found.caption], [english ? "Methods" : "Méthode", found.method], [english ? "References" : "Références", found.references]].map(([title, text]) => {
+      const copy = el("button", { className: "plain", lang: document.documentElement.lang, onclick: async () => {
+        await navigator.clipboard.writeText(text);
+        copy.textContent = "Copié";
+      } }, "Copier");
+      return el("section", {}, el("h3", {}, title, navigator.clipboard?.writeText ? copy : null), el("p", { className: "paste", translate: false }, text));
+    }));
+  }
+  const choice = el("div", { className: "seg", role: "group", ariaLabel: "Langue du texte" }, ...languages.map(([label, code]) => el("button", { type: "button", lang: code, onclick: () => write(code) }, label)));
+  for (const [i, b] of [...choice.children].entries()) b.dataset.language = languages[i][1];
+  dialog(el("h2", {}, "Légende et méthode"), choice, body);
+  await write(language);
+}
+$("#caption").onclick = () => showCaption();
+
 const address = where => !where || where.includes("://") ? where : `https://doi.org/${where}`;
 
 function showMessage(text) {
@@ -670,7 +948,7 @@ function showMessage(text) {
   stopMarking();
   places = null;
   leavePoint();
-  $("#cited").hidden = true;
+  $("#cited").hidden = $("#caption").hidden = true;
   showDownloads(false);
 }
 
@@ -775,7 +1053,7 @@ for (const end of ["touchend", "touchcancel"]) $("#figure").addEventListener(end
 
 let places = null, pointed = null, picked = [], adding = false;
 let scope = "points", clicked = null;      // what the card changes; the column of the clicked point, on a profile or a log
-const number = v => v.toLocaleString("fr", { maximumSignificantDigits: 6 });
+const number = v => v.toLocaleString(english ? "en" : "fr", { maximumSignificantDigits: 6 });
 
 /** Column 28 of a sheet is AB. */
 const letters = n => (n > 26 ? letters(Math.floor((n - 1) / 26)) : "") + String.fromCharCode(65 + (n - 1) % 26);
@@ -926,6 +1204,16 @@ new ResizeObserver(() => { if (view.scale !== 1) lookAt(view.scale, view.x, view
 // A click on the log, or a slide along it, opens a small window to say what is there.
 // It writes in the same settings as the boxes of the panel, one line per layer.
 
+const WATERS = "Eaux (δ¹⁸O, δD)", CARBONATES = "Carbonates (δ¹³C, δ¹⁸O)", SULFUR = "Soufre (δ³⁴S)";
+const ZR_SATURATION = "Saturation en zircon (Zr, M)", CPX_T = "Température (clinopyroxène)", GARNET_BIOTITE = "Température (grenat et biotite)";
+// Crystals, and the glasses and rocks they are set against
+const CPX_LIQUID = "Pression et température (clinopyroxène et liquide)", TWO_PYROXENES = "Pression et température (deux pyroxènes)", OLIVINE_LIQUID = "Température (olivine et liquide)";
+const PLAGIOCLASE_LIQUID = "Température (plagioclase et liquide)", RHODES = "Équilibre du cristal et du liquide (Rhodes)";
+const WET = "Eau du magma (plagioclase et liquide)";
+const CRYSTALS = [CPX_LIQUID, TWO_PYROXENES, OLIVINE_LIQUID, PLAGIOCLASE_LIQUID, WET, RHODES];
+const DURATION = "Durée de diffusion (olivine)";
+const MELTING = "Fusion du manteau (Lee, Plank et Forsyth)";
+const MOLYBDENITE = "Isochrone Re-Os (molybdénite)";
 const HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)";
 const LOG = "Log stratigraphique";
 const KINDS = { beds: ["Roche", "Roches"], facies: ["Faciès", "Faciès"], ages: ["Âge", "Âges"], layers: ["Autre", "Âges"], marks: ["Repère", "Repères"] };
@@ -935,7 +1223,7 @@ const COLOR = /\s*#[0-9A-Fa-f]{6}\b/;
 let layer = null, lastKind = "beds", slide = null, patterns;      // layer: { kind, column, from, to, words, index of its line }
 
 const levelIn = text => /^\s*[-−]?\d+(?:[.,]\d+)?\s*$/.test(text) ? Number(text.trim().replace(",", ".").replace("−", "-")) : null;
-const levelOut = v => String(+v.toFixed(6)).replace(".", ",");
+const levelOut = v => decimal(+v.toFixed(6));
 const plainText = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replaceAll("’", "'").toLowerCase();
 const partsOf = words => words.replace(COLOR, "").split(",").map(w => w.trim()).filter(Boolean);
 const colorOf = words => words.match(COLOR)?.[0].trim() || "";
@@ -1227,7 +1515,7 @@ function fillLayer() {
     if (e.key === "Enter" && search.value.trim()) lists.querySelector(".tags button")?.click();
   } });
   const lists = el("div", { className: "lists" });
-  const matches = text => plainText(text).includes(plainText(search.value.trim()));
+  const matches = text => [text, tr(text)].some(t => plainText(t).includes(plainText(search.value.trim())));
   /** One family at a time, or all of them when a name is looked for. */
   const list = (label, of, families, items, draw, name) => {
     const wanted = search.value.trim();
@@ -1741,10 +2029,10 @@ async function drawPlate() {
     URL.revokeObjectURL(plateDrawn);
     img.src = plateDrawn = URL.createObjectURL(new Blob([file], { type: "image/png" }));
     img.hidden = false;
-    const mm = v => v.toLocaleString("fr", { maximumFractionDigits: 1 });
+    const mm = v => v.toLocaleString(english ? "en" : "fr", { maximumFractionDigits: 1 });
     said.textContent = [`${mm(settings.plate_width / 10)} × ${mm(height / 10)} cm une fois imprimée, textes de ${mm(least)} à ${mm(most)} points.`,
       height > 260 && "C’est plus haut qu’une page A4 : enlève des figures ou mets-en plus par ligne.",
-      missing.length && `Impossible avec ces données : ${missing.join(", ")}.`].filter(Boolean).join(" ");
+      missing.length && `Impossible avec ces données : ${missing.map(figureName).join(", ")}.`].filter(Boolean).join(" ");
   } catch (e) {
     if (free()) { img.hidden = true; said.textContent = `La planche n’a pas pu être tracée : ${e.message}`; }
   }
@@ -1760,15 +2048,14 @@ function plateControls() {
   };
   const add = el("select", { id: "plate-add", onchange: () => { if (add.value) changePlate({ plate_figures: [...chosen, add.value] }); $("#plate-add").focus(); } },
     el("option", { value: "" }, chosen.length ? "Ajouter une figure…" : "Choisir une figure…"),
-    ...[...new Set(possible.map(d => d.family))].map(family => el("optgroup", { label: family },
-      ...possible.filter(d => d.family === family).map(d => el("option", { value: d.name }, d.name)))));
+    ...menuOf(possible));
   const one = (label, key, choices) => field(label, select(choices, settings[key], v => changePlate({ [key]: v })));
-  const text = range("Taille des textes et des points", settings.plate_text, [1, 2, 0.1], v => changePlate({ plate_text: v }, 250), v => `× ${v.toLocaleString("fr")}`);
+  const text = range("Taille des textes et des points", settings.plate_text, [1, 2, 0.1], v => changePlate({ plate_text: v }, 250), v => `× ${v.toLocaleString(english ? "en" : "fr")}`);
   $("#plate .choices").replaceChildren(
-    el("ol", {}, ...chosen.map((name, i) => el("li", {}, el("span", {}, name),
-      el("button", { "data-by": -1, disabled: !i, title: "Monter", ariaLabel: `Monter ${name}`, onclick: () => move(i, -1) }, "↑"),
-      el("button", { "data-by": 1, disabled: i === chosen.length - 1, title: "Descendre", ariaLabel: `Descendre ${name}`, onclick: () => move(i, 1) }, "↓"),
-      el("button", { title: "Enlever", ariaLabel: `Enlever ${name}`, onclick: () => { changePlate({ plate_figures: chosen.filter(n => n !== name) }); $("#plate-add").focus(); } }, "×")))),
+    el("ol", {}, ...chosen.map((name, i) => el("li", {}, el("span", {}, figureName(name)),
+      el("button", { "data-by": -1, disabled: !i, title: "Monter", ariaLabel: `Monter ${figureName(name)}`, onclick: () => move(i, -1) }, "↑"),
+      el("button", { "data-by": 1, disabled: i === chosen.length - 1, title: "Descendre", ariaLabel: `Descendre ${figureName(name)}`, onclick: () => move(i, 1) }, "↓"),
+      el("button", { title: "Enlever", ariaLabel: `Enlever ${figureName(name)}`, onclick: () => { changePlate({ plate_figures: chosen.filter(n => n !== name) }); $("#plate-add").focus(); } }, "×")))),
     el("label", { htmlFor: "plate-add", className: "unseen" }, "Ajouter une figure"), add,
     el("div", { className: "two" },
       one("Par ligne", "plate_columns", [1, 2, 3, 4].map(n => [String(n), n])),
@@ -1777,7 +2064,7 @@ function plateControls() {
     text,
     el("label", { className: "check" }, el("input", { type: "checkbox", checked: settings.plate_titles, onchange: e => changePlate({ plate_titles: e.target.checked }) }), "Garder les titres des figures"),
     el("div", { className: "end" }, ...["pdf", "png", "svg"].map(fmt => el("button", { className: "plain", disabled: !chosen.length, title: `Télécharger en ${fmt.toUpperCase()}`, onclick: e =>
-      whileBusy(e.currentTarget, "…", async () => save((await ask("plate", { settings: JSON.stringify(settings), fmt, dpi: settings.dpi })).file, `planche.${fmt}`)) }, fmt.toUpperCase())),
+      whileBusy(e.currentTarget, "…", async () => save((await ask("plate", { settings: JSON.stringify(settings), fmt, dpi: settings.dpi })).file, `${tr("planche")}.${fmt}`)) }, fmt.toUpperCase())),
       el("button", { className: "main", onclick: () => $("#plate").close() }, "Fermer")));
 }
 
@@ -1790,6 +2077,196 @@ $("#plate-open").onclick = () => {
   $("#plate").showModal();
   drawPlate();
 };
+
+// ── The whole table at once ──────────────────────────────────────────────────
+
+const ANALYSES = { names: ["Noms des roches", showNames], review: ["Contrôle des valeurs", showReview], balance: ["Bilan de masse", showBalance], formulas: ["Formules des minéraux", showFormulas], durations: ["Durées de diffusion", showDurations] };
+let analysis = null, analysisAt = 0;                    // the one shown, and how many were asked for
+
+function showAnalysis(key) {
+  analysis = key;
+  const names = info.analyses, mine = ++analysisAt, body = $("#analysis");
+  $("#analyses .seg").hidden = names.length < 2;
+  $("#analyses .seg").replaceChildren(...names.map(n => el("button", { "aria-pressed": n === key, onclick: () => showAnalysis(n) }, ANALYSES[n][0])));
+  body.replaceChildren(el("p", {}, "Calcul en cours…"));
+  const put = (...content) => { if (mine === analysisAt) { body.replaceChildren(...content.filter(Boolean)); body.scrollTop = 0; } };
+  ANALYSES[key][1](put).catch(e => put(el("p", { className: "error" }, e.message)));
+}
+$("#analyses-open").onclick = () => {
+  $("#analyses").showModal();
+  showAnalysis(info.analyses.includes(analysis) ? analysis : info.analyses[0]);
+};
+$("#analyses-close").onclick = () => $("#analyses").close();
+
+/** To what a line is about: the point on the figure, or the figure of a column. */
+const goTo = (label, title, act) => el("button", { className: "link", title, onclick: () => { $("#analyses").close(); act(); } }, label);
+const toPoint = (label, row) => goTo(label || "?", "Choisir ce point", () => pick([row]));
+const toFigure = name => { const known = info.diagrams.find(d => d.name === name && !d.why); return known ? goTo(figureName(name), "Voir cette figure", () => choose(name)) : figureName(name); };
+
+/** A long table, its first lines only; the file has them all. */
+function longTable({ head, rows, ids, file }, name, cell = c => c, heading = h => h) {
+  const shown = rows.slice(0, 200);
+  return [
+    el("p", {}, rows.length > shown.length ? `Les ${shown.length} premières lignes sur ${rows.length}. ` : null,
+      el("button", { className: "link", onclick: () => save(file, `${tr(name)}.csv`) }, "Télécharger (.csv)")),
+    el("div", { className: "wide long" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map(h => el("th", {}, heading(h))))),
+      el("tbody", {}, ...shown.map((r, i) => el("tr", {}, ...r.map((c, j) => el("td", {}, j === 1 && ids ? toPoint(c, ids[i]) : cell(c, j)))))))),
+  ];
+}
+
+async function showNames(put, kind) {
+  const found = await ask("classes", { settings: JSON.stringify(settings), kind });
+  const doubtful = found.rows.reduce((n, r) => n + r.some(c => Array.isArray(c) && c[1] !== null && c[1] < 70), 0);
+  const cell = c => !Array.isArray(c) ? c : c[1] === null || c[1] >= 95 ? c[0] : el("span", { className: c[1] < 70 ? "unsure" : "" }, el("span", {}, c[0]), ` ${c[1]} %`);
+  put(
+    el("div", { className: "asked" }, field("Roches", select([["Magmatiques", "igneous"], ["Sédimentaires", "sedimentary"]], found.kind, k => showNames(put, k)))),
+    el("p", {}, found.given ? "Le nom de chaque roche dans chaque diagramme. Le pourcentage est la part des tirages qui restent dans le même champ quand les valeurs varient selon leurs erreurs."
+      : "Le nom de chaque roche dans chaque diagramme. Le pourcentage est la part des tirages qui restent dans le même champ quand les valeurs varient selon leurs erreurs. Ton tableau n’en donne pas : 1 % pour les oxydes et 5 % pour les traces."),
+    doubtful ? el("p", {}, `${plural(doubtful, "roche")} près d’une limite, en jaune : un nom y tient à moins de 70 %.`) : null,
+    ...longTable(found, "noms_des_roches", cell, h => found.figures.includes(h) ? toFigure(h) : h));
+}
+
+const factor = n => n >= 1 ? `${n.toLocaleString(english ? "en" : "fr")} fois trop fortes` : `${Math.round(1 / n).toLocaleString(english ? "en" : "fr")} fois trop faibles`;
+
+async function showReview(put, kind = null) {
+  const found = await ask("review", { settings: JSON.stringify(settings), kind });
+  put(
+    el("div", { className: "asked" }, field("Comparer aux roches publiées", select([["Toutes", null], ...options.published], kind, k => showReview(put, k)))),
+    ...found.units.map(([name, times]) => el("div", { className: "alarm" }, el("p", {}, el("b", { translate: false }, name), ` : les valeurs sont environ ${factor(times)}. L’unité de la colonne est sans doute mal lue.`),
+      el("button", { className: "plain", onclick: () => { $("#analyses").close(); showReading(); } }, "Corriger l’unité"))),
+    el("p", {}, found.compared ? `Comparaison de ${plural(found.compared, "analyse")} aux roches publiées de même SiO₂ (± 2,5 %). Le rang dit quelle part de ces roches a une valeur plus basse : une valeur ressort sous 0,5 % ou au-dessus de 99,5 %.`
+      : "Aucune analyse n’a de SiO₂ et d’autres éléments à comparer."),
+    ...(found.rows.length ? longTable(found, "valeurs_inhabituelles") : [el("p", {}, el("b", {}, "Rien d’inhabituel."), " Les totaux et les teneurs sont dans la gamme des roches publiées.")]),
+    el("p", { className: "note" }, "Une valeur rare n’est pas forcément fausse : un minerai ou un cumulat sort aussi de la gamme."));
+}
+
+async function showFormulas(put, doubtful = false) {
+  const found = await ask("formulas", { settings: JSON.stringify(settings) });
+  const odd = found.rows.filter(r => r.at(-1)).length;
+  put(el("p", {}, `${plural(found.rows.length, "analyse")} : le minéral reconnu, les cations par formule, Fe²⁺ et Fe³⁺ par équilibre des charges, et les pôles.`),
+    odd ? el("p", {}, `${plural(odd, "analyse")} à vérifier, voir la dernière colonne. `,
+      el("button", { className: "link", onclick: () => showFormulas(put, !doubtful) }, doubtful ? "Voir toutes les analyses" : "Ne voir que celles-là")) : null,
+    ...longTable(doubtful ? { ...found, rows: found.rows.filter(r => r.at(-1)), ids: found.ids.filter((_, i) => found.rows[i].at(-1)) } : found, "formules_des_mineraux"));
+}
+
+async function showDurations(put) {
+  const found = await ask("durations", { settings: JSON.stringify(settings) });
+  put(el("p", {}, "La durée que chaque cristal a passée à cette température, entre l’arrivée du nouveau magma et le refroidissement. L’intervalle « De » et « À » est à 1σ."),
+    el("div", { className: "remarked" }, ...longTable(found, "durees_de_diffusion")),
+    el("p", { className: "note" }, "Part du profil : l’erreur sur la durée qui vient de l’ajustement seul. Le reste vient de la température et de l’oxydation, et compte souvent bien plus."),
+    el("p", {}, el("button", { className: "link", onclick: () => { $("#analyses").close(); choose(DURATION); } }, "Changer les conditions, sous la figure")));
+}
+
+let balanced = {};                                      // {file: what was asked for its balance}
+async function showBalance(put) {
+  const form = await ask("balance_form", { settings: JSON.stringify(settings) });
+  // the crystals of the table when it has some, else ideal ones
+  const usualOf = key => form.minerals.find(m => m.key === key).measured ? "measured" : null;
+  const usual = () => ({ from: form.from, to: form.to, minerals: Object.fromEntries(["olivine", "clinopyroxene", "plagioclase"].map(key => [key, usualOf(key)])) });
+  const keys = new Set(form.poles.flatMap(([, list]) => list.map(([, key]) => key)));
+  if (!balanced.from || !keys.has(balanced.from) || !keys.has(balanced.to)) balanced = usual();
+  const poles = (label, key) => {
+    const node = el("select", { onchange: () => { balanced[key] = node.value; run(); } }, ...form.poles.map(([family, list]) => el("optgroup", { label: family }, ...list.map(([label, value]) => el("option", { value, translate: false }, label)))));
+    node.value = balanced[key];
+    return field(label, node);
+  };
+  const minerals = el("div", { className: "minerals" }), out = el("div", {}), best = el("div", {});
+  let at = 0;
+  const list = () => minerals.replaceChildren(...form.minerals.map(m => {
+    const box = el("input", { type: "checkbox", checked: m.key in balanced.minerals, onchange: () => {
+      if (box.checked) balanced.minerals[m.key] = usualOf(m.key); else delete balanced.minerals[m.key];
+      list();
+      run();
+    } });
+    const own = m.measured && box.checked ? select([[`${tr("Mesuré")}, n = ${m.measured}`, "measured"], [tr("Théorique"), null]], balanced.minerals[m.key] === "measured" ? "measured" : null, v => {
+      balanced.minerals[m.key] = v;
+      list();
+      run();
+    }, { ariaLabel: `${tr("Composition")}, ${tr(m.name)}` }) : null;
+    const share = m.end && box.checked && balanced.minerals[m.key] !== "measured" && el("input", { type: "number", min: 0, max: 100, step: 1, value: balanced.minerals[m.key] ?? "", placeholder: m.key === "plagioclase" ? tr("libre") : m.share,
+      ariaLabel: `${m.end}, ${tr(m.name)}`, oninput: () => {
+        balanced.minerals[m.key] = share.value === "" ? null : Math.min(100, Math.max(0, +share.value));
+        run(300);
+      } });
+    return el("div", {}, el("label", { className: "check" }, box, m.name), own, share ? el("label", { className: "end-member" }, el("span", { translate: false }, m.end), share) : null);
+  }));
+  const ready = () => ({ settings: JSON.stringify(settings), parent: balanced.from, daughter: balanced.to });
+  let wait;
+  function run(delay = 0) {
+    const mine = ++at;
+    best.replaceChildren();
+    clearTimeout(wait);
+    wait = setTimeout(async () => {
+      try {
+        const given = Object.fromEntries(Object.entries(balanced.minerals).map(([key, share]) => [key, share ?? (key === "plagioclase" ? null : form.minerals.find(m => m.key === key).share)]));
+        if (!Object.keys(given).length) return out.replaceChildren(el("p", {}, "Choisis au moins un minéral."));
+        const found = await ask("balance", { ...ready(), minerals: given });
+        if (mine === at) out.replaceChildren(...balanceOf(found));
+      } catch (e) { if (mine === at) out.replaceChildren(el("p", { className: "error" }, e.message)); }
+    }, delay);
+  }
+  const search = el("button", { className: "plain", onclick: () => whileBusy(search, "Recherche…", async () => {
+    const ranked = await ask("best_balances", ready());
+    best.replaceChildren(ranked.length ? el("ol", { className: "ranked" }, ...ranked.map(r => el("li", {}, el("button", { className: "link", title: "Prendre ces minéraux", onclick: () => {
+      balanced.minerals = Object.fromEntries(r.minerals.map(([key]) => [key, usualOf(key)]));
+      list();
+      run();
+    } }, r.minerals.map(([, name, share]) => `${tr(name)} ${decimal(share)} %`).join(" + ")), el("small", {}, `liquide ${decimal(r.melt)} %, Σr² ${decimal(r.residual)}`))))
+      : el("p", {}, "Aucun assemblage ne passe de l’une à l’autre : essaie dans l’autre sens."));
+  }) }, "Chercher les meilleurs assemblages");
+  list();
+  put(el("p", {}, "Quels minéraux retirer de la roche mère pour obtenir la roche fille ? Moindres carrés sur tous les éléments majeurs, ramenés à 100 % sans eau."),
+    el("div", { className: "balance" },
+      el("div", {}, poles("Roche mère", "from"), poles("Roche fille", "to"),
+        el("div", { className: "label" }, "Minéraux"), minerals,
+        el("p", { className: "note" }, "Fo et Mg# proposés : à l’équilibre avec la roche mère. Sans valeur, le bilan trouve lui-même An."),
+        form.minerals.some(m => m.measured) ? el("p", { className: "note" }, "« Mesuré » prend la moyenne des analyses de ce minéral dans ton tableau. La recherche essaie ces minéraux, avec les oxydes et l’apatite.") : el("p", { className: "note" }, "Ouvre aussi le fichier de tes minéraux à la microsonde : le bilan prendra leur composition mesurée."), search, best),
+      out));
+  run();
+}
+
+function balanceOf(found) {
+  const table = (head, rows) => el("div", { className: "wide" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map(h => el("th", {}, h)))), el("tbody", {}, ...rows.map(r => el("tr", {}, ...r.map(c => el("td", {}, typeof c === "number" ? decimal(c) : c)))))));
+  return [
+    el("p", { className: "verdict" }, el("b", {}, `${decimal(found.melt)} % de liquide restant`), el("span", {}, `Σr² = ${decimal(found.residual)}`)),
+    found.kind === "none" ? el("p", {}, "Aucun de ces minéraux ne passe de la roche mère à la roche fille : essaie dans l’autre sens, ou d’autres minéraux.") : null,
+    el("p", { className: "note" }, "Plus la somme des carrés des écarts (Σr²) est petite, mieux le modèle reproduit la roche mère. Un bilan possible n’est pas une preuve : compare-le aux minéraux observés et aux traces."),
+    table(["Minéral", "Composition", "% de la roche mère", "% du cumulat"], found.minerals.map(([, name, end, share, x, y, n]) => [name, n ? `${tr("mesuré")} (n = ${n})` : share === null ? "" : `${end}${share}`, x, y])),
+    table(["Oxyde", "Mère (%)", "Calculé (%)", "Écart (%)"], found.oxides),
+    found.traces.length ? el("details", { className: "fold" }, el("summary", {}, "Coefficients de partage globaux demandés par les traces"),
+      el("p", {}, "D = 1 + ln(fille / mère) / ln F, cristallisation fractionnée de Rayleigh avec le F du bilan. Un D négatif demande autre chose que la cristallisation : mélange, contamination ou une autre source."),
+      table(["Élément", "D global"], found.traces)) : null,
+    el("p", {}, el("button", { className: "link", onclick: () => save(found.file, `${tr("bilan_de_masse")}.csv`) }, "Télécharger (.csv)")),
+  ].filter(Boolean);
+}
+
+/** The card of a point: the published rocks that look like it. */
+function nearField(row) {
+  if (!info.analyses.includes("review")) return null;
+  const out = el("div", {}), button = el("button", { className: "plain", onclick: () => whileBusy(button, "Recherche…", async () => {
+    let found;
+    try { found = await ask("near", { row, settings: JSON.stringify(settings) }); } catch (e) { out.replaceChildren(el("p", {}, e.message)); return; }
+    out.replaceChildren(...[el("ol", { className: "near" }, ...found.rocks.map(r => el("li", {}, el("b", {}, r.name || "Roche"), ` ${tr("à")} ${r.difference} %, ${plural(r.compared, "élément")}`,
+      el("small", { translate: false }, r.title, r.where && `, ${r.where}`, r.doi && " ", r.doi ? doi(r.doi) : null)))),
+      found.unusual.length ? el("p", {}, el("b", {}, "Inhabituel pour cette silice"), ` : ${found.unusual.map(([name, value, usual]) => `${name} ${decimal(value)} (${tr("d’habitude")} ${decimal(usual)})`).join(", ")}`) : null,
+      el("p", {}, "Écart moyen sur tous les éléments communs. Compilation de Gard et al. (2019), CC BY 4.0.")].filter(Boolean));
+  }) }, "Roches publiées les plus proches");
+  return el("div", { className: "field" }, button, out);
+}
+
+/** Published rocks behind the points. */
+function publishedField() {
+  if (!options.compared.includes(info.diagrams.find(d => d.name === current).family)) return null;
+  const hint = el("p");
+  const box = selectField("Roches publiées en fond", "published", [["Aucune", null], ...options.published]);
+  box.append(hint);
+  sync.push(() => {
+    const n = settings.published && places ? places.published : null;
+    hint.hidden = n === null;
+    if (n !== null) hint.replaceChildren(tr(n ? `Contours de 50, 75 et 90 % de ${n.toLocaleString(english ? "en" : "fr")} roches, Gard et al. (2019).` : "Cette figure ne peut pas en montrer."));
+  });
+  return box;
+}
 
 // ── Settings panel ───────────────────────────────────────────────────────────
 // Each control writes in `settings`. `sync` holds what has to follow the answers of Python.
@@ -2117,8 +2594,9 @@ function pointCard() {
       el("div", { className: "both" }, el("button", { className: "plain", onclick: () => removePoints(rows) },
         one ? "Retirer ce point" : "Retirer ces points"), reset),
       el("p", {}, "De toutes les figures et des calculs. Ton fichier ne change pas.")),
+    one ? nearField(rows[0]) : null,
     one ? valuesOf(rows[0]) : el("p", { className: "note" }, "Leurs valeurs s’affichent quand un seul est choisi."),
-  ];
+  ].filter(Boolean);
 }
 
 function whereInFile(row) {
@@ -2222,6 +2700,87 @@ const OWN_COLORS = ["Minéraux normatifs (CIPW)", "Dendrogramme"];
 const DRIFT = "Dérive de la séance";
 
 /** What only concerns the open diagram. */
+// Zircon in rocks, clinopyroxene, garnet and biotite: what the calculation cannot know
+function temperatureField() {
+  const pressure = el("input", { type: "number", min: 0, max: 100, step: "any", value: settings.pt_pressure, oninput: () =>
+    pressure.value !== "" && pressure.validity.valid && change({ pt_pressure: +pressure.value }, 400) });
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]),
+    current === ZR_SATURATION ? selectField("Équation", "zr_method", [["Boehnke et al. (2013)", "boehnke2013"], ["Watson et Harrison (1983)", "watson1983"]])
+      : field("Pression supposée (kbar)", pressure, { hint: current === CPX_T ? "1 kbar de plus : environ 8 °C de plus." : "1 kbar de plus : environ 4 °C de plus." }),
+    current === GARNET_BIOTITE ? selectField("Colonne des échantillons", "pt_sample", [[`Reconnue : ${info.pt_sample}`, null], ...info.pt_samples.map(c => [c, c])], {},
+      { hint: "Un grenat est comparé à la moyenne des biotites du même échantillon." }) : null);
+}
+
+/** A number typed for a setting, kept when it is within its limits. */
+function amount(key, max, min = 0, empty) {
+  const box = el("input", { type: "number", min, max, step: "any", value: settings[key] ?? "", placeholder: empty === undefined ? "" : empty, oninput: () =>
+    (box.value !== "" || empty !== undefined) && box.validity.valid && change({ [key]: box.value === "" ? null : +box.value }, 400) });
+  return box;
+}
+
+// Basalts and the mantle: what the calculation supposes
+function mantleField() {
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[MELTING]),
+    selectField("Équations", "mantle_method", [["Lee et al. (2009)", "lee2009"], ["Plank et Forsyth (2016)", "plank2016"]], {}, { hint: "Celles de 2016 sont faites pour des magmas hydratés, jusqu’à 3 GPa. Celles de 2009 vont jusqu’à 7 GPa." }),
+    field("Olivine du manteau (Fo)", amount("mantle_fo", 96, 80), { hint: "1 de plus : environ 40 °C de plus. Prends le Fo le plus élevé de tes olivines si tu le connais." }),
+    field("Eau dans la lave (% H₂O)", amount("mantle_water", 15), { hint: "Environ 0,2 % pour une dorsale, 0,5 à 1 % pour un point chaud, 2 à 6 % pour un arc." }),
+    field("Fer en Fe³⁺ (%)", amount("mantle_ferric", 90), { hint: "Environ 10 à 15 % pour une dorsale, 20 à 30 % pour un arc." }),
+    field("MgO minimal (%)", amount("mantle_mgo", 30), { hint: "En dessous, la lave a aussi perdu du plagioclase ou du pyroxène, et le calcul ne vaut plus." }),
+    field("KD(Fe-Mg) entre l’olivine et le magma", amount("mantle_kd", 0.5, 0.2, tr("Tamura et al. (2000)")), { hint: "Vide : il change avec le magma. Beaucoup d’études prennent 0,30." }),
+    check("Solidus et adiabates du manteau", "mantle_solidus"));
+}
+
+// Zoned crystals: how hot, how oxidized, and in which direction the profile goes
+function diffusionField() {
+  const own = Object.fromEntries(settings.diff_crystals.map(([name, ...values]) => [name, values]));
+  const cell = (name, at, min, max, usual) => {
+    const box = el("input", { type: "number", min, max, step: "any", value: own[name]?.[at] ?? "", placeholder: usual, "aria-label": `${name}, ${tr(["T (°C)", "Angle avec c (°)", "Bord (µm)"][at])}`, oninput: () => {
+      if (!box.validity.valid) return;
+      (own[name] ??= [null, null, null])[at] = box.value === "" ? null : +box.value;
+      change({ diff_crystals: Object.entries(own).filter(([, values]) => values.some(v => v !== null)).map(([key, values]) => [key, ...values]) }, 500);
+    } });
+    return el("td", {}, box);
+  };
+  const named = info.group_options;
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[DURATION]),
+    field("Température (°C)", amount("diff_t", 1600, 500), { hint: "Celle du magma, d’après un verre ou un autre thermomètre. 10 °C de plus : environ 15 % de moins." }),
+    field("Oxydation du magma (ΔFMQ)", amount("diff_fmq", 8, -6), { hint: "0 : au tampon FMQ. Environ 0 pour une dorsale, + 0,5 à + 2 pour un arc. 1 de plus : environ 30 % de moins." }),
+    field("Pression (MPa)", amount("diff_p", 5000), { hint: "Elle compte peu : 100 MPa de plus, environ 3 % de plus." }),
+    field("Angle entre le profil et l’axe c (°)", amount("diff_angle", 90), { hint: "Mesuré par EBSD. Le fer et le magnésium vont 6 fois plus vite le long de c (0°) que de a ou b (90°)." }),
+    selectField("Au départ", "diff_shape", [["Choix automatique", "best"], ["Cristal homogène, le bord change", "edge"], ["Un nouveau bord a d’abord poussé", "step"]], {},
+      { hint: "Automatique : le premier, sauf si le second est nettement plus proche des analyses." }),
+    info.zoned.length ? el("details", { open: settings.diff_crystals.length > 0 }, el("summary", {}, "Conditions propres à chaque cristal"),
+      el("table", { className: "crystals" }, el("thead", {}, el("tr", {}, ...["Cristal", "T (°C)", "Angle avec c (°)", "Bord (µm)"].map(h => el("th", {}, h)))),
+        el("tbody", {}, ...info.zoned.slice(0, 60).map(name => el("tr", {}, el("th", { translate: false }, name), cell(name, 0, 500, 1600, settings.diff_t), cell(name, 1, 0, 90, settings.diff_angle), cell(name, 2, 0, 100000, ""))))),
+      el("p", { className: "note" }, "Case vide : la valeur du dessus. Bord : la largeur du bord qui a poussé, si un élément lent comme le phosphore ou l’aluminium la montre.")) : null,
+    named.length ? selectField("Colonne des cristaux", "diff_by", [["Reconnue", null], ...named.map(c => [c, c])]) : null,
+    el("details", {}, el("summary", {}, "Erreurs prises en compte (1σ)"),
+      field("Température (± °C)", amount("diff_sigma_t", 200)), field("ΔFMQ (±)", amount("diff_sigma_fmq", 5))),
+    el("p", {}, el("button", { className: "link", onclick: () => { $("#analyses").showModal(); showAnalysis("durations"); } }, "Voir les durées et leurs réserves")));
+}
+
+// A crystal and its liquid: which ones go together, and what the calculation cannot know
+function crystalField() {
+  const { crystals, liquids, columns } = info.pairs[current], two = current === TWO_PYROXENES;
+  const warmth = el("input", { type: "number", min: 700, max: 1300, step: "any", value: settings.pt_t ?? "", placeholder: tr("Calculée"), oninput: () =>
+    warmth.validity.valid && change({ pt_t: warmth.value === "" ? null : +warmth.value }, 500) });
+  const among = [...columns.map(c => [`${tr("Du même échantillon")} (${c})`, c]), ...(current === RHODES ? [] : [[two ? "Tous les orthopyroxènes du tableau" : "Tous les liquides du tableau", "*"]])];
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]),
+    current === RHODES ? selectField("Cristaux", "pt_mineral", [["Olivine, sinon clinopyroxène", null], ["Olivine", "Olivine"], ["Clinopyroxène", "Clinopyroxene"]]) : null,
+    among.length > 1 ? selectField(two ? "Orthopyroxènes comparés" : "Liquides comparés", "pt_liquids", [[`${tr("Choix automatique :")} ${among[0][0]}`, null], ...among], {},
+      { hint: two ? `${crystals} clinopyroxènes et ${liquids} orthopyroxènes dans le tableau.` : `${crystals} cristaux et ${liquids} liquides (verres et roches) dans le tableau.` }) : null,
+    [CPX_LIQUID, OLIVINE_LIQUID, PLAGIOCLASE_LIQUID].includes(current) ? field("Eau dans le liquide (% H₂O)", amount("pt_water", 15), {
+      hint: { [CPX_LIQUID]: "1 % de plus : environ 13 °C de moins.", [OLIVINE_LIQUID]: "1 % de plus : environ 16 °C de moins.", [PLAGIOCLASE_LIQUID]: "1 % de plus : environ 30 °C de moins." }[current] }) : null,
+    current === WET ? field("Température du magma (°C)", warmth, { hint: "10 °C de plus : environ 0,2 % d’eau de moins. Case vide : calculée avec l’eau (Putirka 2008), et l’erreur passe de 0,4 à 1,3 %." }) : null,
+    current === WET ? field("Pression supposée (kbar)", amount("pt_pressure", 100), { hint: "Elle compte peu. L’équation est calée de 0 à 3,5 kbar." }) : null,
+    [OLIVINE_LIQUID, PLAGIOCLASE_LIQUID].includes(current) ? field("Pression supposée (kbar)", amount("pt_pressure", 100), { hint: "1 kbar de plus : environ 5 °C de plus." }) : null,
+    current === CPX_LIQUID ? selectField("Baromètre", "pt_barometer", [["Putirka (2008), équation 31", "putirka2008"], ["Neave et Putirka (2017)", "neave2017"]], {},
+      { hint: "Celui de 2017 est fait pour les basaltes tholéiitiques. Sur des magmas d’arc, il s’écarte de 3,9 kbar en moyenne (Wieser et al. 2023)." }) : null,
+    [CPX_LIQUID, OLIVINE_LIQUID, RHODES].includes(current) ? field("Fer du liquide en Fe³⁺ (%)", amount("pt_ferric", 90), { hint: "0 : tout le fer est compté en Fe²⁺. Un magma d’arc en a souvent 20 à 30 %." }) : null,
+    current === CPX_LIQUID ? check("Tests d’équilibre en plus : Di-Hd, En-Fs et Ca-Ts", "pt_strict", undefined,
+      "Plus sévère : écarte aussi les cristaux dont la composition n’est pas celle attendue à cette pression et cette température.") : null);
+}
+
 function ownField() {
   if (["Boîtes à moustaches", "Violons", "Histogrammes", "Matrice de nuages"].includes(current)) {
     const six = current === "Matrice de nuages" ? " Au moins 2, et 6 au plus." : "";
@@ -2249,6 +2808,18 @@ function ownField() {
   if (current.startsWith("Spectre d'âges")) return spectrumField();
   if (current === HAFNIUM) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[HAFNIUM]),
     check("Lignes de la croûte", "hf_crust", undefined, "Le chemin d’une croûte moyenne (¹⁷⁶Lu/¹⁷⁷Hf = 0,015) sortie du manteau tous les 500 millions d’années."));
+  if (current === WATERS) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[WATERS]),
+    check("Droite des échantillons", "water_line", undefined, "La droite météorique locale, à partir de trois eaux."));
+  if (current === CARBONATES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[CARBONATES]),
+    selectField("Échelle de δ¹⁸O sur la figure", "carbonate_scale", [["VPDB", "VPDB"], ["VSMOW", "VSMOW"]]),
+    selectField("Échelle de δ¹⁸O dans le tableau", "carbonate_given", [[`Reconnue : ${info.oxygen_scale}`, null], ["VPDB", "VPDB"], ["VSMOW", "VSMOW"]], {},
+      { hint: "Lue dans l’en-tête. Sinon, devinée : des valeurs au-dessus de + 5 ‰ sont sur VSMOW." }));
+  if (current === SULFUR) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[SULFUR]),
+    check("Basaltes de dorsale et eau de mer", "sulfur_sources", undefined, "Soufre des basaltes de dorsale frais : 0 ± 2 ‰. Sulfate de l’océan actuel : 21 ‰."));
+  if ([ZR_SATURATION, CPX_T, GARNET_BIOTITE].includes(current)) return temperatureField();
+  if (CRYSTALS.includes(current)) return crystalField();
+  if (current === MELTING) return mantleField();
+  if (current === DURATION) return diffusionField();
   if (current in FIGURE_NOTES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]));
   if (current === "Gibbs") return el("div", {}, el("p", { className: "note" },
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
@@ -2332,10 +2903,11 @@ function axesField() {
     modelField());
 }
 
-const MODELS = [["Aucune", null], ["Mélange de deux compositions", "mix"], ["Cristallisation fractionnée", "crystals"], ["Fusion partielle", "melt"]];
+const MODELS = [["Aucune", null], ["Mélange de deux compositions", "mix"], ["Cristallisation fractionnée", "crystals"], ["Assimilation et cristallisation (AFC)", "afc"], ["Fusion partielle", "melt"]];
 const MODEL_NOTES = {
   mix: "Les rapports isotopiques sont pondérés par la teneur de leur élément. Un repère tous les 10 % de la seconde composition.",
   crystals: "Loi de Rayleigh : C = C₀ F^(D − 1). Un repère par part cristallisée. D est le même tout au long.",
+  afc: "DePaolo (1981) : le magma fond la roche encaissante pendant qu’il cristallise. r : masse assimilée sur masse cristallisée. Un repère par part de magma perdue.",
   melt: "Fusion à l’équilibre : C = C₀ / (D + F (1 − D)). Un repère par part fondue." };
 
 /** The curve of a process next to the points. The fields follow what the axes ask for. */
@@ -2366,10 +2938,12 @@ function modelField() {
       return field(`D de ${element}`, input);
     };
     box.replaceChildren(...(kind === "mix" ? [pole("De", "xy_from", model.from), pole("À", "xy_to", model.to)]
-      : [pole("Composition de départ", "xy_from", model.from),
+      : [pole(kind === "afc" ? "Magma de départ" : "Composition de départ", "xy_from", model.from),
+        kind === "afc" && pole("Roche encaissante", "xy_to", model.to),
+        kind === "afc" && rangeField("Assimilé sur cristallisé (r)", "xy_r", [0, 0.95, 0.05], v => decimal(v)),
         el("div", { className: "pairs" }, ...model.elements.map(coefficient)),
         model.elements.length ? el("p", { className: "note" }, "D : coefficient de partage entre les minéraux et le liquide, moyenne de leurs proportions. Sous 1, l’élément reste dans le liquide.") : null,
-        range(kind === "crystals" ? "Cristallisé jusqu’à" : "Fondu jusqu’à", settings.xy_until, [0.05, 0.95, 0.05],
+        range(kind === "crystals" ? "Cristallisé jusqu’à" : kind === "afc" ? "Magma perdu jusqu’à" : "Fondu jusqu’à", settings.xy_until, [0.05, 0.95, 0.05],
           v => change({ xy_until: v }, 250), v => `${Math.round(100 * v)} %`)].filter(Boolean)));
   };
   sync.push(show);
@@ -2393,6 +2967,7 @@ function signalField() {
         (v, on) => change({ columns: toggled(settings.columns, names.find(([n]) => n === v)[1], on) }, 300)),
       el("p", {}, "Aucun choisi : les dix qui montent le plus au-dessus du blanc de gaz.")),
     paletteField(),
+    el("button", { className: "main", onclick: showLaser }, "Calculer les teneurs"),
     check("Blanc de gaz et ablation", "signal_parts", undefined, "Trouvés d’après la montée du signal. Les secondes où il monte ou descend sont laissées de côté."),
     el("p", { className: "note" }, "Un pic isolé pendant l’ablation est souvent une inclusion. Ouvre plusieurs fichiers ensemble pour les comparer, 12 au plus."));
 }
@@ -2499,6 +3074,28 @@ const FIGURE_NOTES = {
   "Texture des sédiments (Folk)": "Sable, silt et argile, ramenés à 100 % sans les graviers. Le nom de chaque échantillon est dans le tableau à télécharger.",
   "Texture des sols (USDA)": "Les douze classes américaines, avec la limite sable-silt à 50 µm. Sable, limon et argile sont ramenés à 100 % sans les cailloux.",
   "Grès (Pettijohn)": "Fait pour des grès. Une roche magmatique y tombe aussi quelque part, sans que ce nom ait un sens.",
+  [WATERS]: "Une eau de pluie est près de la ligne météorique. À droite de la ligne, l’eau s’est évaporée ou a échangé son oxygène avec des roches. La boîte des eaux magmatiques apparaît si un échantillon dépasse 0 ‰.",
+  [CARBONATES]: "δ¹⁸O est converti d’une échelle à l’autre (Brand et al. 2014). La boîte des carbonatites apparaît si un échantillon en est proche.",
+  [SULFUR]: "Une ligne par groupe, avec sa médiane. Choisis dans Groupes la colonne qui dit le minéral, le gisement ou la formation.",
+  "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)": "En hauteur, ce que la lumière fait au mercure (fractionnement indépendant de la masse). En largeur, le fractionnement ordinaire. Avec Δ²⁰¹Hg, un second graphique : la pente sépare la photoréduction de Hg(II) de celle du méthylmercure. Si le tableau n’a que δ¹⁹⁹Hg, Δ¹⁹⁹Hg est calculé.",
+  "Potentiel pétrolier (S2, COT)": "Deux lectures à la fois : la quantité (TOC) et ce que la roche peut encore donner en chauffant (S2). Les tirets sont des indices d’hydrogène égaux : au-dessus de 300 plutôt de l’huile, en dessous de 200 plutôt du gaz. Sous 0,5 % de TOC, ces mesures sont peu fiables.",
+  "Type et maturité de la matière organique (HI, Tmax)": "Le type de kérogène en hauteur, la maturité vers la droite : la fenêtre à huile s’ouvre vers 435 °C. L’indice d’hydrogène baisse quand la roche mûrit : une roche mature paraît d’un type moins bon qu’à l’origine. Tmax n’est pas fiable quand S2 est très petit.",
+  "Type de matière organique (HI, OI)": "L’équivalent du diagramme de van Krevelen, fait à partir de la pyrolyse. Les limites sont celles de l’indice d’hydrogène seul. Des carbonates ou une roche altérée augmentent l’indice d’oxygène.",
+  "Source de la matière organique (C/N, δ¹³C)": "Les algues ont peu de carbone pour leur azote, les plantes terrestres beaucoup. C/N est en atomes : calculé depuis TOC et l’azote total, sinon un C/N du tableau est pris comme un rapport de masses, sauf si son en-tête dit « atomic » ou « molar ». L’azote des argiles fait baisser C/N quand il y a peu de TOC.",
+  "Soufre et carbone organique (S, COT)": "Sous une mer oxygénée de salinité normale, le carbone et le soufre augmentent ensemble (C/S de 2,8 ± 0,8). Plus de soufre : un milieu sans oxygène, ou du soufre ajouté ensuite. Moins : de l’eau douce, ou trop peu de fer ou de sulfate. Le rapport a été établi avec le soufre de la pyrite, le tableau donne souvent le soufre total.",
+  [ZR_SATURATION]: "La température à laquelle ce magma, s’il était liquide, serait juste saturé en zircon. C’est une température maximale si la roche a des zircons hérités, minimale si elle n’en a pas. Une roche riche en cristaux accumulés n’est pas un liquide. Les roches hors du domaine des expériences ne sont pas dessinées.",
+  "Saturation en apatite (P₂O₅, SiO₂)": "La température à laquelle ce magma serait juste saturé en apatite. Trop haute pour un granite hyperalumineux (A/CNK au-dessus de 1,1), où l’apatite est plus soluble. Les roches hors de 45 à 75 % de SiO₂ ne sont pas dessinées.",
+  "Pression et température (amphibole)": "La pression vient de l’aluminium. Elle vaut pour un granite presque solide, avec quartz, plagioclase, feldspath potassique, biotite, magnétite et ilménite ou titanite, et pour le bord des cristaux. La température est celle de l’équation 5 de Putirka (2016).",
+  [CPX_T]: "Le clinopyroxène seul, sans le verre ni le liquide. L’équation demande la pression.",
+  [CPX_LIQUID]: "Chaque clinopyroxène est comparé aux verres et aux roches du tableau. La pression et la température sont la moyenne de celles des liquides avec qui il peut être en équilibre (fer et magnésium). La croix donne l’erreur des équations : la profondeur d’un seul cristal est peu précise, regarde le nuage entier. Une roche riche en cristaux accumulés n’est pas un liquide.",
+  [TWO_PYROXENES]: "Chaque clinopyroxène est comparé aux orthopyroxènes avec qui il peut être en équilibre (fer et magnésium). Ni la composition du liquide ni son eau ne comptent. La croix donne l’erreur des équations.",
+  [OLIVINE_LIQUID]: "La température à laquelle l’olivine et un liquide du tableau sont en équilibre. Seuls les liquides au bon rapport Fe/Mg comptent. L’équation demande la pression et l’eau.",
+  [WET]: "Plus un magma est riche en eau, plus le plagioclase qui y pousse est calcique. L’eau est celle du liquide avec lequel il est en équilibre. Calé de 750 à 1244 °C, de An 17 à 95 et de 45 à 80 % de SiO₂.",
+  [PLAGIOCLASE_LIQUID]: "La température à laquelle le plagioclase et un liquide du tableau sont en équilibre. L’eau change beaucoup le résultat : donne-la si tu la connais.",
+  [MELTING]: "La pression et la température auxquelles chaque basalte a quitté le manteau. On lui rend l’olivine qu’il a perdue, jusqu’à ce qu’il soit en équilibre avec celle du manteau. Un basalte qui a perdu d’autres minéraux, ou qui vient d’une pyroxénite, donne un résultat faux.",
+  [DURATION]: "Le bord d’une olivine change quand un magma plus chaud arrive, puis le fer et le magnésium diffusent vers le cœur. La forme du profil donne le temps écoulé jusqu’à l’éruption. Neuf cristaux au plus sur la figure, tous dans le tableau des durées. L’intervalle ne compte pas l’erreur de la loi de diffusion : ses auteurs trouvent les mesures à moins d’un facteur 3 d’elle.",
+  [RHODES]: "Un cristal dans la bande grise a pu cristalliser du liquide de son échantillon. Au-dessus, il vient d’un liquide plus riche en magnésium, ou la roche a perdu des cristaux. En dessous, il vient d’un liquide plus évolué, ou la roche en a accumulé.",
+  [GARNET_BIOTITE]: "L’échange de fer et de magnésium entre le grenat et la biotite. Les expériences vont de 550 à 800 °C, avec un grenat pauvre en calcium et en manganèse (moins de 20 % du site) et une biotite pauvre en titane et en aluminium.",
   [HAFNIUM]: "L’hafnium des zircons dit d’où venait leur magma. Près de la ligne du manteau, il vient d’en sortir. Sous zéro (CHUR), une vieille croûte a refondu, et les lignes grises donnent l’époque où elle avait quitté le manteau.",
   "Spectre d'âges U-Pb (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
   "Contexte des granites (Rb, Y + Nb)": GRANITE_NOTE + "Rb est mobile : pour une roche altérée, vois aussi Nb-Y ou Ta-Yb.",
@@ -2634,7 +3231,7 @@ function logField() {
   };
   const color = (label, key) => field(label, el("input", { type: "color", value: settings[key],
     oninput: e => change({ [key]: e.target.value }, 80) }));
-  const cm = v => `${String(v).replace(".", ",")} cm`;
+  const cm = v => `${decimal(v)} cm`;
   const examples = rows => el("ul", {}, ...rows.map(([typed, does]) => el("li", {}, el("code", {}, typed), " : " + does)));
   const parts = [
     ["Couches", () => [unread, notAges, outOfSight, layersNow(told => sync.push(told)),
@@ -2665,19 +3262,19 @@ function logField() {
         rangeField("Largeur de la lithologie", "log_bed_width", [1, 8, 0.1], cm),
         rangeField("Largeur des âges et du milieu", "log_layer_width", [0.5, 5, 0.1], cm),
         rangeField("Largeur des faciès", "log_facies_width", [0.5, 6, 0.1], cm),
-        rangeField("Taille des pictos", "log_picto_size", [0.5, 3, 0.1], v => `× ${String(v).replace(".", ",")}`)),
+        rangeField("Taille des pictos", "log_picto_size", [0.5, 3, 0.1], v => `× ${decimal(v)}`)),
       fold("Couleurs et traits",
         selectField("Couleurs des courbes", "log_colors", [["Noir", null], ...options.palettes.map(([name, id]) => [name, id])], {},
           { hint: "Pour la première courbe de chaque colonne. Plusieurs carottes ensemble gardent la couleur de leur groupe." }),
-        rangeField("Épaisseur des courbes", "log_line", [0.2, 5, 0.1], v => String(v).replace(".", ",")),
+        rangeField("Épaisseur des courbes", "log_line", [0.2, 5, 0.1], decimal),
         color("Zones nommées", "log_band"), color("Lignes, flèches et noms des repères", "log_accent"))]],
   ];
   const inside = el("div");
   const tabs = el("div", { className: "parts", role: "group", ariaLabel: "Parties du log" }, ...parts.map(([name]) =>
-    el("button", { type: "button", onclick: () => open(name) }, name)));
+    el("button", { type: "button", "data-part": name, onclick: () => open(name) }, name)));
   const open = name => {
     partOfLog = name;
-    [...tabs.children].forEach(b => b.setAttribute("aria-pressed", b.textContent === name));
+    [...tabs.children].forEach(b => b.setAttribute("aria-pressed", b.dataset.part === name));
     inside.replaceChildren(...parts.find(([n]) => n === name)[1]().filter(Boolean));
     syncPanel();
   };
@@ -2815,7 +3412,7 @@ function accuracyField() {
       dialog(el("h2", {}, "Mesuré et recommandé"),
         info.recalibration ? el("p", {}, `Concentrations recalées sur ${info.recalibration.name}.`) : null,
         el("p", {}, "Oxydes en %, éléments en ppm. Un minéral naturel varie d’un cristal à l’autre : sa valeur est la moyenne des sources citées. ", el("button", { className: "link", onclick: () =>
-          save("\ufeff" + [head, ...rows].map(r => r.join(";")).join("\n"), "materiaux_de_reference.csv") }, "Télécharger (.csv)")),
+          save("\ufeff" + [head, ...rows].map(r => r.map(tr).join(english ? "," : ";")).join("\n"), `${tr("materiaux_de_reference")}.csv`) }, "Télécharger (.csv)")),
         ...[...new Set(rows.map(r => r[0]))].flatMap(name => [el("h3", {}, name),
           el("div", { className: "wide" }, el("table", {},
             el("thead", {}, el("tr", {}, ...order.map(i => el("th", {}, head[i])))),
@@ -2830,7 +3427,7 @@ async function showCalculated() {
   const shown = rows.slice(0, 200);
   dialog(el("h2", {}, "Valeurs calculées"),
     el("p", {}, `${plural(rows.length, "analyse")}${rows.length > shown.length ? `, les ${shown.length} premières ici` : ""}. `,
-      el("button", { className: "link", onclick: () => save(file, "valeurs_calculees.csv") }, "Télécharger (.csv)")),
+      el("button", { className: "link", onclick: () => save(file, `${tr("valeurs_calculees")}.csv`) }, "Télécharger (.csv)")),
     el("div", { className: "wide long" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map(h => el("th", {}, h)))),
       el("tbody", {}, ...shown.map(r => el("tr", {}, ...r.map(c => el("td", {}, c))))))));
 }
@@ -2842,7 +3439,7 @@ async function showSummary() {
   if (!rows.length) return dialog(el("h2", {}, "Résumé"), el("p", {}, "Rien à résumer avec les colonnes de ce tableau."));
   dialog(el("h2", {}, settings.group ? "Résumé par groupe" : "Résumé"),
     el("p", {}, `${settings.group ? plural(groups.length, "groupe") + (groups.length > shown.length ? `, les ${shown.length} premiers ici` : "") : "Toutes les analyses ensemble"}${info.materials.length && !settings.hide_materials ? ", matériaux de référence compris" : ""}. `,
-      el("button", { className: "link", onclick: () => save(file, "resume_par_groupe.csv") }, "Télécharger (.csv)")),
+      el("button", { className: "link", onclick: () => save(file, `${tr("resume_par_groupe")}.csv`) }, "Télécharger (.csv)")),
     ...shown.flatMap(name => [settings.group ? el("h3", {}, name) : null,
       el("div", { className: "wide" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.slice(1).map(h => el("th", {}, h)))),
         el("tbody", {}, ...rows.filter(r => r[0] === name).map(r => el("tr", {}, ...r.slice(1).map(c => el("td", {}, c)))))))]).filter(Boolean));
@@ -2892,8 +3489,8 @@ function materialsField() {
 /** One line or several, and the errors the table does not give. */
 function isochronField() {
   const [x, y] = { "Rb-Sr": ["⁸⁷Rb/⁸⁶Sr", "⁸⁷Sr/⁸⁶Sr"], "Sm-Nd": ["¹⁴⁷Sm/¹⁴⁴Nd", "¹⁴³Nd/¹⁴⁴Nd"],
-    "Lu-Hf": ["¹⁷⁶Lu/¹⁷⁷Hf", "¹⁷⁶Hf/¹⁷⁷Hf"], "Re-Os": ["¹⁸⁷Re/¹⁸⁸Os", "¹⁸⁷Os/¹⁸⁸Os"] }[current.slice(-5)];
-  const osmium = current.endsWith("Re-Os");
+    "Lu-Hf": ["¹⁷⁶Lu/¹⁷⁷Hf", "¹⁷⁶Hf/¹⁷⁷Hf"], "Re-Os": ["¹⁸⁷Re/¹⁸⁸Os", "¹⁸⁷Os/¹⁸⁸Os"], "Re-Os (molybdénite)": ["¹⁸⁷Re", "¹⁸⁷Os"] }[current.replace("Isochrone ", "")];
+  const osmium = current.includes("Re-Os");
   const percent = (ratio, key, min, max) => {
     const input = el("input", { type: "number", min, max, step: "any", value: settings[key], oninput: () =>
       input.value !== "" && input.validity.valid && change({ [key]: +input.value }, 400) });
@@ -2902,12 +3499,13 @@ function isochronField() {
   const given = el("p", { className: "note" }, "Incertitudes lues dans ton tableau.");
   const assumed = el("div", {}, percent(x, osmium ? "iso_re" : "iso_x", 0.01, 20),
     osmium ? percent(y, "iso_os", 0.01, 20) : percent(y, "iso_y", 0.0001, 1),
-    el("p", { className: "note" }, "Supposées là où ton tableau n’en donne pas (colonne 2σ ou 2SE à droite du rapport). L’âge et le MSWD en dépendent."));
+    el("p", { className: "note" }, "Supposées là où ton tableau n’en donne pas (colonne 2σ ou 2SE à droite). L’âge et le MSWD en dépendent."));
   sync.push(() => {
     given.hidden = !info.errors_given[current];
     assumed.hidden = !given.hidden;
   });
   return el("div", {},
+    current === MOLYBDENITE ? el("p", { className: "note" }, "La molybdénite prend du rhénium et presque pas d’osmium : la droite doit passer par zéro. L’âge de chaque analyse est dans le tableau à télécharger (« Re-Os model age »).") : null,
     settings.group ? check("Une isochrone par groupe", "iso_by_group", undefined,
       "Une isochrone n’a de sens que pour des roches ou minéraux formés ensemble.") : null,
     given, assumed);
@@ -3131,7 +3729,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "recalibrate", "recalibrate_drift", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "color_value", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "color_value", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "carbonate_given", "pt_pressure", "pt_sample", "pt_water", "pt_strict", "pt_ferric", "pt_mineral", "pt_liquids", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "iso_re", "iso_os", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {
@@ -3222,6 +3820,7 @@ function buildPanel() {
     grouping && field(dots || colors ? "Colorer par" : "Grouper par", select([[dots || colors ? "Une seule couleur" : "Aucun groupe", null], ...info.group_options.map(c => [c === "Rock_type" ? "Lithologie" : c, c])],
       settings.group, v => { change({ group: v }); buildPanel(); })),
     dots && ![LOG, PROFILE, DRIFT].includes(current) ? valueField([one, palette].filter(Boolean)) : null,
+    dots && publishedField(),
     ...(dots ? [pointsForAll(), ...sizes, ...namesField()] : []),
     grouped ? colors && besidesLog(groupsField()) : one,
     palette,

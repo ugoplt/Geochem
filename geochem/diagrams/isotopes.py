@@ -145,7 +145,7 @@ def _describe(found, daughter, name=None) -> str:
     if name is not None:
         return f"{name}: {age}, {scatter}, n = {found.n}"
     lines = [f"Age = {age}" if not np.isnan(found.age) else age.capitalize(),
-             f"({daughter})$_i$ = {_with_error(found.initial, found.initial_error)}"]
+             (f"Intercept = " if "ppb" in daughter else f"({daughter})$_i$ = ") + f"{_with_error(found.initial, found.initial_error)}"]
     if found.epsilon is not None:
         lines.append(f"ε{'Hf' if 'Hf' in daughter else 'Nd'}(t) = {found.epsilon:.1f}")
     return "\n".join([*lines, f"{scatter}, n = {found.n}"])
@@ -196,7 +196,7 @@ def _isochron(df, system, group_col, by_group, x_error, y_error, initial, figsiz
         ax.legend(frameon=False)
     ax.set_xlabel(parent)
     ax.set_ylabel(daughter)
-    ax.set_title(f"{system.replace('-', '–')} Isochron" + ("s" if len(fits) > 1 else ""))
+    ax.set_title(f"{system.replace('-', '–', 1).replace(' (molybdenite)', '')} Isochron" + ("s" if len(fits) > 1 else ""))
     fig.tight_layout()
     return fig
 
@@ -239,3 +239,13 @@ def re_os_isochron(df: pd.DataFrame, group_col: str = None, by_group: bool = Fal
                    figsize=(8, 6)) -> plt.Figure:
     """Re-Os isochron of black shales and sulfides. Same arguments as rb_sr_isochron()."""
     return _isochron(df, "Re-Os", group_col, by_group, x_error, y_error, initial, figsize)
+
+
+def molybdenite_isochron(df: pd.DataFrame, group_col: str = None, by_group: bool = False,
+                         x_error: float = 1.0, y_error: float = 1.0, initial=(),
+                         figsize=(8, 6)) -> plt.Figure:
+    """
+    ¹⁸⁷Os against ¹⁸⁷Re of molybdenites formed together: the slope gives their age, and the line passes by zero when
+    they had no Os to begin with. Same arguments as rb_sr_isochron().
+    """
+    return _isochron(df, "Re-Os (molybdenite)", group_col, by_group, x_error, y_error, initial, figsize)

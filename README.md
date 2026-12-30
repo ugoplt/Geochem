@@ -42,7 +42,7 @@ recharger la page ne perd rien, et « Oublier » les efface.
   ppb, ppt, %, mg/kg, g/kg, µg/g ou g/t, aussi avec un exposant (`ng g⁻¹`, `mg kg-1`). L'unité est lue dans l'en-tête, sur la ligne
   d'unités ou dans la cellule. S, I, Hg, Re et les platinoïdes, publiés aussi bien en %
   qu'en ppm ou en ppb, ne sont lus que si leur unité est écrite ; sinon le rapport de
-  lecture le dit, et l'unité se donne sur le site ou avec `read_as()`.
+  lecture le dit, et l'unité se donne sur le site, dans l'application ou avec `read_as()`.
 - **Fer total sans double compte** — `FeO`, `Fe2O3`, `FeOT` et `Fe2O3T` restent
   distincts ; le fer total mesuré passe avant la somme FeO + Fe2O3.
 - **Format LA-ICP-MS / iolite** — colonnes type `Mg24_ppm_mean`, `Ce140_ppm_mean`
@@ -71,8 +71,9 @@ puis lance `pip install -r requirements.txt`.
 streamlit run app.py
 ```
 
-L'application locale offre les diagrammes et les réglages du site, sauf le zoom, le choix d'un
-point sur la figure et la correction des colonnes.
+L'application locale offre les diagrammes et les réglages du site, sauf le zoom et le choix d'un
+point sur la figure. Une colonne mal reconnue se corrige dans « Reconnaissance et correction des
+colonnes » : ce qu'elle contient et son unité, et les figures suivent.
 Upload d'un tableur → reconnaissance des colonnes → aperçu des diagrammes
 disponibles, par catégorie (Classification des roches, Évolution du magma, Datation,
 Contexte tectonique, Environnement, Statistiques…). Contrôles de mise en forme dans la barre latérale (titre, police,
@@ -133,28 +134,39 @@ fig = geochem.diagrams.tas(df, group_col="Pluton")
 
 ## Diagrammes disponibles
 
-Les figures sont rangées par la question à laquelle elles répondent. Sur le site, la famille qui
-correspond au tableau ouvert passe en tête.
+Les figures sont rangées en neuf thèmes, puis par question. Chacune porte un nom qui dit à quoi elle sert ;
+son nom usuel et ses axes sont écrits dessous, et la recherche trouve les deux (`TAS`, `spider`, `Pearce`…).
+Le classement est dans `geochem/naming.py`.
 
-| Catégorie | Fonctions |
-|-----------|-----------|
-| **Classification des roches** | `tas`, `k2o_sio2`, `zr_ti` (Zr/TiO₂ vs Nb/Y), `afm`, `shand`, `anorthite_alkali` (MALI), `miyashiro` (tholéiitique ou calco-alcalin), `fe_number` (ferreux ou magnésien, Frost & Frost 2008), `jensen`, `norm_basalt` et `norm_minerals` (norme CIPW) |
-| **Graphique au choix** | `xy` (deux axes) et `ternary` (triangle), avec des formules : voir plus bas |
-| **Évolution du magma** | `harker`, `cr_ni`, `eu_anomaly` |
-| **Terres rares et multi-éléments** | `ree_pattern` (chondrite), `ree_normalized` (au choix), `spider_pm` (manteau primitif), `spider_morb` (N-MORB), `spider_normalized` (au choix) |
-| **Source du magma** | `sr_nd`, `pb_pb`, `hf_age`, `la_yb_nb_yb`, `nb_y_zr_y`, `zr_nb`, `la_yb_yb` |
-| **Contexte tectonique** | `th_yb_nb_yb`, `ti_v` (basaltes, Shervais 1982), et pour les granites `granite_rb_ynb`, `granite_nb_y`, `granite_rb_ybta`, `granite_ta_yb` (Pearce et al. 1984) |
-| **Datation** | `concordia_wetherill`, `concordia_tera_wasserburg`, `age_spectrum`, `weighted_mean_age`, `rb_sr_isochron`, `sm_nd_isochron`, `lu_hf_isochron`, `re_os_isochron` |
-| **Fertilité et gisements** | roche totale : `sr_y`, `la_yb`, `fertility_crossplot`, `alteration_box` (AI et CCPI, Large et al. 2001) ; zircon : `zircon_fertility`, `zircon_redox` (oxybarométrie) ; apatite : `apatite_source` (roche ou gisement), `apatite_deposit` (type de gisement), `apatite_porphyry` (porphyre ou skarn ; Mao et al. 2016), `apatite_halogens` (F-Cl-OH) |
-| **Minéraux (microsonde)** | `feldspar`, `pyroxene`, `olivine`, `spinel_trivalent`, `spinel_cr_mg`, `garnet`, `amphibole`, `dark_mica`, `white_mica`, `sulfides` |
-| **Altération et roches sédimentaires** | `a_cn_k` (triangle A-CN-K et CIA), `herron`, `pettijohn` (grès), `folk_texture` (sable, silt, argile), `grain_curves`, `grain_cumulative`, `grain_sorting` (granulométrie) |
-| **Carte** | `sample_map` (latitude et longitude, ou mètres d'une grille), couleur par groupe ou par teneur |
-| **Laser** | `laser_signal` (signal brut au cours du temps, blanc de gaz et ablation repérés) |
-| **Coupes et carottes** | `depth_profile`, `strat_log` |
-| **Environnement : sols et sédiments** | `enrichment_factor` (EF), `geoaccumulation` (Igeo), `contamination` (CF et PLI), `sediment_quality` (TEC, PEC), `usda_texture` (sable, limon, argile) |
-| **Environnement : eaux** | `piper`, `schoeller`, `gibbs`, `ionic_balance`, `drinking_water` (UE, OMS) |
-| **Statistiques** | `boxplot`, `violin`, `histogram`, `density_scatter`, `correlation_heatmap`, `scatter_matrix`, `pca_biplot`, `dendrogram` |
-| **Qualité des mesures** | `measured_vs_recommended` (matériaux de référence), `session_drift` (dérive de la séance) |
+| Thème | Question | Figures et fonctions |
+|-------|----------|----------------------|
+| **Roches magmatiques** | Nom de la roche | Nom des roches volcaniques `tas`, Nom des volcanites altérées `zr_ti`, Komatiites, tholéiites, calco-alcalins `jensen`, Type de basalte `norm_basalt`, Minéraux calculés de la roche `norm_minerals` |
+| **Roches magmatiques** | Série magmatique | Tholéiitique ou calco-alcalin (AFM) `afm`, Tholéiitique ou calco-alcalin (FeO/MgO) `miyashiro`, Richesse en potassium `k2o_sio2`, Alcalin ou calcique `anorthite_alkali`, Ferreux ou magnésien `fe_number`, Saturation en alumine `shand` |
+| **Roches magmatiques** | Évolution du magma | Oxydes selon la silice `harker`, Départ d’olivine et de pyroxène `cr_ni`, Rôle du plagioclase `eu_anomaly` |
+| **Roches magmatiques** | Terres rares et traces | Spectre de terres rares `ree_pattern`, Spectre de terres rares (Boynton) `ree_pattern`, Spectre de terres rares, norme au choix `ree_normalized`, Spectre multi-éléments `spider_pm`, Spectre multi-éléments (N-MORB) `spider_morb`, Spectre multi-éléments, norme au choix `spider_normalized` |
+| **Roches magmatiques** | Source du magma | Enrichissement de la source `la_yb_nb_yb`, Basalte de panache ou non `nb_y_zr_y`, Source et taux de fusion `zr_nb`, Fractionnement des terres rares `la_yb_yb` |
+| **Roches magmatiques** | Contexte tectonique | Arc ou manteau `th_yb_nb_yb`, Contexte des basaltes `ti_v`, Contexte des granites `granite_rb_ynb`, Contexte des granites (Nb, Y) `granite_nb_y`, Contexte des granites (Rb, Yb + Ta) `granite_rb_ybta`, Contexte des granites (Ta, Yb) `granite_ta_yb` |
+| **Roches magmatiques** | Température du magma | Température de saturation du zircon `zircon_saturation`, Température de saturation de l’apatite `apatite_saturation`, Pression et température de fusion `mantle_melting` |
+| **Isotopes et âges** | Âge U-Pb | Concordia (Wetherill) `concordia_wetherill`, Concordia (Tera-Wasserburg) `concordia_tera_wasserburg`, Âges des zircons détritiques `age_spectrum`, Âge moyen pondéré `weighted_mean_age` |
+| **Isotopes et âges** | Isochrones | Âge Rb-Sr `rb_sr_isochron`, Âge Sm-Nd `sm_nd_isochron`, Âge Lu-Hf `lu_hf_isochron`, Âge Re-Os `re_os_isochron`, Âge Re-Os de la molybdénite `molybdenite_isochron` |
+| **Isotopes et âges** | Origine de la matière | Manteau ou croûte (Sr, Nd) `sr_nd`, Réservoirs du plomb `pb_pb`, Manteau ou croûte recyclée (Hf) `hf_age` |
+| **Isotopes et âges** | Isotopes stables | Origine des eaux `stable_water`, Origine des carbonates `carbon_oxygen`, Origine du soufre `sulfur`, Isotopes du mercure `mercury` |
+| **Minéraux** | Nom et composition | Feldspaths `feldspar`, Pyroxènes `pyroxene`, Olivines `olivine`, Amphiboles calciques `amphibole`, Micas noirs `dark_mica`, Micas blancs `white_mica`, Grenats `garnet`, Spinelles `spinel_trivalent`, Spinelles, Cr# et Mg# `spinel_cr_mg`, Sulfures `sulfides` |
+| **Minéraux** | Température et pression | Pression et température par l’amphibole `amphibole_pt`, Température par le clinopyroxène `clinopyroxene_t`, Température par le grenat et la biotite `garnet_biotite`, Pression et température par deux pyroxènes `two_pyroxene_pt` |
+| **Minéraux** | Cristal et liquide | Pression et température, pyroxène-liquide `clinopyroxene_liquid_pt`, Température, olivine-liquide `olivine_liquid_t`, Température, plagioclase-liquide `plagioclase_liquid_t`, Eau du magma, plagioclase-liquide `plagioclase_water`, Cristal et liquide en équilibre `rhodes` |
+| **Minéraux** | Cristaux zonés | Durée depuis la recharge, olivine zonée `olivine_diffusion` |
+| **Gisements** | Magma fertile | Fertilité par Sr/Y `sr_y`, Fertilité par La/Yb `la_yb`, Fertilité par Sr/Y et La/Yb `fertility_crossplot`, Fertilité par le zircon `zircon_fertility`, Oxydation du magma par le zircon `zircon_redox` |
+| **Gisements** | Type de gisement | Altération hydrothermale `alteration_box`, Roche ou gisement par l’apatite `apatite_source`, Type de gisement par l’apatite `apatite_deposit`, Porphyre ou skarn par l’apatite `apatite_porphyry`, Fluor et chlore de l’apatite `apatite_halogens` |
+| **Roches sédimentaires** | Composition | Altération météorique `a_cn_k`, Nom des grès et argilites `herron`, Nom des grès `pettijohn` |
+| **Roches sédimentaires** | Taille des grains | Texture des sédiments `folk_texture`, Courbes granulométriques `grain_curves`, Courbes cumulées `grain_cumulative`, Taille et tri des grains `grain_sorting` |
+| **Roches sédimentaires** | Matière organique | Potentiel pétrolier `source_rock`, Type et maturité de la matière organique `hydrogen_tmax`, Type de matière organique `hydrogen_oxygen`, Origine de la matière organique `carbon_nitrogen`, Oxygénation du milieu de dépôt `carbon_sulfur` |
+| **Environnement** | Sols et sédiments | Texture des sols `usda_texture`, Enrichissement en métaux `enrichment_factor`, Niveau de pollution par métal `geoaccumulation`, Pollution globale `contamination`, Risque pour les organismes `sediment_quality` |
+| **Environnement** | Eaux | Type d’eau `piper`, Profil des ions `schoeller`, Pluie, roche ou évaporation `gibbs`, Eau potable ou non `drinking_water`, Contrôle de l’analyse d’eau `ionic_balance` |
+| **Terrain** | Carte, coupe et carotte | Carte des échantillons `sample_map`, Log stratigraphique `strat_log`, Profil en profondeur `depth_profile` |
+| **Graphiques libres et statistiques** | Axes au choix | Deux axes au choix `xy`, Triangle au choix `ternary` |
+| **Graphiques libres et statistiques** | Comparer les groupes | Boîtes à moustaches `boxplot`, Violons `violin`, Histogrammes `histogram` |
+| **Graphiques libres et statistiques** | Chercher des liens | Éléments qui varient ensemble `correlation_heatmap`, Tous les couples d’éléments `scatter_matrix`, Où les points se concentrent `density_scatter`, Tous les éléments en deux axes `pca_biplot`, Échantillons qui se ressemblent `dendrogram` |
+| **Qualité des mesures** | Laser et étalons | Signal du laser `laser_signal`, Justesse sur les étalons `measured_vs_recommended`, Dérive de la séance `session_drift` |
 
 **Graphique au choix** : chaque axe s'écrit comme sur le papier. `La/Yb`, `Na2O + K2O`,
 `10000*Ga/Al`, `(La/Yb)N` (N : divisé par la chondrite de McDonough & Sun 1995), `log(Zr)`,
@@ -230,6 +242,10 @@ Le calcul est testé sur deux tableaux publiés, de 152 et 2807 Ma
 et comparé à [IsoplotR](https://github.com/pvermees/IsoplotR) 7.2 (Vermeesch 2018), qui utilise
 les mêmes constantes de désintégration. Aucun code n'en est repris.
 
+**Âges modèles Nd** : `calculated()` donne εNd(t), T_DM et T_DM2, avec le manteau appauvri de DePaolo (1981), εNd = 0,25 T² − 3 T + 8,5 (T en Ga).
+T_DM suit le Sm/Nd de la roche, et n'est pas donné quand ¹⁴⁷Sm/¹⁴⁴Nd dépasse 0,165. T_DM2 suppose qu'avant l'âge de la roche sa source était une
+croûte moyenne (¹⁴⁷Sm/¹⁴⁴Nd = 0,118).
+
 ### Isochrones Rb-Sr, Sm-Nd, Lu-Hf et Re-Os
 
 `rb_sr_isochron(df)`, `sm_nd_isochron(df)`, `lu_hf_isochron(df)` (grenats, phosphates, roches) et
@@ -245,6 +261,8 @@ des intervalles à 95 %. `group_col="Pluton", by_group=True` trace une isochrone
 - Re-Os : ¹⁸⁷Re/¹⁸⁸Os est demandé, les teneurs en Re et Os ne suffisent pas ; 1 % supposé sur les deux
   rapports sans incertitude ; λ = 1,666 × 10⁻¹¹ an⁻¹ (Smoliar et al., 1996, valeur prise dans des sources
   secondaires).
+- Molybdénite : `molybdenite_isochron(df)` trace ¹⁸⁷Os (ppb) selon ¹⁸⁷Re (ppm), ou selon Re × 0,6285. La droite doit passer par zéro. `calculated()`
+  donne l'âge de chaque analyse, ln(1 + ¹⁸⁷Os/¹⁸⁷Re)/λ.
 - Lu-Hf : refusé quand ¹⁷⁶Lu/¹⁷⁷Hf reste sous 0,01, celui des zircons.
 - Une droite peut aussi être un mélange : le calcul ne fait pas la différence.
 
@@ -316,6 +334,134 @@ panneau par groupe sur le même axe. Chaque point sous la courbe est un grain.
 
 La largeur de bande, les densités et l'âge par maximum de vraisemblance sont testés contre IsoplotR 7.2,
 YC1σ et YC2σ comparés à detritalPy 1.4.16. Aucun code n'en est repris.
+
+### Isotopes stables
+
+```python
+from geochem.diagrams import stable_water, carbon_oxygen, sulfur, mercury
+
+df = dataset.df                          # les colonnes d'origine : δ18O, dD, d13C_VPDB, δ34S…
+stable_water(df, "Roche", local_line=True)
+carbon_oxygen(df, "Roche", scale="VSMOW")
+```
+
+- **Eaux** : ligne météorique de Craig (1961) et, si un échantillon dépasse 0 ‰, la boîte des eaux magmatiques
+  (δ¹⁸O de 5 à 9 ‰, δD de −80 à −20 ‰, John et al. 2010). `local_line` ajoute la droite des échantillons, à partir de trois eaux.
+- **Carbonates** : δ¹⁸O est lu sur VPDB ou VSMOW d'après l'en-tête, sinon d'après les valeurs (`given` l'impose), et converti par
+  δ¹⁸O(VSMOW) = 1,03092 δ¹⁸O(VPDB) + 30,92 (Brand et al. 2014). La boîte des carbonatites va de 6 à 10 ‰ (VSMOW) et de −8 à −4 ‰ ;
+  ses limites varient d'un auteur à l'autre.
+- **Soufre** : une ligne par groupe et sa médiane, avec le soufre des basaltes de dorsale (0 ± 2 ‰) et le sulfate de l'océan actuel (21 ‰).
+- **Mercure** : Δ¹⁹⁹Hg = δ¹⁹⁹Hg − 0,2520 δ²⁰²Hg et Δ²⁰¹Hg = δ²⁰¹Hg − 0,7520 δ²⁰²Hg (Blum & Bergquist 2007) quand le tableau ne les donne pas.
+  Les pentes 1,00 et 1,36 sont celles de la photoréduction de Hg(II) et de la photodégradation du méthylmercure (Bergquist & Blum 2007).
+
+Ces valeurs sont prises dans des articles et rapports qui citent ces sources, sauf la boîte magmatique, lue dans le rapport de l'USGS.
+
+### Matière organique
+
+```python
+from geochem.diagrams import source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur
+
+df = dataset.canonical_df(keep=dataset.unknown)      # TOC, TN, S, S1, S2, S3, Tmax, HI, OI, C/N, δ13C org
+source_rock(df)
+```
+
+- **Lecture** : `geochem.organic.organic(df)` rassemble ces colonnes. HI = 100 S2/TOC, OI = 100 S3/TOC et C/N (en atomes) sont calculés
+  quand le tableau ne les donne pas. Dans un export de pyrolyse, un TOC sans unité est en %.
+- **Classes** de Peters & Cassa (1994) : TOC à 0,5, 1, 2 et 4 %, S2 à 2,5, 5, 10 et 20 mg/g, HI à 50, 200, 300 et 600, Tmax à 435, 445 et 470 °C.
+- **C/N** : algues sous 10, plantes terrestres au-dessus de 20 (Meyers 1994) ; δ¹³C des plantes C₃ (−32 à −21 ‰) et C₄ (−17 à −9 ‰), Lamb et al. (2006).
+- **C/S** : 2,8 ± 0,8 sous une mer oxygénée de salinité normale (Berner & Raiswell 1983).
+
+Ces limites sont prises dans des rapports de l'USGS et des articles qui citent ces sources
+([SIR 2019-5123](https://pubs.usgs.gov/sir/2019/5123/sir20195123.pdf), [DDS-69-V](https://pubs.usgs.gov/dds/dds-069/dds-069-v/REPORTS/69_V_CH_4.pdf),
+[OFR 00-304](https://pubs.usgs.gov/of/2000/of00-304/htmldocs/chap05/index.htm)).
+
+### Températures et pressions
+
+| Figure | Équation | Domaine |
+|---|---|---|
+| `zircon_saturation` | ln D(Zr) = 10108/T − 1,16 (M − 1) − 1,48, Boehnke et al. (2013). `method="watson1983"` : 12900/T − 0,85 (M − 1) − 3,80 | M de 0,88 à 2,1 (0,9 à 1,7 en 1983) |
+| `apatite_saturation` | ln D(P) = (8400 + 26400 (SiO₂ − 0,5))/T − 3,1 − 12,4 (SiO₂ − 0,5), Harrison & Watson (1984) | 45 à 75 % de SiO₂, pas les roches hyperalumineuses |
+| `amphibole_pt` | P = 0,5 + 0,331 Al + 0,995 Al² (kbar, ± 16 %), Mutch et al. (2016) ; T = 1781 − 132,74 Si + 116,6 Ti − 69,41 Fe + 101,62 Na (± 30 °C), Putirka (2016), équation 5 | granites presque solides, bord des cristaux |
+| `clinopyroxene_t` | Putirka (2008), équation 32d, à la pression donnée (± 58 °C, ± 87 °C avec de l'eau) | clinopyroxène seul |
+| `garnet_biotite` | 12454 − 4,662 T + 0,057 P + 3RT ln K = 0 (T en K, P en bars), Ferry & Spear (1978) | 550 à 800 °C, grenat pauvre en Ca et Mn |
+| `clinopyroxene_liquid_pt` | Putirka (2008), équations 31 (± 2,9 kbar) et 33 (± 45 °C) résolues ensemble. `barometer="neave2017"` : Neave & Putirka (2017), ± 1,4 kbar | KD(Fe-Mg) à 0,08 près de celui attendu ; `strict=True` teste aussi Di-Hd, En-Fs et Ca-Ts ; 2017 : basaltes tholéiitiques |
+| `two_pyroxene_pt` | Putirka (2008), équations 36 (± 56 °C) et 39 (± 3,2 kbar) | KD(Fe-Mg) de 1,09 ± 0,14 |
+| `olivine_liquid_t` | Putirka (2008), équation 22, à la pression donnée (± 29 °C) | KD(Fe-Mg) de 0,30 ± 0,05 |
+| `plagioclase_liquid_t` | Putirka (2008), équation 24a, à la pression donnée (± 36 °C) | KD(Ab-An) de 0,10 ± 0,05 sous 1050 °C, 0,27 ± 0,11 au-dessus |
+| `plagioclase_water` | Waters & Lange (2015) à `celsius=` (± 0,35 % d'eau, 0,4 avec ± 10 °C) ; sans elle, résolue avec l'équation 24a de Putirka (2008), ± 1,3 % | le même KD(Ab-An) ; 750 à 1244 °C, 0 à 3,5 kbar, An 17 à 95, 45 à 80 % de SiO₂ |
+| `rhodes` | KD(Fe-Mg) de 0,30 ± 0,05 pour l'olivine, 0,28 ± 0,08 pour le clinopyroxène ; Rhodes et al. (1979), Putirka (2008) | cristaux et liquide du même échantillon |
+| `mantle_melting` | olivine en équilibre ajoutée au basalte jusqu'à Fo 90, KD(Fe-Mg) de Tamura et al. (2000) ou `exchange=0.30` ; Lee et al. (2009), équations 2 (± 0,2 GPa) et 3 (± 3 %), ou `method="plank2016"` : Plank & Forsyth (2016), ± 0,24 GPa et ± 39 °C ; solidus sec de Hirschmann (2000) | basaltes à 8,5 % de MgO au moins, qui n'ont perdu que de l'olivine |
+| `olivine_diffusion` | diffusion à une dimension, coefficient de Dohmen & Chakraborty (2007) qui suit la composition, `angle=` à l'axe c (Costa & Chakraborty 2004), tampon FMQ de Frost (1991) | profil d'au moins 6 analyses jusqu'au cœur ; mesures de 700 à 1200 °C |
+
+T en kelvins ; M = (Na + K + 2 Ca)/(Al × Si) en fractions de cations. Une roche hors du domaine n'est pas dessinée. Un grenat est
+comparé à la moyenne des biotites du même échantillon (`sample="Lame"` dit la colonne). Un cristal est comparé à tous les verres
+et roches de son échantillon, ou du tableau avec `sample="*"`, et la valeur est la moyenne de celles des liquides en équilibre
+avec lui ; `water=4` donne l'eau du liquide en %. Sur 543 expériences d'arc, Wieser et al. (2023) trouvent des erreurs de 2 à
+3,5 kbar par cristal, et 3,9 kbar pour Neave & Putirka (2017). `calculated()` donne ces valeurs en colonnes.
+
+`mantle.primary(df)` donne la composition du magma primaire et le pourcentage d'olivine rajoutée. Le calcul retrouve l'exemple
+publié par McNab & Ball (2023, échantillon UT-09 DV04 : 2,07 GPa et 1370 °C avec un KD de 0,30) et le premier échantillon du
+tableau de Lee et al. (2,39 GPa et 1503 °C). Ce tableau garde le KD du départ : remis à jour à chaque pas, il donne 2,84 GPa et 1544 °C.
+
+Les équations sont prises dans des programmes et articles qui les citent. Sur les expériences qui ont servi à les établir, l'écart type est
+de 27 °C pour l'amphibole de Putirka et de 1,6 kbar pour la pression de Mutch.
+
+### Durée de diffusion dans l'olivine
+
+`olivine_diffusion` prend une colonne de distance (µm, mm ou nm), ou les coordonnées X et Y de la platine dans un export brut de
+microsonde. Le bord est reconnu, et le départ est choisi entre un cristal homogène et un nouveau bord ajouté (test F, 99 %) ;
+`crystals={"Ol 32": {"celsius": 1240, "angle": 90}}` donne ce qui est propre à un cristal. L'intervalle à 1σ compte l'ajustement,
+la température et l'oxydation, pas l'erreur du coefficient lui-même (au plus 0,5 unité log d'après ses auteurs). Contrôle : trois
+olivines du Kīlauea publiées par l'USGS (Lynn & DeSmither 2023) donnent 6, 246 et 147 jours avec les conditions des auteurs, qui
+trouvent 7, 276 et 168 jours à 30 % près. L'écart vient du tampon d'oxygène.
+
+### Analyser tout le tableau
+
+Sur la page, « Analyser » travaille sur toutes les analyses à la fois :
+
+- **Noms des roches** : le nom de chaque roche dans 17 diagrammes (2 pour les grès), avec la part des tirages qui restent dans le même
+  champ quand les valeurs varient selon leurs erreurs, et l'accord entre les diagrammes qui posent la même question.
+- **Contrôle des valeurs** : chaque teneur est comparée à celles des roches publiées de même silice. Une colonne 1000 ou 10 000 fois trop
+  forte ou trop faible est signalée comme une unité mal lue, et les totaux hors de 95 à 102 % sont listés.
+- **Bilan de masse** : les minéraux à retirer d'une roche mère pour obtenir une roche fille, par moindres carrés sur les éléments majeurs,
+  la recherche des meilleurs assemblages et les coefficients de partage que demandent les traces.
+- **Formules des minéraux** : pour des analyses de microsonde, le minéral, les cations par formule, Fe²⁺ et Fe³⁺, les pôles, et ce qui est à vérifier.
+
+« Roches publiées en fond » trace derrière les points les contours qui contiennent 50, 75 et 90 % des roches volcaniques, plutoniques ou
+sédimentaires publiées. La fiche d'un point donne les six roches publiées les plus proches, avec le DOI de leur article.
+
+```python
+from geochem import balance, classified, published, structural
+
+classified.classified(df)                       # un nom par roche et par diagramme
+classified.certainty(df)                        # la part des tirages qui le gardent
+published.review(df).units                      # {"Zr": 1000} : une colonne lue dans une autre unité
+published.nearest(df.iloc[0])                   # les roches publiées les plus proches
+balance.balance(df.iloc[0], df.iloc[5], {"olivine": 85, "clinopyroxene": 84, "plagioclase": None}).minerals
+structural.formulas(minerals)                   # une formule par analyse de microsonde
+```
+
+Les 26 605 roches viennent de la compilation de Gard, Hasterok et Halpin (2019, [10.5194/essd-11-1553-2019](https://doi.org/10.5194/essd-11-1553-2019),
+données [10.5281/zenodo.3359791](https://doi.org/10.5281/zenodo.3359791), CC BY 4.0), choisies par `tools/published_rocks.py`. Bilan de masse :
+Bryan et al. (1969), [10.1126/science.163.3870.926](https://doi.org/10.1126/science.163.3870.926). Olivine à l'équilibre : Roeder et Emslie (1970),
+[10.1007/BF00371276](https://doi.org/10.1007/BF00371276) ; pyroxènes : Putirka (2008), [10.2138/rmg.2008.69.3](https://doi.org/10.2138/rmg.2008.69.3).
+
+### Légende et méthode
+
+Sous chaque figure, « Légende et méthode » donne une légende (nombre d'analyses dessinées, groupes, articles), un paragraphe sur ce qui a été
+fait au tableau (limites de détection, analyses retirées, normalisation, recalage…) et les références, en français ou en anglais.
+L'archive les donne pour toutes les figures : `legendes_et_methode.txt` et `captions_and_methods.txt`. Le code est dans `geochem/captions.py`.
+
+### Site en anglais
+
+Un lien en haut de la page passe du français à l'anglais et le choix est gardé. Sans choix, le site
+est en français pour un navigateur réglé en français, en anglais pour les autres. L'adresse
+`https://geochem-autoplotter.vercel.app/?lang=en` ouvre directement l'anglais. Les tableaux et
+l'archive à télécharger suivent la langue : en anglais, des virgules entre les colonnes et un point
+pour les décimales.
+
+Les textes sont écrits en français dans le code, et `web/english.json` donne leur traduction. Un
+texte ajouté sans traduction fait échouer `tests/test_english.py`.
 
 ### Sources des limites
 
@@ -1035,7 +1181,12 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | Microsonde CAMECA | en-têtes `Weight% SiO2`, `W%(Si)` ou `Ox%(Si)`, noms pris dans « Comment », atomes % et limites de détection laissés de côté | en-têtes imités |
 | ICP-MS Agilent, MassHunter | élément au-dessus de plusieurs colonnes (`Conc.`, `CPS`, `RSD`), modes de gaz, étalons internes laissés de côté, blancs, étalons et analyses rejetées (`Rjct`) retirés | exports réels |
 | ICP-OES PerkinElmer, Syngistix | une ligne par raie (`Analyte Name`, `Reported Conc (Samp)`) réunie en une ligne par échantillon | un export réel |
-| Chromatographie ionique, Chromeleon | une feuille par ion, réunies avec leur colonne « Amount » | exports réels |
+| Chromatographie ionique, Chromeleon | une feuille par ion, réunies avec leur colonne « Amount » ; ou le résumé, avec le nom et l'unité des ions sous l'en-tête | exports réels |
+| ICP-MS Thermo Element 2 et XR | cinq lignes par solution (`Intensity AVG`, `Concentration AVG`…) réunies en une, isotopes `Li7(LR)`, unité à droite de chaque valeur | exports réels |
+| ICP-OES Thermo iCAP 6000 | « Horizontal Table Report » : `Al3961` est la raie à 396.1 nm, l'unité est demandée | exports réels |
+| ICP-OES Agilent | noms pris dans « Solution Label », en-têtes `Ag (328.068 nm) ppm` | exports réels |
+| Analyseur élémentaire et IRMS | `δ¹³CVPDB (‰)`, `δ¹⁵NAir (‰)`, `%C`, `%N`, colonnes de référence laissées de côté | un tableau réel |
+| Contrôles de laboratoire | `ICV`, `CCB`, `ICSAB`, `QC Std`, `Rinse`… retirés, même après le nom de leur série | exports réels |
 | Microsonde JEOL, rapport complet | trois tableaux par analyse réunis en une ligne, avec l'erreur de comptage et la limite de détection de chaque élément | exports réels, comparés au tableau récapitulatif |
 | Microsonde JEOL | tableau récapitulatif en mass %, noms pris dans « Comment », lignes Minimum, Maximum, Average et Sigma retirées | exports réels |
 | pXRF Olympus Vanta | en-têtes en français ou en anglais, première ligne `sep = ","` | exports réels |
@@ -1051,6 +1202,31 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | Ablation laser, signal brut | une figure du signal, blanc de gaz et ablation repérés | exports réels d'Agilent et de Qtegra |
 | Granulomètre laser Malvern, Mastersizer | export en lignes ou en colonnes (`Ordering`) : les mesures en colonnes sont remises en lignes, les répétitions gardent le même nom | exports réels, dans les deux sens |
 | WD-XRF, une feuille par échantillon | feuilles réunies | classeurs réels |
+
+### De la solution à la roche
+
+Un ICP-MS ou un ICP-OES donne la teneur de la solution, et non celle de la roche. Quand un export garde ses blancs, la page
+propose « Calculer celles des roches » :
+
+    teneur = (solution × dilution − moyenne des blancs) × volume ÷ masse
+
+- la masse, le volume et la dilution sont les mêmes pour tous, ou propres à chaque échantillon (colle les colonnes de ton tableur)
+- les blancs de chimie sont reconnus à leur nom, et tu peux en choisir d'autres
+- à partir de trois blancs, la limite de détection vaut 3σ : ce qui est dessous s'écrit `<0,03`
+- l'erreur ajoute celle de la mesure à la dispersion des blancs
+- la colonne « Total Dil. » de MassHunter est déjà dans ses teneurs, elle n'est pas appliquée une deuxième fois ; pour une autre
+  colonne de dilution, la question est posée
+- les éléments dont le blanc fait au moins 10 % de la mesure sont signalés
+
+```python
+import geochem
+from geochem.solution import Settings, dilute, opened
+
+data = geochem.load("run.csv")                                # ppb, µg/L, mg/L… dans la solution
+found = dilute(data, Settings(mass=0.1, volume=50))           # g, mL
+found.table.to_csv("roches.csv", index=False)                 # ppm, 1σ, « < » la limite de détection
+rocks = opened(data, found).canonical_df()                    # pour les figures
+```
 
 Le signal brut du laser (coups par seconde au cours du temps, un fichier par analyse) s'ouvre sur sa propre figure :
 
@@ -1080,7 +1256,32 @@ Fichiers qui ont servi à ces essais, tous en accès libre sur Zenodo (numéro d
 15471723 et 23919092 (Bruker), 21415547 et 17414107 (scanners), 6349264 (microsonde JEOL), 7516492 et 4593408 (microsonde et ablation laser),
 17122783 (zircons), 8290569 (WD-XRF), 6479186, 6479200, 13276138, 4951518 et 7076157 (granulométrie laser). Aucune de leurs valeurs n'est copiée ici : les tests utilisent des fichiers inventés.
 
-### Courbes de modèle : mélange, cristallisation, fusion
+### Du signal aux teneurs
+
+Une séance entière (un fichier par analyse, ou un seul tableau avec le nom de chaque analyse) donne les teneurs :
+le blanc de gaz est retiré, chaque isotope est rapporté à un étalon interne, puis à un verre de référence passé
+dans la même séance ([Longerich et al., 1996](https://doi.org/10.1039/JA9961100899)).
+
+```python
+from geochem.reduction import CONTENTS, Settings, from_table, reduced
+
+data = geochem.load_together(paths)
+found = reduced(data.df, Settings(glass="NIST612", internal="Si29", oxide="SiO2", content=CONTENTS["zircon"]["SiO2"]))
+found.table                                     # ppm, 1σ, et « < » la limite de détection
+df = from_table(found.table).canonical_df()     # pour toutes les autres figures
+```
+
+* Le verre est reconnu à son nom (`NIST612-3`, `BCR-2G_1`…) ; sinon `glass_runs` dit quelles analyses le sont.
+* `contents={"GRT-1": 38.2}` donne une teneur propre à un échantillon. Les matériaux de référence gardent la leur.
+* `internal="100"` se passe d'étalon interne : les oxydes font 100 % ([Liu et al., 2008](https://doi.org/10.1016/j.chemgeo.2008.08.004)). Il faut tous les majeurs, et un échantillon sans eau.
+* La dérive est suivie d'après l'heure écrite dans les fichiers : `drift="line"` (une droite, quand elle se distingue de la dispersion), `"between"` (entre deux verres) ou `"mean"`.
+* `skip`, `keep` et `windows` choisissent les secondes à intégrer ; `spikes=True` écarte les pics isolés.
+* L'erreur (1σ) réunit la dispersion de l'ablation, du blanc et du verre. Celle de la teneur de l'étalon interne n'y est pas.
+
+Contrôle : sur la séance publique de [LaserTRAM](https://github.com/jlubbersgeo/laserTRAM-DB) (USGS, domaine public), les médianes de
+BHVO-2G, ATHO-G et NIST 612 pour 13 éléments s'écartent de 5 % au plus des teneurs calculées par ce logiciel, à part Fe dans NIST 612 (8 %, 50 ppm).
+
+### Courbes de modèle : mélange, cristallisation, assimilation, fusion
 
 Sur « Deux axes au choix », une courbe montre ce que donnerait un processus, avec un repère
 par étape :
@@ -1089,6 +1290,7 @@ par étape :
 |---|---|---|
 | Mélange de deux compositions | `C = (1 − f) Ca + f Cb` ; un rapport isotopique est pondéré par la teneur de son élément | les deux compositions |
 | Cristallisation fractionnée (Rayleigh) | `C = C0 F^(D − 1)`, F : liquide restant | la composition de départ et D de chaque élément des axes |
+| Assimilation et cristallisation ([DePaolo, 1981](https://doi.org/10.1016/0012-821X(81)90153-9)) | `C = C0 F^−z + r/(r − 1) Ca/z (1 − F^−z)`, `z = (r + D − 1)/(r − 1)`, rapports isotopiques compris | le magma, la roche encaissante, r (assimilé sur cristallisé) et D |
 | Fusion partielle à l'équilibre | `C = C0 / (D + F (1 − D))`, F : part fondue | la source et D de chaque élément |
 
 Une composition est un échantillon, la moyenne d'un groupe ou une composition publiée
@@ -1102,6 +1304,7 @@ from geochem.models import Model
 
 xy(df, x="Sr", y="87Sr/86Sr", model=Model("mix", df.iloc[0], df.iloc[7], names=("basalte", "granite")))
 xy(df, x="Rb", y="Sr", model=Model("crystals", df.iloc[0], d={"Rb": 0.1, "Sr": 1.8}, until=0.6))
+xy(df, x="Sr", y="87Sr/86Sr", model=Model("afc", df.iloc[0], df.iloc[7], d={"Sr": 1.8}, r=0.3))
 ```
 
 ### Planche : plusieurs figures sur une page
@@ -1213,8 +1416,18 @@ geochem/
   recognizer.py     chargement tableur + classement des colonnes
   instruments.py    exports bruts des logiciels d'appareils
   laser.py          signal brut du laser : isotopes, blanc de gaz, ablation
+  solution.py       de la solution à la roche : blanc, masse, volume, dilution, limite de détection
+  reduction.py      teneurs d'une séance de laser depuis son signal brut
   uncertainty.py    colonnes d'erreur, barres d'erreur, moyenne des mesures répétées
   highlight.py      zones surlignées
+  stable.py         isotopes stables : colonnes, échelles, Δ du mercure
+  neodymium.py      âges modèles Nd
+  molybdenite.py    Re-Os de la molybdénite
+  thermometers.py   températures et pressions des roches et des minéraux
+  equilibrium.py    un cristal et son liquide : pression, température, équilibre
+  hygrometer.py     l'eau d'un magma, d'après un plagioclase et son liquide
+  diffusion.py      une olivine zonée : combien de temps le fer et le magnésium ont diffusé
+  mantle.py         un basalte et son manteau : olivine perdue, pression et température de fusion
   style.py          style publication
   customize.py      couche de personnalisation fine
   markers.py        les 145 symboles (formes et remplissages)

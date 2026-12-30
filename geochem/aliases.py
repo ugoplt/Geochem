@@ -76,6 +76,7 @@ ALIASES = {
     ],
     "H2O": ["h2o", "h2ot", "h2o_total"],
     "CO2": ["co2"],
+    "TOC": ["toc", "corg", "c_org", "c-org", "orgc", "org c", "org. c", "total organic carbon", "organic carbon", "carbone organique", "carbone organique total", "cot", "totorgc", "tot org c"],
     "LOI": [
         "loi", "pf", "perte au feu", "loss on ignition", "loss_on_ignition",
         "loi_wt", "%loi", "volatile", "volatiles",
@@ -189,6 +190,8 @@ ALIASES = {
     "Height": [
         "height", "hauteur", "cote", "côte",  # up a section
     ],
+    "Distance": [],                           # along a profile across a crystal, in µm: _DISTANCE_RE below
+    "Fo": ["fo", "fo#", "fo_mol", "fomol", "fo(mol%)", "fo(mol.%)", "fo_mol%", "forsterite", "forsterite(mol%)", "%fo", "xfo"],
     # ── WATERS ────────────────────────────────────────────────────────────────
     "HCO3": ["hco3"], "CO3": ["co3"], "SO4": ["so4"], "NO3": ["no3"], "NO2": ["no2"], "NH4": ["nh4"],
     "TDS": ["tds", "total dissolved solids", "solides dissous", "matières dissoutes"],
@@ -228,7 +231,7 @@ _ELEMENT_WORDS = {
 _ION_WORDS = {
     "bicarbonate": "HCO3", "hydrogenocarbonate": "HCO3", "hydrogénocarbonate": "HCO3", "carbonate": "CO3",
     "sulfate": "SO4", "sulphate": "SO4", "nitrate": "NO3", "nitrite": "NO2", "ammonium": "NH4",
-    "chloride": "Cl", "chlorure": "Cl", "fluoride": "F", "fluorure": "F", "bromide": "Br", "bromure": "Br",
+    "chloride": "Cl", "chlorure": "Cl", "fluoride": "F", "flouride": "F", "fluorure": "F", "bromide": "Br", "bromure": "Br",
 }
 _FORMULA = r"(ca|mg|na|k|nh4|hco3|co3|so4|no3|no2|cl|f|br|sr|ba|li)"
 # "HCO3-", "Ca2+", "Ca++", "SO4 2-", "SO4--", and "Calcium (Ca2+)", whatever sign was typed
@@ -236,7 +239,7 @@ _ION_RE = re.compile(rf"(?:[^\W\d]+\s*[(\[]\s*)?{_FORMULA}\s*(?:\d?[+-]|[+-]\d|\
 
 # Published in %, ppm or ppb alike: without its unit, the column is not read rather than
 # read a thousand times too high. "Pt" and "I" are also a point and a numeral.
-NEEDS_UNIT = {"H2O", "CO2", "S", "I", "Hg", "Re", "Os", "Ir", "Ru", "Rh", "Pd", "Pt"}
+NEEDS_UNIT = {"H2O", "CO2", "TOC", "S", "I", "Hg", "Re", "Os", "Ir", "Ru", "Rh", "Pd", "Pt"}
 
 # The masses measured for the whole element. S10 is a sample; 187Re and 187Os, a clock.
 _MASSES = {
@@ -316,8 +319,8 @@ _REJECT_SUBSTR = (
 _MASS_RE = re.compile(r"(?:\d{2,3}|[79])([a-z]{1,2})|([a-z]{1,2})(?:\d{2,3}|[79])")
 _LAICPMS_RE = re.compile(r"^\s*([A-Za-z]{1,2})(\d{0,3})_(?:ppm|ppb|wt%?|pct)(?:_(?:mean|median))?\s*$", re.I)
 
-# "Age", "Age (Ma)": the age of the sample. Spot ages, errors and dates are not.
-_AGE_RE = re.compile(r"[aâ]ge[\s_]*(\(?ma\)?)?$")
+# "Age", "Age (Ma)", "w_mean_age_Ma": the age of the sample. Spot ages, errors and dates are not.
+_AGE_RE = re.compile(r"(?:(?:w(?:eigh)?te?d\.?|w)[\s_]*mean[\s_]*)?[aâ]ge[\s_]*(\(?ma\)?)?$")
 
 # "Sediment depth (cm)", "Côte (m)", "mbsf": where the sample is in a core or a section.
 # Not the depth of the water, nor the bottom of an interval whose top is there too.
@@ -327,6 +330,12 @@ _LEVEL_RE = re.compile(
     r"|profondeur|prof\.?|(?P<along>(?:core[\s_-]*)?position))"
     r"[\s_]*[(\[]?(?P<unit>mm|cm|m|ft|mbsf|cmbsf|mcd|mbgs|cmbgs)?[)\]]?$")
 _LEVEL_UNITS = ("mbsf", "cmbsf", "mcd")
+# "Distance (µm)", "Rim-core distance_um", "x (µm)": across a crystal. Not "Distance (km)", nor "Distance to fault"
+_ACROSS = r"(?:rim|core|edge|bord|c(?:oe|œ)ur|traverse|profile?|line|spot|cumulative|cum\.?)"
+_DISTANCE_RE = re.compile(
+    rf"(?:(?:{_ACROSS}[\s_-]*(?:to[\s_-]*)?){{0,2}}(?P<plain>dist(?:ance|\.)?)(?:[\s_]*(?:from|to|along|au|du|depuis|le)?[\s_]*(?:the|le|la)?[\s_]*{_ACROSS})?|(?P<along>x|position|depth|length))"
+    r"[\s_]*[(\[]?(?P<unit>[µμu]m|microns?|micrometers?|micromètres?|mm|nm)?[)\]]?$")
+_MICRONS = {"mm": 1000.0, "nm": 0.001}
 
 # "(87Sr/86Sr)i", "143Nd/144Nd initial"
 _RATIO_SUFFIX_RE = re.compile(r"(initial|init|measured|meas|i|m|t|0)$")
@@ -338,7 +347,7 @@ _FOOTNOTE_RE = re.compile(r"[a-g*#†‡]$")
 # "7  Li  [ He ]", "137Ba (KED)", "75 -> 91  As  [ O2 ]": the gas in the cell, the mass after it
 _GAS_RE = re.compile(r"^(\d{1,3})\s*(?:->\s*\d{1,3}\s*)?\[?([a-z]{1,2})\]?\s*(?:[\[(]\s*(?:no\s*gas|he|hehe|h2|o2|nh3|ked|std|dt|cct|stdr?)\s*[\])])?$")
 # "Al 396.153", "Al 396.152 {85} (Axial)": the wavelength of an ICP-OES
-_LINE_RE = re.compile(r"^([a-z]{1,2})\s*\(?\d{3}[.,]\d{2,4}(?:\s*nm)?\)?(?:\s*\{[^}]*\})?(?:\s*[\[(]?\s*(?:axial|radial)\s*[\])]?)?$")
+_LINE_RE = re.compile(r"^([a-z]{1,2})\s*\(?\d{3}[.,]\d{1,4}(?:\s*nm)?\)?(?:\s*\{[^}]*\})?(?:\s*[\[(]?\s*(?:axial|radial)\s*[\])]?)?$")
 # "Zn_icp", "Al Concentration", "Mg, filtered"
 _METHOD_RE = re.compile(r"(?:[_\s]+(?:icp(?:[-_]?(?:ms|oes|aes))?|p?xrf|epma|edx|eds|concentration|conc\.?)|,\s*(?:un)?filtr?er?ed)$")
 
@@ -379,8 +388,8 @@ def _recognize_mass(key: str) -> str | None:
     return symbol
 
 
-# iolite: "Final206_238", "FInal207_206", "Final Pb206/U238 mean". Not "FinalAge206_238"
-_FINAL_RE = re.compile(r"final[\s_]*(?:pb|u)?(\d{3})[/_](?:pb|u)?(\d{3})(?:[\s_]*mean)?$")
+# iolite: "Final206_238", "FInal207_206", "Final Pb206/U238 mean", "Final 206Pb/238U". Not "FinalAge206_238"
+_FINAL_RE = re.compile(r"final[\s_]*(?:pb|u)?(\d{3})(?:pb|u)?[/_](?:pb|u)?(\d{3})(?:pb|u)?(?:[\s_]*mean)?$")
 _UPB = {("206", "238"): "206Pb/238U", ("207", "235"): "207Pb/235U", ("238", "206"): "238U/206Pb", ("207", "206"): "207Pb/206Pb"}
 
 
@@ -440,6 +449,14 @@ def recognize_level(raw: str) -> tuple[str, str] | None:
     if found and found["along"] and not found["unit"]:           # a place, or a rank
         return None
     return ("Height" if found["up"] else "Depth", found["unit"] or "") if found else None
+
+
+def distance_factor(raw: str) -> float | None:
+    """What brings a distance across a crystal to µm: 1 for 'Distance (µm)', 1000 for 'Distance (mm)'. None for another column."""
+    found = _DISTANCE_RE.match(clean_text(raw))
+    if not found or found["along"] and (not found["unit"] or found["unit"] == "mm"):       # a place, or a level down a core
+        return None
+    return _MICRONS.get(found["unit"], 1.0)
 
 
 def _recognize_ion(name: str, unit: str | None) -> str | None:
@@ -520,6 +537,8 @@ def recognize(raw: str) -> str | None:
         return "Age"
     if level := recognize_level(raw):
         return level[0]
+    if distance_factor(raw):
+        return "Distance"
     if ion := _recognize_ion(name, unit):
         return ion
     if any(tok in name for tok in _REJECT_SUBSTR):
@@ -542,7 +561,7 @@ def recognize(raw: str) -> str | None:
     if key == "se" and not ("Se" in str(raw) or unit and "se" in str(raw)):
         return None                                              # "SE", the standard error
     if key in _REVERSE:
-        if _REVERSE[key] in ("H2O", "CO2") and unit not in ("wt%", "ppm"):       # not the gas of a water, nor a flux
+        if _REVERSE[key] in ("H2O", "CO2", "TOC") and unit not in ("wt%", "g/kg", "ppm"):       # not the gas of a water, nor a flux
             return None
         said = _REVERSE[key] in ("S", "Hg") and re.search(r"\bconcentration\b", str(raw), re.I)       # what "Hg" alone does not say
         return _REVERSE[key] if unit or said or _REVERSE[key] not in NEEDS_UNIT else None

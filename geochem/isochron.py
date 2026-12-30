@@ -11,6 +11,7 @@ import pandas as pd
 from .initial import (
     LAMBDA_147SM, LAMBDA_176LU, LAMBDA_187RE, LAMBDA_87RB, ND, RB_SR, SM_ND, SR, epsilon_hf, epsilon_nd, lu_hf, rb_sr, sm_nd,
 )
+from .molybdenite import OS, RE, SYSTEM as MOLYBDENITE, contents
 from .recognizer import CORRELATION, ERROR, HF, LU_HF, MEASURED
 
 # parent/daughter ratio, daughter ratio, decay constant, parent/daughter from the concentrations: that of Os
@@ -20,7 +21,10 @@ SYSTEMS = {
     "Sm-Nd": (SM_ND, ND, LAMBDA_147SM, ("Sm", "Nd"), lambda df, y: sm_nd(df["Sm"], df["Nd"])),
     "Lu-Hf": (LU_HF, HF, LAMBDA_176LU, ("Lu", "Hf"), lambda df, y: lu_hf(df["Lu"], df["Hf"])),
     "Re-Os": ("187Re/188Os", "187Os/188Os", LAMBDA_187RE, (), None),
+    MOLYBDENITE: (RE, OS, LAMBDA_187RE, (), None),
 }
+# What a slope of 1 is worth, daughter per parent: ppb per ppm
+SCALE = {MOLYBDENITE: 1e-3}
 EPSILON = {"Sm-Nd": epsilon_nd, "Lu-Hf": epsilon_hf}
 # Below, nothing grew since: a zircon is dated by its U and its Pb
 ZIRCON_LU_HF = 0.01
@@ -87,6 +91,12 @@ def isochron_data(df: pd.DataFrame, system: str, initial=(), x_error=1.0, y_erro
     initial          : columns that are already initial (RecognizedDataset.initial)
     """
     parent, daughter, _, elements, from_elements = SYSTEMS[system]
+    if system == MOLYBDENITE:
+        found = contents(df)
+        given = {c: found[f"{c}_error"].where(found[f"{c}_error"] > 0) for c in ("re", "os")}
+        return pd.DataFrame({"x": found["re"], "sx": given["re"].fillna(found["re"].abs() * x_error / 100) / 2,
+                             "y": found["os"], "sy": given["os"].fillna(found["os"].abs() * y_error / 100) / 2,
+                             "r": 0.0, "given": given["re"].notna() & given["os"].notna()})
     measured = daughter + MEASURED
     if measured not in df:
         if daughter not in df or daughter in initial:
@@ -135,9 +145,10 @@ def fit_isochron(data: pd.DataFrame, system: str) -> Isochron | None:
     scattered = bool(chi2.sf(line.mswd * line.df, line.df) < 0.05)
     width = t.ppf(0.975, line.df) * line.mswd ** 0.5 if scattered else norm.ppf(0.975)
     decay = SYSTEMS[system][2] * 1e6
-    age = np.log1p(line.slope) / decay if line.slope > 0 else np.nan
+    scale = SCALE.get(system, 1)
+    age = np.log1p(line.slope * scale) / decay if line.slope > 0 else np.nan
     return Isochron(
-        n=len(points), age=age, age_error=width * line.slope_se / (1 + line.slope) / decay,
+        n=len(points), age=age, age_error=width * line.slope_se * scale / (1 + line.slope * scale) / decay,
         initial=line.intercept, initial_error=width * line.intercept_se,
         mswd=line.mswd, scattered=scattered, line=line,
         epsilon=EPSILON[system](line.intercept, age) if system in EPSILON and age == age else None)

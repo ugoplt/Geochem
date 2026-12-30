@@ -24,6 +24,7 @@ from geochem.catalog import DIAGRAMS, FAMILIES, FILL_LABELS, RENAMED, SHAPE_LABE
 from geochem.diagrams.normalization import CHONDRITE_MCDONOUGH1995
 from geochem.diagrams.standards import REE_STANDARDS, SPIDER_STANDARDS, STANDARDS
 from geochem.markers import FILLS, SHAPES
+from geochem.recognizer import _recognize_table
 from stress_test import _load, gen_datasets
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
@@ -260,10 +261,10 @@ def test_every_example_is_credited():
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     credits = (ROOT / "examples" / "published" / "README.md").read_text(encoding="utf-8")
     dois = re.findall(r"https://doi.org/(10\.\S+)", credits)
-    assert len(dois) == 10 and all(f"https://doi.org/{doi}" in page for doi in dois)
+    assert len(dois) == 13 and all(f"https://doi.org/{doi}" in page for doi in dois)
     assert set(accueil.SHOWN) == {
-        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan"}
-    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan"):
+        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard", "misti", "kilauea"}
+    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard", "misti", "kilauea"):
         assert name in (ROOT / "web" / "site.js").read_text(encoding="utf-8")
 
 
@@ -456,8 +457,9 @@ def test_all_figures_in_one_zip(rocks):
     seen = []
     data = rocks.archive({**rocks.settings, "formats": ["png"], "dpi": 72}, lambda i, n: seen.append((i, n)))
     names = zipfile.ZipFile(io.BytesIO(data)).namelist()
-    assert len(names) == 51 + 3 == len(set(names)) and {"a_citer.txt", "resume_par_groupe.csv"} <= set(names) and "valeurs_calculees.csv" in names and "Classification_des_roches/TAS.png" in names
-    assert all(n.isascii() for n in names) and seen[-1] == (51, 51)
+    assert len(names) == 53 + 5 == len(set(names))
+    assert {"a_citer.txt", "resume_par_groupe.csv", "legendes_et_methode.txt", "captions_and_methods.txt"} <= set(names) and "valeurs_calculees.csv" in names and "Roches_magmatiques/TAS.png" in names
+    assert all(n.isascii() for n in names) and seen[-1] == (53, 53)
 
 
 def test_the_symbols_can_be_seen():
@@ -467,7 +469,7 @@ def test_the_symbols_can_be_seen():
 def test_the_page_loads_scipy_for_the_figures_that_need_it():
     worker = (Path(accueil.__file__).parent / "worker.js").read_text(encoding="utf-8")
     named = {rule for rule in re.findall(r"/(\^[^/]+)/\.test\(name\)", worker)}
-    needing = {name for name, (_, family, _) in DIAGRAMS.items() if family == "Datation"} | {"Dendrogramme"}
+    needing = {name for name, (_, family, _) in DIAGRAMS.items() if family == "Datation"} | {"Dendrogramme", DURATION}
     assert len(named) == 1 and {n for n in DIAGRAMS if re.search(*named, n)} == needing
 
 
@@ -504,8 +506,8 @@ def test_the_build_publishes_every_file_the_page_needs(tmp_path):
     subprocess.run(["sh", "web/build.sh", str(tmp_path)], cwd=ROOT, check=True)
     pages = "".join((tmp_path / f).read_text(encoding="utf-8")
                     for f in ("index.html", "site.css", "site.js", "exemples.js", "worker.js"))
-    needed = set(re.findall(r"""["'(](?:\./)?([\w-]+\.(?:css|js|svg|png|woff2|tar\.gz))["')]""", pages))
-    assert needed == {"site.css", "site.js", "exemples.js", "work.js", "worker.js", "logo.svg", "logo.png",
+    needed = set(re.findall(r"""["'(](?:\./)?([\w-]+\.(?:css|js|json|svg|png|woff2|tar\.gz))["')]""", pages)) - {"style_geochem.json"}     # the settings the visitor saves
+    assert needed == {"site.css", "site.js", "exemples.js", "work.js", "worker.js", "logo.svg", "logo.png", "english.js", "english.json",
                       "archivo.woff2", "app.tar.gz"}
     assert needed | {"partage.png"} <= {f.name for f in tmp_path.iterdir()}      # the last one is asked by other sites
     assert {f.stem for f in (tmp_path / "vues").iterdir()} == set(accueil.SHOWN)
@@ -1128,7 +1130,7 @@ def test_the_apatites_open_on_the_type_of_deposit():
 
 
 def test_rocks_get_no_apatite_diagram(rocks):
-    assert all(rocks.why_not(name, rocks.settings) for name in DIAGRAMS if "apatite" in name)
+    assert all(rocks.why_not(name, rocks.settings) for name in DIAGRAMS if "apatite" in name and not name.startswith("Saturation"))
 
 
 @pytest.mark.parametrize("name, text", [
@@ -1176,7 +1178,7 @@ def test_the_log_takes_what_is_typed():
              "marks": "11 - 12 : F\nHg/TOC | 13 : I"}
     figure = drawn(studio, LOG, **typed)
     words = {t.get_text() for t in figure.findobj(plt.Text)}
-    assert {"Étage", "Yprésien", "Sand", "Clay", "F", "I", "Hg/TOC (ppb/%)", "Depth (m)"} <= words
+    assert {"Étage", "Yprésien", "Sand", "Clay", "F", "I", "Hg/TOC (ppb/wt%)", "Depth (m)"} <= words
     _, places = studio.show(LOG, typed, 60)
     assert places["ignored"] == ["Nb"] and len(places["points"]) == 36
     x, y, row, panel, value, level, column = places["points"][0]
@@ -1620,6 +1622,7 @@ def test_each_mineral_or_granite_diagram_says_what_it_is_for():
     page = (ROOT / "web/site.js").read_text(encoding="utf-8")
     notes = page[page.index("const FIGURE_NOTES"):]
     notes = notes[:notes.index("\n};")]
+    notes = notes.replace("[ZR_SATURATION]:", '"Saturation en zircon (Zr, M)":')
     assert all(f'"{name}":' in notes for name in DIAGRAMS if "zircon" in name or "apatite" in name or "granite" in name)
 
 
@@ -2229,7 +2232,7 @@ def test_a_plate_tells_what_the_data_do_not_allow(rocks):
 
 def test_the_texts_of_a_plate_can_be_larger(rocks):
     small, large = (rocks.plate({**rocks.settings, "plate_figures": ["TAS", "AFM"], "plate_text": size}, "png", 60)[1] for size in (1, 1.6))
-    assert large["most_text"] > 1.3 * small["most_text"]
+    assert large["most_text"] > 1.3 * small["most_text"]                          # the legend goes below, not beside: the width is for the figure
 
 
 def test_the_settings_of_a_plate_are_checked(rocks):
@@ -2306,6 +2309,16 @@ def test_the_coefficients_that_a_model_asks_for():
     assert s["xy_d"] == {"Sr": 2} and s["xy_until"] == 0.5 and s["xy_model"] is None and s["xy_from"] is None
 
 
+def test_assimilation_with_crystallization_takes_a_wall_rock_and_a_rate():
+    mixed, s, model = model_of(xy_model="afc", xy_y="87Sr/86Sr", xy_x="Sr", xy_r=0.4)
+    assert model["elements"] == ["Sr"] and (model["from"], model["to"]) == ("sample:B1", "sample:G1") and "coefficient" in model["why"]
+    mixed, s, model = model_of(xy_model="afc", xy_y="87Sr/86Sr", xy_x="Sr", xy_from="group:Basalt", xy_to="group:Granite", xy_d={"Sr": 1.8}, xy_r=0.4)
+    assert model["why"] is None and curve(mixed, s)[-1][1] > 0.704
+    cited = [short for short, *_ in mixed.show("Deux axes au choix", s, 60)[1]["cited"]]
+    assert "DePaolo (1981)" in cited
+    assert mixed.usable({**s, "xy_r": 1})["xy_r"] == 0.3
+
+
 def test_a_pole_that_is_no_longer_there_gives_the_first_choice():
     assert model_of(xy_from="sample:gone")[2]["from"] == "sample:B1"
 
@@ -2348,3 +2361,365 @@ def test_the_archive_lists_what_to_cite(rocks):
         text = z.read("a_citer.txt").decode()
     assert "TAS : Le Bas et al. (1986), Irvine & Baragar (1971), Rickwood (1989)" in text
     assert text.count("Rickwood P.C. (1989)") == 1 and "10.5281/zenodo.25570552" in text and "Harker" not in text
+
+
+# ── From the raw signal of a laser to a table of concentrations ──
+
+def _laser_files():
+    from tests.test_reduction import NIST, ROCK, _run
+    def one(name, content, minute, seed):
+        head = f"D:\\Data\\run.b\\{name}.d\nIntensity Vs Time,CPS\nAcquired      : 01/02/2024 10:{minute:02d}:00 using Batch run.b\n"
+        return f"{name}.csv", (head + _run(content, seed=seed).to_csv(index=False, float_format="%.2f")).encode()
+    return [one("NIST612-1", NIST, 0, 1), one("NIST612-2", NIST, 3, 2), one("aa-1", ROCK, 6, 3), one("aa-2", ROCK, 9, 4), one("bb-1", ROCK, 12, 5)]
+
+
+def test_the_signal_of_a_session_becomes_a_table_of_concentrations():
+    signal = Studio.read_together(_laser_files())
+    d = signal.describe()
+    assert d["laser"] == {"signal": True, "reduced": None} and signal.settings["group"] == "Analyse"
+    can = signal.laser()
+    assert [r["name"] for r in can["runs"]][:3] == ["NIST612-1", "NIST612-2", "aa-1"] and can["runs"][0]["material"] == "NIST612"
+    assert can["internal"]["NIST612"][0] == ["Si29", "SiO2"] and can["first"]["glass"] == "NIST612"
+    how = {"glass": "NIST612", "internal": "Si29", "content": 50}
+    table = signal.reduced(how)
+    d = table.describe()
+    assert d["laser"] == {"signal": False, "reduced": how} and d["rows"] == 5
+    assert d["first"] and d["errors"]["columns"] >= 3 and "NIST SRM 612" in d["notes"][0]
+    assert [m["key"] for m in d["materials"]] == ["NIST612"]
+    assert float(table.df.loc[2, "Sr"]) == pytest.approx(350, rel=0.03)
+    drawn(table, "Boîtes à moustaches")
+    assert [r[0] for r in table.show("Boîtes à moustaches", table.settings, 60)[1]["cited"]] == ["Longerich et al. (1996)"]
+    assert table.signal is signal and table.reduced({**how, "content": 25}).signal is signal
+    lines = table.laser()["file"].lstrip("\ufeff").splitlines()
+    assert lines[0].startswith("Sample;Si (ppm);Ca (ppm);Ca 1σ (ppm)") and lines[3].startswith("aa-1;") and "," in lines[3] and "." not in lines[3]
+    # read otherwise, it still knows where it comes from
+    again, _ = table.read_as({"Sr (ppm)": {"name": None, "unit": None}}, table.settings)
+    assert again.signal is signal and again.describe()["laser"]["reduced"] == how
+
+
+@pytest.mark.parametrize("wrong", [
+    {}, {"glass": "x"}, {"glass": 3, "content": "a"}, {"content": -1}, {"content": 1e9}, {"internal": ["Si29"]}, {"windows": {"aa-1": [5]}},
+    {"windows": 3, "contents": 4, "skip": "x", "keep": -3, "drift": "?", "glass_runs": "aa"}, {"glass": "NIST612", "internal": "Si29", "windows": {"aa-1": [60, 20]}, "content": 50}])
+def test_wrong_choices_for_the_laser_are_refused_or_ignored(wrong):
+    signal = Studio.read_together(_laser_files())
+    try:
+        assert len(signal.reduced(wrong).df)
+    except ValueError as e:
+        assert str(e)
+
+
+def test_other_tables_have_no_laser_signal():
+    studio = Studio.example("oman")
+    assert studio.describe()["laser"] is None
+    with pytest.raises(ValueError):
+        studio.reduced({"glass": "NIST612", "internal": "Si29", "content": 50})
+
+
+WATERS, CARBONATES, SULFUR, MERCURY = "Eaux (δ¹⁸O, δD)", "Carbonates (δ¹³C, δ¹⁸O)", "Soufre (δ³⁴S)", "Mercure (Δ¹⁹⁹Hg, δ²⁰²Hg)"
+
+
+def test_stable_isotopes_are_proposed_where_they_are_measured():
+    rain = table("Sample,Site,d18O (‰ VSMOW),dD\n" + "\n".join(f"p{i},{'nord' if i % 2 else 'sud'},{-6 - i},{-38 - 8 * i}" for i in range(6)))
+    said = {d["name"]: d["why"] for d in rain.describe()["diagrams"]}
+    assert said[WATERS] is None and rain.describe()["first"] == WATERS
+    assert said[CARBONATES] == "Il manque δ¹³C" and said[SULFUR] == "Il manque δ³⁴S" and said[MERCURY] == "Il manque δ²⁰²Hg et Δ¹⁹⁹Hg"
+    assert not any("Samples" in t.get_text() for t in drawn(rain, WATERS).axes[0].texts)
+    assert any("Samples: δD = 8.00" in t.get_text() for t in drawn(rain, WATERS, water_line=True).axes[0].texts)
+    two = table("Sample,d18O,dD\na,-6,-38\nb,-7,-46\n")
+    assert two.why_not(WATERS, two.usable({"water_line": True})) is None and drawn(two, WATERS, water_line=True)
+
+
+def test_the_scale_of_carbonates_is_a_setting():
+    veins = table("Sample,d13C,d18O\n" + "\n".join(f"v{i},{-5 + i / 2},{8 + i}" for i in range(6)))
+    assert veins.why_not(CARBONATES, veins.settings) is None
+    fig = drawn(veins, CARBONATES)
+    assert "VPDB" in fig.axes[0].get_xlabel()
+    assert "VSMOW" in drawn(veins, CARBONATES, carbonate_scale="VSMOW").axes[0].get_xlabel()
+    assert drawn(veins, CARBONATES, carbonate_given="VPDB").axes[0].get_xlim()[1] > 10 > fig.axes[0].get_xlim()[1]
+    assert veins.describe()["oxygen_scale"] == "VSMOW"
+
+
+def test_sulfur_and_mercury_figures():
+    ores = table("Sample,Type,d34S\n" + "\n".join(f"s{i},{'ABC'[i % 3]},{i - 4}" for i in range(9)))
+    assert "MORB" in {t.get_text() for t in drawn(ores, SULFUR).axes[0].texts} and "MORB" not in {t.get_text() for t in drawn(ores, SULFUR, sulfur_sources=False).axes[0].texts}
+    soils = table("Sample,Hg (ppb),d202Hg,D199Hg,D201Hg\n" + "\n".join(f"h{i},{20 + i},{-i / 5},{i / 20 - 0.2},{i / 21 - 0.2}" for i in range(8)))
+    assert soils.why_not(MERCURY, soils.settings) is None and len(drawn(soils, MERCURY).axes) == 2
+
+
+def test_each_point_of_an_isotope_figure_is_found_back():
+    ores = table("Sample,Type,d34S\n" + "\n".join(f"s{i},{'ABC'[i % 3]},{i - 4 if i != 4 else ''}" for i in range(9)))
+    _, places = ores.show(SULFUR, ores.settings)
+    assert sorted(p[2] for p in places["points"]) == [0, 1, 2, 3, 5, 6, 7, 8]
+
+
+def test_temperatures_and_pressures_of_minerals():
+    garnet, biotite = [37.4, 0, 21.2, 34, 4.2, 1.5, 0.02, 0], [35.2, 2.4, 19, 19, 10, 0.05, 0.25, 9.2]
+    hornblende, augite = [44.1, 1.4, 9.6, 19.2, 10, 10.4, 1.6, 1], [52.7, 0.5, 2.2, 6.7, 18.2, 18.2, 0.35, 0]
+    table = pd.DataFrame([["S1", "R1", *garnet], ["S1", "R1", *biotite], ["S2", "R1", *garnet], ["S2", "R1", *biotite], ["S3", "R2", *hornblende], ["S3", "R2", *augite]],
+                         columns=["Thin section", "Region", "SiO2", "TiO2", "Al2O3", "FeOT", "MgO", "CaO", "Na2O", "K2O"])
+    minerals = Studio.read("m.csv", table.to_csv(index=False).encode())
+    pair, cpx = "Température (grenat et biotite)", "Température (clinopyroxène)"
+    for name in (pair, cpx, "Pression et température (amphibole)"):
+        assert minerals.why_not(name, minerals.settings) is None
+    assert minerals.why_not("Saturation en zircon (Zr, M)", minerals.settings)
+    told = minerals.describe()
+    assert told["pt_sample"] == "Thin section" and told["pt_samples"] == ["Thin section", "Region"]
+    assert "8 kbar" in drawn(minerals, pair, pt_pressure=8).axes[0].get_title()
+    points = lambda fig: np.ma.filled(fig.axes[0].collections[-1].get_offsets(), np.nan)
+    assert len({round(x, 6) for x in points(drawn(minerals, pair, group=None))[:, 0] if x == x}) == 1
+    assert "8 kbar" in drawn(minerals, cpx, pt_pressure=8).axes[0].get_ylabel()
+    assert any("8 kbar" in name for name in minerals.calculated({**minerals.settings, "pt_pressure": 8})[0])
+
+
+CRYSTAL_LIQUID = ("Pression et température (clinopyroxène et liquide)", "Pression et température (deux pyroxènes)", "Température (olivine et liquide)",
+                  "Température (plagioclase et liquide)", "Équilibre du cristal et du liquide (Rhodes)", "Eau du magma (plagioclase et liquide)")
+
+
+@pytest.fixture(scope="module")
+def misti():
+    return Studio.example("misti")
+
+
+def test_crystals_and_their_liquids(misti):
+    told = misti.describe()
+    assert told["first"] == CRYSTAL_LIQUID[0]
+    for name in CRYSTAL_LIQUID:
+        assert misti.why_not(name, misti.settings) is None
+        assert told["pairs"][name]["columns"][0] == "Sample" and told["pairs"][name]["crystals"] >= 20
+    x = lambda fig: np.ma.filled(next(c for c in fig.axes[0].collections if type(c).__name__ == "PathCollection").get_offsets(), np.nan)[:, 0]
+    dry, wet = (np.nanmedian(x(drawn(misti, CRYSTAL_LIQUID[0], group=None, pt_water=h))) for h in (0, 5))
+    assert wet < dry - 30
+    assert "Neave" in drawn(misti, CRYSTAL_LIQUID[0], pt_barometer="neave2017").axes[0].get_ylabel()
+    own, every = (np.isfinite(x(drawn(misti, CRYSTAL_LIQUID[0], group=None, pt_liquids=c))).sum() for c in (None, "*"))
+    assert own < every == 754
+    strict = np.isfinite(x(drawn(misti, CRYSTAL_LIQUID[0], group=None, pt_strict=True))).sum()
+    assert 0 < strict < own
+    assert "clinopyroxene" in drawn(misti, CRYSTAL_LIQUID[4], pt_mineral="Clinopyroxene").axes[0].get_ylabel()
+    assert "Fe$^{2+}$" in drawn(misti, CRYSTAL_LIQUID[4], pt_ferric=20).axes[0].get_xlabel()
+    head = misti.calculated({**misti.settings, "pt_pressure": 3, "pt_water": 4})[0]
+    assert {"P clinopyroxene-liquid (kbar)", "T olivine-liquid, 3 kbar (°C)", "T two pyroxenes (°C)"} <= set(head)
+    assert "of its sample" in misti.caption(CRYSTAL_LIQUID[0], misti.settings)["method"]
+    assert "of the table" in misti.caption(CRYSTAL_LIQUID[0], {**misti.settings, "pt_liquids": "*"})["method"]
+
+
+def test_what_a_table_of_crystals_lacks(rocks):
+    minerals = Studio.example("matan")
+    assert "verre" in minerals.why_not(CRYSTAL_LIQUID[0], minerals.settings)
+    assert "olivine" in rocks.why_not(CRYSTAL_LIQUID[2], rocks.settings)
+
+
+def test_glasses_and_crystals_in_two_files():
+    table = pd.read_csv(Path(__file__).parents[1] / "examples" / "published" / "misti_volcano.csv")
+    parts = [table[table["Analysis"] == a].drop(columns="Analysis").dropna(axis=1, how="all").to_csv(index=False).encode() for a in ("Clinopyroxene", "Glass", "Whole rock")]
+    both = Studio.read_together([(f"{n}.csv", part) for n, part in zip(("cpx", "glass", "rocks"), parts)])
+    assert both.why_not(CRYSTAL_LIQUID[0], both.settings) is None
+    assert both.describe()["pairs"][CRYSTAL_LIQUID[0]]["liquids"] == 332
+
+
+def test_the_saturation_of_a_granite(rocks):
+    name = "Saturation en zircon (Zr, M)"
+    assert rocks.why_not(name, rocks.settings) is None and rocks.why_not("Saturation en apatite (P₂O₅, SiO₂)", rocks.settings) is None
+    assert "Watson" in drawn(rocks, name, zr_method="watson1983").axes[0].get_title()
+    assert "grenat" in rocks.why_not("Température (grenat et biotite)", rocks.settings)
+
+
+def test_molybdenites_open_on_their_isochron():
+    text = "Sample,187Re (ppm),187Os (ppb)\n" + "\n".join(f"m{i},{re},{re * 1.0005:.3f}" for i, re in enumerate((30, 85, 140, 260)))
+    ores = Studio.read("m.csv", text.encode())
+    name = "Isochrone Re-Os (molybdénite)"
+    assert ores.why_not(name, ores.settings) is None and ores.describe()["first"] == name
+    assert "Age = 60" in drawn(ores, name).axes[0].texts[0].get_text()
+
+
+def test_a_rock_without_osmium_has_no_molybdenite_isochron(rocks):
+    assert "¹⁸⁷Os" in rocks.why_not("Isochrone Re-Os (molybdénite)", rocks.settings)
+
+
+def test_a_caption_counts_what_is_drawn(rocks):
+    settings = {**rocks.settings, "points": {"0": {"removed": True}}}
+    found = rocks.caption("TAS", settings, "en")
+    drawn_there = {p[2] for p in rocks.show("TAS", settings)[1]["points"]}
+    assert f"for {len(drawn_there)} analyses" in found["caption"] and 0 not in drawn_there
+    assert "1 analysis was removed by hand" in found["method"]
+    assert "Le Bas" in found["references"] and "zenodo.25570552" in found["references"]
+    assert "analyses" in rocks.caption("TAS", settings, "fr")["caption"]
+
+
+def test_the_zip_has_the_captions_of_its_figures(rocks):
+    import zipfile
+    from io import BytesIO
+    small = Studio.read("s.csv", b"Sample,Cr,Ni\na,10,20\nb,30,44\nc,50,60\n")
+    with zipfile.ZipFile(BytesIO(small.archive({**small.settings, "formats": ["svg"]}))) as z:
+        french, english = z.read("legendes_et_methode.txt").decode(), z.read("captions_and_methods.txt").decode()
+    assert "Ni selon Cr, pour 3 analyses." in french and "Ni versus Cr, for 3 analyses." in english
+
+
+# ── Organic matter ────────────────────────────────────────────────────────────
+
+def test_black_shales_open_on_their_petroleum_potential():
+    shales = Studio.example("svalbard")
+    page = shales.describe()
+    possible = [d["name"] for d in page["diagrams"] if d["why"] is None]
+    assert page["first"] == "Potentiel pétrolier (S2, COT)" and page["diagrams"][0]["family"] == "Matière organique"
+    assert len([d for d in page["diagrams"] if d["family"] == "Matière organique" and d["why"] is None]) == 4 and "Carbonates (δ¹³C, δ¹⁸O)" in possible
+    why = {d["name"]: d["why"] for d in page["diagrams"]}
+    assert why["Soufre et carbone organique (S, COT)"] == "Il manque le soufre (en %)"
+    assert not [c["raw"] for c in page["columns"] if not c["used"] and "15N" not in c["raw"]]
+    assert [name for name in shales.calculated(shales.settings)[0] if "HI" in name or "C/N" in name] == ["C/N (atomic)"]          # HI is in the table
+
+
+def test_a_single_column_of_values_asks_for_another_table():
+    rows = "Sample,TIC (mg/L)\nP1,20\nP2,22\nP3,23\nP4,24\nP5,25\n".encode()
+    with pytest.raises(ValueError, match="« TIC .mg/L. », sans figure pour elle seule"):
+        Studio.read("ic.csv", rows)
+    both = Studio.read_together([("ic.csv", rows), ("icp.csv", b"Sample,Sr (ppm),Ca (ppm)\nP1,1,2\nP2,2,3\nP3,3,4\nP4,4,5\nP5,5,6\n")])
+    assert {"TIC (mg/L)", "Sr (ppm)"} <= set(both.dataset.df.columns)
+
+
+def test_what_organic_matter_needs():
+    page = Studio.read("a.csv", b"Sample,TOC (%),S (%)\na,1.2,0.4\nb,2.2,0.6\n").describe()
+    why = {d["name"]: d["why"] for d in page["diagrams"]}
+    assert why["Soufre et carbone organique (S, COT)"] is None and why["Potentiel pétrolier (S2, COT)"] == "Il manque S2 (mg/g)"
+    assert why["Source de la matière organique (C/N, δ¹³C)"] == "Il manque C/N (ou TOC et l’azote total, en %)"
+
+
+def test_the_page_knows_where_each_figure_stands():
+    figures = OPTIONS["figures"]
+    assert set(figures) == set(DIAGRAMS)
+    assert figures["TAS"] == ["Roches magmatiques", "Nom de la roche", "Nom des roches volcaniques", "TAS : Na₂O + K₂O, SiO₂"]
+
+
+MELTING = "Fusion du manteau (Lee, Plank et Forsyth)"
+HAWAII = """Sample,Type,SiO2,TiO2,Al2O3,FeOT,MnO,MgO,CaO,Na2O,K2O,P2O5,Zr
+K1,Shield,48.57,2.12,12.44,11.22,0.17,12.82,10.09,1.92,0.39,0.2,130
+K2,Shield,48.47,1.89,15.55,11.28,0.18,8.9,8.8,3.44,1.12,0.39,160
+K3,Late,52,2.3,14.5,10.5,0.17,5.5,9,3,0.9,0.4,180
+"""
+
+
+def test_the_melting_of_the_mantle():
+    lavas = table(HAWAII)
+    s = {**lavas.settings, "group": "Type"}
+    assert lavas.why_not(MELTING, s) is None
+    points = lambda **c: np.vstack([np.ma.filled(k.get_offsets(), np.nan) for k in drawn(lavas, MELTING, **c).axes[0].collections if type(k).__name__ == "PathCollection"])
+    usual = points(group="Type")
+    assert np.isfinite(usual).all(axis=1).sum() == 2
+    assert np.nanmean(points(mantle_fo=92)[:, 0]) > np.nanmean(usual[:, 0]) + 20 > np.nanmean(points(mantle_water=3)[:, 0]) + 40
+    assert "Plank" in drawn(lavas, MELTING, mantle_method="plank2016").axes[0].get_ylabel()
+    assert "Dry solidus" in said_on(drawn(lavas, MELTING)) and "Dry solidus" not in said_on(drawn(lavas, MELTING, mantle_solidus=False))
+    assert "5" in lavas.why_not(MELTING, {**s, "mantle_mgo": 15}) and "MgO" in lavas.why_not(MELTING, {**s, "mantle_mgo": 15})
+    assert lavas.usable({**s, "mantle_fo": 20, "mantle_kd": 7, "mantle_mgo": -1})["mantle_fo"] == 90 and lavas.usable({**s, "mantle_kd": 0.3})["mantle_kd"] == 0.3
+    head, rows, *_ = lavas.calculated(s)
+    assert "T mantle melting (°C)" in head
+    assert "Hirschmann" in lavas.caption(MELTING, s)["method"]
+
+
+def test_the_source_of_a_melt_is_the_mantle_to_begin_with():
+    mixed, s, model = model_of(xy_model="melt")
+    assert model["from"].startswith("standard:PM_")
+
+
+# ── From the solutions of an ICP-MS to the rock ──
+
+SOLUTIONS = ("Sample Name,Type,Total Dil.,La139 (ppb),La139 RSD,Ce140 (ppb),Yb172 (ppb),Sr88 (ppb),Zr90 (ppb)\nCal Blk,CalBlk,1,0,,0,0,0,0\n"
+             "Procedural blank 1,Sample,1,0.010,10,0.02,0.001,0.10,0.01\nProcedural blank 2,Sample,1,0.012,10,0.02,0.001,0.12,0.02\nProcedural blank 3,Sample,1,0.014,10,0.03,0.002,0.14,0.03\n"
+             "BCR-2,Sample,1,50,1,106,6.8,680,374\nGR-1,Sample,1,60,2,120,4,400,300\nGR-2,Sample,1,80,1,150,5,300,200\n").encode()
+
+
+def test_the_solutions_of_an_icp_ms_become_rocks():
+    solution = Studio.read("run.csv", SOLUTIONS)
+    told = solution.describe()["solution"]
+    assert told["offered"] and told["done"] is None and told["before"] == {}
+    can = solution.solution()
+    assert can["first"]["blanks"][0] == "Procedural blank 1" and can["file"] is None
+    how = {**can["first"], "mass": 0.1, "volume": 50}
+    rock = solution.diluted(how)
+    d = rock.describe()
+    assert d["solution"]["done"] == how and d["rows"] == 3 and d["first"]
+    assert float(rock.df.loc[1, "La"]) == pytest.approx(29.994) and [m["key"] for m in d["materials"]] == ["BCR-2"] and rock.lines == solution.lines
+    drawn(rock, d["first"])
+    text = rock.caption(d["first"], rock.settings, "fr")["method"]
+    assert "0,1 g" in text and "50 mL" in text and "3 blancs" in text and "3σ" in text
+    assert "0.1 g" in rock.caption(d["first"], rock.settings, "en")["method"]
+    assert rock.solution()["file"].splitlines()[2].startswith("GR-1;")
+    # another answer starts from the solutions again, and one can go back to them
+    assert rock.diluted({**how, "mass": 0.2}).df.loc[1, "La"] == pytest.approx(14.997)
+    assert rock.diluted(None).describe()["solution"]["done"] is None
+    again, _ = rock.read_as({"Sr88 (ppm)": {"name": None, "unit": None}}, rock.settings)
+    assert again.describe()["solution"]["done"] == how
+
+
+def test_the_columns_corrected_before_the_calculation_are_remembered():
+    raw = Studio.read("run.csv", SOLUTIONS.replace(b"Zr90 (ppb)", b"Zirkon (ppb)"))
+    read, _ = raw.read_as({"Zirkon (ppb)": {"name": "Zr", "unit": "ppb"}}, raw.settings)
+    rock = read.diluted({"mass": 0.1, "volume": 50})
+    assert "Zr" in rock.df and rock.describe()["solution"]["before"] == {"Zirkon (ppb)": {"name": "Zr", "unit": "ppb"}}
+
+
+def test_a_table_of_rocks_has_no_solution_to_offer():
+    assert Studio.example("oman").describe()["solution"] is None or not Studio.example("oman").describe()["solution"]["offered"]
+    with pytest.raises(ValueError):
+        Studio.read("run.csv", SOLUTIONS).diluted({"mass": 0.1})
+
+
+def test_the_solutions_are_in_the_archive():
+    rock = Studio.read("run.csv", SOLUTIONS).diluted({"mass": 0.1, "volume": 50})
+    names = zipfile.ZipFile(io.BytesIO(rock.archive(rock.settings))).namelist()
+    assert "teneurs_roches.csv" in names
+
+
+DURATION = "Durée de diffusion (olivine)"
+
+
+@pytest.fixture(scope="module")
+def kilauea():
+    return Studio.example("kilauea")
+
+
+def test_zoned_olivines_open_on_their_durations(kilauea):
+    told, s = kilauea.describe(), kilauea.settings
+    assert told["first"] == DURATION and told["zoned"] == ["Ol 8", "Ol 32", "Ol 13"] and "durations" in told["analyses"]
+    axes = drawn(kilauea, DURATION).axes
+    assert [ax.get_title().split("\n")[0] for ax in axes[:3]] == told["zoned"] and "1360 °C" in said_on(drawn(kilauea, DURATION))
+    points = kilauea.show(DURATION, s)[1]["points"]
+    assert len(points) > 140 and len({p[2] for p in points}) == len(points) and {p[3] for p in points} == {0, 1, 2}
+
+
+def test_the_conditions_of_the_diffusion_can_be_set(kilauea):
+    s = kilauea.settings
+    days = lambda **c: [float(row[6].replace(",", ".")) for row in kilauea.durations({**s, **c})["rows"]]
+    usual, even = days(), days(diff_crystals=[])
+    assert usual == pytest.approx([5.9, 242, 145], rel=0.1)                 # as published, with the oxygen of this buffer
+    assert days(diff_crystals=[], diff_t=1100)[0] > 3 * even[0] and days(diff_crystals=[], diff_angle=90)[0] == pytest.approx(6 * even[0], rel=0.02)
+    kept = kilauea.usable({**s, "diff_t": 20, "diff_shape": "round", "diff_crystals": [["Ol 8", 5000, 0, None]]})
+    assert (kept["diff_t"], kept["diff_shape"], kept["diff_crystals"]) == (1200, "best", s["diff_crystals"])
+    table = kilauea.durations({**s, "diff_crystals": [], "diff_t": 1300})
+    assert table["head"][:2] == ["Cristal", "Analyses"] and any("autre départ" in row[-1] for row in table["rows"]) and "Ol 32" in table["file"]
+    assert "hors" in kilauea.durations({**s, "diff_crystals": [], "diff_t": 1300})["rows"][0][-1]
+
+
+def test_why_no_duration():
+    away = np.arange(0, 100, 10.0)
+    flat = pd.DataFrame({"Sample": "A", "Distance (µm)": away, "SiO2": 39.5, "MgO": 44.0 + np.tile([0, 0.1], 5), "FeO": 15.0})
+    def opened(table):
+        data = _recognize_table(table)
+        return Studio(data, data.canonical_df(keep=data.unknown))
+
+    of = lambda table: (lambda st: st.why_not(DURATION, st.settings))(opened(table))
+    assert "zoné" in of(flat) and "distance" in of(flat.drop(columns="Distance (µm)")) and "6 analyses" in of(flat.head(4))
+    zoned = opened(flat.assign(MgO=44 + 3 * np.exp(-away / 30)))
+    assert zoned.why_not(DURATION, zoned.settings) is None and "réduit" in zoned.why_not(DURATION, {**zoned.settings, "diff_fmq": -6, "diff_t": 1000})
+
+
+def test_how_the_durations_were_made(kilauea):
+    said = kilauea.caption(DURATION, kilauea.settings)
+    assert "Dohmen & Chakraborty (2007)" in said["method"] and "FMQ+0.4" in said["method"] and "Costa" in said["references"]
+    assert "sauf pour les cristaux" in kilauea.caption(DURATION, kilauea.settings, "fr")["method"]
+
+
+def test_the_water_of_a_magma(misti):
+    name = CRYSTAL_LIQUID[5]
+    assert "24a" in drawn(misti, name).axes[0].get_title() and "950 °C" in drawn(misti, name, pt_t=950, pt_pressure=2).axes[0].get_title()
+    head = misti.calculated({**misti.settings, "pt_t": 950})[0]
+    assert "H2O plagioclase-liquid, 950 °C (wt%)" in head
+    assert misti.why_not(name, {**misti.settings, "pt_t": 1600}) and "Waters" in str(misti.caption(name, misti.settings))

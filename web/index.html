@@ -15,6 +15,18 @@
   <link rel="apple-touch-icon" href="logo.png">
   <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
+  <script>
+    // French for who reads it, English for the others, and what was chosen last. An address ending with ?lang=en is in English.
+    {
+      const asked = new URLSearchParams(location.search).get("lang");
+      let kept;
+      try {
+        if (asked === "en" || asked === "fr") localStorage.setItem("language", asked);
+        kept = localStorage.getItem("language");
+      } catch { kept = asked; }
+      document.documentElement.lang = kept ?? (navigator.languages.some(l => l.startsWith("fr")) ? "fr" : "en");
+    }
+  </script>
 </head>
 <body>
 <noscript>Cette page a besoin de JavaScript.</noscript>
@@ -25,6 +37,7 @@
     <nav>
       <button class="link" data-info="sources">Sources</button>
       <button class="link" data-info="cite">Citer</button>
+      <button class="link" data-language lang="en" translate="no">English</button>
       <a href="https://github.com/ugoplt/geochem-autoplotter">Code</a>
     </nav>
   </header>
@@ -39,7 +52,7 @@
     </figure>
     <section class="raw" aria-label="L’exemple">
       <p><b>Le tableau, tel quel</b> <span id="raw-size"></span></p>
-      <div tabindex="0" role="region" aria-label="Le tableau"><table id="raw"></table></div>
+      <div tabindex="0" role="region" aria-label="Le tableau"><table id="raw" translate="no"></table></div>
       <small><mark>En jaune</mark>, ce que la figure utilise. Les colonnes et les unités sont reconnues toutes seules.</small>
     </section>
     <div class="go">
@@ -63,7 +76,7 @@
     </div>
   </main>
   <footer>
-    <span>94 figures, avec la source de leurs limites</span>
+    <span>117 figures, avec la source de leurs limites</span>
     <span>Points, couleurs, axes et légendes modifiables</span>
     <span>Export PDF, PNG, SVG et EPS</span>
   </footer>
@@ -73,17 +86,19 @@
   <header>
     <img class="logo" src="logo.svg" width="40" height="40" alt="GeoChem">
     <button class="plain" id="back">Changer de fichier</button>
-    <div class="file"><h1 id="file-name"></h1><button class="link" id="file-summary"></button></div>
+    <div class="file"><h1 id="file-name" translate="no"></h1><button class="link" id="file-summary"></button></div>
     <label id="sheet" hidden>Feuille <select></select></label>
+    <button class="plain" id="analyses-open" title="Tout le tableau d’un coup : noms, contrôle des valeurs, bilan de masse, formules" hidden>Analyser</button>
     <button class="plain" id="plate-open" title="Plusieurs figures sur une page, avec a, b, c">Planche</button>
     <button class="main" id="all"></button>
+    <button class="link" data-language lang="en" translate="no">English</button>
   </header>
   <nav id="list" aria-label="Diagrammes">
     <div id="finder"><input type="search" id="find" placeholder="Chercher une figure" aria-label="Chercher une figure" autocomplete="off" spellcheck="false"></div>
     <div id="figures"></div>
     <p id="none" hidden>Aucune figure de ce nom. Essaie « Deux axes au choix ».</p>
   </nav>
-  <nav id="pick" aria-label="Choix du diagramme"><select id="pick-select" aria-label="Diagramme"></select></nav>
+  <nav id="pick" aria-label="Choix du diagramme"><select id="pick-select" aria-label="Diagramme"></select><p id="pick-usual"></p></nav>
   <main id="view">
     <div class="bar"><h2 id="title"></h2>
       <button id="add" title="Ajouter une couche" aria-label="Ajouter une couche" hidden>+ Couche</button>
@@ -92,9 +107,10 @@
       <div id="downloads"></div></div>
     <div id="notes" class="note" hidden></div>
     <div id="units" class="note" role="group" aria-label="Unité des colonnes qui n’en ont pas" hidden></div>
+    <div id="laser" class="note" role="group" aria-label="Signal du laser, solutions et teneurs" hidden></div>
     <div id="pens" role="toolbar" aria-label="Forme de la zone" hidden></div>
     <div id="figure" aria-live="polite"><img id="picture" alt="" draggable="false" hidden><div id="marks" hidden></div><div id="band" hidden><b></b><i data-end="from"></i><i data-end="to"></i></div><svg id="zone" hidden aria-hidden="true"><path/></svg><div id="grips" hidden></div><div id="tip" hidden></div><p id="message" hidden></p></div>
-    <p id="cited" hidden></p>
+    <p id="under"><span id="cited" hidden></span><button class="link" id="caption" title="Une légende et un paragraphe de méthode prêts à coller, en français ou en anglais" hidden>Légende et méthode</button></p>
   </main>
   <aside id="set" aria-label="Réglages"></aside>
   <div id="layer" role="dialog" aria-label="Ajouter ou modifier une couche" hidden></div>
@@ -105,6 +121,11 @@
   <h2 id="plate-title">Planche</h2>
   <div class="sheet" aria-live="polite"><img alt="Aperçu de la planche" hidden><p></p></div>
   <div class="choices"></div>
+</dialog>
+<dialog id="analyses" aria-labelledby="analyses-title">
+  <div class="top"><h2 id="analyses-title">Analyser le tableau</h2><button class="plain" id="analyses-close">Fermer</button></div>
+  <div class="seg" role="group" aria-label="Analyse"></div>
+  <div id="analysis" aria-live="polite"></div>
 </dialog>
 <dialog id="info"><div id="info-body"></div><button class="main" id="info-close">Fermer</button></dialog>
 
@@ -125,9 +146,13 @@
     <li><b>Spectres d’âges détritiques</b> : densité par noyaux de Vermeesch (2012), <a href="https://doi.org/10.1016/j.chemgeo.2012.04.021">10.1016/j.chemgeo.2012.04.021</a>, largeur de bande de Botev et al. (2010), <a href="https://doi.org/10.1214/10-AOS799">10.1214/10-AOS799</a>, adaptée comme dans Abramson (1982), âge maximal de dépôt de Dickinson et Gehrels (2009), <a href="https://doi.org/10.1016/j.epsl.2009.09.013">10.1016/j.epsl.2009.09.013</a>, et de Vermeesch (2021), <a href="https://doi.org/10.1016/j.gsf.2020.08.008">10.1016/j.gsf.2020.08.008</a></li>
     <li><b>Concordia et discordia U-Pb</b> : Wetherill (1956), Tera &amp; Wasserburg (1972), âge concordia de Ludwig (1998), droite de York et al. (2004), constantes de Jaffey et al. (1971), <sup>238</sup>U/<sup>235</sup>U de Hiess et al. (2012)</li>
     <li><b>Pb-Pb</b> : Hart (1984)</li>
+    <li><b>Matière organique</b> : classes de Peters &amp; Cassa (1994), C/N de Meyers (1994), δ<sup>13</sup>C des plantes de Lamb et al. (2006), <a href="https://doi.org/10.1016/j.earscirev.2005.10.003">10.1016/j.earscirev.2005.10.003</a>, C/S de Berner &amp; Raiswell (1983)</li>
     <li><b>Fertilité</b> : Richards &amp; Kerrich (2007), Lu et al. (2016)</li>
     <li><b>Oxydation du zircon</b> : Loucks et al. (2020), Ferry &amp; Watson (2007)</li>
     <li><b>Apatite</b> : fonctions discriminantes et champs de Mao et al. (2016), <a href="https://doi.org/10.2113/econgeo.111.5.1187">10.2113/econgeo.111.5.1187</a>, CC BY</li>
+    <li><b>Roches publiées</b> (fond des figures, roches proches, valeurs inhabituelles) : 26 605 analyses choisies dans la compilation de Gard et al. (2019), <a href="https://doi.org/10.5194/essd-11-1553-2019">10.5194/essd-11-1553-2019</a>, données <a href="https://doi.org/10.5281/zenodo.3359791">10.5281/zenodo.3359791</a>, CC BY 4.0</li>
+    <li><b>Assimilation et cristallisation (AFC)</b> : DePaolo (1981), <a href="https://doi.org/10.1016/0012-821X(81)90153-9">10.1016/0012-821X(81)90153-9</a></li>
+    <li><b>Bilan de masse</b> : moindres carrés de Bryan et al. (1969), <a href="https://doi.org/10.1126/science.163.3870.926">10.1126/science.163.3870.926</a> ; olivine à l’équilibre selon Roeder &amp; Emslie (1970), <a href="https://doi.org/10.1007/BF00371276">10.1007/BF00371276</a>, pyroxènes selon Putirka (2008), <a href="https://doi.org/10.2138/rmg.2008.69.3">10.2138/rmg.2008.69.3</a></li>
     <li><b>Normalisations</b> : McDonough &amp; Sun (1995), Boynton (1984), Sun &amp; McDonough (1989), et 40 compositions publiées dans les deux « autre normalisation », chacune avec sa source sous la liste</li>
     <li><b>Sols et sédiments</b> : classes de Müller (1979), Hakanson (1980) et Tomlinson et al. (1980), réunies par Kırat &amp; Erdem (2024), <a href="https://doi.org/10.5281/zenodo.13624736">10.5281/zenodo.13624736</a> ; fonds de Rudnick &amp; Gao (2003), McLennan (2001) et Taylor &amp; McLennan (1985) ; seuils TEC et PEC de MacDonald et al. (2000), <a href="https://doi.org/10.1007/s002440010075">10.1007/s002440010075</a></li>
     <li><b>Eaux</b> : Piper (1944), Schoeller, Gibbs (1970), <a href="https://doi.org/10.1126/science.170.3962.1088">10.1126/science.170.3962.1088</a> ; eau potable : <a href="https://eur-lex.europa.eu/eli/dir/2020/2184/oj">directive (UE) 2020/2184</a> et <a href="https://iris.who.int/handle/10665/385570">recommandations de l’OMS (2026)</a></li>
@@ -142,10 +167,13 @@
     <li><b>Zircons U-Pb d’Anshan, Chine</b> : Wang et al. (2026), <a href="https://doi.org/10.5281/zenodo.24884870">10.5281/zenodo.24884870</a>, CC BY 4.0, analyses SIMS</li>
     <li><b>Zircons détritiques du Grand Caucase</b> : Vasey et al. (2023), <a href="https://doi.org/10.5281/zenodo.8361464">10.5281/zenodo.8361464</a>, CC0, cinq échantillons</li>
     <li><b>Ophiolite d’Oman</b> : VanTongeren et al. (2021), <a href="https://doi.org/10.5061/dryad.c59zw3r6v">10.5061/dryad.c59zw3r6v</a>, CC0</li>
+    <li><b>Schistes noirs du Spitzberg, Trias</b> : Blattmann et al. (2024), <a href="https://doi.org/10.5281/zenodo.17122056">10.5281/zenodo.17122056</a>, CC BY 4.0, pyrolyse, azote et isotopes</li>
     <li><b>Carottes de sédiments, Stockholm et ailleurs</b> : Paul et al. (2024), <a href="https://doi.org/10.5281/zenodo.12759164">10.5281/zenodo.12759164</a>, CC BY 4.0</li>
     <li><b>Eaux souterraines du Yucatán</b> : Narvaez-Montoya et al. (2025), <a href="https://doi.org/10.5281/zenodo.15604505">10.5281/zenodo.15604505</a>, CC BY 4.0, saison des pluies 2014</li>
     <li><b>Apatites du porphyre de Taurus, Alaska</b> : Kelley et al. (2022), USGS, <a href="https://doi.org/10.5066/P99KTPHU">10.5066/P99KTPHU</a>, domaine public</li>
     <li><b>Minéraux des volcans de Matan, Arabie</b> : Stelten &amp; Downs (2022), USGS, <a href="https://doi.org/10.5066/P9ENRS8U">10.5066/P9ENRS8U</a>, domaine public</li>
+    <li><b>Cristaux et verres du volcan Misti, Pérou</b> : Takach et al. (2024), USGS, <a href="https://doi.org/10.5066/P9XAY8WD">10.5066/P9XAY8WD</a>, domaine public, sept tableaux réunis</li>
+    <li><b>Olivines zonées du Kīlauea, Hawaï</b> : Lynn &amp; DeSmither (2023), USGS, <a href="https://doi.org/10.3133/tm5D5">10.3133/tm5D5</a>, domaine public, trois tableaux réunis</li>
     <li><b>Zircons d’Alaska</b> : Kreiner &amp; Vazquez (2022), <a href="https://doi.org/10.5066/P9Q6GYMH">10.5066/P9Q6GYMH</a>, CC0</li>
   </ul>
 </template>
@@ -154,7 +182,7 @@
   <p>GeoChem est la page web de geochem-autoplotter : c’est ce nom qu’il faut citer.</p>
   <p>geochem-autoplotter (2026): automatic geochemical diagrams from any spreadsheet. Zenodo.
     <a href="https://doi.org/10.5281/zenodo.25570552">10.5281/zenodo.25570552</a></p>
-  <p>Cite aussi l’article dont vient chaque diagramme : elle est donnée sous chaque figure, et la liste complète est dans « Sources ».</p>
+  <p>Cite aussi l’article dont vient chaque diagramme : il est donné sous chaque figure, et la liste complète est dans « Sources ».</p>
 </template>
 <script type="module" src="site.js"></script>
 </body>

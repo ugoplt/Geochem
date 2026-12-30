@@ -22,11 +22,15 @@ import streamlit as st
 import geochem
 from geochem.catalog import (
     CROWDED, DIAGRAMS, EXPORT_FORMATS, FAMILIES, FILL_LABELS, MAX_GROUPS, MAX_NAMES,
-    OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns,
+    OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns, name_choices,
 )
+from geochem.naming import NAMES as SAID
+from geochem import diffusion, equilibrium, mantle
+from geochem.stable import stable
+from geochem.thermometers import ZIRCON, sample_columns
 from geochem.diagrams import (
-    age_spectrum, weighted_mean_age, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, session_drift, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
-    re_os_isochron, lu_hf_isochron, ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
+    age_spectrum, zircon_saturation, clinopyroxene_t, garnet_biotite, clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, plagioclase_water, rhodes, mantle_melting, olivine_diffusion, stable_water, carbon_oxygen, weighted_mean_age, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, session_drift, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
+    re_os_isochron, molybdenite_isochron, lu_hf_isochron, ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
 )
 from geochem.diagrams.free import default_axes, default_corners
 from geochem.diagrams.environment import BACKGROUNDS, DEEPEST, metals_of, references_of
@@ -44,6 +48,7 @@ from geochem.recognizer import DATED, TITLES, UPB_RATIOS
 from geochem.together import FILE, SHEET
 from geochem.reference_materials import MATERIALS, materials_of
 from geochem.style import PALETTES, palette_colors
+from geochem.units import UNITS
 from examples import zircon_alaska
 
 LOG_COLUMNS = {"eon": "Éonothème", "era": "Érathème", "period": "Système", "epoch": "Série", "age": "Étage", "layers": "Colonnes de gauche",
@@ -60,6 +65,7 @@ EXAMPLES = {"Roches totales": ("Rock_type", "Classification des roches"),
             "Grand Canyon": ("Group", "Classification des roches"),
             "Arizona": ("Rock_type", "Classification des roches"),
             "Minéraux de Matan (USGS)": ("Mineral phase", "Minéraux (microsonde)"),
+            "Cristaux et verres du Misti (USGS)": ("Unit", "Températures et pressions"),
             "Ophiolite d'Oman": ("Rock_type", "Classification des roches"),
             "Isochrones d'Arizona": ("Sample", "Datation"),
             "Zircons U-Pb d'Anshan": ("Sample", "Datation"),
@@ -85,12 +91,16 @@ PUBLISHED = {
                                        "[doi:10.5281/zenodo.8361464](https://doi.org/10.5281/zenodo.8361464)"),
     "Carottes de sédiments": ("stockholm_sediments.csv", "9 carottes côtières : Paul et al. (2024), CC BY 4.0, "
                               "[doi:10.5281/zenodo.12759164](https://doi.org/10.5281/zenodo.12759164)"),
+    "Schistes noirs du Spitzberg": ("svalbard_shales.csv", "61 roches du Trias : Blattmann et al. (2024), CC BY 4.0, "
+                                    "[doi:10.5281/zenodo.17122056](https://doi.org/10.5281/zenodo.17122056)"),
     "Eaux du Yucatán": ("yucatan_groundwater.csv", "359 eaux : Narvaez-Montoya et al. (2025), CC BY 4.0, "
                         "[doi:10.5281/zenodo.15604505](https://doi.org/10.5281/zenodo.15604505)"),
     "Apatites de Taurus (USGS)": ("taurus_apatite.csv", "429 grains d'un porphyre et de ses alentours : Kelley et al. (2022), "
                                   "[doi:10.5066/P99KTPHU](https://doi.org/10.5066/P99KTPHU)"),
     "Minéraux de Matan (USGS)": ("matan_minerals.csv", "1612 analyses à la microsonde : Stelten & Downs (2022), "
                                  "[doi:10.5066/P9ENRS8U](https://doi.org/10.5066/P9ENRS8U)"),
+    "Cristaux et verres du Misti (USGS)": ("misti_volcano.csv", "3821 analyses de cristaux, de verres et de roches : Takach et al. (2024), "
+                                           "[doi:10.5066/P9XAY8WD](https://doi.org/10.5066/P9XAY8WD)"),
     "Ophiolite d'Oman": ("oman_ophiolite.csv", "66 roches : VanTongeren et al. (2021), CC0, "
                          "[doi:10.5061/dryad.c59zw3r6v](https://doi.org/10.5061/dryad.c59zw3r6v)"),
 }
@@ -203,8 +213,58 @@ def _load_example(name: str):
 
 
 # ── 2. Recognition ──────────────────────────────────────────────────────────────
+FROM_FILE, EXAMPLE_VALUES, READ_AS, UNIT_READ, UNIT = "Colonne du fichier", "Exemples", "Lue comme", "Unité lue", "Changer l'unité"
+NOT_READ, AUTOMATIC = "Pas lue", "Automatique"
+NAMES = {NOT_READ: NOT_READ} | {code: label for _, names in name_choices() for label, code in names}
+
+
+def table_of(data) -> pd.DataFrame:
+    """The table to plot, from the recognized columns."""
+    if example == "Zircons d'Alaska (USGS)":
+        return zircon_alaska.load_zircons(data)
+    return data.canonical_df(keep=data.unknown)      # kept as labels, to color by them
+
+
+def reading_of(data) -> dict:
+    return {c.raw_name: (c.canonical, c.unit) for c in data.columns}
+
+
+def corrections(data, table: str) -> dict:
+    """The table of the columns, to correct by hand: {header: (name, unit)} of those read otherwise, for read_as()."""
+    # another key is another editor, without the changes made in the first
+    key = f"{table}_{st.session_state.get('reading_turn', 0)}"
+    shown = [c for c in data.columns if c.raw_name != data.origin_column]
+    st.caption("Une colonne est mal lue ? Choisis dans le tableau ce qu'elle contient, et son unité. Ton fichier ne change pas.")
+    edited = st.data_editor(
+        pd.DataFrame({FROM_FILE: [str(c.raw_name) for c in shown],
+                      EXAMPLE_VALUES: [" ; ".join(map(str, data.df[c.raw_name].dropna().head(3))) for c in shown],
+                      READ_AS: [c.canonical or NOT_READ for c in shown],
+                      UNIT_READ: [c.unit for c in shown],
+                      UNIT: AUTOMATIC}),
+        key=f"reading_{key}", hide_index=True, disabled=[FROM_FILE, EXAMPLE_VALUES, UNIT_READ],
+        column_config={READ_AS: st.column_config.SelectboxColumn(options=list(NAMES), format_func=NAMES.get, required=True),
+                       UNIT: st.column_config.SelectboxColumn(options=[AUTOMATIC, *UNITS], required=True)})
+    wanted, bare = {}, data.without_unit
+    if len(bare) > 1:
+        unit = st.selectbox(f"Unité des {len(bare)} colonnes qui n'en ont pas", [None, *UNITS], key=f"missing_unit_{key}",
+                            format_func=lambda u: u or "Laisser comme elles sont lues", help=", ".join(map(str, bare)))
+        if unit:
+            wanted = {raw: (element, unit) for raw, element in bare.items()}
+    for column, name, unit in zip(shown, edited[READ_AS], edited[UNIT]):
+        name, unit = None if name == NOT_READ else name, None if unit == AUTOMATIC else unit
+        if (name, unit) != (column.canonical, None):
+            # an element left out for want of a unit only needs that
+            wanted[column.raw_name] = (name or unit and bare.get(column.raw_name), unit)
+    return wanted
+
+
+def next_turn():
+    st.session_state["reading_turn"] = st.session_state.get("reading_turn", 0) + 1
+
+
 if uploaded is None:
     dataset, df = _load_example(example)
+    opened = example
 else:
     try:
         dataset = _load_dataset(uploaded.getvalue(), uploaded.name)
@@ -217,24 +277,38 @@ else:
                                      format_func=lambda s: f"{len(dataset.together)} ensemble" if s == "*" else s)
         if sheet != dataset.sheet:
             dataset = _load_dataset(uploaded.getvalue(), uploaded.name, sheet)
-    df = dataset.canonical_df(keep=dataset.unknown)   # kept as labels, to color by them
+    df = table_of(dataset)
+    opened = f"{uploaded.file_id}_{dataset.sheet}"
 
-if dataset.notes:
-    st.info("**À la lecture du fichier**\n\n" + "\n".join(f"- {note}" for note in dataset.notes))
-
-with st.expander("🔍 Reconnaissance des colonnes", expanded=False):
-    rec_table = pd.DataFrame([
-        {"Colonne d'origine": c.raw_name,
-         "Reconnu comme": c.canonical or "—",
-         "Groupe": c.group,
-         "Unité": c.unit}
-        for c in dataset.columns
-    ])
-    st.dataframe(rec_table, hide_index=True)
+notes = st.container()                   # above the columns, whose correction changes them
+with st.expander("🔍 Reconnaissance et correction des colonnes", expanded=False):
+    wanted = corrections(dataset, opened)
+    if wanted:
+        try:
+            corrected = dataset.read_as(wanted)
+            df = table_of(corrected)
+        except KeyError as e:
+            st.error(f"Correction refusée : cet exemple a besoin de sa colonne {e}.")
+        except ValueError as e:
+            st.error(f"Correction refusée : {e}.")
+        else:
+            before, after = reading_of(dataset), reading_of(corrected)
+            idle = [raw for raw, (name, _) in wanted.items() if after[raw] == before[raw] or name and raw not in corrected.used]
+            read = [f"« {raw} » : " + (f"lue comme {name}" + f", en {unit}" * bool(unit and unit != "ratio") if name else "pas lue")
+                    for raw, (name, unit) in after.items() if raw in wanted and raw not in idle]
+            if read:
+                st.success("  \n".join(read))
+            if idle:
+                st.caption(f"Sans effet : {', '.join(map(str, idle))}. Une unité ne sert qu'à une concentration, "
+                           "et une seule colonne est utilisée pour chaque nom.")
+            dataset = corrected
+        st.button("Reprendre la lecture automatique", key="automatic_reading", on_click=next_turn)
     n_ok = sum(1 for c in dataset.columns if c.canonical)
     st.caption(f"{n_ok}/{len(dataset.columns)} colonnes reconnues.")
     if dataset.unknown:
         st.warning("Non reconnues : " + ", ".join(dataset.unknown))
+if dataset.notes:
+    notes.info("**À la lecture du fichier**\n\n" + "\n".join(f"- {note}" for note in dataset.notes))
 
 
 # ── Group column selector ───────────────────────────────────────────────────────
@@ -465,6 +539,37 @@ with st.sidebar:
                                                help="0 : aucun grain écarté.") or None}
             options[weighted_mean_age] = {"reject": st.checkbox("Écarter les âges aberrants de la moyenne pondérée", True, key="mean_reject", help="Critère de Chauvenet."),
                                           **{k: options[age_spectrum][k] for k in ("cutoff", "discordance")}}
+        if stable(df, "18O") and stable(df, "2H"):
+            options[stable_water] = {"local_line": st.checkbox("Droite des échantillons (δ¹⁸O, δD)", key="water_line")}
+        if stable(df, "18O") and stable(df, "13C"):
+            options[carbon_oxygen] = {"scale": st.selectbox("Échelle de δ¹⁸O des carbonates", ["VPDB", "VSMOW"], key="carbonate_scale"),
+                                      "given": st.selectbox("Échelle de δ¹⁸O dans le tableau", [None, "VPDB", "VSMOW"], key="carbonate_given",
+                                                            format_func=lambda v: v or "Celle de l'en-tête")}
+        if {"SiO2", "Al2O3", "CaO", "Na2O", "K2O", "Zr"} <= set(df):
+            options[zircon_saturation] = {"method": st.selectbox("Saturation en zircon", list(ZIRCON), key="zr_method", format_func=lambda v: ZIRCON[v][0])}
+        if {"SiO2", "MgO"} <= set(df):
+            pressure = st.number_input("Pression supposée (kbar)", 0.0, 100.0, 5.0, key="pt_pressure", help="Pour le clinopyroxène, et pour le grenat et la biotite.")
+            options[clinopyroxene_t] = {"pressure": pressure}
+            options[garnet_biotite] = {"pressure": pressure}
+            if {"Al2O3", "CaO", "Na2O", "K2O"} <= set(df) and equilibrium.is_liquid(df).any():
+                water = st.number_input("Eau du liquide (% H₂O)", 0.0, 15.0, 0.0, key="pt_water", help="Pour un cristal et son liquide.")
+                ferric = st.number_input("Fer du liquide en Fe³⁺ (%)", 0.0, 90.0, 0.0, key="pt_ferric")
+                said = {k: v[0] for k, v in equilibrium.BAROMETERS.items()}
+                options |= {clinopyroxene_liquid_pt: {"water": water, "ferric": ferric, "barometer": st.selectbox("Baromètre", list(said), key="pt_barometer", format_func=said.get)},
+                            olivine_liquid_t: {"pressure": pressure, "water": water, "ferric": ferric}, plagioclase_liquid_t: {"pressure": pressure, "water": water}, rhodes: {"ferric": ferric},
+                            plagioclase_water: {"pressure": pressure, "celsius": st.number_input("Température du magma (°C)", 700.0, 1300.0, None, key="pt_t", help="Pour l'eau du magma selon le plagioclase. Case vide : calculée avec l'eau, moins précis.")}}
+            if {"Al2O3", "CaO", "Na2O", "K2O"} <= set(df) and mantle.columns(df):
+                equations = {k: v[0] for k, v in mantle.METHODS.items()}
+                options[mantle_melting] = {"method": st.selectbox("Fusion du manteau", list(equations), key="mantle_method", format_func=equations.get),
+                                           "forsterite": st.number_input("Olivine du manteau (Fo)", 80.0, 96.0, 90.0, key="mantle_fo"),
+                                           "water": st.number_input("Eau du basalte (% H₂O)", 0.0, 15.0, 0.0, key="mantle_water"),
+                                           "ferric": st.number_input("Fer du basalte en Fe³⁺ (%)", 0.0, 90.0, 15.0, key="mantle_ferric")}
+            if diffusion.profiles(df):
+                options[olivine_diffusion] = {"celsius": st.number_input("Température de l'olivine (°C)", 500.0, 1600.0, 1200.0, key="diff_t"),
+                                              "delta_fmq": st.number_input("Oxydation du magma (ΔFMQ)", -6.0, 8.0, 0.0, key="diff_fmq"),
+                                              "angle": st.number_input("Angle entre le profil et l'axe c (°)", 0.0, 90.0, 0.0, key="diff_angle")}
+            if columns := sample_columns(df):
+                options[garnet_biotite]["sample"] = st.selectbox("Échantillon du grenat et de la biotite", columns, key="pt_sample")
         if {"Al2O3", "CaO", "Na2O", "K2O"} <= set(df):
             options[a_cn_k] = {"carbonates": st.checkbox("Sédiment avec carbonates (CIA)", key="cia_carbonates",
                                                          help="Limite CaO à Na2O (McLennan 1993), pour ne pas compter le calcium de la calcite.")}
@@ -684,7 +789,8 @@ for name in [n for n, (_, cat, _) in DIAGRAMS.items() if cat == category]:
     fn, _, kw = DIAGRAMS[name]
     slot = st.empty()
     with slot.container(border=True):
-        st.subheader(name)
+        st.subheader(SAID[name].name)
+        st.caption(SAID[name].usual)
         run_kw = {**kw, **options.get(fn, {}),
                   **(typed_axes(fn) if fn in (xy, ternary, density_scatter) else {})}
         args = (name, table_for(fn), group_col, run_kw, cfg, base_font)

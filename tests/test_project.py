@@ -17,13 +17,13 @@ FRENCH = re.compile(r"[éèêàçùôî]|\b(par|fertiles|roches?|matrice|densit�
 @pytest.mark.parametrize("name", ALL_DIAGRAMS)
 def test_figures_are_written_in_english(name):
     fn, kw = ALL_DIAGRAMS[name]
-    if "zircon" in name:
+    if "zircon" in name and name != "zircon_saturation":
         df = next(d for n, d, _ in gen_datasets() if n == "45_zircon")
     elif name in ("feldspar", "pyroxene", "olivine", "spinel_trivalent", "spinel_cr_mg", "garnet", "amphibole", "dark_mica", "white_mica"):
         df = _load(next(d for n, d, _ in gen_datasets() if n == "52_microprobe"), {"group": "Rock_type"})
     elif name == "sulfides":
         df = _load(next(d for n, d, _ in gen_datasets() if n == "54_sulfides"), {"group": "Rock_type"})
-    elif "apatite" in name:
+    elif "apatite" in name and name != "apatite_saturation":
         df = _load(next(d for n, d, _ in gen_datasets() if n == "48_apatite"), {"group": "Rock_type"})
     else:
         df = geochem.load("examples/sample_data.csv").canonical_df()
@@ -37,6 +37,18 @@ def test_figures_are_written_in_english(name):
         df = df.assign(**{"206Pb/238U": 0.0912, "207Pb/206Pb": 0.0589})
     if name == "hf_age":
         df = df.assign(**{"176Hf/177Hf": 0.2827, "176Lu/177Hf": 0.001, "Age": 100.0})
+    if name in ("stable_water", "carbon_oxygen", "sulfur", "mercury"):
+        df = df.assign(**{"d18O": 7.0, "dD": -60.0, "d13C": -5.0, "d34S": 1.0, "d202Hg": -1.0, "D199Hg": 0.2, "D201Hg": 0.19})
+    if name in ("source_rock", "hydrogen_tmax", "hydrogen_oxygen", "carbon_nitrogen", "carbon_sulfur"):
+        df = df.assign(**{"TOC": 2.0, "S": 8000.0, "TN (%)": 0.1, "S2 (mg/g)": 6.0, "S3 (mg/g)": 0.4, "Tmax": 440.0, "d13Corg": -27.0})
+    if name in ("amphibole_pt", "clinopyroxene_t", "garnet_biotite"):
+        df = _load(next(d for n, d, _ in gen_datasets() if n == "67_minerals_pt"), {"group": "Unit"}).rename(columns={"Unit": "Rock_type"})
+    if name in ('clinopyroxene_liquid_pt', 'two_pyroxene_pt', 'olivine_liquid_t', 'plagioclase_liquid_t', 'plagioclase_water', 'rhodes'):
+        df = _load(next(d for n, d, _ in gen_datasets() if n == "72_crystals_liquid"), {"group": "Unit"}).rename(columns={"Unit": "Rock_type"})
+    if name == "olivine_diffusion":
+        df = _load(next(d for n, d, _ in gen_datasets() if n == "73_zoned_olivines"), {"group": "Unit"}).rename(columns={"Unit": "Rock_type"})
+    if name == "mantle_melting":
+        df = df.assign(MgO=10.0)
     if name in ("folk_texture", "usda_texture"):
         df = df.assign(Sand=60.0, Silt=30.0, Clay=10.0)
     if name == "weighted_mean_age":
@@ -49,6 +61,8 @@ def test_figures_are_written_in_english(name):
         df = df.assign(**{f"{size} µm": share for size, share in zip((1000, 500, 250, 125, 63, 31, 16), (3, 12, 30, 30, 15, 8, 2))})
     if name == "lu_hf_isochron":
         df = df.assign(**{"176Lu/177Hf": [0.1 * i for i in range(len(df))], "176Hf/177Hf": [0.2827 + 0.001 * i for i in range(len(df))]})
+    if name == "molybdenite_isochron":
+        df = df.assign(**{"187Re (ppm)": [10 * i + 5 for i in range(len(df))], "187Os (ppb)": [10.1 * i + 5 for i in range(len(df))]})
     if name == "re_os_isochron":
         df = df.assign(**{"187Re/188Os": [100 * i for i in range(len(df))], "187Os/188Os": [0.6 + 0.3 * i for i in range(len(df))]})
     if name in ("granite_rb_ybta", "granite_ta_yb"):         # nor Ta

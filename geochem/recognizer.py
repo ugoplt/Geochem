@@ -12,18 +12,18 @@ from pathlib import Path
 from dataclasses import dataclass, field, replace
 
 from . import instruments, uncertainty, workbook
-from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, other_than_u_pb, oxide_fraction, recognize, recognize_dataframe, recognize_level
+from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, distance_factor, other_than_u_pb, oxide_fraction, recognize, recognize_dataframe, recognize_level
 from .places import degrees
 from .from_elements import SHARES, oxides_of
 from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, of_something_else, parse_unit, split_unit, unit_in, written_unit
 
 # Which canonical names belong to which geochemical group
-MAJOR_OXIDES = {"SiO2","TiO2","Al2O3","Fe2O3","FeO","Fe2O3T","FeOT","MnO","MgO","CaO","Na2O","K2O","P2O5","Cr2O3","NiO","H2O","CO2","LOI","Total"}
+MAJOR_OXIDES = {"SiO2","TiO2","Al2O3","Fe2O3","FeO","Fe2O3T","FeOT","MnO","MgO","CaO","Na2O","K2O","P2O5","Cr2O3","NiO","H2O","CO2","TOC","LOI","Total"}
 REE = {"La","Ce","Pr","Nd","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu"}
 ISOTOPES = {*ISOTOPE_RATIOS, "eNd", "eSr", "eHf"}
 HF, LU_HF = "176Hf/177Hf", "176Lu/177Hf"
 LEVELS = ("Depth", "Height")
-METADATA = {"Sample","Latitude","Longitude","Altitude","Rock_type","Age", BEST_AGE, *UPB_AGES, "pH", "EC", *LEVELS}
+METADATA = {"Sample","Latitude","Longitude","Altitude","Rock_type","Age", BEST_AGE, *UPB_AGES, "pH", "EC", "Distance", "Fo", *LEVELS}
 TRACES = set(ALIASES.keys()) - MAJOR_OXIDES - REE - ISOTOPES - METADATA
 
 
@@ -54,6 +54,7 @@ class RecognizedDataset:
     without_unit: dict[str, str] = field(default_factory=dict)      # {header: element}, when the file says no unit
     aside: list[str] = field(default_factory=list)            # those of them that are not read, said in the notes
     spelled: dict[str, str] = field(default_factory=dict)     # row_units as the file writes them: "mg/kg" for "ppm"
+    apart: pd.DataFrame | None = None                         # the blanks, the calibration and its checks, that are not in df
     _converted: dict = field(default_factory=dict, init=False, repr=False, compare=False)    # by _values()
 
     @property
@@ -370,6 +371,8 @@ class RecognizedDataset:
         cells = self.df[of or raw_name]
         if column.canonical in LEVELS:
             return _middles(cells, file_comma)
+        if column.canonical == "Distance":                                      # µm
+            return _coerce_numeric(cells, file_comma=file_comma) * (distance_factor(raw_name) or 1)
         if column.canonical in ("Latitude", "Longitude"):
             places = degrees(cells)
             # "Longitude W" with plain numbers
@@ -712,8 +715,13 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     if (report := instruments.jeol_report(text)) is not None:
         return report
     instruments.refuse_text(text)
+    if (carbon := instruments.carbon_analyzer(text)) is not None:
+        return carbon
     if (concentrations := instruments.glitter(text)) is not None:
         return concentrations
+
+    if (report := instruments.report(list(_csv.reader(io.StringIO(text), delimiter="\t" if text.count("\t") > text.count(",") else ",")))) is not None:
+        return report
 
     # the delimiter whose header is best recognized; at equality, spaces come last
     # because they also cut the names ("Mean Creek 3")
@@ -781,7 +789,22 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     return df
 
 
-_LEAD_RE, _UNDER_RE = re.compile(r"20[67]pb\*?$"), re.compile(r"(?:23[58]u|20[467]pb)\*?$")
+_LEAD_RE, _UNDER_RE = re.compile(r"(?:20[67]pb|238u)\*?$"), re.compile(r"(?:23[58]u|20[467]pb)\*?$")
+_FOOTNOTE_RE = re.compile(r"(?<=pb|.u)\*?/[a-z]$", re.IGNORECASE)          # "206Pb/c": see the note c
+
+
+_VALUE_RE = re.compile(r"(?:value|conc(?:entration)?|average|mean|result)\b\.?\s*(?=[(\[])")
+
+
+def _above_their_values(top, under) -> list | None:
+    """Qtegra: "88Sr" above "Value (ppb)", and nothing above the names of the other columns. One header for both."""
+    cells = [clean_text(cell) if _filled([cell]) else "" for cell in under]
+    valued = {k for k, cell in enumerate(cells) if _VALUE_RE.match(cell) and split_unit(cell)[1]}
+    if not valued or len(_filled(under)) < 3 or any(re.search("rsd|sd|error", cell) for cell in cells):
+        return None
+    if any(k >= len(top) or not _filled([top[k]]) or not recognize(f"{top[k]} (ppm)") for k in valued):
+        return None
+    return [f"{str(top[k]).strip()} ({split_unit(cells[k])[1]})" if k in valued else cell for k, cell in enumerate(under)]
 
 
 def _join_split_names(rows: list) -> tuple[list, int | None]:
@@ -791,22 +814,29 @@ def _join_split_names(rows: list) -> tuple[list, int | None]:
     its value then its age, told apart by the "(%)" or "(Ma)" of the error that follows.
     """
     def text(row, k):
-        return clean_text(row[k]) if k < len(row) and _filled([row[k]]) else ""
+        return _FOOTNOTE_RE.sub("", clean_text(row[k])) if k < len(row) and _filled([row[k]]) else ""
+
+    def dated(i, k):
+        """Under the title "Dates" or "Ages" of the rows above."""
+        titles = [title for row in rows[max(i - 3, 0):i] if (title := next((text(row, j) for j in range(k, 0, -1) if text(row, j)), ""))]
+        return any(re.match(r"(?:dates?|[aâ]ges?)\b", title) for title in titles)
 
     for i in range(min(len(rows) - 1, 20)):
         top, under = rows[i], rows[i + 1]
         width = range(len(top))
+        if valued := _above_their_values(top, under):
+            return [*rows[:i], valued, [None] * len(under), *rows[i + 2:]], i + 1
         cut = [k for k in width if _LEAD_RE.match(text(top, k)) and _UNDER_RE.match(text(under, k))]
         if len(cut) < 2:
             continue
         names = []
         for k in width:
-            above, below = (str(row[k]).strip() if text(row, k) else "" for row in (top, under))
+            above, below = (_FOOTNOTE_RE.sub("", str(row[k]).strip()) if text(row, k) else "" for row in (top, under))
             if k not in cut:
                 names.append(f"{above} {below}".strip() or None)
             elif text(under, k).startswith("204"):               # as measured, before any correction
                 names.append(f"{above}/{below} raw")
-            elif "ma" in text(under, k + 1):
+            elif "ma" in text(under, k + 1) or dated(i, k):
                 pair = [cell.strip("*") for cell in (above, below)]
                 names.append("/".join(sorted(pair, reverse=True) if "U" not in below else pair) + " age (Ma)")
             else:
@@ -821,6 +851,8 @@ def _whole_header(rows: list, i: int) -> list:
     an empty cell, and "207Pb/206Pb" stands under "Isotopic ratios", then under "Ages (Ma)".
     """
     row, above = rows[i], rows[i - 1] if i else []
+    if i > 1 and not _filled(above):                         # an empty line between
+        above = rows[i - 2]
     if sum(recognize(str(cell)) in UPB_RATIOS for cell in row) < 2 or len(_filled(above)) < 2:
         return row
     names, section = [], ""
@@ -1032,6 +1064,12 @@ def _in_words(cells: pd.Series) -> bool:
         and cells.str.contains(r"[^\W\d_]{4}").mean() > 0.5 and _coerce_numeric(cells).isna().all()
 
 
+def _has_carbon_isotopes(df: pd.DataFrame) -> bool:
+    from .stable import _rest                               # it reads this module
+
+    return any(_rest(c, "13C") is not None for c in df.columns)
+
+
 def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     """One table: orientation, rows that are not samples, units, meaning of the columns."""
     above = df.attrs.pop("above", "")
@@ -1040,10 +1078,10 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
         df = df.rename(columns={c: f"{c} ({cell})" for c, cell in df.iloc[0].items() if isinstance(cell, str) and " as " in cell
                                 and of_something_else(cell) | clean_text(c).startswith("alk") and recognize(f"{c} ({cell})")})
     instruments.refuse_table(df, above)
-    if (signal := instruments.raw_signal(df)) is not None:
+    if (signal := instruments.raw_signal(df, above)) is not None:
         return RecognizedDataset(df=signal.reset_index(drop=True), columns=[ColumnInfo(c, None, "unknown", "") for c in signal.columns],
                                  notes=["C'est le signal brut du laser, en coups par seconde, et pas encore des teneurs. Pour les autres figures, "
-                                        "réduis-le d'abord (iolite, LADR, GLITTER…)"],
+                                        "calcule d'abord les teneurs, avec un verre de référence passé dans la même séance"],
                                  lines=[int(i) if i > 0 else None for i in signal.index])
     if (pivoted := instruments.one_row_per_analysis(df)) is not None:
         df = pivoted
@@ -1061,6 +1099,10 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     if instruments.is_chromatography(df):                   # the height of a peak, not of a bed
         mapping |= {raw: None for raw, canon in mapping.items() if canon in LEVELS}
 
+    called = [raw for raw, canon in mapping.items() if canon == "Sample"]
+    if len(called) > 1 and pd.to_numeric(df[called[0]], errors="coerce").notna().all():
+        better = next((raw for raw in called[1:] if df[raw].notna().mean() > 0.8 and pd.to_numeric(df[raw], errors="coerce").isna().mean() > 0.5), None)
+        mapping |= dict.fromkeys(called[:called.index(better)]) if better else {}          # "ID" is a number, "Name" says more
     names = next((raw for raw, canon in mapping.items() if canon == "Sample"), None)
     first = df.columns[0] if df.shape[1] else None
     if names is None and first is not None and mapping[first] is None:
@@ -1072,6 +1114,11 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
                          + ", ".join(df.loc[extra, names].astype(str)))
             df = df[~extra]
 
+    carbon = next((raw for raw in df.columns if split_unit(raw) == ("c", "wt%")), None)
+    if carbon and "TOC" not in mapping.values() and any(split_unit(raw) == ("n", "wt%") for raw in df.columns) and _has_carbon_isotopes(df):
+        mapping[carbon] = "TOC"
+        notes.append(f"« {carbon} » est lue comme le carbone organique, à côté de δ13C et de l'azote. Si les carbonates n'ont pas été retirés "
+                     "avant la mesure, laisse cette colonne de côté")
     under, before = df.iloc[0] if len(df) else {}, dict(mapping)
     df, row_units, every_unit = _pop_units_row(df, mapping)
     apart = [raw for raw, canon in before.items() if canon and mapping[raw] is None]
@@ -1081,6 +1128,13 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     df, notes = reading.df, notes + reading.notes
     row_units |= reading.units
     every_unit |= reading.units
+    from .organic import is_pyrolysis                       # it reads this module
+
+    if is_pyrolysis(df.columns):
+        percent = {raw: "wt%" for raw, canon in mapping.items() if canon is None and raw not in row_units and split_unit(raw)[1] is None
+                   and recognize(f"{raw} (wt%)") in ("TOC", "S")}
+        row_units |= percent
+        reading.elements = {raw: element for raw, element in reading.elements.items() if raw not in percent}
     mapping |= dict.fromkeys(reading.out)
     # "49Ti" and "Titanium" need their unit to be understood
     mapping |= {raw: recognize(f"{raw} ({unit})") or mapping[raw] for raw, unit in row_units.items()}
@@ -1108,15 +1162,22 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     if "Sample" not in mapping.values() and (written := instruments.column_of_names(df)) is not None:
         mapping[written] = "Sample"
     checks = instruments.not_analyses(df, [raw for raw, canon in mapping.items() if canon == "Sample" or raw == first])
+    blanks = None
     if checks.any():
         label = next((raw for raw, canon in mapping.items() if canon == "Sample"), first)
         gone = list(dict.fromkeys(df.loc[checks, label].map(lambda v: "sans nom" if pd.isna(v) else str(v))))
         notes.append(("1 ligne de blanc ou d'étalonnage retirée : " if checks.sum() == 1 else f"{checks.sum()} lignes de blancs ou d'étalonnage retirées : ") + ", ".join(gone[:8]) + ("…" if len(gone) > 8 else ""))
-        df = df[~checks]
+        blanks, df = df[checks], df[~checks]
     if (struck := instruments.rejected(df)).any():
         label = next((raw for raw, canon in mapping.items() if canon == "Sample"), first)
         notes.append(f"{struck.sum()} analyse{'s' * int(struck.sum() > 1)} rejetée{'s' * int(struck.sum() > 1)} dans le logiciel de l'appareil (Rjct) : " + ", ".join(df.loc[struck, label].dropna().astype(str)))
         df = df[~struck]
+    if {"SiO2", "MgO"} <= set(mapping.values()) and "LOI" not in mapping.values() and "Fo" not in mapping.values() \
+            and (away := instruments.along_the_stage(df, next((raw for raw, canon in mapping.items() if canon == "Sample"), None))) is not None \
+            and not any(canon == "Distance" and split_unit(raw)[0][:1] == "d" for raw, canon in mapping.items()):
+        mapping |= {raw: None for raw, canon in mapping.items() if canon == "Distance"} | {"Distance (µm)": "Distance"}
+        df = df.assign(**{"Distance (µm)": away})
+        notes.append("Distance le long de chaque traversée calculée depuis les coordonnées X et Y de la platine, à partir de son premier point")
     for raw, canon in mapping.items():
         unit = row_units.get(raw) or _detect_unit(canon, raw)
         if canon and factor(unit, _canonical_unit(canon), canon) is None:
@@ -1135,7 +1196,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
                for raw, canonical in mapping.items()]
     return RecognizedDataset(df=df.reset_index(drop=True), columns=columns, notes=notes,
                              lines=[int(i) if i > 0 else None for i in df.index], across=upright is not table,
-                             row_units=every_unit, without_unit=reading.elements, spelled=spelled, aside=masses)
+                             row_units=every_unit, without_unit=reading.elements, spelled=spelled, aside=masses, apart=blanks)
 
 
 def _chemistry(dataset: RecognizedDataset) -> list[str]:
@@ -1206,7 +1267,14 @@ def _load_excel(path: Path, sheet: str | None = None, kind: str = workbook.EXCEL
     for name, raw in sheets.items():
         if raw.empty:
             continue
-        table = _sheet_table(raw)
+        rows = raw.values.tolist()
+        instruments.refuse_plate(rows)
+        try:
+            table = instruments.report(rows)
+        except ValueError as e:
+            refused = e
+            continue
+        table = _sheet_table(raw) if table is None else table
         single = instruments.one_row_per_analysis(table)
         if single is not None and single.attrs.get(instruments.REPORT):
             reports[name] = single
@@ -1229,8 +1297,15 @@ def _load_excel(path: Path, sheet: str | None = None, kind: str = workbook.EXCEL
     if sheet not in (None, together.ALL, *sheets):
         raise ValueError(f"pas de chimie dans une feuille « {sheet} ». Feuilles possibles : "
                          + ", ".join(sheets))
-    main = sheet if sheet in tables else max(tables, key=lambda n: sum(c.canonical is not None for c in tables[n].columns))
-    richest = max(sheets or tables, key=lambda n: sum(c.canonical is not None for c in tables[n].columns))
+    def known(name):
+        return sum(c.canonical is not None for c in tables[name].columns)
+
+    # the solutions of the calibration, or its checks, may have more elements than the samples
+    measured = [name for name in sheets if not together.CHECKS.search(name) and (known(name) > 2 or instruments.is_counts(tables[name].df))]
+    main = sheet if sheet in tables else max(tables, key=lambda name: (known(name), len(tables[name].without_unit)))
+    if sheet is None and measured and together.CHECKS.search(main):
+        main = max(measured, key=known)
+    richest = main if sheet is None and main in sheets else max(sheets or tables, key=known)
     alike = [name for name in sheets if name == richest or together.alike(tables[richest], tables[name])]
     samples = [name for name in alike if not together.CHECKS.search(name)]
     if len(samples) > 1:                         # the standards are not samples
@@ -1276,12 +1351,17 @@ def _calculated_notes(dataset: RecognizedDataset) -> list[str]:
     return ["Oxydes calculés d'après les éléments : " + ", ".join(found) + (" (tout le fer compté en FeO)" if "FeOT" in found else "")] if found else []
 
 
-def _limit_notes(dataset: RecognizedDataset) -> list[str]:
+def out_of_limits(dataset: RecognizedDataset) -> tuple[int, int]:
+    """How many values are given as below ("<0.5") and as above (">100") what the method measures."""
     cells = [str(v).strip() for c in dataset.columns if c.group not in ("metadata", "unknown")
              for v in dataset.df[c.raw_name] if isinstance(v, str)]
     cells = [v for v in cells if re.match(r"[<>]\s*[\d.,]", v)]
     below = sum(v[0] == "<" for v in cells)
-    above = len(cells) - below
+    return below, len(cells) - below
+
+
+def _limit_notes(dataset: RecognizedDataset) -> list[str]:
+    below, above = out_of_limits(dataset)
     notes = []
     if below:
         notes.append(f"{below} valeur{'s' * (below > 1)} sous la limite de détection, "
