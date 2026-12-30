@@ -94,6 +94,13 @@ def system_of(mineral, method=None) -> str | None:
     return f"{name} {kind}" if f"{name} {kind}" in SYSTEMS else None
 
 
+def _rock_of(name: str) -> str:
+    """The sample without the mineral that ends its name: "10KL76 Bt" is of 10KL76, but "CH-01" and "CH-02" are two rocks."""
+    pieces = re.split(r"([\s_./-]+)", name)
+    end = next((i for i in range(2, len(pieces), 2) if mineral_of(pieces[i])), None)
+    return "".join(pieces[:end - 1]) if end else name
+
+
 def _text_columns(df):
     return [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c])]
 
@@ -171,10 +178,9 @@ def cooling(df: pd.DataFrame, by: str = None, radius: float = RADIUS, method: st
     systems = pd.Series([system_of(m, w) for m, w in zip(minerals, methods)], df.index, dtype=object)
     sizes = (_radii(df, held["radius"]) if "radius" in held else nothing).where(lambda v: v > 0).fillna(radius)
     by = by if by in df else "Sample" if "Sample" in df else _named(df, _ROCK)
-    paths = df[by].astype(str) if by else pd.Series("", df.index)
-    if by == "Sample" and (paths.groupby(paths).size() < 2).all():                  # a name per mineral: "10KL76 Bt"
-        stems = paths.map(uncertainty.stem)
-        paths = stems if (stems.groupby(stems).size() > 1).any() else pd.Series("", df.index)
+    paths = df[by].astype(str).where(df[by].notna()) if by else pd.Series("", df.index)
+    if by == "Sample":
+        paths = paths.map(_rock_of, na_action="ignore")
     age = _dated(df)
     known = age.notna() & (given.notna() | systems.notna())
     if not known.any():

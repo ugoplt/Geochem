@@ -160,3 +160,17 @@ def test_the_rocks_and_the_crystals_are_found_by_their_name():
 def test_a_temperature_is_not_always_the_one_of_closure(header, closes):
     table = pd.DataFrame({"Sample": ["A", "A"], "Age": [60.0, 40.0], header: [500.0, 300.0]})
     assert (header in closure.cooling_columns(table)) == closes
+
+
+def test_two_samples_of_a_series_are_not_the_same_rock():
+    ages = {"Mineral": ["Hornblende", "Biotite", "Hornblende", "Biotite"], "Method": "Ar-Ar", "Age": [60.0, 50.0, 90.0, 40.0]}
+    path = lambda *names: list(closure.cooling(pd.DataFrame({"Sample": names, **ages}))["path"])                     # noqa: E731
+    assert path("CH-01", "CH-02", "CH-03", "CH-04") == ["CH-01", "CH-02", "CH-03", "CH-04"]
+    assert path("KL76 Hbl", "KL76 Bt", "KL-77-hornblende", "KL-77-Bt 2") == ["KL76", "KL76", "KL-77", "KL-77"]
+    assert path("KL76", "KL76", "KL-77", "KL-77") == ["KL76", "KL76", "KL-77", "KL-77"]
+
+
+def test_a_row_without_a_sample_name_does_not_stop_the_others():
+    table = pd.DataFrame({"Sample": ["KL76 Hbl", "KL76 Bt", np.nan], "Mineral": ["Hornblende", "Biotite", "Biotite"], "Method": "Ar-Ar", "Age": [60.0, 50.0, 40.0]})
+    paths = list(closure.cooling(table)["path"])
+    assert paths[:2] == ["KL76", "KL76"] and pd.isna(paths[2])
