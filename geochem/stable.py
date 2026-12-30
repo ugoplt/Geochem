@@ -16,7 +16,7 @@ _SLOPE, _SHIFT = 1.03092, 30.92
 MERCURY_LAW = {"199Hg": 0.2520, "201Hg": 0.7520}
 
 _SMALL = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹∆△∂−", "0123456789ΔΔδ-")
-_PAIRS = {"18O": ("18", "O", "16"), "13C": ("13", "C", "12"), "34S": ("34", "S", "32"), "2H": ("2", "H", "1"),
+_PAIRS = {"18O": ("18", "O", "16"), "17O": ("17", "O", "16"), "13C": ("13", "C", "12"), "34S": ("34", "S", "32"), "2H": ("2", "H", "1"),
           "202Hg": ("202", "Hg", "198"), "199Hg": ("199", "Hg", "198"), "201Hg": ("201", "Hg", "198")}
 _SIGN = r"(?<![A-Za-z0-9])(?:d|δ|D(?=\s*(?:18|13|34|15)\D)|[Dd]elta|DELTA)[\s_-]*"
 _CAPITAL = r"(?<![A-Za-z0-9])(?:Δ|D|[Cc]ap(?:ital)?[\s_-]*(?:[DΔ]|[Dd]elta)?|DELTA)[\s_-]*"
@@ -31,6 +31,7 @@ def _patterns() -> dict[str, re.Pattern]:
         found[name] = re.compile(_SIGN + f"(?:{'|'.join(ways)})")
     for name in MERCURY_LAW:
         found["Δ" + name] = re.compile(_CAPITAL + rf"{name[:3]}\s*Hg")
+    found["Δ17O"] = re.compile(_CAPITAL + r"(?:17\s*O(?![a-z])|O[\s_-]*17(?!\d))")
     return found
 
 
@@ -68,7 +69,7 @@ def _rest(name: str, isotope: str) -> str | None:
 
 def stable(df: pd.DataFrame, isotope: str, skip: str = None) -> Stable | None:
     """
-    The column of "18O", "2H", "13C", "34S", "202Hg", "199Hg" (δ) or "Δ199Hg", "Δ201Hg".
+    The column of "18O", "17O", "2H", "13C", "34S", "202Hg", "199Hg" (δ) or "Δ17O", "Δ199Hg", "Δ201Hg".
     Among several: neither raw nor organic, else the first one. skip: a word that its header must not have.
     """
     usable = []
