@@ -2223,7 +2223,8 @@ async function showSpike(put, alone = false) {
               .map(([first, ...cells]) => [first, ...[0, 1, 2, 3].map(k => typed(cells[k]?.trim()))]);
             later();
           } }),
-        el("p", {}, can.columns ? `Lu dans ton tableau : ${can.columns.columns.join(", ")}.` : "Tu peux coller ces colonnes depuis un tableur. Le rapport est corrigé du biais de masse et des interférences.")));
+        el("p", {}, can.columns ? `Lu dans ton tableau : ${can.columns.columns.join(", ")}.` : "Tu peux coller ces colonnes depuis un tableur."),
+        el("p", {}, "Donne un rapport déjà corrigé du biais de masse et des interférences : ce calcul ne les corrige pas.")));
   };
   const work = async () => {
     try { localStorage.setItem("spike", JSON.stringify(Object.fromEntries(SPIKE_KEPT.map(k => [k, how[k]])))); } catch { /* a private window */ }

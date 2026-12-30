@@ -1,5 +1,6 @@
 """Isotope dilution on the page: the spike of the laboratory, the dose to weigh, the contents of a series."""
 import sys
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -72,3 +73,8 @@ def test_every_table_but_waters_has_it():
     rocks = Studio.example("grand_canyon")
     assert rocks.describe()["analyses"][-1] == "spike"
     assert "spike" not in Studio.example("yucatan").describe()["analyses"]
+
+
+def test_the_form_says_that_the_ratio_must_already_be_corrected():
+    page = (Path(__file__).parent.parent / "web" / "site.js").read_text(encoding="utf-8")
+    assert "Le rapport est corrigé" not in page and "Donne un rapport déjà corrigé du biais de masse et des interférences" in page

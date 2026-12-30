@@ -438,7 +438,8 @@ quand il manque. `oxygen_three`, `oxygen_excess` et `water_hydrogen` calculent a
 ### Dilution isotopique
 
 Le site, « Préparer une dilution isotopique » sur l'accueil ou « Dilution isotopique » dans « Analyser », donne la masse de spike à ajouter,
-l'erreur qui en résulte, puis la teneur de chaque échantillon. 29 éléments, avec le blanc et les échantillons radiogéniques. Dans Python :
+l'erreur qui en résulte, puis la teneur de chaque échantillon. 29 éléments, avec le blanc et les échantillons radiogéniques.
+Le rapport mesuré doit déjà être corrigé du biais de masse et des interférences. Dans Python :
 
 ```python
 from geochem import spike
