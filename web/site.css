@@ -382,6 +382,9 @@ dialog table.reading { table-layout: fixed }
 #analysis > p:first-child { margin-top: 0 }
 #analysis .long td { padding-right: 1.4em }
 #analysis .long .link { text-align: left }
+.spiked .wide td:nth-child(4) { white-space: normal; min-width: 15em }
+.spiked .wide td { vertical-align: top }
+.spiked .wide th { white-space: normal }
 #analysis .remarked th { white-space: normal; vertical-align: bottom }
 #analysis .remarked td:last-child { white-space: normal }
 #analysis .remarked :is(th, td):last-child { min-width: 17em }
