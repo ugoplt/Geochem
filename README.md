@@ -1359,7 +1359,7 @@ Le **loader** (`geochem.load`) gère automatiquement les fichiers du monde réel
 - **Lignes ajoutées par les labos** : limites de détection, méthodes, moyennes, écarts-types → retirées, elles ne sont pas tracées comme des échantillons
 - **En-tête détecté** : la bonne ligne d'en-tête est trouvée même précédée de texte
 - **Excel multi-feuilles** : majeurs et traces sur deux feuilles → réunis par nom d'échantillon ; une feuille qui porte sur d'autres échantillons n'est pas mélangée
-- **Une feuille par échantillon ou par séance** : mises bout à bout si elles ont les mêmes colonnes et des échantillons différents ; dans le doute (noms répétés, colonnes en plus), la réunion est seulement proposée. Les feuilles d'étalons restent à part
+- **Une feuille par échantillon ou par séance** : mises bout à bout si elles ont les mêmes colonnes et des échantillons différents ; dans le doute (noms répétés, colonnes en plus), la réunion est seulement proposée. Les feuilles d'étalons restent à part, et un classeur de comptages s'ouvre sur ses échantillons plutôt que sur les solutions d'étalonnage
 - **Plusieurs fichiers** : mis bout à bout quand au moins la moitié des mesures sont communes, même avec un autre ordre de colonnes, d'autres en-têtes, unités ou décimales ; côte à côte quand ils portent sur les mêmes échantillons. Une erreur donnée autrement est convertie, ou laissée de côté si son niveau (1σ, 2σ) n'est pas dit. Un fichier donné deux fois compte une fois
 - **Noms des échantillons** : sans colonne reconnue, la première colonne de texte est prise si chaque nom est unique
 - **Encodage** : UTF-8, UTF-16 (« Texte Unicode » d'Excel), accents, indices unicode (`SiO₂`→SiO2), repli latin-1

@@ -1306,7 +1306,7 @@ def _load_excel(path: Path, sheet: str | None = None, kind: str = workbook.EXCEL
     measured = [name for name in sheets if not together.CHECKS.search(name) and (known(name) > 2 or instruments.is_counts(tables[name].df))]
     main = sheet if sheet in tables else max(tables, key=lambda name: (known(name), len(tables[name].without_unit)))
     if sheet is None and measured and together.CHECKS.search(main):
-        main = max(measured, key=known)
+        main = max(measured, key=lambda name: known(name) + instruments.counted(tables[name].df))
     richest = main if sheet is None and main in sheets else max(sheets or tables, key=known)
     alike = [name for name in sheets if name == richest or together.alike(tables[richest], tables[name])]
     samples = [name for name in alike if not together.CHECKS.search(name)]
