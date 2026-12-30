@@ -485,6 +485,8 @@ def _named_symbol(name: str) -> str | None:
     canonical = _REVERSE.get(found[2]) if found else None
     if canonical is None or canonical in _WORDS:
         return None
+    if not canonical[0].isupper():                       # "Potentiel en hydrogène (pH)"
+        return canonical if canonical == "pH" and re.search(r"potenti|hydrog", found[1]) else None
     element = re.match("[A-Z][a-z]?", canonical)[0]
     spelled = [_ELEMENT_OF[close] for word in re.split(r"[\s_-]", found[1]) for close in get_close_matches(word, _ELEMENT_OF, n=1, cutoff=0.82)]
     return canonical if element in spelled else None
