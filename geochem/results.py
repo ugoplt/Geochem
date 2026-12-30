@@ -36,6 +36,8 @@ _MOMENT = ("activitystartdate", "activitystarttimetime", "sampledt", "sampletm",
 _WHERE = ("activitydepthheightmeasuremeasurevalue", "depth", "sampledepth", "profondeur", "subsampleid", "subsample", "sizefraction", "replicate", "fieldreplicateofsample", "labreplicateofsample")
 _BELOW = re.compile(r"\s*(?:<|lt|nd|n\.d\.|bdl|bql|<\s*(?:lq|ld|ldm|lod|loq|mdl)|u|(?:not|non)[\s-]?d[eé]tect\w*|present below quantification limit|below\b.*|inf[eé]rieur.*)\s*$", re.I)
 _CENSORED = {"2", "7", "10"}                     # Sandre: under the detection limit, a trace, under the quantification limit
+_ERROR = re.compile(r"rsd|\bsd\b|\bse\b|std|standard dev|uncertainty|incertitude|error|erreur|±|\+/-")
+_RELATIVE = re.compile(r"rsd|relative|%|percent")
 _NOT_A_SAMPLE = re.compile(r"blank|blanc|spike|reference material|reference sample", re.I)
 _EXTRACTED = re.compile(r"leach|extract|ivba|bioacc|soluble|\b13(?:1[1-6]|40)\b", re.I)     # EPA 1311 to 1316 and 1340: a part of the element
 _SHARE = re.compile(r"ivba|bioacc|recover", re.I)                       # in % of the element, and not of the sample
@@ -160,6 +162,10 @@ def one_line_per_sample(df: pd.DataFrame) -> pd.DataFrame | None:
     keys = list(triples.fillna("").itertuples(index=False, name=None))
     long = pd.DataFrame({"name": [of[k][0] for k in keys], "unit": [of[k][1] for k in keys], "words": [of[k][2] for k in keys],
                          "number": number, "below": below}, index=rows.index)
+    error = next((c for c in rows.columns if c not in (value, *samples, *sites, *remark) and _ERROR.search(clean_text(c).replace("_", " "))
+                  and _numbers(rows[c])[0].notna().any()), None)
+    long["error"] = _numbers(rows[error])[0] if error else np.nan
+    absolute = error and not _RELATIVE.search(clean_text(error))
     long["fraction"] = rows[fraction].fillna("").astype(str).str.strip() if fraction else ""
     long["method"] = rows[method].fillna("").astype(str).str.strip() if method else ""
 
@@ -175,7 +181,7 @@ def one_line_per_sample(df: pd.DataFrame) -> pd.DataFrame | None:
             same = [u for u in units.unique() if u in TO_PPM and main in TO_PPM and ("/L" in u) == ("/L" in main)]
             for u in set(same) - {main}:
                 at = group.index[group["unit"] == u]
-                long.loc[at, "number"] *= TO_PPM[u] / TO_PPM[main]
+                long.loc[at, ["number", "error"] if absolute else "number"] *= TO_PPM[u] / TO_PPM[main]
                 long.loc[at, "unit"] = main
     long["label"] = [f"{n} ({u})" if u else n if not w or _known(n) else f"{n} ({w})" for n, u, w in zip(long["name"], long["unit"].fillna(""), long["words"])]
 
@@ -224,18 +230,23 @@ def one_line_per_sample(df: pd.DataFrame) -> pd.DataFrame | None:
     column, wide = pd.factorize(long["label"])
     cells = np.full((len(first), len(wide)), np.nan)
     cells[line, column] = long["number"]
+    errors = np.full(cells.shape, np.nan)
+    errors[line, column] = long["error"]
     under = np.zeros(cells.shape, bool)
     under[line, column] = long["below"]
     at = pd.Series(range(len(line))).groupby(line).first().to_numpy()
     lines = rows.index[at]
 
+    suffix = re.sub(r"(?i)^.*\b(?:std|standard)[\s_]*dev(?:iation)?\b", "SD", str(error).replace("_", " "))
     values = {}
     for j, name in enumerate(wide):
         values[name] = pd.Series(cells[:, j], index=lines)
         if under[:, j].any():
             values[name] = values[name].astype(object)
             values[name][under[:, j]] = [f"<{v:.12g}" for v in cells[under[:, j], j]]
-    used = {parameter, value, unit, fraction, method, basis, limit, *remark, *(plain[n] for n in ("conclow", "uncen") if n in plain)}
+        if not np.isnan(errors[:, j]).all() and _known(re.sub(r" \([^()]*\)$", "", name)):
+            values[f"{name} {suffix}"] = pd.Series(errors[:, j], index=lines)
+    used = {parameter, error, value, unit, fraction, method, basis, limit, *remark, *(plain[n] for n in ("conclow", "uncen") if n in plain)}
     name = next(iter([c for c in samples if _plain(c) not in ("labid", "uniquesampleid")] or sites or samples))
     out = {"Sample": rows[name].iloc[at]}
     code = pd.Series(line, index=rows.index)

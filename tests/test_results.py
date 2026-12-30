@@ -99,3 +99,11 @@ def test_calcium_without_a_unit_is_not_an_oxide(tmp_path):
     rows = "".join(f"R{s},200{s},{name},{value + s}\n" for s in (1, 2, 3) for name, value in (("Calcium", 10), ("Magnesium", 2), ("Sodium", 7)))
     df = load(tmp_path, "Site,Year,Parameter,Value\n" + rows).canonical_df()
     assert not {"CaO", "MgO", "Na2O"} & set(df)
+
+
+def test_the_error_of_a_result_follows_its_unit(tmp_path):
+    rows = "".join(f"W{k},2021-0{k}-01,{name},{value},{error},{unit}\n" for k in (1, 2, 3)
+                   for name, value, error, unit in (("Arsenic", 5 if k < 3 else .005, .5 if k < 3 else .0005, "ug/L" if k < 3 else "mg/L"), ("Calcium", 40, 4, "mg/L"), ("Sodium", 10, 1, "mg/L")))
+    ds = load(tmp_path, "Station,Date,Parameter,Result,Std_Deviation,Unit\n" + rows)
+    assert list(ds.canonical_df()["As"]) == pytest.approx([.005] * 3)
+    assert list(ds.errors()["As"]) == pytest.approx([.0005] * 3) and list(ds.errors()["Ca"]) == [4] * 3
