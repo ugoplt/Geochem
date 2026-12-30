@@ -2152,7 +2152,7 @@ async function showFormulas(put, doubtful = false) {
 async function showDurations(put) {
   const found = await ask("durations", { settings: JSON.stringify(settings) });
   put(el("p", {}, "La durée que chaque cristal a passée à cette température, entre l’arrivée du nouveau magma et le refroidissement. L’intervalle « De » et « À » est à 1σ."),
-    ...longTable(found, "durees_de_diffusion"),
+    el("div", { className: "remarked" }, ...longTable(found, "durees_de_diffusion")),
     el("p", { className: "note" }, "Part du profil : l’erreur sur la durée qui vient de l’ajustement seul. Le reste vient de la température et de l’oxydation, et compte souvent bien plus."),
     el("p", {}, el("button", { className: "link", onclick: () => { $("#analyses").close(); choose(DURATION); } }, "Changer les conditions, sous la figure")));
 }

@@ -250,6 +250,7 @@ body.over::after { content: "Lâche ton tableau ici"; position: fixed; inset: 14
 .check input { width: 20px; height: 20px; accent-color: #000; margin: 0; flex: none }
 .crystals { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: .9rem }
 .crystals th { text-align: left; font-weight: 600; padding: 4px 6px 4px 0; overflow-wrap: anywhere }
+details:has(> .crystals) ~ p:last-child { margin-bottom: 20px }
 .crystals td { padding: 3px 0 3px 6px; width: 25% }
 .crystals input[type=number] { width: 100%; min-width: 0; padding: .4em .45em }
 .who { margin-bottom: 18px; line-height: 1.35 }
@@ -378,6 +379,10 @@ dialog table.reading { table-layout: fixed }
 #analysis > p:first-child { margin-top: 0 }
 #analysis .long td { padding-right: 1.4em }
 #analysis .long .link { text-align: left }
+#analysis .remarked th { white-space: normal; vertical-align: bottom }
+#analysis .remarked td:last-child { white-space: normal }
+#analysis .remarked :is(th, td):last-child { min-width: 17em }
+#analysis .remarked td { vertical-align: top }
 #analysis .field { margin: 0 0 12px }
 #analysis .field > select, #analysis .minerals input[type=number] { width: 100%; padding: .5em .6em; border: 1.5px solid var(--line); border-radius: 6px; background: #fff; font: inherit }
 .asked { max-width: 320px }
