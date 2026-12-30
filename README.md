@@ -34,7 +34,7 @@ recharger la page ne perd rien, et « Oublier » les efface.
   lithologie, les coordonnées ou la perte au feu sont corrigées.
 - **Tableaux publiés lus tels quels** — titres, lignes d'unités, notes de bas de page,
   tableaux couchés, classeurs à plusieurs feuilles (la feuille se choisit). Lecture
-  essayée sur 179 tableaux en libre accès (Zenodo, Dryad).
+  essayée sur 1 400 fichiers en libre accès (USGS, Zenodo, Mendeley Data).
 - **Plusieurs fichiers ou plusieurs feuilles, un seul tableau** : un fichier par séance, une
   feuille par échantillon, avec les mêmes mesures, sont mis bout à bout, et la couleur dit
   d'où vient chaque point.

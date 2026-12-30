@@ -12,7 +12,7 @@ from pathlib import Path
 from dataclasses import dataclass, field, replace
 
 from . import instruments, uncertainty, workbook
-from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, distance_factor, other_than_u_pb, oxide_fraction, recognize, recognize_dataframe, recognize_level
+from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, distance_factor, not_elements, other_than_u_pb, oxide_fraction, recognize, recognize_dataframe, recognize_level
 from .places import degrees
 from .from_elements import SHARES, oxides_of
 from .units import AMOUNTS, TO_PPM, UNITS, clean_text, factor, names_a_method, of_something_else, parse_unit, split_unit, unit_in, written_unit
@@ -378,11 +378,11 @@ class RecognizedDataset:
             # "Longitude W" with plain numbers
             return -places if re.search(r"[\s_(°](?:w|west|ouest|o|s|south|sud)\)?$", clean_text(raw_name)) and not (places < 0).any() else places
         target = _canonical_unit(column.canonical)
+        if column.unit in AMOUNTS:                      # a mole of nitrogen is a mole of nitrate: "NO3-N (µmol/L)"
+            return self._values(cells, "", "", file_comma) * factor(column.unit, target, column.canonical)
         fraction = oxide_fraction(raw_name, column.canonical)
         if fraction != 1:
             return fraction * self._values(cells, column.unit, target, file_comma)
-        if column.unit in AMOUNTS:
-            return self._values(cells, "", "", file_comma) * factor(column.unit, target, column.canonical)
         return self._values(cells, column.unit, target, file_comma)
 
     def _values(self, cells: pd.Series, unit: str, target: str, file_comma: str) -> pd.Series:
@@ -928,15 +928,17 @@ def _sheet_table(raw: pd.DataFrame) -> pd.DataFrame:
 def _unique_names(df: pd.DataFrame) -> pd.DataFrame:
     """One name per column: "SiO2", " SiO2" → "SiO2", "SiO2.1", as pandas does."""
     given = [str(c).strip() for c in df.columns]
-    names = []
+    names, among, taken, last = [], set(given), set(), {}
     for name in given:
         base = re.sub(r"\.\d+$", "", name)
-        if base not in given and recognize(base):
+        if base not in among and recognize(base):
             name = base                          # the first of the two was empty
-        free, k = name, 0
-        while free in names:
+        free, k = name, last.get(name, 0)
+        while free in taken:
             k += 1
             free = f"{name}.{k}"
+        last[name] = k
+        taken.add(free)
         names.append(free)
     return df.set_axis(names, axis=1)
 
@@ -1017,7 +1019,7 @@ def _is_not_a_sample(label) -> bool:
     return re.sub(r"[^a-z0-9]", "", text) in _NOT_SAMPLES
 
 
-def _pop_units_row(df: pd.DataFrame, mapping: dict) -> tuple[pd.DataFrame, dict[str, str], dict[str, str]]:
+def _pop_units_row(df: pd.DataFrame, mapping: dict, strangers=()) -> tuple[pd.DataFrame, dict[str, str], dict[str, str]]:
     """
     Split off a row of units ("wt%", "ppb"…) sitting right under the header:
     the units of the columns that can be recognized, then those of all.
@@ -1025,7 +1027,7 @@ def _pop_units_row(df: pd.DataFrame, mapping: dict) -> tuple[pd.DataFrame, dict[
     if df.empty:
         return df, {}, {}
     cells = {raw: df[raw].iloc[0] for raw, canon in mapping.items()
-             if _canonical_unit(canon or recognize(f"{raw} (ppm)")) in ("wt%", "ppm")
+             if raw not in strangers and _canonical_unit(canon or recognize(f"{raw} (ppm)")) in ("wt%", "ppm")
              and pd.notna(df[raw].iloc[0]) and str(df[raw].iloc[0]).strip() and f"({df[raw].iloc[0]})" not in str(raw)}
     units = {raw: parse_unit(v) for raw, v in cells.items()}
     other = [raw for raw, v in cells.items() if units[raw] is None and of_something_else(v)]
@@ -1091,7 +1093,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
         notes.append(f"{refused} analyse{'s' * (refused > 1)} sous un titre « Rejected », rejetée{'s' * (refused > 1)} par les auteurs : laissée{'s' * (refused > 1)} de côté")
     df = _errors_apart(_clean_frame(df))
     mapping = recognize_dataframe(df)
-    mapping |= _ages_named_as_ratios(df, mapping)
+    mapping |= _ages_named_as_ratios(df, mapping) | dict.fromkeys(strangers := not_elements(df.columns))
     if instruments.is_chromatography(df):                   # the height of a peak, not of a bed
         mapping |= {raw: None for raw, canon in mapping.items() if canon in LEVELS}
 
@@ -1116,7 +1118,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
         notes.append(f"« {carbon} » est lue comme le carbone organique, à côté de δ13C et de l'azote. Si les carbonates n'ont pas été retirés "
                      "avant la mesure, laisse cette colonne de côté")
     under, before = df.iloc[0] if len(df) else {}, dict(mapping)
-    df, row_units, every_unit = _pop_units_row(df, mapping)
+    df, row_units, every_unit = _pop_units_row(df, mapping, strangers)
     apart = [raw for raw, canon in before.items() if canon and mapping[raw] is None]
     notes += [f"« {raw} » laissée de côté : donnée en « {under[raw]} », et non en {before[raw]}" for raw in apart]
     spelled = {raw: unit for raw in every_unit if (unit := written_unit(under[raw]))}
@@ -1133,7 +1135,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
         reading.elements = {raw: element for raw, element in reading.elements.items() if raw not in percent}
     mapping |= dict.fromkeys(reading.out)
     # "49Ti" and "Titanium" need their unit to be understood
-    mapping |= {raw: recognize(f"{raw} ({unit})") or mapping[raw] for raw, unit in row_units.items()}
+    mapping |= {raw: recognize(f"{raw} ({unit})") or mapping[raw] for raw, unit in row_units.items() if raw not in reading.out}
     twice = []
     for raw, canon in mapping.items():
         again = f"{raw}.1"

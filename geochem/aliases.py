@@ -442,7 +442,7 @@ def _recognize_isotope_ratio(name: str) -> str | None:
 
 def recognize_level(raw: str) -> tuple[str, str] | None:
     """'Côte (m)' → ('Height', 'm'); 'Depth' → ('Depth', '')."""
-    text = clean_text(raw)
+    text = re.sub(r"(?<=\w)\s+/\s*(mm|cm|m)$", r" (\1)", clean_text(raw))         # "Depth /m"
     if text in _LEVEL_UNITS:
         return "Depth", text
     found = _LEVEL_RE.match(text)
@@ -473,8 +473,8 @@ _NAMED_RE = re.compile(r"([^\W\d_]{3,}(?:[\s_-][^\W\d_]+){0,2})\s*[(\[]\s*([a-z]
 _ELEMENT_OF = {word: re.match("[A-Z][a-z]?", canonical)[0]
                for word, canonical in (*_REVERSE.items(), *_ION_WORDS.items(), *_ELEMENT_WORDS.items())
                if len(word) > 2 and word.isalpha() and (canonical in OXIDES or canonical in IONS or re.fullmatch("[A-Z][a-z]?", canonical))}
-# "Lat_WGS84", "Longitude (NAD83)"
-_PLACE_RE = re.compile(r"(lat|long?)(?:itude)?\.?[\s_(\[]*(?:(?:wgs|nad)[\s_]?\d{2}|dd|°?\s*[nsewo]?|deg(?:rees)?|decimal[\s_]?degrees?)?[)\]]?$")
+# "Lat_WGS84", "Longitude (NAD83)", "Lon_WGS84dd", "Longitude (degrees W)"
+_PLACE_RE = re.compile(r"(lat|long?)(?:itude)?\.?[\s_(\[]*(?:(?:wgs|nad)[\s_]?\d{2}(?:[\s_]?dd)?|dd|°?\s*[nsewo]?|deg(?:rees)?(?:\s*[nsewo])?|decimal[\s_]?degrees?)?[)\]]?$")
 # "Arsenic, water, filtered", the way the USGS writes it
 _IN_WATER_RE = re.compile(r",\s*water(?:,\s*(?:un)?filtered)?$")
 
@@ -505,6 +505,7 @@ def recognize(raw: str) -> str | None:
         found = _named_symbol(ion) or _recognize_ion(ion, unit or "mg/L") or _REVERSE.get(ion)
         return found if _AS_ELEMENT.get(found, (None,))[0] == name[-5:] else None
     name = _IN_WATER_RE.sub("", name)
+    name = re.sub(r"^tot(?:al)?[\s_]+(?:s|sul(?:f|ph)ur)$", "s", name)        # not the total of the oxides
     if place := _PLACE_RE.match(name):
         return "Latitude" if place[1] == "lat" else "Longitude"
     if named := _named_symbol(name):
@@ -530,7 +531,7 @@ def recognize(raw: str) -> str | None:
         return grain
     if final := _FINAL_RE.match(name):
         return _UPB.get(final.groups())
-    if "/" in name:                                              # "Sample/Spot"
+    if "/" in name and not recognize_level(raw):                 # "Sample/Spot"
         first = _REVERSE.get(name.split("/")[0].strip())
         return "Sample" if first == "Sample" else _recognize_isotope_ratio(name)
     if _AGE_RE.match(clean_text(raw)):
@@ -579,6 +580,28 @@ def recognize(raw: str) -> str | None:
     if close and _REVERSE[close[0]] == "Total" and set(key) - set("totalesum%w"):
         return None                                              # "TotalHf", a signal, and "TotAlk"
     return _REVERSE[close[0]] if close else None
+
+
+# "NA" is also what R writes for no name, "CO" a gas and "MO" the organic matter (matière organique, matéria orgânica)
+_ALSO_WORDS = {"NA": {"MG", "CA", "AL", "FE", "SI", "MN", "TI", "CL", "LI"}, "CO": set(), "MO": set()}
+_METALS_IN_CAPITALS = {"CU", "ZN", "NI", "PB", "CR", "CD", "SR", "ZR", "RB", "BA"}
+_NORM = {"ab", "an"}
+
+
+def not_elements(columns) -> list[str]:
+    """The headers that look like an element and are something else, by the company they keep."""
+    names = {c: re.sub(r"\.\d+$", "", str(c)).strip() for c in columns}
+    symbols = {c: found[0] for c, name in names.items() if (found := re.match(r"[A-Z]{2}(?![A-Za-z0-9])", name))}
+    others = set(symbols.values())
+    out = []
+    for c, symbol in symbols.items():
+        if symbol in _ALSO_WORDS and recognize(names[c]) in ("Na", "Co", "Mo"):
+            organic = symbol == "MO" and split_unit(names[c])[1] in ("wt%", "g/kg")
+            if organic or not others & (_ALSO_WORDS[symbol] | _METALS_IN_CAPITALS):
+                out.append(c)
+    if _NORM <= {name.lower() for name in names.values()}:              # orthoclase, beside albite and anorthite
+        out += [c for c, name in names.items() if name == "Or"]
+    return out
 
 
 def recognize_dataframe(df) -> dict[str, str | None]:

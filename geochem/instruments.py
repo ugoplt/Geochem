@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from . import laser
-from .aliases import ALIASES, IONS, OXIDES, TRACE_OXIDES, oxide_fraction, recognize
+from .aliases import ALIASES, IONS, OXIDES, TRACE_OXIDES, normalize, not_elements, oxide_fraction, recognize
 from .units import TO_PPM, clean_text, parse_unit, split_unit
 
 _NOT_ELEMENTS = {"Sample", "Latitude", "Longitude", "Altitude", "Rock_type", "Age", "pH", "EC", "Depth", "Height",
@@ -605,6 +605,7 @@ class Reading:
 
     def __init__(self, df: pd.DataFrame, mapping: dict, units: dict, above: str):
         self.df, self.mapping, self.above = df, mapping, above
+        self.given = units                             # on the row under the headers
         self.units: dict[str, str] = {}
         self.out: set[str] = set()                     # not concentrations at all
         self.notes: list[str] = []
@@ -616,7 +617,7 @@ class Reading:
         in_words = {c: _element(c) for c in self.bare if c not in self.elements}          # "Chloride", "Sulfate"
         if len(in_words) > 1:
             self.elements |= in_words
-        for look in (self._stage, self._cations, self._column_of_units, self._title, self._limits, self._majors, self._percent, self._halogens):
+        for look in (self._stage, self._other_names, self._beyond_percent, self._cations, self._column_of_units, self._title, self._limits, self._majors, self._percent, self._halogens):
             look()
         self.elements = {c: name for c, name in self.elements.items() if c not in self.out}
 
@@ -633,6 +634,28 @@ class Reading:
         """X, Y and Z of the stage: neither yttrium nor an altitude."""
         if {"X", "Y"} <= {str(c).strip().upper() for c in self.df.columns}:
             self._leave(c for c in self.df.columns if str(c).strip().upper() in ("Y", "Z"))
+
+    def _other_names(self) -> None:
+        self._leave(not_elements(self.df.columns))
+
+    def _beyond_percent(self) -> None:
+        """No oxide makes more than 100 %: "Manganese" at 1056 is the metal, and NiO at 127 the end of a table in ppm."""
+        def most(c):
+            return _values(self.df[c]).max()
+
+        silent = [c for c in self.df.columns if self.mapping.get(c) and not split_unit(c)[1] and c not in self.given and c not in self.out]
+        words = [c for c in silent if self.mapping[c] in OXIDES and recognize(f"{c} (ppm)") not in (None, self.mapping[c])]
+        if any(most(c) > 100 for c in words):
+            self._take("ppm", words)
+        run = []
+        for c in [*self.df.columns, None]:
+            if c in silent and (normalize(c) in TRACE_OXIDES or self.mapping[c] in ("NiO", "Cr2O3")):
+                run.append(c)
+                continue
+            if any(most(k) > 100 for k in run):
+                self._take("ppm", run)
+            run = []
+        self.oxides = {c: name for c, name in self.oxides.items() if c not in self.units}
 
     def _cations(self) -> None:
         """
