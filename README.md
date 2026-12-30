@@ -427,7 +427,7 @@ Contrôle : les isochrones de huit micas et amphiboles de Butte publiées par l'
 
 `cooling_path` calcule la température de fermeture de Dodson (1973) de chaque minéral daté, avec sa taille de grain et la vitesse de
 refroidissement de sa roche, les deux recalculées jusqu'à ce qu'elles s'accordent. `closure.SYSTEMS` donne les 14 systèmes Ar-Ar et U-Pb.
-Un échantillon chauffé par paliers compte pour l'âge de son plateau. Une colonne `Tc (°C)` ajoute les autres méthodes.
+Un échantillon chauffé par paliers compte pour l'âge de son plateau. Une colonne `Tc (°C)` ajoute les autres méthodes. Un sédiment, dont les grains viennent de plusieurs roches, ne s'ouvre pas sur cette figure.
 
 `age_profile` ajuste deux modèles aux âges mesurés du bord au cœur : une diffusion en volume, et un front derrière lequel un fluide a remplacé
 le cristal. `spot=20` compte la largeur du faisceau. Avec `system="Muscovite Ar-Ar"` et `celsius=400`, la longueur de diffusion devient une durée.

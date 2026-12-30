@@ -241,6 +241,12 @@ def falls(found: pd.DataFrame) -> bool:
     return bool((found.dropna(subset=["celsius"]).groupby("path")["celsius"].agg(np.ptp) > 1).any())
 
 
+def scattered(found: pd.DataFrame) -> bool:
+    """Whether the ages of one mineral in one rock of cooling() are far apart, as those of the grains of a sediment: they did not cool together."""
+    groups = [own for _, own in found.dropna(subset=["celsius"]).groupby(["path", "celsius"])["age"] if len(own) >= 3]
+    return bool(groups) and float(np.median([(own.quantile(0.75) - own.quantile(0.25)) / own.median() for own in groups])) > 0.25
+
+
 def _erf(x):
     """Error function, within 1.2e-7 (Numerical Recipes), without the 10 MB of scipy."""
     t = 1 / (1 + 0.5 * np.abs(x))

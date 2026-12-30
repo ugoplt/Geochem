@@ -174,3 +174,11 @@ def test_a_row_without_a_sample_name_does_not_stop_the_others():
     table = pd.DataFrame({"Sample": ["KL76 Hbl", "KL76 Bt", np.nan], "Mineral": ["Hornblende", "Biotite", "Biotite"], "Method": "Ar-Ar", "Age": [60.0, 50.0, 40.0]})
     paths = list(closure.cooling(table)["path"])
     assert paths[:2] == ["KL76", "KL76"] and pd.isna(paths[2])
+
+
+def test_grains_from_several_sources_are_told_from_a_rock_that_cooled():
+    minerals = ["Hornblende"] * 4 + ["Biotite"] * 4
+    rock = pd.DataFrame({"Sample": "A", "Mineral": minerals, "Age": [60.0, 61, 59, 62, 50, 51, 49, 52]})
+    detrital = rock.assign(Age=[8.0, 58, 1850, 120, 91, 300, 180, 95])
+    assert not closure.scattered(closure.cooling(rock)) and closure.scattered(closure.cooling(detrital))
+    assert not closure.scattered(closure.cooling(rock.iloc[[0, 4]]))                                                 # an age of each: nothing to compare

@@ -2780,3 +2780,9 @@ def test_a_few_oxygen_isotopes_do_not_hide_the_rocks():
     rocks = "Sample,SiO2,TiO2,Al2O3,FeOT,MgO,CaO,Na2O,K2O,δ18O (‰),δ17O (‰)\n"
     studio = of(rocks + "".join(f"R{i},{48 + i},1,15,9,7,10,3,1,{'5.5,2.9' if i < 2 else ','}\n" for i in range(8)))
     assert studio.describe()["first"] == "TAS" and studio.why_not(OXYGEN, studio.settings) is None
+
+
+@pytest.mark.parametrize("ages, first", [([60, 61, 59, 62, 50, 51, 49, 52], True), ([8, 58, 1850, 120, 91, 300, 180, 95], False)])
+def test_the_grains_of_a_sediment_do_not_open_on_a_cooling_path(ages, first):
+    studio = of("Sample,Mineral,Age (Ma)\n" + "".join(f"A,{'Hornblende' if i < 4 else 'Biotite'},{age}\n" for i, age in enumerate(ages)))
+    assert (studio.describe()["first"] == COOLING) == first and studio.why_not(COOLING, studio.settings) is None

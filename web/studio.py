@@ -288,7 +288,8 @@ def _of_crystals(v):
 def _several_minerals(df) -> bool:
     """Ages of several minerals of the same rock: what a cooling path is made of."""
     try:
-        return closure.falls(closure.cooling(df))
+        found = closure.cooling(df)
+        return closure.falls(found) and not closure.scattered(found)
     except ValueError:
         return False
 
