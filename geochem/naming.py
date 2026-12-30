@@ -70,6 +70,20 @@ THEMES = {
             "Isochrone Re-Os": ("Âge Re-Os", "Isochrone : ¹⁸⁷Os/¹⁸⁸Os, ¹⁸⁷Re/¹⁸⁸Os"),
             "Isochrone Re-Os (molybdénite)": ("Âge Re-Os de la molybdénite", "Isochrone : ¹⁸⁷Os, ¹⁸⁷Re"),
         },
+        "Âge Ar-Ar": {
+            "Ar-Ar, spectre par paliers": ("Âge plateau Ar-Ar", "Spectre d’âges par paliers"),
+            "Ar-Ar, isochrone inverse": ("Isochrone inverse Ar-Ar", "³⁶Ar/⁴⁰Ar, ³⁹Ar/⁴⁰Ar"),
+        },
+        "Refroidissement": {
+            "Refroidissement (âges, fermeture)": ("Chemin de refroidissement", "Températures de fermeture, âges"),
+            "Profil d'âge dans un cristal": ("Âges à travers un cristal", "Diffusion ou front de fluide"),
+        },
+        "Météorites": {
+            "Al-Mg, isochrone (chondres, CAI)": ("Âge Al-Mg des chondres et des CAI", "Isochrone : δ²⁶Mg*, ²⁷Al/²⁴Mg"),
+            "Oxygène triple (δ¹⁷O, δ¹⁸O)": ("Oxygène des météorites", "δ¹⁷O, δ¹⁸O"),
+            "Oxygène triple (Δ¹⁷O, Mg#)": ("Réservoirs de l’oxygène", "Δ¹⁷O, Mg#"),
+            "Hydrogène et eau (δD, H₂O)": ("Hydrogène et eau", "δD, H₂O"),
+        },
         "Origine de la matière": {
             "Sr-Nd": ("Manteau ou croûte (Sr, Nd)", "εNd, ⁸⁷Sr/⁸⁶Sr"),
             "Pb-Pb": ("Réservoirs du plomb", "²⁰⁷Pb/²⁰⁴Pb et ²⁰⁸Pb/²⁰⁴Pb, ²⁰⁶Pb/²⁰⁴Pb"),

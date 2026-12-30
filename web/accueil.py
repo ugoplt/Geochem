@@ -40,6 +40,8 @@ SHOWN = {
               ["SiO2 (wt%)", "Al2O3 (wt%)", "FeO (wt%)", "MgO (wt%)", "CaO (wt%)", "Na2O (wt%)"]),
     "kilauea": ("Durée entre recharge et éruption", "Durée de diffusion (olivine)", ["Sample", "Distance (µm)"],
                 ["SiO2 (wt%)", "FeO (wt%)", "MgO (wt%)", "NiO (wt%)"]),
+    "butte": ("Datation Ar-Ar par paliers", "Ar-Ar, spectre par paliers", ["Sample_No", "Run_ID", "Material"],
+              ["Ar39_fA", "Age_Ma", "Age_Er_Ma"]),
     "svalbard": ("Potentiel pétrolier de schistes noirs", "Potentiel pétrolier (S2, COT)", ["Sample"],
                  ["TOC (wt%)", "S1 (mg HC/g)", "S2 (mg HC/g)", "Tmax (°C)", "HI (mg HC/g TOC)"]),
     "stockholm": ("Profil le long d’une carotte", "Profil en profondeur", ["Site"],

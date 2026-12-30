@@ -34,6 +34,9 @@ from geochem.customize import customize
 from geochem.grain_size import size_columns
 from geochem.molybdenite import molybdenite_columns
 from geochem.organic import organic_columns
+from geochem.argon import argon_columns
+from geochem.closure import cooling_columns
+from geochem.meteorites import meteorite_columns
 from geochem.stable import stable_columns
 from geochem.texture import grain_columns
 from geochem.diagrams import (
@@ -43,6 +46,7 @@ from geochem.diagrams import (
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
     rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, molybdenite_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age, stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur,
     zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite, clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, plagioclase_water, rhodes, mantle_melting, olivine_diffusion,
+    argon_spectrum, argon_isochron, al_mg_isochron, cooling_path, age_profile, oxygen_three, oxygen_excess, water_hydrogen,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
@@ -78,7 +82,8 @@ ALL_DIAGRAMS = {
     "correlation": (correlation_heatmap, {}), "scatter_matrix": (scatter_matrix, {}),
     "pca": (pca_biplot, {}), "dendrogram": (dendrogram, {}),
     "density_scatter": (density_scatter, {}), "xy": (xy, {"fit": "all"}), "ternary": (ternary, {}),
-    **{fn.__name__: (fn, {}) for fn in (zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite, clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, plagioclase_water, rhodes, mantle_melting, olivine_diffusion, stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur, a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
+    **{fn.__name__: (fn, {}) for fn in (argon_spectrum, argon_isochron, al_mg_isochron, cooling_path, age_profile, oxygen_three, oxygen_excess, water_hydrogen,
+                                        zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite, clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, plagioclase_water, rhodes, mantle_melting, olivine_diffusion, stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur, a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
     "reference_materials": (measured_vs_recommended, {}), "session_drift": (session_drift, {}),
     "depth_profile": (depth_profile, {"marks": "3-5 : F"}),
     "strat_log": (strat_log, {"marks": "3-5 : F\nPb | 4 : I\nPb | 5 - 3 : II", "beds": "0-4 : sand, shells\n4-9 : clay, roots",
@@ -344,6 +349,22 @@ def gen_datasets():
     zoned = zoned.assign(SiO2=39.5, FeO=(58.5 - zoned["MgO"]).astype(object), Unit=["U", "V"] * 32)
     zoned.loc[5, "FeO"], zoned.loc[9, "Distance (µm)"] = "n.d.", np.nan
     ds.append(("73_zoned_olivines", zoned, {"group": "Unit"}))
+
+    # Steps of heating, minerals of a rock, ages across crystals, chondrules: each with a hole and a text
+    dice = np.random.default_rng(5)
+    heated = pd.DataFrame({"Sample": ["A", "B", "C"] * 8, "Rock_type": ["U", "V", None] * 8, "39Ar (mol)": dice.uniform(1, 9, 24) * 1e-15, "Age (Ma)": dice.normal(75, 0.2, 24), "Age (Ma) 1σ": 0.2,
+                           "39Ar/40Ar": np.repeat(np.linspace(0.02, 0.09, 8), 3), "39Ar/40Ar 1σ": 0.0004, "36Ar/40Ar": np.repeat(0.0033 - np.linspace(0.02, 0.09, 8) * 0.03, 3), "36Ar/40Ar 1σ": 2e-5}).astype(object)
+    heated.insert(1, "Step", np.repeat(np.arange(1, 9), 3))
+    heated.loc[5, "Age (Ma)"], heated.loc[7, "39Ar (mol)"], heated.loc[8, "36Ar/40Ar"] = "n.d.", None, "<0.0001"
+    ds.append(("74_step_heating", heated, {"group": "Rock_type"}))
+    ds.append(("75_cooling", pd.DataFrame({"Sample": ["A", "A", "A", "B", "B", "C", None], "Rock_type": ["U", "U", "V", "V", None, "U", "V"], "Mineral": ["Hornblende", "Biotite", "Muscovite", "Zircon", "Biotite", "Quartz", None],
+                                           "Method": ["Ar-Ar", "Ar-Ar", "Ar-Ar", "U-Pb", None, "Ar-Ar", "?"], "Age (Ma)": [60, 45, "n.d.", 90, 40, 30, 20], "Age (Ma) 2σ": [0.5, None, 1, 1, 1, 1, 1]}), {"group": "Rock_type"}))
+    x = np.arange(10.0, 210, 20)
+    ds.append(("76_age_profile", pd.DataFrame({"Sample": ["A"] * 10 + ["B"] * 10 + ["C"] * 3, "Rock_type": ["U"] * 10 + ["V"] * 13, "Distance (µm)": [*x, *x, 1, 2, 3], "Age (Ma)": [*(100 + 2 * x), *np.where(x < 90, 50, 90), 1, 2, "n.d."],
+                                               "Age (Ma) 2σ": 3}), {"group": "Rock_type"}))
+    ds.append(("77_meteorites", pd.DataFrame({"Sample": list("AAABBBCCC"), "Rock_type": ["I", "II", None] * 3, "Mg#": [99, 98, 60, None, 97, 70, "n.d.", 95, 65], "27Al/24Mg": [0.02, 1, 40, 0.1, 5, 60, None, 2, 30],
+                                              "δ26Mg* (‰)": [0, 0.05, 3, 0, 0.4, 4.4, 1, "n.d.", 2], "δ18O (‰)": [-5, 0, 5, 3, None, 4, 1, 2, "<0"], "δ17O (‰)": [-8, -4, 2, 1, 0, 1.5, -3, None, 0], "δD (‰)": [-60, 100, 300, -20, 40, None, 5, 6, 7],
+                                              "H2O (wt%)": [9, 5, 1, "n.d.", 3, 2, 0, 1, 2]}), {"group": "Rock_type"}))
 
     # Molybdenites: a hole, a text, no Re at all, Os above what it can be; and organic carbon
     ds.append(("68_molybdenite", pd.DataFrame({
@@ -640,7 +661,8 @@ def _load(payload, kwargs) -> pd.DataFrame:
                                   group=recognizer._detect_group(canon),
                                   unit=recognizer._detect_unit(canon, raw))
             for raw, canon in recognizer.recognize_dataframe(df_raw).items()]
-    return recognizer.RecognizedDataset(df=df_raw, columns=cols).canonical_df(keep=[*grain_columns(df_raw), *size_columns(df_raw), *stable_columns(df_raw), *organic_columns(df_raw), *molybdenite_columns(df_raw)])
+    return recognizer.RecognizedDataset(df=df_raw, columns=cols).canonical_df(keep=[*grain_columns(df_raw), *size_columns(df_raw), *stable_columns(df_raw), *organic_columns(df_raw), *molybdenite_columns(df_raw),
+                                                                                    *argon_columns(df_raw), *meteorite_columns(df_raw), *cooling_columns(df_raw)])
 
 
 def _run_scenario(job):

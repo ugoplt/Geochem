@@ -14,6 +14,10 @@ from stress_test import ALL_DIAGRAMS, _load, gen_datasets
 FRENCH = re.compile(r"[éèêàçùôî]|\b(par|fertiles|roches?|matrice|densité|nombre|histogrammes|acp|dendrogramme)\b", re.I)
 
 
+ISOTOPES = {"argon_spectrum": "74_step_heating", "argon_isochron": "74_step_heating", "cooling_path": "75_cooling", "age_profile": "76_age_profile", "al_mg_isochron": "77_meteorites",
+            "oxygen_three": "77_meteorites", "oxygen_excess": "77_meteorites", "water_hydrogen": "77_meteorites"}
+
+
 @pytest.mark.parametrize("name", ALL_DIAGRAMS)
 def test_figures_are_written_in_english(name):
     fn, kw = ALL_DIAGRAMS[name]
@@ -47,6 +51,8 @@ def test_figures_are_written_in_english(name):
         df = _load(next(d for n, d, _ in gen_datasets() if n == "72_crystals_liquid"), {"group": "Unit"}).rename(columns={"Unit": "Rock_type"})
     if name == "olivine_diffusion":
         df = _load(next(d for n, d, _ in gen_datasets() if n == "73_zoned_olivines"), {"group": "Unit"}).rename(columns={"Unit": "Rock_type"})
+    if name in ISOTOPES:
+        df = _load(next(d for n, d, _ in gen_datasets() if n == ISOTOPES[name]), {"group": "Rock_type"})
     if name == "mantle_melting":
         df = df.assign(MgO=10.0)
     if name in ("folk_texture", "usda_texture"):

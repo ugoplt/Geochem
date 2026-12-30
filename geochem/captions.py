@@ -70,6 +70,14 @@ SHOWS = {
     "Isochrone Lu-Hf": ("Lu-Hf isochron diagram", "Isochrone Lu-Hf"),
     "Isochrone Re-Os": ("Re-Os isochron diagram", "Isochrone Re-Os"),
     "Isochrone Re-Os (molybdénite)": ("Re-Os isochron diagram of molybdenite, ¹⁸⁷Os versus ¹⁸⁷Re", "Isochrone Re-Os de la molybdénite, ¹⁸⁷Os selon ¹⁸⁷Re"),
+    "Ar-Ar, spectre par paliers": ("Age spectra (⁴⁰Ar/³⁹Ar) of the step-heated samples (boxes: 2σ), with their plateau", "Spectres d'âges ⁴⁰Ar/³⁹Ar des échantillons chauffés par paliers (boîtes : 2σ), avec leur plateau"),
+    "Ar-Ar, isochrone inverse": ("Inverse isochrons, ³⁶Ar/⁴⁰Ar versus ³⁹Ar/⁴⁰Ar", "Isochrones inverses, ³⁶Ar/⁴⁰Ar selon ³⁹Ar/⁴⁰Ar"),
+    "Al-Mg, isochrone (chondres, CAI)": ("Al-Mg isochron diagram, δ²⁶Mg* versus ²⁷Al/²⁴Mg", "Isochrone Al-Mg, δ²⁶Mg* selon ²⁷Al/²⁴Mg"),
+    "Refroidissement (âges, fermeture)": ("Cooling path: closure temperature of each dated mineral versus its age", "Chemin de refroidissement : température de fermeture de chaque minéral daté selon son âge"),
+    "Profil d'âge dans un cristal": ("Ages across the crystals, from their rim, with the profiles of volume diffusion and of a front of fluid (error bars: 2σ)", "Âges à travers les cristaux, depuis leur bord, avec les profils d'une diffusion en volume et d'un front de fluide (barres d'erreur : 2σ)"),
+    "Oxygène triple (δ¹⁷O, δ¹⁸O)": ("δ¹⁷O versus δ¹⁸O (VSMOW)", "δ¹⁷O selon δ¹⁸O (VSMOW)"),
+    "Oxygène triple (Δ¹⁷O, Mg#)": ("Δ¹⁷O versus Mg#", "Δ¹⁷O selon Mg#"),
+    "Hydrogène et eau (δD, H₂O)": ("δD versus water content", "δD selon la teneur en eau"),
     "Eaux (δ¹⁸O, δD)": ("δD versus δ¹⁸O of waters", "δD selon δ¹⁸O des eaux"),
     "Carbonates (δ¹³C, δ¹⁸O)": ("δ¹³C versus δ¹⁸O of carbonates", "δ¹³C selon δ¹⁸O des carbonates"),
     "Soufre (δ³⁴S)": ("Sulfur isotope compositions (δ³⁴S)", "Compositions isotopiques du soufre (δ³⁴S)"),
@@ -288,6 +296,8 @@ def _of_the_figure(name: str, s: dict, french: bool) -> list[str]:
                 *([say("Each garnet was paired with the mean biotite of its sample.", "Chaque grenat est associé à la biotite moyenne de son échantillon.")] if "biotite" in name else [])]
     if name == "Fusion du manteau (Lee, Plank et Forsyth)":
         return _mantle(s, say)
+    if name in _ISOTOPES:
+        return _isotopes(name, s, say)
     if name == "Durée de diffusion (olivine)":
         return _diffusion(s, say)
     if name in _CRYSTAL_LIQUID:
@@ -299,6 +309,50 @@ def _of_the_figure(name: str, s: dict, french: bool) -> list[str]:
     if name == "Carbonates (δ¹³C, δ¹⁸O)":
         return [say(f"δ¹⁸O values are given against {s.get('carbonate_scale', 'VPDB')}.", f"Les valeurs de δ¹⁸O sont données par rapport au {s.get('carbonate_scale', 'VPDB')}.")]
     return []
+
+
+_ISOTOPES = ("Ar-Ar, spectre par paliers", "Ar-Ar, isochrone inverse", "Al-Mg, isochrone (chondres, CAI)", "Refroidissement (âges, fermeture)", "Profil d'âge dans un cristal",
+             "Oxygène triple (δ¹⁷O, δ¹⁸O)", "Oxygène triple (Δ¹⁷O, Mg#)")
+
+
+def _isotopes(name, s, say) -> list[str]:
+    if name.startswith("Ar-Ar"):
+        least = s.get("ar_least", 5)
+        plateau = say(f"A plateau is {least} consecutive steps or more, with 50% of the ³⁹Ar or more, whose ages agree within their errors (95% confidence).",
+                      f"Un plateau compte au moins {least} paliers consécutifs et 50 % du ³⁹Ar, avec des âges égaux aux erreurs près (95 % de confiance).")
+        if "spectre" in name:
+            return [plateau, say("Its age is the mean of the steps weighted by the inverse square of their errors.", "Son âge est la moyenne des paliers, pondérée par l'inverse du carré de leurs erreurs.")]
+        which = say("Isochrons were fitted to all the steps.", "Les isochrones sont ajustées sur tous les paliers.") if s.get("ar_every") else \
+            say("Isochrons were fitted to the steps of the plateau, or to all of them without a plateau.", "Les isochrones sont ajustées sur les paliers du plateau, ou sur tous s'il n'y en a pas.")
+        return [which, *([] if s.get("ar_every") else [plateau]), say("The regression takes the errors on both axes and their correlation; J, the decay constant and the ratio of air are those that the ages of the table imply.",
+                                                                     "La régression compte les erreurs des deux axes et leur corrélation ; J, la constante de désintégration et le rapport de l'air sont ceux que les âges du tableau supposent.")]
+    if name.startswith("Al-Mg"):
+        x, y = s.get("al_x", 2.0), s.get("al_y", 0.5)
+        return [say(f"Isochrons were fitted by weighted regression with errors on both axes; where the table gives no error, {_share(x, False)} was assumed on ²⁷Al/²⁴Mg and {_number(y, False)}‰ on δ²⁶Mg* (2σ).",
+                    f"Les isochrones sont ajustées par régression pondérée, avec des erreurs sur les deux axes ; quand le tableau n'en donne pas, {_share(x, True)} sur ²⁷Al/²⁴Mg et {_number(y, True)} ‰ sur δ²⁶Mg* (2σ)."),
+                say("Times are relative to a canonical ²⁶Al/²⁷Al of 5.25 × 10⁻⁵, with a half-life of 0.705 Myr and an even distribution of ²⁶Al.",
+                    "Les durées sont comptées depuis un ²⁶Al/²⁷Al canonique de 5,25 × 10⁻⁵, avec une demi-vie de 0,705 Ma et une répartition uniforme de ²⁶Al.")]
+    if name.startswith("Refroidissement"):
+        rate = s.get("cool_rate")
+        return [say(f"Closure temperatures follow Dodson (1973), at a cooling rate of {rate:g} °C/Myr" if rate else "Closure temperatures follow Dodson (1973), at the cooling rate that the ages of each rock give",
+                    f"Les températures de fermeture suivent Dodson (1973), pour un refroidissement de {_number(rate, True)} °C/Ma" if rate else "Les températures de fermeture suivent Dodson (1973), à la vitesse de refroidissement que donnent les âges de chaque roche")
+                + say(f", for a diffusion radius of {s.get('cool_radius', 100):g} µm where the table gives none.", f", pour un rayon de diffusion de {_number(s.get('cool_radius', 100), True)} µm quand le tableau n'en donne pas.")]
+    if name.startswith("Profil d'âge"):
+        said = [say("Two models were fitted to each crystal by weighted least squares: diffusion from a rim kept at one age (error function), and a front with one age on each side.",
+                    "Deux modèles sont ajustés à chaque cristal par moindres carrés pondérés : une diffusion depuis un bord maintenu à un âge (fonction d'erreur), et un front avec un âge de chaque côté.")]
+        if s.get("ap_spot"):
+            said.append(say(f"Both were averaged over analyses {s['ap_spot']:g} µm wide.", f"Les deux sont moyennés sur des analyses larges de {_number(s['ap_spot'], True)} µm."))
+        if s.get("ap_system") and s.get("ap_t"):
+            mineral, method = s["ap_system"].rsplit(" ", 1)
+            said.append(say(f"Durations are for the diffusion of {'argon' if method == 'Ar-Ar' else 'lead'} in {mineral.lower() if mineral != 'K-feldspar' else 'K-feldspar'} at {s['ap_t']:g} °C.",
+                            f"Les durées sont celles de la diffusion {'de l’argon' if method == 'Ar-Ar' else 'du plomb'} ({MINERALS_IN_FRENCH[mineral]}) à {_number(s['ap_t'], True)} °C."))
+        return said
+    return [say("Δ¹⁷O = δ¹⁷O − 0.52 δ¹⁸O.", "Δ¹⁷O = δ¹⁷O − 0,52 δ¹⁸O.")]
+
+
+MINERALS_IN_FRENCH = {"Clinopyroxene": "clinopyroxène", "Orthopyroxene": "orthopyroxène", "Hornblende": "hornblende", "Muscovite": "muscovite", "Phlogopite": "phlogopite", "Biotite": "biotite",
+                      "Sanidine": "sanidine", "Plagioclase": "plagioclase", "K-feldspar": "feldspath potassique", "Zircon": "zircon", "Monazite": "monazite", "Titanite": "titanite", "Rutile": "rutile",
+                      "Apatite": "apatite"}
 
 
 def _mantle(s, say) -> list[str]:

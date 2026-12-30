@@ -126,3 +126,14 @@ dit duquel vient chaque ligne ; les limites de détection et les incertitudes so
 Publication de l'USGS, domaine public. Changements : les tableaux 2.1 à 2.3 du PDF sont mis l'un sous l'autre,
 la colonne `Sample` dit l'olivine. Températures, orientations et largeurs de bord des auteurs sont dans les
 réglages de l'exemple : leurs durées (7, 276 et 168 jours, à 30 % près) servent de contrôle au calcul.
+
+## `butte_argon.csv` : 125 paliers de chauffage ⁴⁰Ar/³⁹Ar de micas et d'amphiboles de Butte (Montana)
+
+> Lund, K., McAleer, R.J., Aleinikoff, J.N., Cosca, M.A., Kunk, M.J., 2018, U-Pb SHRIMP and 40Ar/39Ar
+> geochronologic data and backscatter electron (BSE) and panchromatic cathodoluminescent (CL) imagery of
+> sample materials for study of dikes, country rock, and alteration systems, Butte, U.S.A: U.S. Geological
+> Survey data release, https://doi.org/10.5066/P9F872I5
+
+Données de l'USGS, domaine public. Changements : seulement les colonnes vides sans nom retirées. C'est l'export
+du laboratoire tel quel, 46 colonnes avec les blancs et les corrections : les âges d'isochrone calculés ici
+retrouvent ceux des auteurs à 1 % près.

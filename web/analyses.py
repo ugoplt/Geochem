@@ -32,7 +32,7 @@ class Analyses:
         zoned = ["durations"] * bool("Distance" in df and diffusion.profiles(df))
         if is_mineral(df) or zoned:
             crystals = zoned + ["formulas"] * bool(not formulas(df.head(50)).empty or not formulas(df).empty)
-            return crystals + ["balance"] * bool(crystals and set(_MAJORS) <= set(df) and df.loc[equilibrium.is_liquid(df), list(_MAJORS)].notna().all(axis=1).sum() > 1)
+            return crystals + ["balance"] * bool(crystals and set(_MAJORS) <= set(df) and df.loc[equilibrium.is_liquid(df), list(_MAJORS)].notna().all(axis=1).sum() > 1) + ["spike"]
         found = []
         if not classified(df).empty or not classified(df, "sedimentary").empty:
             found.append("names")
@@ -42,7 +42,7 @@ class Analyses:
         iron = total_feo(df)
         if len(whole) == len(_MAJORS) and iron is not None and (df[whole].notna().all(axis=1) & iron.notna()).sum() > 1:
             found.append("balance")
-        return found
+        return found + ["spike"]
 
     def _lines(self, s, rows) -> tuple[list[str], list[list[str]]]:
         """The header and the first cells of each row: where it is, its name, its group."""

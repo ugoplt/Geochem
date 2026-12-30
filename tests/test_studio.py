@@ -30,6 +30,7 @@ from stress_test import _load, gen_datasets
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
 import accueil                                                            # noqa: E402
 from studio import CONCORDIAS, EXAMPLES, LOOKS, MINERALS, OPTIONS, RECOGNIZED, ROCK_PLACES, SIGNAL as studio_signal, HAFNIUM, SPECTRUM, Studio, clean_settings, rocks as rock_patterns, symbols            # noqa: E402
+from studio import ACROSS, AL_MG, ARGON_ISOCHRON, ARGON_SPECTRUM, COOLING, HYDROGEN, OXYGEN, OXYGEN_MG            # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -261,10 +262,10 @@ def test_every_example_is_credited():
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     credits = (ROOT / "examples" / "published" / "README.md").read_text(encoding="utf-8")
     dois = re.findall(r"https://doi.org/(10\.\S+)", credits)
-    assert len(dois) == 13 and all(f"https://doi.org/{doi}" in page for doi in dois)
+    assert len(dois) == 14 and all(f"https://doi.org/{doi}" in page for doi in dois)
     assert set(accueil.SHOWN) == {
-        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard", "misti", "kilauea"}
-    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard", "misti", "kilauea"):
+        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard", "misti", "kilauea", "butte"}
+    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard", "misti", "kilauea", "butte"):
         assert name in (ROOT / "web" / "site.js").read_text(encoding="utf-8")
 
 
@@ -791,7 +792,7 @@ def test_a_reading_without_any_diagram_is_refused():
 def test_every_example_can_be_corrected():
     for name in [*EXAMPLES, "zircons"]:
         studio = Studio.example(name)
-        raw = next(c["raw"] for c in studio.describe()["columns"] if c["name"] not in (None, "Sample", "Age"))
+        raw = next((c["raw"] for c in studio.describe()["columns"] if c["name"] not in (None, "Sample", "Age")), "Age_Ma")
         fixed, _ = studio.read_as({raw: {"name": None}}, studio.settings)
         assert column(fixed, raw)["name"] is None
         assert len(fixed.describe()["names"]) == len(studio.describe()["names"])
@@ -2723,3 +2724,65 @@ def test_the_water_of_a_magma(misti):
     head = misti.calculated({**misti.settings, "pt_t": 950})[0]
     assert "H2O plagioclase-liquid, 950 °C (wt%)" in head
     assert misti.why_not(name, {**misti.settings, "pt_t": 1600}) and "Waters" in str(misti.caption(name, misti.settings))
+
+
+# ── Isotopes: step heating, cooling, ages across a crystal, meteorites ────────
+
+def of(text, name="table.csv"):
+    return Studio.read_together([(name, text.encode())])
+
+
+COOLED = ("Rock,Mineral,Method,Age (Ma),2SE\nG1,Zircon,U-Pb,52.1,0.4\nG1,Hornblende,Ar-Ar,41.2,0.5\nG1,Biotite,Ar-Ar,30.1,0.3\nG2,Hornblende,Ar-Ar,60.2,0.6\nG2,Biotite,Ar-Ar,55.0,0.5\n")
+ACROSS_TWO = "Crystal,Distance (µm),Age (Ma),2s\n" + "".join(f"{c},{d},{(100 + d / 2 if c == 'Ms1' else 120 if d < 100 else 300)},6\n" for c in ("Ms1", "Ms2") for d in range(10, 210, 20))
+CHONDRULES = "Chondrule,Mineral,27Al/24Mg,2SE,δ26Mg* (‰),2SE\n" + "".join(f"C{k},{m},{v},{v / 50},{v * 7e-5 * k:.4f},{e}\n" for k in (1, 2) for m, v, e in (("Olivine", 0.02, 0.02), ("Pyroxene", 0.2, 0.02), ("Glass", 3, 0.05), ("Plagioclase", 45, 0.3)))
+
+
+def test_steps_open_on_their_spectrum():
+    butte = Studio.example("butte")
+    told, s = butte.describe(), butte.settings
+    assert told["first"] == ARGON_SPECTRUM and len(told["steps"]) == 8 and butte.why_not(ARGON_ISOCHRON, s) is None
+    assert "au moins deux minéraux" in butte.why_not(COOLING, s)                       # one mineral with a plateau in each rock
+    drawn_one = drawn(butte, ARGON_SPECTRUM, ar_runs=told["steps"][:1])
+    assert len([ax for ax in drawn_one.axes if ax.get_visible() and ax.collections]) == 1
+    plt.close("all")
+    assert len(butte.show(ARGON_SPECTRUM, s)[1]["points"]) > 90
+
+
+@pytest.mark.parametrize("text, name", [(COOLED, COOLING), (ACROSS_TWO, ACROSS), (CHONDRULES, AL_MG)])
+def test_isotopes_open_on_their_figure(text, name):
+    studio = of(text)
+    assert studio.describe()["first"] == name and studio.why_not(name, studio.settings) is None
+    points = studio.show(name, studio.settings)[1]["points"]
+    assert len({p[2] for p in points}) == len(studio.df)
+
+
+def test_what_goes_together_is_found():
+    assert of(CHONDRULES).settings["group"] == "Chondrule" and of(CHONDRULES).settings["iso_by_group"]
+    assert of(ACROSS_TWO).describe()["aged"] == ["Ms1", "Ms2"]
+    assert "Refroidissement" in str(of(COOLED).describe()["columns"])
+
+
+def test_the_settings_of_the_isotopes():
+    cooled, across, basalts = of(COOLED), of(ACROSS_TWO), Studio.example("grand_canyon")
+    fixed = drawn(cooled, COOLING, cool_rate=10, cool_radius=500)
+    free = drawn(cooled, COOLING)
+    assert fixed.axes[0].get_ylim() != free.axes[0].get_ylim()
+    said = " ".join(t.get_text() for t in drawn(across, ACROSS, ap_system="Muscovite Ar-Ar", ap_t=400, ap_crystals=["Ms1"]).axes[0].texts)
+    assert "Ma" in said and "400" in said
+    plt.close("all")
+    for name in (ARGON_SPECTRUM, ARGON_ISOCHRON, AL_MG, COOLING, ACROSS, OXYGEN, OXYGEN_MG, HYDROGEN):
+        assert basalts.why_not(name, basalts.settings).startswith("Il ")
+    kept = across.usable({**across.settings, "ap_system": "Gold K-Ar", "cool_radius": -1, "ar_least": 2.5, "ap_t": 400})
+    assert kept["ap_system"] is None and kept["cool_radius"] == 100 and kept["ar_least"] == 5 and kept["ap_t"] == 400
+
+
+def test_a_few_oxygen_isotopes_do_not_hide_the_rocks():
+    rocks = "Sample,SiO2,TiO2,Al2O3,FeOT,MgO,CaO,Na2O,K2O,δ18O (‰),δ17O (‰)\n"
+    studio = of(rocks + "".join(f"R{i},{48 + i},1,15,9,7,10,3,1,{'5.5,2.9' if i < 2 else ','}\n" for i in range(8)))
+    assert studio.describe()["first"] == "TAS" and studio.why_not(OXYGEN, studio.settings) is None
+
+
+@pytest.mark.parametrize("ages, first", [([60, 61, 59, 62, 50, 51, 49, 52], True), ([8, 58, 1850, 120, 91, 300, 180, 95], False)])
+def test_the_grains_of_a_sediment_do_not_open_on_a_cooling_path(ages, first):
+    studio = of("Sample,Mineral,Age (Ma)\n" + "".join(f"A,{'Hornblende' if i < 4 else 'Biotite'},{age}\n" for i, age in enumerate(ages)))
+    assert (studio.describe()["first"] == COOLING) == first and studio.why_not(COOLING, studio.settings) is None
