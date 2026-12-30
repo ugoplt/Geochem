@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from geochem import equilibrium, published
-from geochem.balance import MINERALS, balance, best_balances, bulk_coefficients, default_minerals, measured
+from geochem.balance import MINERALS, SETS, balance, best_balances, bulk_coefficients, default_minerals, measured
 from geochem.classified import IGNEOUS, SEDIMENTARY, agreement, certainty, classified
 from geochem.diagrams.fertility import is_mineral
 from geochem.iron import total_feo
@@ -187,7 +187,10 @@ class Analyses:
         s = self.usable(settings)
         (start, _), (end, _) = self._two(s, parent, daughter)
         try:
-            ranked = best_balances(start, end, {name: one for name, (one, _) in measured(self.table(s)[0]).items()})
+            crystals = {name: one for name, (one, _) in measured(self.table(s)[0]).items()}
+            # with the minerals of these rocks, and those too small for the probe to be sent on
+            seen = {"among": [name for name in SETS if name in {*crystals, "magnetite", "ilmenite", "apatite"}]} if len(crystals) > 1 else {}
+            ranked = best_balances(start, end, crystals, **seen)
         except ValueError as e:
             raise ValueError("Il manque " + str(e).split(": ", 1)[-1]) from None
         return [{"melt": round(one.melt, 1), "residual": round(one.residual, 3), "minerals": [[name, MINERAL_NAMES[name], round(share, 1)] for name, share in one.minerals.items()]} for one in ranked]

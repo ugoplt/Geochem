@@ -25,11 +25,11 @@ from geochem.catalog import (
     OUTLINES, PALETTE_LABELS, SHAPE_LABELS, file_name, group_columns, name_choices,
 )
 from geochem.naming import NAMES as SAID
-from geochem import equilibrium
+from geochem import equilibrium, mantle
 from geochem.stable import stable
 from geochem.thermometers import ZIRCON, sample_columns
 from geochem.diagrams import (
-    age_spectrum, zircon_saturation, clinopyroxene_t, garnet_biotite, clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, rhodes, stable_water, carbon_oxygen, weighted_mean_age, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, session_drift, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
+    age_spectrum, zircon_saturation, clinopyroxene_t, garnet_biotite, clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, rhodes, mantle_melting, stable_water, carbon_oxygen, weighted_mean_age, boxplot, concordia_tera_wasserburg, concordia_wetherill, contamination, density_scatter, xy, ternary, a_cn_k, norm_basalt, norm_minerals, depth_profile, strat_log, enrichment_factor, geoaccumulation, histogram, measured_vs_recommended, session_drift, pca_biplot, rb_sr_isochron, sediment_quality, drinking_water,
     re_os_isochron, molybdenite_isochron, lu_hf_isochron, ree_normalized, scatter_matrix, sm_nd_isochron, spider_normalized, sr_nd, violin,
 )
 from geochem.diagrams.free import default_axes, default_corners
@@ -557,6 +557,12 @@ with st.sidebar:
                 said = {k: v[0] for k, v in equilibrium.BAROMETERS.items()}
                 options |= {clinopyroxene_liquid_pt: {"water": water, "ferric": ferric, "barometer": st.selectbox("Baromètre", list(said), key="pt_barometer", format_func=said.get)},
                             olivine_liquid_t: {"pressure": pressure, "water": water, "ferric": ferric}, plagioclase_liquid_t: {"pressure": pressure, "water": water}, rhodes: {"ferric": ferric}}
+            if {"Al2O3", "CaO", "Na2O", "K2O"} <= set(df) and mantle.columns(df):
+                equations = {k: v[0] for k, v in mantle.METHODS.items()}
+                options[mantle_melting] = {"method": st.selectbox("Fusion du manteau", list(equations), key="mantle_method", format_func=equations.get),
+                                           "forsterite": st.number_input("Olivine du manteau (Fo)", 80.0, 96.0, 90.0, key="mantle_fo"),
+                                           "water": st.number_input("Eau du basalte (% H₂O)", 0.0, 15.0, 0.0, key="mantle_water"),
+                                           "ferric": st.number_input("Fer du basalte en Fe³⁺ (%)", 0.0, 90.0, 15.0, key="mantle_ferric")}
             if columns := sample_columns(df):
                 options[garnet_biotite]["sample"] = st.selectbox("Échantillon du grenat et de la biotite", columns, key="pt_sample")
         if {"Al2O3", "CaO", "Na2O", "K2O"} <= set(df):

@@ -53,6 +53,7 @@ THEMES = {
         "Température du magma": {
             "Saturation en zircon (Zr, M)": ("Température de saturation du zircon", "Roche totale : Zr, M"),
             "Saturation en apatite (P₂O₅, SiO₂)": ("Température de saturation de l’apatite", "Roche totale : P₂O₅, SiO₂"),
+            "Fusion du manteau (Lee, Plank et Forsyth)": ("Pression et température de fusion", "Basaltes : magma primaire, fusion du manteau"),
         },
     },
     "Isotopes et âges": {

@@ -149,14 +149,12 @@ def rhodes(df: pd.DataFrame, group_col: str = None, mineral: str = None, sample:
     low, high = (found.equilibrium_line(across, middle + side * around) for side in (1, -1))
     ax.fill_between(across, low, high, color="0.9", zorder=0, lw=0)
     ax.plot(across, found.equilibrium_line(across, middle), color="0.35", lw=1.1, zorder=1)
-    ax.annotate(f"K$_D$ = {middle:.2f} ± {around:.2f}", (across[84], found.equilibrium_line(across, middle)[84]), textcoords="offset points", xytext=(4, -4),
-                fontsize=8.5, color="0.35", ha="left", va="top")
     mark_reference(ax)
     by_group(ax, df, x, y, group_col)
     ax.set_xlim(left, right, auto=True)
     ax.set_ylim(min(low[0], y.min()) - 2, min(100, max(high[-1], y.max()) + 2), auto=True)
     ax.set_xlabel("100 Mg/(Mg + Fe$^{2+}$) of the liquid" if ferric else "100 Mg/(Mg + Fe) of the liquid")
     ax.set_ylabel(f"100 Mg/(Mg + Fe) of the {mineral.lower()}")
-    ax.set_title(f"{mineral} and liquid: equilibrium")
+    ax.set_title(f"{mineral} and liquid, equilibrium for K$_D$ = {middle:.2f} ± {around:.2f}")
     fig.tight_layout()
     return fig

@@ -19,7 +19,7 @@ from .diagrams import (
     stable_water, carbon_oxygen, sulfur, mercury,
     source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur,
     zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite,
-    clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, rhodes,
+    clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, rhodes, mantle_melting,
     boxplot, violin, histogram, correlation_heatmap,
     scatter_matrix, pca_biplot, dendrogram, density_scatter,
     measured_vs_recommended, session_drift, depth_profile, strat_log, xy, ternary,
@@ -99,6 +99,7 @@ DIAGRAMS = {
     "Température (olivine et liquide)":            (olivine_liquid_t, "Températures et pressions", {}),
     "Température (plagioclase et liquide)":        (plagioclase_liquid_t, "Températures et pressions", {}),
     "Équilibre du cristal et du liquide (Rhodes)": (rhodes, "Températures et pressions", {}),
+    "Fusion du manteau (Lee, Plank et Forsyth)":   (mantle_melting, "Températures et pressions", {}),
 
     "Sr/Y vs Y":                                   (sr_y, "Fertilité et gisements", {}),
     "(La/Yb)N vs Y":                               (la_yb, "Fertilité et gisements", {}),

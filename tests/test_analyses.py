@@ -134,7 +134,9 @@ def test_the_balance_with_the_crystals_of_the_table():
     found = misti.balance({}, asked["from"], asked["to"], {"clinopyroxene": "measured", "plagioclase": "measured", "olivine": 80})
     assert [m[6] for m in found["minerals"]] == [754, given["plagioclase"], None]
     assert "mesuré" in found["file"]
-    assert misti.best_balances({}, asked["from"], asked["to"])
+    ranked = misti.best_balances({}, asked["from"], asked["to"])
+    seen = {key for key, n in given.items() if n} | {"magnetite", "ilmenite", "apatite"}
+    assert ranked and all({m[0] for m in one["minerals"]} <= seen for one in ranked)                # no K-feldspar was found in these rocks
 
 
 def test_a_magma_is_never_a_crystal():

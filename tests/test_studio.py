@@ -2586,3 +2586,33 @@ def test_the_page_knows_where_each_figure_stands():
     figures = OPTIONS["figures"]
     assert set(figures) == set(DIAGRAMS)
     assert figures["TAS"] == ["Roches magmatiques", "Nom de la roche", "Nom des roches volcaniques", "TAS : Na₂O + K₂O, SiO₂"]
+
+
+MELTING = "Fusion du manteau (Lee, Plank et Forsyth)"
+HAWAII = """Sample,Type,SiO2,TiO2,Al2O3,FeOT,MnO,MgO,CaO,Na2O,K2O,P2O5,Zr
+K1,Shield,48.57,2.12,12.44,11.22,0.17,12.82,10.09,1.92,0.39,0.2,130
+K2,Shield,48.47,1.89,15.55,11.28,0.18,8.9,8.8,3.44,1.12,0.39,160
+K3,Late,52,2.3,14.5,10.5,0.17,5.5,9,3,0.9,0.4,180
+"""
+
+
+def test_the_melting_of_the_mantle():
+    lavas = table(HAWAII)
+    s = {**lavas.settings, "group": "Type"}
+    assert lavas.why_not(MELTING, s) is None
+    points = lambda **c: np.vstack([np.ma.filled(k.get_offsets(), np.nan) for k in drawn(lavas, MELTING, **c).axes[0].collections if type(k).__name__ == "PathCollection"])
+    usual = points(group="Type")
+    assert np.isfinite(usual).all(axis=1).sum() == 2
+    assert np.nanmean(points(mantle_fo=92)[:, 0]) > np.nanmean(usual[:, 0]) + 20 > np.nanmean(points(mantle_water=3)[:, 0]) + 40
+    assert "Plank" in drawn(lavas, MELTING, mantle_method="plank2016").axes[0].get_ylabel()
+    assert "Dry solidus" in said_on(drawn(lavas, MELTING)) and "Dry solidus" not in said_on(drawn(lavas, MELTING, mantle_solidus=False))
+    assert "5" in lavas.why_not(MELTING, {**s, "mantle_mgo": 15}) and "MgO" in lavas.why_not(MELTING, {**s, "mantle_mgo": 15})
+    assert lavas.usable({**s, "mantle_fo": 20, "mantle_kd": 7, "mantle_mgo": -1})["mantle_fo"] == 90 and lavas.usable({**s, "mantle_kd": 0.3})["mantle_kd"] == 0.3
+    head, rows, *_ = lavas.calculated(s)
+    assert "T mantle melting (°C)" in head
+    assert "Hirschmann" in lavas.caption(MELTING, s)["method"]
+
+
+def test_the_source_of_a_melt_is_the_mantle_to_begin_with():
+    mixed, s, model = model_of(xy_model="melt")
+    assert model["from"].startswith("standard:PM_")

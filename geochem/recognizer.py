@@ -782,7 +782,8 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     return df
 
 
-_LEAD_RE, _UNDER_RE = re.compile(r"20[67]pb\*?$"), re.compile(r"(?:23[58]u|20[467]pb)\*?$")
+_LEAD_RE, _UNDER_RE = re.compile(r"(?:20[67]pb|238u)\*?$"), re.compile(r"(?:23[58]u|20[467]pb)\*?$")
+_FOOTNOTE_RE = re.compile(r"(?<=pb|.u)\*?/[a-z]$", re.IGNORECASE)          # "206Pb/c": see the note c
 
 
 _VALUE_RE = re.compile(r"(?:value|conc(?:entration)?|average|mean|result)\b\.?\s*(?=[(\[])")
@@ -806,7 +807,12 @@ def _join_split_names(rows: list) -> tuple[list, int | None]:
     its value then its age, told apart by the "(%)" or "(Ma)" of the error that follows.
     """
     def text(row, k):
-        return clean_text(row[k]) if k < len(row) and _filled([row[k]]) else ""
+        return _FOOTNOTE_RE.sub("", clean_text(row[k])) if k < len(row) and _filled([row[k]]) else ""
+
+    def dated(i, k):
+        """Under the title "Dates" or "Ages" of the rows above."""
+        titles = [title for row in rows[max(i - 3, 0):i] if (title := next((text(row, j) for j in range(k, 0, -1) if text(row, j)), ""))]
+        return any(re.match(r"(?:dates?|[aâ]ges?)\b", title) for title in titles)
 
     for i in range(min(len(rows) - 1, 20)):
         top, under = rows[i], rows[i + 1]
@@ -818,12 +824,12 @@ def _join_split_names(rows: list) -> tuple[list, int | None]:
             continue
         names = []
         for k in width:
-            above, below = (str(row[k]).strip() if text(row, k) else "" for row in (top, under))
+            above, below = (_FOOTNOTE_RE.sub("", str(row[k]).strip()) if text(row, k) else "" for row in (top, under))
             if k not in cut:
                 names.append(f"{above} {below}".strip() or None)
             elif text(under, k).startswith("204"):               # as measured, before any correction
                 names.append(f"{above}/{below} raw")
-            elif "ma" in text(under, k + 1):
+            elif "ma" in text(under, k + 1) or dated(i, k):
                 pair = [cell.strip("*") for cell in (above, below)]
                 names.append("/".join(sorted(pair, reverse=True) if "U" not in below else pair) + " age (Ma)")
             else:

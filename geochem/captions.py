@@ -88,6 +88,7 @@ SHOWS = {
     "Température (olivine et liquide)": ("Temperature of crystallization of olivines against their forsterite content", "Température de cristallisation des olivines selon leur teneur en forstérite"),
     "Température (plagioclase et liquide)": ("Temperature of crystallization of plagioclases against their anorthite content", "Température de cristallisation des plagioclases selon leur teneur en anorthite"),
     "Équilibre du cristal et du liquide (Rhodes)": ("Mg# of the crystals versus Mg# of the liquid of their sample, with the band of Fe-Mg equilibrium", "Mg# des cristaux selon le Mg# du liquide de leur échantillon, et bande d'équilibre Fe-Mg"),
+    "Fusion du manteau (Lee, Plank et Forsyth)": ("Pressure and temperature of the last equilibrium of the basalts with the mantle", "Pression et température du dernier équilibre des basaltes avec le manteau"),
     "Sr/Y vs Y": ("Sr/Y versus Y", "Sr/Y selon Y"),
     "(La/Yb)N vs Y": ("(La/Yb)ₙ versus Y", "(La/Yb)ₙ selon Y"),
     "Sr/Y vs (La/Yb)N": ("Sr/Y versus (La/Yb)ₙ", "Sr/Y selon (La/Yb)ₙ"),
@@ -282,6 +283,8 @@ def _of_the_figure(name: str, s: dict, french: bool) -> list[str]:
     if name in ("Température (clinopyroxène)", "Température (grenat et biotite)"):
         return [say(f"Temperatures were calculated at {s.get('pt_pressure', 5):g} kbar.", f"Les températures sont calculées à {_number(s.get('pt_pressure', 5), True)} kbar."),
                 *([say("Each garnet was paired with the mean biotite of its sample.", "Chaque grenat est associé à la biotite moyenne de son échantillon.")] if "biotite" in name else [])]
+    if name == "Fusion du manteau (Lee, Plank et Forsyth)":
+        return _mantle(s, say)
     if name in _CRYSTAL_LIQUID:
         return _crystal_liquid(name, s, say)
     if name in _FORMULAS:
@@ -291,6 +294,21 @@ def _of_the_figure(name: str, s: dict, french: bool) -> list[str]:
     if name == "Carbonates (δ¹³C, δ¹⁸O)":
         return [say(f"δ¹⁸O values are given against {s.get('carbonate_scale', 'VPDB')}.", f"Les valeurs de δ¹⁸O sont données par rapport au {s.get('carbonate_scale', 'VPDB')}.")]
     return []
+
+
+def _mantle(s, say) -> list[str]:
+    fo, kd, water, ferric, least = s.get("mantle_fo", 90), s.get("mantle_kd"), s.get("mantle_water", 0), s.get("mantle_ferric", 15), s.get("mantle_mgo", 8.5)
+    exchange = (f"of {kd:g}", f"de {_number(kd, True)}") if kd else ("of Tamura et al. (2000)", "de Tamura et al. (2000)")
+    method = "Plank & Forsyth (2016)" if s.get("mantle_method") == "plank2016" else "Lee et al. (2009)"
+    said = [say(f"Olivine in equilibrium was added to the basalts with at least {least:g} wt% MgO until it reached Fo {fo:g}, with a KD(Fe-Mg) {exchange[0]}.",
+                f"De l'olivine en équilibre est ajoutée aux basaltes à au moins {_number(least, True)} % de MgO jusqu'à Fo {_number(fo, True)}, avec un KD(Fe-Mg) {exchange[1]}."),
+            say(f"{ferric:g}% of the iron was taken as Fe³⁺, and the lavas {'with ' + format(water, 'g') + ' wt% H₂O' if water else 'as anhydrous'}.",
+                f"{_number(ferric, True)} % du fer est compté en Fe³⁺, et les laves sont supposées {'à ' + _number(water, True) + ' % de H₂O' if water else 'anhydres'}."),
+            say(f"Pressures and temperatures follow {method}.", f"Les pressions et les températures suivent {method}.")]
+    if s.get("mantle_solidus", True):
+        said.append(say("The dry solidus of peridotite is that of Hirschmann (2000), and the adiabats are those of a solid mantle (Katz et al. 2003).",
+                        "Le solidus sec de la péridotite est celui de Hirschmann (2000), et les adiabates sont celles d'un manteau solide (Katz et al. 2003)."))
+    return said
 
 
 _CRYSTAL_LIQUID = ("Pression et température (clinopyroxène et liquide)", "Pression et température (deux pyroxènes)", "Température (olivine et liquide)",

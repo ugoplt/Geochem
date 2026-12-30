@@ -1142,6 +1142,7 @@ const ZR_SATURATION = "Saturation en zircon (Zr, M)", CPX_T = "Température (cli
 const CPX_LIQUID = "Pression et température (clinopyroxène et liquide)", TWO_PYROXENES = "Pression et température (deux pyroxènes)", OLIVINE_LIQUID = "Température (olivine et liquide)";
 const PLAGIOCLASE_LIQUID = "Température (plagioclase et liquide)", RHODES = "Équilibre du cristal et du liquide (Rhodes)";
 const CRYSTALS = [CPX_LIQUID, TWO_PYROXENES, OLIVINE_LIQUID, PLAGIOCLASE_LIQUID, RHODES];
+const MELTING = "Fusion du manteau (Lee, Plank et Forsyth)";
 const MOLYBDENITE = "Isochrone Re-Os (molybdénite)";
 const HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)";
 const LOG = "Log stratigraphique";
@@ -2141,7 +2142,7 @@ async function showBalance(put) {
       el("div", {}, poles("Roche mère", "from"), poles("Roche fille", "to"),
         el("div", { className: "label" }, "Minéraux"), minerals,
         el("p", { className: "note" }, "Fo et Mg# proposés : à l’équilibre avec la roche mère. Sans valeur, le bilan trouve lui-même An."),
-        form.minerals.some(m => m.measured) ? el("p", { className: "note" }, "« Mesuré » prend la moyenne des analyses de ce minéral dans ton tableau.") : el("p", { className: "note" }, "Ouvre aussi le fichier de tes minéraux à la microsonde : le bilan prendra leur composition mesurée."), search, best),
+        form.minerals.some(m => m.measured) ? el("p", { className: "note" }, "« Mesuré » prend la moyenne des analyses de ce minéral dans ton tableau. La recherche essaie ces minéraux, avec les oxydes et l’apatite.") : el("p", { className: "note" }, "Ouvre aussi le fichier de tes minéraux à la microsonde : le bilan prendra leur composition mesurée."), search, best),
       out));
   run();
 }
@@ -2633,10 +2634,22 @@ function temperatureField() {
 }
 
 /** A number typed for a setting, kept when it is within its limits. */
-function amount(key, max) {
-  const box = el("input", { type: "number", min: 0, max, step: "any", value: settings[key], oninput: () =>
-    box.value !== "" && box.validity.valid && change({ [key]: +box.value }, 400) });
+function amount(key, max, min = 0, empty) {
+  const box = el("input", { type: "number", min, max, step: "any", value: settings[key] ?? "", placeholder: empty === undefined ? "" : empty, oninput: () =>
+    (box.value !== "" || empty !== undefined) && box.validity.valid && change({ [key]: box.value === "" ? null : +box.value }, 400) });
   return box;
+}
+
+// Basalts and the mantle: what the calculation supposes
+function mantleField() {
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[MELTING]),
+    selectField("Équations", "mantle_method", [["Lee et al. (2009)", "lee2009"], ["Plank et Forsyth (2016)", "plank2016"]], {}, { hint: "Celles de 2016 sont faites pour des magmas hydratés, jusqu’à 3 GPa. Celles de 2009 vont jusqu’à 7 GPa." }),
+    field("Olivine du manteau (Fo)", amount("mantle_fo", 96, 80), { hint: "1 de plus : environ 40 °C de plus. Prends le Fo le plus élevé de tes olivines si tu le connais." }),
+    field("Eau dans la lave (% H₂O)", amount("mantle_water", 15), { hint: "Environ 0,2 % pour une dorsale, 0,5 à 1 % pour un point chaud, 2 à 6 % pour un arc." }),
+    field("Fer en Fe³⁺ (%)", amount("mantle_ferric", 90), { hint: "Environ 10 à 15 % pour une dorsale, 20 à 30 % pour un arc." }),
+    field("MgO minimal (%)", amount("mantle_mgo", 30), { hint: "En dessous, la lave a aussi perdu du plagioclase ou du pyroxène, et le calcul ne vaut plus." }),
+    field("KD(Fe-Mg) entre l’olivine et le magma", amount("mantle_kd", 0.5, 0.2, tr("Tamura et al. (2000)")), { hint: "Vide : il change avec le magma. Beaucoup d’études prennent 0,30." }),
+    check("Solidus et adiabates du manteau", "mantle_solidus"));
 }
 
 // A crystal and its liquid: which ones go together, and what the calculation cannot know
@@ -2694,6 +2707,7 @@ function ownField() {
     check("Basaltes de dorsale et eau de mer", "sulfur_sources", undefined, "Soufre des basaltes de dorsale frais : 0 ± 2 ‰. Sulfate de l’océan actuel : 21 ‰."));
   if ([ZR_SATURATION, CPX_T, GARNET_BIOTITE].includes(current)) return temperatureField();
   if (CRYSTALS.includes(current)) return crystalField();
+  if (current === MELTING) return mantleField();
   if (current in FIGURE_NOTES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]));
   if (current === "Gibbs") return el("div", {}, el("p", { className: "note" },
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
@@ -2965,6 +2979,7 @@ const FIGURE_NOTES = {
   [TWO_PYROXENES]: "Chaque clinopyroxène est comparé aux orthopyroxènes avec qui il peut être en équilibre (fer et magnésium). Ni la composition du liquide ni son eau ne comptent. La croix donne l’erreur des équations.",
   [OLIVINE_LIQUID]: "La température à laquelle l’olivine et un liquide du tableau sont en équilibre. Seuls les liquides au bon rapport Fe/Mg comptent. L’équation demande la pression et l’eau.",
   [PLAGIOCLASE_LIQUID]: "La température à laquelle le plagioclase et un liquide du tableau sont en équilibre. L’eau change beaucoup le résultat : donne-la si tu la connais.",
+  [MELTING]: "La pression et la température auxquelles chaque basalte a quitté le manteau. On lui rend l’olivine qu’il a perdue, jusqu’à ce qu’il soit en équilibre avec celle du manteau. Un basalte qui a perdu d’autres minéraux, ou qui vient d’une pyroxénite, donne un résultat faux.",
   [RHODES]: "Un cristal dans la bande grise a pu cristalliser du liquide de son échantillon. Au-dessus, il vient d’un liquide plus riche en magnésium, ou la roche a perdu des cristaux. En dessous, il vient d’un liquide plus évolué, ou la roche en a accumulé.",
   [GARNET_BIOTITE]: "L’échange de fer et de magnésium entre le grenat et la biotite. Les expériences vont de 550 à 800 °C, avec un grenat pauvre en calcium et en manganèse (moins de 20 % du site) et une biotite pauvre en titane et en aluminium.",
   [HAFNIUM]: "L’hafnium des zircons dit d’où venait leur magma. Près de la ligne du manteau, il vient d’en sortir. Sous zéro (CHUR), une vieille croûte a refondu, et les lignes grises donnent l’époque où elle avait quitté le manteau.",

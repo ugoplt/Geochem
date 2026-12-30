@@ -258,3 +258,23 @@ def test_detection_limits_beside_the_oxides(tmp_path):
                  "C,0.41,14.90,52.30,1.55,19.60,0.03,10.40,0.02,0.03,99.21,261,163,609,186,121,331,170,799,1120\n")
     assert not {"Na", "Mg", "Si", "Al", "Ca", "Cr", "Fe", "Ni"} & set(data.canonical_df())
     assert any("limites de détection" in note and "Cr" in note and "Ni" in note for note in data.notes)
+
+
+def test_a_shrimp_table_with_its_names_cut_and_footnotes(tmp_path):
+    """The table that goes with an Isoplot sheet: "238U/a" above "206Pb", the footnote a, and the dates under their own title."""
+    path = tmp_path / "shrimp.csv"
+    path.write_text("""Table S4. SIMS dates,,,,,,,,,
+Zircon spot,Composition,,,Isotopic Ratios,,,,Dates,
+,,,,Uncorrected,,,,Corrected,
+,206Pbc %,U,Th/,238U/a,1\u03c3,207Pb/a,1\u03c3,206Pb/c,\u00b1\u03c3
+,,(ppm),U,206Pb,(% err),206Pb,(% err),238U,(abs)
+s-05,15.5,75.5,0.948,1428.46,6.48,0.0556,16.87,4.457,0.294
+s-07,8.6,26.3,1.039,1460.17,4.95,0.0616,6.73,4.388,0.187
+s-08,9.6,25.2,0.651,1366.71,9.81,0.0569,9.03,4.350,0.446
+""", encoding="utf-8")
+    dataset = geochem.load(path)
+    df = dataset.canonical_df()
+    assert df["238U/206Pb"].tolist() == [1428.46, 1460.17, 1366.71] and df["207Pb/206Pb"].iloc[0] == 0.0556
+    assert df["206Pb/238U age"].tolist() == [4.457, 4.388, 4.35] and df["U"].iloc[0] == 75.5 and len(df) == 3
+    errors = dataset.errors()
+    assert abs(errors["238U/206Pb"].iloc[0] - 1428.46 * 0.0648) < 0.1 and errors["206Pb/238U age"].iloc[0] == 0.294

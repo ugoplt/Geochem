@@ -59,6 +59,9 @@ def is_liquid(df: pd.DataFrame) -> pd.Series:
     if FILE in df or SHEET in df:                        # what is not recognized in a file of minerals is a bad analysis
         origin = df[FILE if FILE in df else SHEET].astype(str)
         known = known.where(known.groupby(origin).transform("count") < 0.8 * origin.groupby(origin).transform("size"), "Mineral")
+    if minerals.mostly_minerals(df):                     # an amphibole whose total is a little high; a rock has its traces or its loss on ignition
+        rock = df[[c for c in (*_ROCKS, "P2O5") if c in df]].notna().any(axis=1)
+        known = known.where(rock | ~minerals.like_an_amphibole(df), "Mineral")
     return ((df[list(_LIQUID)] > 0).all(axis=1) & (oxides["FeO"] > 0) & known.isna() & whole.between(85, 104)
             & (100 * oxides["SiO2"] / whole).between(38, 82) & oxides["Al2O3"].between(5, 26))
 
