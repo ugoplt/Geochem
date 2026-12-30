@@ -53,7 +53,7 @@ _HE = re.compile(r"\bhe\b|[az]he|\(u-?th|u-?th\)?\s?/\s?he|helium", re.I)
 _USUAL = {name: system for system in SYSTEMS for name in [system.split(" ")[0]] if name != "Apatite"}
 _RADIUS = re.compile(r"(?:grain|crystal|domain|diffusion)?[\s_]*(radius|size|diameter|width|rayon|taille|diam[eè]tre)(?:[\s_]*(?:of )?(?:grain|crystal|domain))?", re.I)
 _GRAINY = re.compile(r"grain|crystal|domain|cristal|radius|rayon", re.I)
-_TC = re.compile(r"^(?:tc|t\s?c|closure[\s_]*(?:temp\w*|t)|temp\w*[\s_]*(?:de )?(?:closure|fermeture))\b", re.I)
+_TC = re.compile(r"^(?:[Tt]c|(?i:closure[\s_]*(?:temp\w*|t)|temp[\wé]*[\s_]*(?:de )?(?:closure|fermeture)))\b")        # "T C" is a temperature in °C
 _ROCK = re.compile(r"(?:rock|sample|roche|[eé]chantillon|outcrop|affleurement|locality|unit|unit[eé])(?:[\s_-]*(?:name|id|no|nom|n°|number))?|rock type", re.I)
 _CRYSTAL = re.compile(r"(?:crystal|cristal|grain|mineral grain|muscovite|biotite|mica|zircon|apatite|titanite|rutile)(?:[\s_-]*(?:name|id|no|nom|n°|number))?", re.I)
 _METHOD = re.compile(r"method|system|chronometer|technique|dating|m[eé]thode|syst[eè]me", re.I)

@@ -2774,3 +2774,9 @@ def test_the_settings_of_the_isotopes():
         assert basalts.why_not(name, basalts.settings).startswith("Il ")
     kept = across.usable({**across.settings, "ap_system": "Gold K-Ar", "cool_radius": -1, "ar_least": 2.5, "ap_t": 400})
     assert kept["ap_system"] is None and kept["cool_radius"] == 100 and kept["ar_least"] == 5 and kept["ap_t"] == 400
+
+
+def test_a_few_oxygen_isotopes_do_not_hide_the_rocks():
+    rocks = "Sample,SiO2,TiO2,Al2O3,FeOT,MgO,CaO,Na2O,K2O,δ18O (‰),δ17O (‰)\n"
+    studio = of(rocks + "".join(f"R{i},{48 + i},1,15,9,7,10,3,1,{'5.5,2.9' if i < 2 else ','}\n" for i in range(8)))
+    assert studio.describe()["first"] == "TAS" and studio.why_not(OXYGEN, studio.settings) is None

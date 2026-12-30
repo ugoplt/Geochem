@@ -153,3 +153,10 @@ def test_the_rocks_and_the_crystals_are_found_by_their_name():
     x = np.tile(np.arange(10.0, 200, 20), 2)
     ages = pd.DataFrame({"Crystal": np.repeat(["a", "b"], 10), "Distance": x, "Age": 100 + x / 10})
     assert list(closure.crystals(ages)) == ["a", "b"]
+
+
+@pytest.mark.parametrize("header, closes", [("Tc (°C)", True), ("Tc", True), ("tc", True), ("Closure temperature (°C)", True), ("Température de fermeture", True), ("T_C_median", False), ("T C", False), ("TC", False),
+                                            ("Tcryst", False)])
+def test_a_temperature_is_not_always_the_one_of_closure(header, closes):
+    table = pd.DataFrame({"Sample": ["A", "A"], "Age": [60.0, 40.0], header: [500.0, 300.0]})
+    assert (header in closure.cooling_columns(table)) == closes

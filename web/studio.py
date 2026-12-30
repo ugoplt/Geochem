@@ -904,7 +904,7 @@ class Studio(Analyses):
         diagrams = [{"name": name, "family": family, "why": self.why_not(name, settings)}
                     for name, (_, family, _) in DIAGRAMS.items()]
         possible = [d["name"] for d in diagrams if d["why"] is None]
-        first = next((n for n in [SIGNAL, DURATION, ARGON_SPECTRUM, AL_MG, ACROSS, OXYGEN, *[COOLING] * _several_minerals(df), HAFNIUM, *[WEIGHTED] * bool(df.attrs.get("other_dates")), *[SPECTRUM] * self._many_grains(df, settings), *[CPX_LIQUID, OLIVINE_LIQUID] * bool(mostly_minerals(df)), *self._mineral_figures(df), *FIRST, *[HYDROGEN] * (HYDROGEN in possible and WATERS not in possible), *["Terres rares, chondrite (McDonough & Sun)", "Boîtes à moustaches"] * bool(is_mineral(df)), *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
+        first = next((n for n in [SIGNAL, DURATION, ARGON_SPECTRUM, AL_MG, ACROSS, *[OXYGEN] * bool(OXYGEN in possible and meteorites.oxygen(df)["x"].notna().mean() > 0.5), *[COOLING] * _several_minerals(df), HAFNIUM, *[WEIGHTED] * bool(df.attrs.get("other_dates")), *[SPECTRUM] * self._many_grains(df, settings), *[CPX_LIQUID, OLIVINE_LIQUID] * bool(mostly_minerals(df)), *self._mineral_figures(df), *FIRST, *[HYDROGEN] * (HYDROGEN in possible and WATERS not in possible), *["Terres rares, chondrite (McDonough & Sun)", "Boîtes à moustaches"] * bool(is_mineral(df)), *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
         # what the table is for on top, and there it stays while the settings change
         self.main = self.main or first and DIAGRAMS[first][1]
         diagrams.sort(key=lambda d: d["family"] != self.main)
