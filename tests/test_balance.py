@@ -85,3 +85,29 @@ def test_no_alkali_feldspar_out_of_a_basalt():
     basalt = pd.Series({"SiO2": 50, "TiO2": 1, "Al2O3": 14, "FeOT": 10, "MnO": .2, "MgO": 12, "CaO": 10, "Na2O": 1.5, "K2O": 1.2, "P2O5": .2})
     poorer = pd.Series({"SiO2": 51, "TiO2": 1.3, "Al2O3": 16, "FeOT": 11, "MnO": .2, "MgO": 7, "CaO": 11, "Na2O": 2, "K2O": .5, "P2O5": .2})
     assert not {name for one in best_balances(basalt, poorer) for name in one.minerals} & {"K-feldspar", "biotite"}
+
+
+def test_the_minerals_of_the_table():
+    """The mean of the crystals analyzed beside the rocks, in the place of the ideal ones."""
+    from pathlib import Path
+    from geochem import load
+    from geochem.balance import measured
+    found = measured(load(Path(__file__).parents[1] / "examples" / "published" / "misti_volcano.csv").canonical_df())
+    assert {"olivine", "clinopyroxene", "orthopyroxene", "plagioclase", "hornblende"} <= set(found) and found["clinopyroxene"][1] == 754
+    augite, _ = found["clinopyroxene"]
+    assert 1 < augite["Al2O3"] < 4 and augite["CaO"] > 17                                          # an ideal one has no aluminum
+    assert measured(pd.DataFrame([DAUGHTER, parent()])) == {}
+
+
+def test_the_best_balance_with_measured_minerals():
+    crystals = {name: composition(name, share) for name, share in dict(olivine=80, clinopyroxene=82, plagioclase=70, magnetite=30).items()}
+    ranked = best_balances(parent(), DAUGHTER, crystals)
+    assert set(ranked[0].minerals) == set(CUMULATE) and ranked[0].residual < 1e-6 and ranked[0].compositions == {}
+
+
+def test_the_oxides_measured_too():
+    """Magnetites are among the spinels, a chromite is no magnetite."""
+    from geochem.balance import measured
+    columns = ["SiO2", "TiO2", "Al2O3", "Cr2O3", "FeOT", "MnO", "MgO", "CaO"]
+    found = measured(pd.DataFrame([[0.06, 9.03, 1.98, 0.06, 78.17, 0.59, 2.34, 0.01], [0.05, 38.78, 0.22, 0.02, 52.45, 0.5, 3.4, 0.05], [0.1, 0.3, 14, 52, 20, 0.3, 12.5, 0]], columns=columns))
+    assert {name: n for name, (_, n) in found.items()} == {"magnetite": 1, "ilmenite": 1}

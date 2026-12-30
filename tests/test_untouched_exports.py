@@ -248,3 +248,13 @@ def test_the_plate_of_a_spectrophotometer_is_refused(tmp_path):
             pd.DataFrame(plate).to_excel(book, sheet_name=name, header=False, index=False)
     with pytest.raises(ValueError, match="microplaque"):
         geochem.load(tmp_path / "p.xlsx")
+
+
+def test_detection_limits_beside_the_oxides(tmp_path):
+    """A microprobe gives after the total the detection limit of each element, in ppm, under its symbol alone."""
+    data = read(tmp_path, "Sample,Na2O,MgO,SiO2,Al2O3,CaO,Cr2O3,FeO,NiO,Cl,Total,Na,Mg,Si,Al,Cl,Ca,Cr,Fe,Ni\n"
+                 "A,0.48,14.07,51.92,1.81,18.05,0.01,12.33,0.14,0.02,98.81,263,160,606,184,122,336,,805,1112\n"
+                 "B,0.44,14.60,52.10,1.60,19.00,0.02,11.20,0.05,0.01,99.01,259,166,612,181,120,340,165,811,1097\n"
+                 "C,0.41,14.90,52.30,1.55,19.60,0.03,10.40,0.02,0.03,99.21,261,163,609,186,121,331,170,799,1120\n")
+    assert not {"Na", "Mg", "Si", "Al", "Ca", "Cr", "Fe", "Ni"} & set(data.canonical_df())
+    assert any("limites de détection" in note and "Cr" in note and "Ni" in note for note in data.notes)

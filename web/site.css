@@ -385,6 +385,7 @@ dialog table.reading { table-layout: fixed }
 .minerals > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px }
 .end-member { display: flex; align-items: center; gap: 8px }
 #analysis .minerals input[type=number] { width: 84px; padding: .3em .5em }
+#analysis .minerals select { margin-left: auto; padding: .3em .5em; border: 1.5px solid var(--line); border-radius: 6px; background: #fff; font: inherit }
 .verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; font-size: 1.25rem }
 #analysis .verdict { margin-top: 0 }
 .balance .wide { margin-bottom: 18px }

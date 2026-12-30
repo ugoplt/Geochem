@@ -106,3 +106,13 @@ Neuf grains ont Eu = 0 dans la source : les diagrammes qui prennent son logarith
 Données de l'USGS, domaine public. Changements : `n/a` devient une case vide, les lignes vides de la
 fin et quelques colonnes sont retirées. `BDL` veut dire sous la limite de détection. XAn, XAb, XOr et
 XFo sont ceux des auteurs : les tests y comparent les formules calculées ici.
+
+## `misti_volcano.csv` : 3821 analyses de cristaux, de verres et de roches du Misti (Pérou)
+
+> Takach, M.K., Tepley III, F.J., Harpel, C.J., Aguilar, R., Rivera, M., 2024, Geochemical data for the
+> Pacheco stage tephra-fall deposits from Misti volcano, Arequipa, Peru: U.S. Geological Survey data
+> release, https://doi.org/10.5066/P9XAY8WD
+
+Données de l'USGS, domaine public. Changements : les tableaux des clinopyroxènes, orthopyroxènes, olivines,
+plagioclases, amphiboles, verres et roches totales (XRF) sont mis l'un sous l'autre, la colonne `Analysis`
+dit duquel vient chaque ligne ; les limites de détection et les incertitudes sont retirées.

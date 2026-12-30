@@ -22,6 +22,7 @@ from . import (
     sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, molybdenite_isochron, hf_age, stable_water, carbon_oxygen, sulfur, mercury,
     source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur,
     zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite,
+    clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, rhodes,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
@@ -125,7 +126,8 @@ def auto_plot_all(dataset: RecognizedDataset,
     _try("re_os_isochron",  re_os_isochron, initial=dataset.initial)
     _try("molybdenite_isochron", molybdenite_isochron)
     _try("hafnium_age",     hf_age, initial=dataset.initial)
-    for fn in (stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur, zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite):
+    for fn in (stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur, zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite,
+               clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, rhodes):
         _try(fn.__name__, fn)
 
     # ── Fertility

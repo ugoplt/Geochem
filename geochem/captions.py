@@ -83,6 +83,11 @@ SHOWS = {
     "Pression et température (amphibole)": ("Pressure and temperature of crystallization of calcic amphiboles", "Pression et température de cristallisation des amphiboles calciques"),
     "Température (clinopyroxène)": ("Temperature of crystallization of clinopyroxenes", "Température de cristallisation des clinopyroxènes"),
     "Température (grenat et biotite)": ("Fe-Mg exchange between garnet and biotite, and its temperature", "Échange Fe-Mg entre grenat et biotite, et sa température"),
+    "Pression et température (deux pyroxènes)": ("Pressure and temperature of crystallization of clinopyroxene and orthopyroxene", "Pression et température de cristallisation du clinopyroxène et de l'orthopyroxène"),
+    "Pression et température (clinopyroxène et liquide)": ("Pressure and temperature of crystallization of clinopyroxenes and the liquids in equilibrium with them", "Pression et température de cristallisation des clinopyroxènes et des liquides en équilibre avec eux"),
+    "Température (olivine et liquide)": ("Temperature of crystallization of olivines against their forsterite content", "Température de cristallisation des olivines selon leur teneur en forstérite"),
+    "Température (plagioclase et liquide)": ("Temperature of crystallization of plagioclases against their anorthite content", "Température de cristallisation des plagioclases selon leur teneur en anorthite"),
+    "Équilibre du cristal et du liquide (Rhodes)": ("Mg# of the crystals versus Mg# of the liquid of their sample, with the band of Fe-Mg equilibrium", "Mg# des cristaux selon le Mg# du liquide de leur échantillon, et bande d'équilibre Fe-Mg"),
     "Sr/Y vs Y": ("Sr/Y versus Y", "Sr/Y selon Y"),
     "(La/Yb)N vs Y": ("(La/Yb)ₙ versus Y", "(La/Yb)ₙ selon Y"),
     "Sr/Y vs (La/Yb)N": ("Sr/Y versus (La/Yb)ₙ", "Sr/Y selon (La/Yb)ₙ"),
@@ -277,6 +282,8 @@ def _of_the_figure(name: str, s: dict, french: bool) -> list[str]:
     if name in ("Température (clinopyroxène)", "Température (grenat et biotite)"):
         return [say(f"Temperatures were calculated at {s.get('pt_pressure', 5):g} kbar.", f"Les températures sont calculées à {_number(s.get('pt_pressure', 5), True)} kbar."),
                 *([say("Each garnet was paired with the mean biotite of its sample.", "Chaque grenat est associé à la biotite moyenne de son échantillon.")] if "biotite" in name else [])]
+    if name in _CRYSTAL_LIQUID:
+        return _crystal_liquid(name, s, say)
     if name in _FORMULAS:
         return [say("Fe³⁺ was calculated from the charge balance of the formulas.", "Fe³⁺ est calculé par l'équilibre des charges des formules.")]
     if name in ("Nom des amphiboles calciques (Si, Mg#)", "Pression et température (amphibole)"):
@@ -284,6 +291,42 @@ def _of_the_figure(name: str, s: dict, french: bool) -> list[str]:
     if name == "Carbonates (δ¹³C, δ¹⁸O)":
         return [say(f"δ¹⁸O values are given against {s.get('carbonate_scale', 'VPDB')}.", f"Les valeurs de δ¹⁸O sont données par rapport au {s.get('carbonate_scale', 'VPDB')}.")]
     return []
+
+
+_CRYSTAL_LIQUID = ("Pression et température (clinopyroxène et liquide)", "Pression et température (deux pyroxènes)", "Température (olivine et liquide)",
+                   "Température (plagioclase et liquide)", "Équilibre du cristal et du liquide (Rhodes)")
+
+
+def _crystal_liquid(name, s, say) -> list[str]:
+    """The crystals, the liquids they were set against, and what was supposed of these."""
+    clinopyroxene, two, olivine, plagioclase, rhodes = _CRYSTAL_LIQUID
+    said = []
+    if name == two:
+        said.append(say("Each clinopyroxene was set against the orthopyroxenes{of}, and the mean was taken over those with a KD(Fe-Mg) of 1.09 ± 0.14 (Putirka 2008).",
+                        "Chaque clinopyroxène est comparé aux orthopyroxènes{of}, et la moyenne porte sur ceux dont le KD(Fe-Mg) est de 1,09 ± 0,14 (Putirka 2008)."))
+    elif name != rhodes:
+        test = {clinopyroxene: ("a KD(Fe-Mg) within 0.08 of that expected at this temperature", "un KD(Fe-Mg) à moins de 0,08 de celui attendu à cette température"),
+                olivine: ("a KD(Fe-Mg) of 0.30 ± 0.05", "un KD(Fe-Mg) de 0,30 ± 0,05"),
+                plagioclase: ("a KD(Ab-An) of 0.10 ± 0.05 below 1050 °C and 0.27 ± 0.11 above", "un KD(Ab-An) de 0,10 ± 0,05 sous 1050 °C et 0,27 ± 0,11 au-dessus")}[name]
+        said.append(say(f"Each crystal was set against the glasses and rocks{{of}}, and the mean was taken over the liquids with {test[0]} (Putirka 2008).",
+                        f"Chaque cristal est comparé aux verres et aux roches{{of}}, et la moyenne porte sur les liquides avec {test[1]} (Putirka 2008)."))
+    every = s.get("pt_liquids") == "*"
+    said = [t.replace("{of}", say(*((" of the table", " du tableau") if every else (" of its sample", " de son échantillon")))) for t in said]
+    if name == clinopyroxene:
+        chosen = s.get("pt_barometer") == "neave2017"
+        said.append(say(f"Pressures follow {'Neave & Putirka (2017)' if chosen else 'equation 31 of Putirka (2008)'} and temperatures equation 33 of Putirka (2008), solved together.",
+                        f"Les pressions suivent {'Neave & Putirka (2017)' if chosen else 'l’équation 31 de Putirka (2008)'} et les températures l'équation 33 de Putirka (2008), résolues ensemble."))
+        if s.get("pt_strict"):
+            said.append(say("The contents in Di-Hd, En-Fs (Mollo et al. 2013) and Ca-Ts (Putirka 1999) also had to be those expected, within 0.06, 0.05 and 0.03 (Neave et al. 2019).",
+                            "Les teneurs en Di-Hd, En-Fs (Mollo et al. 2013) et Ca-Ts (Putirka 1999) doivent aussi être celles attendues, à 0,06, 0,05 et 0,03 près (Neave et al. 2019)."))
+    if name in (olivine, plagioclase):
+        said.append(say(f"Temperatures were calculated at {s.get('pt_pressure', 5):g} kbar.", f"Les températures sont calculées à {_number(s.get('pt_pressure', 5), True)} kbar."))
+    if name in (clinopyroxene, olivine, plagioclase):
+        water = s.get("pt_water", 0)
+        said.append(say(f"The liquids were taken {f'with {water:g} wt% H₂O' if water else 'as anhydrous'}.", f"Les liquides sont supposés {f'à {_number(water, True)} % de H₂O' if water else 'anhydres'}."))
+    if name in (clinopyroxene, olivine, rhodes) and s.get("pt_ferric"):
+        said.append(say(f"{s['pt_ferric']:g}% of the iron of the liquids was taken as Fe³⁺.", f"{_number(s['pt_ferric'], True)} % du fer des liquides est compté en Fe³⁺."))
+    return said
 
 
 def details(name: str, facts: dict, language: str = "en") -> str:

@@ -6,8 +6,8 @@ rocks, the balance between two magmas, the formulas of the minerals. A part of S
 import numpy as np
 import pandas as pd
 
-from geochem import published
-from geochem.balance import MINERALS, balance, best_balances, bulk_coefficients, default_minerals
+from geochem import equilibrium, published
+from geochem.balance import MINERALS, balance, best_balances, bulk_coefficients, default_minerals, measured
 from geochem.classified import IGNEOUS, SEDIMENTARY, agreement, certainty, classified
 from geochem.diagrams.fertility import is_mineral
 from geochem.iron import total_feo
@@ -29,7 +29,8 @@ class Analyses:
         if df.attrs.get("water") or self.dataset.water:
             return []
         if is_mineral(df):
-            return ["formulas"] if not formulas(df.head(50)).empty or not formulas(df).empty else []
+            crystals = ["formulas"] * bool(not formulas(df.head(50)).empty or not formulas(df).empty)
+            return crystals + ["balance"] * bool(crystals and set(_MAJORS) <= set(df) and df.loc[equilibrium.is_liquid(df), list(_MAJORS)].notna().all(axis=1).sum() > 1)
         found = []
         if not classified(df).empty or not classified(df, "sedimentary").empty:
             found.append("names")
@@ -127,6 +128,9 @@ class Analyses:
         """The compositions to choose from, and what gives one of them."""
         df, _, rows = self.table(s)
         names = self._names(s).iloc[rows].reset_index(drop=True)
+        if equilibrium.kinds(df).notna().any():                    # crystals beside glasses and rocks
+            liquid = equilibrium.is_liquid(df)
+            df, names = df[liquid].reset_index(drop=True), names[liquid.to_numpy()].reset_index(drop=True)
         return self._poles(df, names, s)
 
     def balance_form(self, settings) -> dict:
@@ -144,8 +148,9 @@ class Analyses:
         parent = ordered[-1] if ordered else None
         daughter = ordered[len(ordered) // 2 if len(ordered) > 2 else 0] if ordered else None
         shares = default_minerals(composition(parent)[0]) if parent else {name: m[1] for name, m in MINERALS.items()}
+        beside = measured(df)
         return {"poles": poles, "from": parent, "to": daughter, "count": len(df),
-                "minerals": [{"key": key, "name": MINERAL_NAMES[key], "end": MINERALS[key][0], "share": shares[key]} for key in MINERALS]}
+                "minerals": [{"key": key, "name": MINERAL_NAMES[key], "end": MINERALS[key][0], "share": shares[key], "measured": beside[key][1] if key in beside else None} for key in MINERALS]}
 
     def _two(self, s, parent, daughter):
         _, composition = self._magmas(s)
@@ -154,30 +159,35 @@ class Analyses:
         return composition(parent), composition(daughter)
 
     def balance(self, settings, parent, daughter, minerals) -> dict:
-        """minerals : {name: share of its end-member, None for the usual one}"""
+        """minerals : {name: share of its end-member, None for the usual one, "measured" for the mean of those of the table}"""
         from studio import _said, _with_comma
 
-        (start, a), (end, b) = self._two(self.usable(settings), parent, daughter)
+        s = self.usable(settings)
+        (start, a), (end, b) = self._two(s, parent, daughter)
+        beside = measured(self.table(s)[0]) if "measured" in minerals.values() else {}
+        given = {name: beside[name][0] if share == "measured" and name in beside else None if share == "measured" else share for name, share in minerals.items() if name in MINERALS}
+        own = {name: beside[name][1] for name, one in given.items() if isinstance(one, pd.Series)}
         try:
-            found = balance(start, end, {name: share for name, share in minerals.items() if name in MINERALS})
+            found = balance(start, end, given)
         except ValueError as e:
             raise ValueError("Il manque " + str(e).split(": ", 1)[-1]) from None
         whole = found.cumulate
-        kinds = [[name, MINERAL_NAMES[name], MINERALS[name][0], None if (share := found.compositions.get(name)) is None else round(share), round(found.minerals[name], 1), round(whole[name], 1)]
+        kinds = [[name, MINERAL_NAMES[name], MINERALS[name][0], None if (share := found.compositions.get(name)) is None else round(share), round(found.minerals[name], 1), round(whole[name], 1), own.get(name)]
                  for name in found.minerals]
         traces = bulk_coefficients(start, end, found.melt) if 1 < found.melt < 99 else pd.Series(dtype=float)
         oxides = [[name, *(round(float(v), 2) + 0.0 for v in line)] for name, line in zip(found.oxides.index, found.oxides.to_numpy())]
         lines = [["Bilan", f"{a} → {b}", "", ""], ["Liquide restant (%)", _with_comma(found.melt, 4), "", ""], ["Somme des carrés des écarts", _with_comma(found.residual, 3), "", ""],
-                 ["Minéral", "Composition", "% de la roche mère", "% du cumulat"], *([name, f"{end_}{share}" if end_ else "", _with_comma(x, 3), _with_comma(y, 3)] for _, name, end_, share, x, y in kinds),
+                 ["Minéral", "Composition", "% de la roche mère", "% du cumulat"], *([name, f"mesuré (n = {n})" if n else f"{end_}{share}" if end_ else "", _with_comma(x, 3), _with_comma(y, 3)] for _, name, end_, share, x, y, n in kinds),
                  ["Oxyde", "Mère (%)", "Calculé (%)", "Écart (%)"], *([name, *(_with_comma(v, 4) for v in values)] for name, *values in oxides),
                  *([["Élément", "D global", "", ""]] if len(traces) else []), *([name, _with_comma(d, 3), "", ""] for name, d in traces.items())]
         return {"melt": round(found.melt, 1), "residual": round(found.residual, 3), "freedom": found.freedom, "kind": found.kind, "minerals": kinds, "oxides": oxides,
                 "traces": [[name, round(float(d), 2)] for name, d in traces.items()], "names": [a, b], "title": _said("Bilan de masse"), "file": self._file(lines, 0)}
 
     def best_balances(self, settings, parent, daughter) -> list[dict]:
-        (start, _), (end, _) = self._two(self.usable(settings), parent, daughter)
+        s = self.usable(settings)
+        (start, _), (end, _) = self._two(s, parent, daughter)
         try:
-            ranked = best_balances(start, end)
+            ranked = best_balances(start, end, {name: one for name, (one, _) in measured(self.table(s)[0]).items()})
         except ValueError as e:
             raise ValueError("Il manque " + str(e).split(": ", 1)[-1]) from None
         return [{"melt": round(one.melt, 1), "residual": round(one.residual, 3), "minerals": [[name, MINERAL_NAMES[name], round(share, 1)] for name, share in one.minerals.items()]} for one in ranked]

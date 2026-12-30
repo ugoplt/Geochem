@@ -43,6 +43,8 @@ def test_figures_are_written_in_english(name):
         df = df.assign(**{"TOC": 2.0, "S": 8000.0, "TN (%)": 0.1, "S2 (mg/g)": 6.0, "S3 (mg/g)": 0.4, "Tmax": 440.0, "d13Corg": -27.0})
     if name in ("amphibole_pt", "clinopyroxene_t", "garnet_biotite"):
         df = _load(next(d for n, d, _ in gen_datasets() if n == "67_minerals_pt"), {"group": "Unit"}).rename(columns={"Unit": "Rock_type"})
+    if name in ('clinopyroxene_liquid_pt', 'two_pyroxene_pt', 'olivine_liquid_t', 'plagioclase_liquid_t', 'rhodes'):
+        df = _load(next(d for n, d, _ in gen_datasets() if n == "72_crystals_liquid"), {"group": "Unit"}).rename(columns={"Unit": "Rock_type"})
     if name in ("folk_texture", "usda_texture"):
         df = df.assign(Sand=60.0, Silt=30.0, Clay=10.0)
     if name == "weighted_mean_age":

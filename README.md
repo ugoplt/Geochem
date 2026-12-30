@@ -152,7 +152,8 @@ Le classement est dans `geochem/naming.py`.
 | **Isotopes et âges** | Origine de la matière | Manteau ou croûte (Sr, Nd) `sr_nd`, Réservoirs du plomb `pb_pb`, Manteau ou croûte recyclée (Hf) `hf_age` |
 | **Isotopes et âges** | Isotopes stables | Origine des eaux `stable_water`, Origine des carbonates `carbon_oxygen`, Origine du soufre `sulfur`, Isotopes du mercure `mercury` |
 | **Minéraux** | Nom et composition | Feldspaths `feldspar`, Pyroxènes `pyroxene`, Olivines `olivine`, Amphiboles calciques `amphibole`, Micas noirs `dark_mica`, Micas blancs `white_mica`, Grenats `garnet`, Spinelles `spinel_trivalent`, Spinelles, Cr# et Mg# `spinel_cr_mg`, Sulfures `sulfides` |
-| **Minéraux** | Température et pression | Pression et température par l’amphibole `amphibole_pt`, Température par le clinopyroxène `clinopyroxene_t`, Température par le grenat et la biotite `garnet_biotite` |
+| **Minéraux** | Température et pression | Pression et température par l’amphibole `amphibole_pt`, Température par le clinopyroxène `clinopyroxene_t`, Température par le grenat et la biotite `garnet_biotite`, Pression et température par deux pyroxènes `two_pyroxene_pt` |
+| **Minéraux** | Cristal et liquide | Pression et température, pyroxène-liquide `clinopyroxene_liquid_pt`, Température, olivine-liquide `olivine_liquid_t`, Température, plagioclase-liquide `plagioclase_liquid_t`, Cristal et liquide en équilibre `rhodes` |
 | **Gisements** | Magma fertile | Fertilité par Sr/Y `sr_y`, Fertilité par La/Yb `la_yb`, Fertilité par Sr/Y et La/Yb `fertility_crossplot`, Fertilité par le zircon `zircon_fertility`, Oxydation du magma par le zircon `zircon_redox` |
 | **Gisements** | Type de gisement | Altération hydrothermale `alteration_box`, Roche ou gisement par l’apatite `apatite_source`, Type de gisement par l’apatite `apatite_deposit`, Porphyre ou skarn par l’apatite `apatite_porphyry`, Fluor et chlore de l’apatite `apatite_halogens` |
 | **Roches sédimentaires** | Composition | Altération météorique `a_cn_k`, Nom des grès et argilites `herron`, Nom des grès `pettijohn` |
@@ -382,9 +383,17 @@ Ces limites sont prises dans des rapports de l'USGS et des articles qui citent c
 | `amphibole_pt` | P = 0,5 + 0,331 Al + 0,995 Al² (kbar, ± 16 %), Mutch et al. (2016) ; T = 1781 − 132,74 Si + 116,6 Ti − 69,41 Fe + 101,62 Na (± 30 °C), Putirka (2016), équation 5 | granites presque solides, bord des cristaux |
 | `clinopyroxene_t` | Putirka (2008), équation 32d, à la pression donnée (± 58 °C, ± 87 °C avec de l'eau) | clinopyroxène seul |
 | `garnet_biotite` | 12454 − 4,662 T + 0,057 P + 3RT ln K = 0 (T en K, P en bars), Ferry & Spear (1978) | 550 à 800 °C, grenat pauvre en Ca et Mn |
+| `clinopyroxene_liquid_pt` | Putirka (2008), équations 31 (± 2,9 kbar) et 33 (± 45 °C) résolues ensemble. `barometer="neave2017"` : Neave & Putirka (2017), ± 1,4 kbar | KD(Fe-Mg) à 0,08 près de celui attendu ; `strict=True` teste aussi Di-Hd, En-Fs et Ca-Ts ; 2017 : basaltes tholéiitiques |
+| `two_pyroxene_pt` | Putirka (2008), équations 36 (± 56 °C) et 39 (± 3,2 kbar) | KD(Fe-Mg) de 1,09 ± 0,14 |
+| `olivine_liquid_t` | Putirka (2008), équation 22, à la pression donnée (± 29 °C) | KD(Fe-Mg) de 0,30 ± 0,05 |
+| `plagioclase_liquid_t` | Putirka (2008), équation 24a, à la pression donnée (± 36 °C) | KD(Ab-An) de 0,10 ± 0,05 sous 1050 °C, 0,27 ± 0,11 au-dessus |
+| `rhodes` | KD(Fe-Mg) de 0,30 ± 0,05 pour l'olivine, 0,28 ± 0,08 pour le clinopyroxène ; Rhodes et al. (1979), Putirka (2008) | cristaux et liquide du même échantillon |
 
 T en kelvins ; M = (Na + K + 2 Ca)/(Al × Si) en fractions de cations. Une roche hors du domaine n'est pas dessinée. Un grenat est
-comparé à la moyenne des biotites du même échantillon (`sample="Lame"` dit la colonne). `calculated()` donne ces valeurs en colonnes.
+comparé à la moyenne des biotites du même échantillon (`sample="Lame"` dit la colonne). Un cristal est comparé à tous les verres
+et roches de son échantillon, ou du tableau avec `sample="*"`, et la valeur est la moyenne de celles des liquides en équilibre
+avec lui ; `water=4` donne l'eau du liquide en %. Sur 543 expériences d'arc, Wieser et al. (2023) trouvent des erreurs de 2 à
+3,5 kbar par cristal, et 3,9 kbar pour Neave & Putirka (2017). `calculated()` donne ces valeurs en colonnes.
 
 Les équations sont prises dans des programmes et articles qui les citent. Sur les expériences qui ont servi à les établir, l'écart type est
 de 27 °C pour l'amphibole de Putirka et de 1,6 kbar pour la pression de Mutch.
@@ -1363,6 +1372,7 @@ geochem/
   neodymium.py      âges modèles Nd
   molybdenite.py    Re-Os de la molybdénite
   thermometers.py   températures et pressions des roches et des minéraux
+  equilibrium.py    un cristal et son liquide : pression, température, équilibre
   style.py          style publication
   customize.py      couche de personnalisation fine
   markers.py        les 145 symboles (formes et remplissages)

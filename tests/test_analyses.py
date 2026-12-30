@@ -121,3 +121,25 @@ def test_published_rocks_behind_a_figure(rocks):
 
 def test_the_page_says_what_kinds_there_are():
     assert [k for _, k in page.OPTIONS["published"]] == list(published.KINDS)
+
+
+def test_the_balance_with_the_crystals_of_the_table():
+    misti = Studio.example("misti")
+    assert "balance" in misti.describe()["analyses"] and "formulas" in misti.describe()["analyses"]
+    asked = misti.balance_form({})
+    given = {m["key"]: m["measured"] for m in asked["minerals"]}
+    assert given["clinopyroxene"] == 754 and given["quartz"] is None
+    samples = dict(asked["poles"])["Un échantillon"]
+    assert len(samples) >= 16 and asked["from"] != asked["to"]
+    found = misti.balance({}, asked["from"], asked["to"], {"clinopyroxene": "measured", "plagioclase": "measured", "olivine": 80})
+    assert [m[6] for m in found["minerals"]] == [754, given["plagioclase"], None]
+    assert "mesuré" in found["file"]
+    assert misti.best_balances({}, asked["from"], asked["to"])
+
+
+def test_a_magma_is_never_a_crystal():
+    """Glasses and crystals of one sample: its composition is that of its glasses."""
+    misti = Studio.example("misti")
+    s = misti.usable({})
+    _, composition = misti._magmas(s)
+    assert composition("sample:MI16-131")[0]["SiO2"] > 55 and composition("sample:MI16-131")[0]["MgO"] < 4

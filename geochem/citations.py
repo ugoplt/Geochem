@@ -90,6 +90,11 @@ REFERENCES = {
     "mutch2016": _r("Mutch et al. (2016)", "Mutch E.J.F., Blundy J.D., Tattitch B.C., Cooper F.J., Brooker R.A. (2016). An experimental study of amphibole stability in low-pressure granitic magmas and a revised Al-in-hornblende geobarometer. Contributions to Mineralogy and Petrology 171, 85.", "10.1007/s00410-016-1298-9"),
     "putirka2016": _r("Putirka (2016)", "Putirka K. (2016). Amphibole thermometers and barometers for igneous systems and some implications for eruption mechanisms of felsic magmas at arc volcanoes. American Mineralogist 101, 841-858.", "10.2138/am-2016-5506"),
     "putirka2008": _r("Putirka (2008)", "Putirka K.D. (2008). Thermometers and barometers for volcanic systems. Reviews in Mineralogy and Geochemistry 69, 61-120."),
+    "neave2017": _r("Neave & Putirka (2017)", "Neave D.A., Putirka K.D. (2017). A new clinopyroxene-liquid barometer, and implications for magma storage pressures under Icelandic rift zones. American Mineralogist 102, 777-794.", "10.2138/am-2017-5968"),
+    "neave2019": _r("Neave et al. (2019)", "Neave D.A., Bali E., Guðfinnsson G.H., Halldórsson S.A., Kahl M., Schmidt A.-S., Holtz F. (2019). Clinopyroxene-liquid equilibria and geothermobarometry in natural and experimental tholeiites: the 2014-2015 Holuhraun eruption, Iceland. Journal of Petrology 60, 1653-1680.", "10.1093/petrology/egz042"),
+    "mollo2013": _r("Mollo et al. (2013)", "Mollo S., Putirka K., Misiti V., Soligo M., Scarlato P. (2013). A new test for equilibrium based on clinopyroxene-melt pairs: clues on the solidification temperatures of Etnean alkaline melts at post-eruptive conditions. Chemical Geology 352, 92-100.", "10.1016/j.chemgeo.2013.05.026"),
+    "wieser2023": _r("Wieser et al. (2023)", "Wieser P.E., Kent A.J.R., Till C.B. (2023). Barometers behaving badly II: a critical evaluation of Cpx-only and Cpx-Liq thermobarometry in variably-hydrous arc magmas. Journal of Petrology 64, egad050.", "10.1093/petrology/egad050"),
+    "rhodes1979": _r("Rhodes et al. (1979)", "Rhodes J.M., Dungan M.A., Blanchard D.P., Long P.E. (1979). Magma mixing at mid-ocean ridges: evidence from basalts drilled near 22°N on the Mid-Atlantic Ridge. Tectonophysics 55, 35-61.", "10.1016/0040-1951(79)90334-2"),
     "ferry1978": _r("Ferry & Spear (1978)", "Ferry J.M., Spear F.S. (1978). Experimental calibration of the partitioning of Fe and Mg between biotite and garnet. Contributions to Mineralogy and Petrology 66, 113-117.", "10.1007/BF00372150"),
     "craig1961": _r("Craig (1961)", "Craig H. (1961). Isotopic variations in meteoric waters. Science 133, 1702-1703.", "10.1126/science.133.3465.1702"),
     "john2010": _r("John et al. (2010)", "John D.A., Ayuso R.A., Barton M.D., et al. (2010). Porphyry copper deposit model. U.S. Geological Survey Scientific Investigations Report 2010-5070-B."),
@@ -164,6 +169,11 @@ CITED = {
     "Pression et température (amphibole)": ("mutch2016", "putirka2016", "leake1997"),
     "Température (clinopyroxène)": ("putirka2008",),
     "Température (grenat et biotite)": ("ferry1978",),
+    "Pression et température (clinopyroxène et liquide)": ("putirka2008", "wieser2023"),
+    "Pression et température (deux pyroxènes)": ("putirka2008",),
+    "Température (olivine et liquide)": ("putirka2008",),
+    "Température (plagioclase et liquide)": ("putirka2008",),
+    "Équilibre du cristal et du liquide (Rhodes)": ("rhodes1979", "putirka2008"),
     "Isochrone Re-Os": ("york2004", "smoliar1996"),
     "Isochrone Re-Os (molybdénite)": ("york2004", "smoliar1996"),
     "Sr/Y vs Y": ("richards2007",),
@@ -243,6 +253,8 @@ def cited(name: str, settings: dict | None = None) -> list[Reference]:
                                   ("dickinson2009", s.get("spec_youngest", "yc2s") not in (None, "mla")), ("vermeesch2021", s.get("spec_youngest") == "mla")) if used]
     if name == "Deux axes au choix" and s.get("xy_model") == "afc":
         keys.append("depaolo1981")
+    if name == "Pression et température (clinopyroxène et liquide)":
+        keys += ["neave2017"] * (s.get("pt_barometer") == "neave2017") + ["mollo2013", "neave2019"] * bool(s.get("pt_strict"))
     if name == "Log stratigraphique" and str(s.get("ages", "")).strip():
         keys.append("cohen2025")
     found = [REFERENCES[key] for key in keys]

@@ -260,10 +260,10 @@ def test_every_example_is_credited():
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     credits = (ROOT / "examples" / "published" / "README.md").read_text(encoding="utf-8")
     dois = re.findall(r"https://doi.org/(10\.\S+)", credits)
-    assert len(dois) == 11 and all(f"https://doi.org/{doi}" in page for doi in dois)
+    assert len(dois) == 12 and all(f"https://doi.org/{doi}" in page for doi in dois)
     assert set(accueil.SHOWN) == {
-        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard"}
-    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard"):
+        "grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard", "misti"}
+    for name in ("grand_canyon", "arizona", "oman", "arizona_micas", "anshan", "caucasus", "zircons", "stockholm", "yucatan", "taurus", "matan", "svalbard", "misti"):
         assert name in (ROOT / "web" / "site.js").read_text(encoding="utf-8")
 
 
@@ -2310,7 +2310,7 @@ def test_the_coefficients_that_a_model_asks_for():
 
 def test_assimilation_with_crystallization_takes_a_wall_rock_and_a_rate():
     mixed, s, model = model_of(xy_model="afc", xy_y="87Sr/86Sr", xy_x="Sr", xy_r=0.4)
-    assert model["elements"] == ["Sr"] and model["to"] == "sample:B2" and "coefficient" in model["why"]
+    assert model["elements"] == ["Sr"] and (model["from"], model["to"]) == ("sample:B1", "sample:G1") and "coefficient" in model["why"]
     mixed, s, model = model_of(xy_model="afc", xy_y="87Sr/86Sr", xy_x="Sr", xy_from="group:Basalt", xy_to="group:Granite", xy_d={"Sr": 1.8}, xy_r=0.4)
     assert model["why"] is None and curve(mixed, s)[-1][1] > 0.704
     cited = [short for short, *_ in mixed.show("Deux axes au choix", s, 60)[1]["cited"]]
@@ -2468,6 +2468,51 @@ def test_temperatures_and_pressures_of_minerals():
     assert len({round(x, 6) for x in points(drawn(minerals, pair, group=None))[:, 0] if x == x}) == 1
     assert "8 kbar" in drawn(minerals, cpx, pt_pressure=8).axes[0].get_ylabel()
     assert any("8 kbar" in name for name in minerals.calculated({**minerals.settings, "pt_pressure": 8})[0])
+
+
+CRYSTAL_LIQUID = ("Pression et température (clinopyroxène et liquide)", "Pression et température (deux pyroxènes)", "Température (olivine et liquide)",
+                  "Température (plagioclase et liquide)", "Équilibre du cristal et du liquide (Rhodes)")
+
+
+@pytest.fixture(scope="module")
+def misti():
+    return Studio.example("misti")
+
+
+def test_crystals_and_their_liquids(misti):
+    told = misti.describe()
+    assert told["first"] == CRYSTAL_LIQUID[0]
+    for name in CRYSTAL_LIQUID:
+        assert misti.why_not(name, misti.settings) is None
+        assert told["pairs"][name]["columns"][0] == "Sample" and told["pairs"][name]["crystals"] >= 20
+    x = lambda fig: np.ma.filled(next(c for c in fig.axes[0].collections if type(c).__name__ == "PathCollection").get_offsets(), np.nan)[:, 0]
+    dry, wet = (np.nanmedian(x(drawn(misti, CRYSTAL_LIQUID[0], group=None, pt_water=h))) for h in (0, 5))
+    assert wet < dry - 30
+    assert "Neave" in drawn(misti, CRYSTAL_LIQUID[0], pt_barometer="neave2017").axes[0].get_ylabel()
+    own, every = (np.isfinite(x(drawn(misti, CRYSTAL_LIQUID[0], group=None, pt_liquids=c))).sum() for c in (None, "*"))
+    assert own < every == 754
+    strict = np.isfinite(x(drawn(misti, CRYSTAL_LIQUID[0], group=None, pt_strict=True))).sum()
+    assert 0 < strict < own
+    assert "clinopyroxene" in drawn(misti, CRYSTAL_LIQUID[4], pt_mineral="Clinopyroxene").axes[0].get_ylabel()
+    assert "Fe$^{2+}$" in drawn(misti, CRYSTAL_LIQUID[4], pt_ferric=20).axes[0].get_xlabel()
+    head = misti.calculated({**misti.settings, "pt_pressure": 3, "pt_water": 4})[0]
+    assert {"P clinopyroxene-liquid (kbar)", "T olivine-liquid, 3 kbar (°C)", "T two pyroxenes (°C)"} <= set(head)
+    assert "of its sample" in misti.caption(CRYSTAL_LIQUID[0], misti.settings)["method"]
+    assert "of the table" in misti.caption(CRYSTAL_LIQUID[0], {**misti.settings, "pt_liquids": "*"})["method"]
+
+
+def test_what_a_table_of_crystals_lacks(rocks):
+    minerals = Studio.example("matan")
+    assert "verre" in minerals.why_not(CRYSTAL_LIQUID[0], minerals.settings)
+    assert "olivine" in rocks.why_not(CRYSTAL_LIQUID[2], rocks.settings)
+
+
+def test_glasses_and_crystals_in_two_files():
+    table = pd.read_csv(Path(__file__).parents[1] / "examples" / "published" / "misti_volcano.csv")
+    parts = [table[table["Analysis"] == a].drop(columns="Analysis").dropna(axis=1, how="all").to_csv(index=False).encode() for a in ("Clinopyroxene", "Glass", "Whole rock")]
+    both = Studio.read_together([(f"{n}.csv", part) for n, part in zip(("cpx", "glass", "rocks"), parts)])
+    assert both.why_not(CRYSTAL_LIQUID[0], both.settings) is None
+    assert both.describe()["pairs"][CRYSTAL_LIQUID[0]]["liquids"] == 332
 
 
 def test_the_saturation_of_a_granite(rocks):

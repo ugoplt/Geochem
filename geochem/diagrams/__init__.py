@@ -13,6 +13,7 @@ from .hafnium import hf_age
 from .stable import stable_water, carbon_oxygen, sulfur, mercury
 from .organic import source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur
 from .thermometers import zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite
+from .equilibrium import clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, rhodes
 from .texture import folk_texture, usda_texture
 from .laser import laser_signal
 from .map import sample_map

@@ -132,6 +132,7 @@ const EXAMPLES = {
   caucasus: "Zircons détritiques du Grand Caucase (Vasey et al., 2023)",
   taurus: "Apatites du porphyre de Taurus, Alaska (Kelley et al., 2022)",
   matan: "Minéraux des volcans de Matan, Arabie (Stelten & Downs, 2022)",
+  misti: "Cristaux et verres du Misti, Pérou (Takach et al., 2024)",
   zircons: "Zircons d’Alaska (Kreiner & Vazquez, 2022)",
   svalbard: "Schistes noirs du Spitzberg (Blattmann et al., 2024)",
   stockholm: "Carottes de sédiments (Paul et al., 2024)",
@@ -1137,6 +1138,10 @@ new ResizeObserver(() => { if (view.scale !== 1) lookAt(view.scale, view.x, view
 
 const WATERS = "Eaux (δ¹⁸O, δD)", CARBONATES = "Carbonates (δ¹³C, δ¹⁸O)", SULFUR = "Soufre (δ³⁴S)";
 const ZR_SATURATION = "Saturation en zircon (Zr, M)", CPX_T = "Température (clinopyroxène)", GARNET_BIOTITE = "Température (grenat et biotite)";
+// Crystals, and the glasses and rocks they are set against
+const CPX_LIQUID = "Pression et température (clinopyroxène et liquide)", TWO_PYROXENES = "Pression et température (deux pyroxènes)", OLIVINE_LIQUID = "Température (olivine et liquide)";
+const PLAGIOCLASE_LIQUID = "Température (plagioclase et liquide)", RHODES = "Équilibre du cristal et du liquide (Rhodes)";
+const CRYSTALS = [CPX_LIQUID, TWO_PYROXENES, OLIVINE_LIQUID, PLAGIOCLASE_LIQUID, RHODES];
 const MOLYBDENITE = "Isochrone Re-Os (molybdénite)";
 const HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)";
 const LOG = "Log stratigraphique";
@@ -2076,7 +2081,9 @@ async function showFormulas(put, doubtful = false) {
 let balanced = {};                                      // {file: what was asked for its balance}
 async function showBalance(put) {
   const form = await ask("balance_form", { settings: JSON.stringify(settings) });
-  const usual = () => ({ from: form.from, to: form.to, minerals: { olivine: null, clinopyroxene: null, plagioclase: null } });
+  // the crystals of the table when it has some, else ideal ones
+  const usualOf = key => form.minerals.find(m => m.key === key).measured ? "measured" : null;
+  const usual = () => ({ from: form.from, to: form.to, minerals: Object.fromEntries(["olivine", "clinopyroxene", "plagioclase"].map(key => [key, usualOf(key)])) });
   const keys = new Set(form.poles.flatMap(([, list]) => list.map(([, key]) => key)));
   if (!balanced.from || !keys.has(balanced.from) || !keys.has(balanced.to)) balanced = usual();
   const poles = (label, key) => {
@@ -2088,16 +2095,21 @@ async function showBalance(put) {
   let at = 0;
   const list = () => minerals.replaceChildren(...form.minerals.map(m => {
     const box = el("input", { type: "checkbox", checked: m.key in balanced.minerals, onchange: () => {
-      if (box.checked) balanced.minerals[m.key] = null; else delete balanced.minerals[m.key];
+      if (box.checked) balanced.minerals[m.key] = usualOf(m.key); else delete balanced.minerals[m.key];
       list();
       run();
     } });
-    const share = m.end && box.checked && el("input", { type: "number", min: 0, max: 100, step: 1, value: balanced.minerals[m.key] ?? "", placeholder: m.key === "plagioclase" ? tr("libre") : m.share,
+    const own = m.measured && box.checked ? select([[`${tr("Mesuré")}, n = ${m.measured}`, "measured"], [tr("Théorique"), null]], balanced.minerals[m.key] === "measured" ? "measured" : null, v => {
+      balanced.minerals[m.key] = v;
+      list();
+      run();
+    }, { ariaLabel: `${tr("Composition")}, ${tr(m.name)}` }) : null;
+    const share = m.end && box.checked && balanced.minerals[m.key] !== "measured" && el("input", { type: "number", min: 0, max: 100, step: 1, value: balanced.minerals[m.key] ?? "", placeholder: m.key === "plagioclase" ? tr("libre") : m.share,
       ariaLabel: `${m.end}, ${tr(m.name)}`, oninput: () => {
         balanced.minerals[m.key] = share.value === "" ? null : Math.min(100, Math.max(0, +share.value));
         run(300);
       } });
-    return el("div", {}, el("label", { className: "check" }, box, m.name), share ? el("label", { className: "end-member" }, el("span", { translate: false }, m.end), share) : null);
+    return el("div", {}, el("label", { className: "check" }, box, m.name), own, share ? el("label", { className: "end-member" }, el("span", { translate: false }, m.end), share) : null);
   }));
   const ready = () => ({ settings: JSON.stringify(settings), parent: balanced.from, daughter: balanced.to });
   let wait;
@@ -2117,7 +2129,7 @@ async function showBalance(put) {
   const search = el("button", { className: "plain", onclick: () => whileBusy(search, "Recherche…", async () => {
     const ranked = await ask("best_balances", ready());
     best.replaceChildren(ranked.length ? el("ol", { className: "ranked" }, ...ranked.map(r => el("li", {}, el("button", { className: "link", title: "Prendre ces minéraux", onclick: () => {
-      balanced.minerals = Object.fromEntries(r.minerals.map(([key]) => [key, null]));
+      balanced.minerals = Object.fromEntries(r.minerals.map(([key]) => [key, usualOf(key)]));
       list();
       run();
     } }, r.minerals.map(([, name, share]) => `${tr(name)} ${decimal(share)} %`).join(" + ")), el("small", {}, `liquide ${decimal(r.melt)} %, Σr² ${decimal(r.residual)}`))))
@@ -2128,7 +2140,8 @@ async function showBalance(put) {
     el("div", { className: "balance" },
       el("div", {}, poles("Roche mère", "from"), poles("Roche fille", "to"),
         el("div", { className: "label" }, "Minéraux"), minerals,
-        el("p", { className: "note" }, "Fo et Mg# proposés : à l’équilibre avec la roche mère. Sans valeur, le bilan trouve lui-même An."), search, best),
+        el("p", { className: "note" }, "Fo et Mg# proposés : à l’équilibre avec la roche mère. Sans valeur, le bilan trouve lui-même An."),
+        form.minerals.some(m => m.measured) ? el("p", { className: "note" }, "« Mesuré » prend la moyenne des analyses de ce minéral dans ton tableau.") : el("p", { className: "note" }, "Ouvre aussi le fichier de tes minéraux à la microsonde : le bilan prendra leur composition mesurée."), search, best),
       out));
   run();
 }
@@ -2139,7 +2152,7 @@ function balanceOf(found) {
     el("p", { className: "verdict" }, el("b", {}, `${decimal(found.melt)} % de liquide restant`), el("span", {}, `Σr² = ${decimal(found.residual)}`)),
     found.kind === "none" ? el("p", {}, "Aucun de ces minéraux ne passe de la roche mère à la roche fille : essaie dans l’autre sens, ou d’autres minéraux.") : null,
     el("p", { className: "note" }, "Plus la somme des carrés des écarts (Σr²) est petite, mieux le modèle reproduit la roche mère. Un bilan possible n’est pas une preuve : compare-le aux minéraux observés et aux traces."),
-    table(["Minéral", "Composition", "% de la roche mère", "% du cumulat"], found.minerals.map(([, name, end, share, x, y]) => [name, share === null ? "" : `${end}${share}`, x, y])),
+    table(["Minéral", "Composition", "% de la roche mère", "% du cumulat"], found.minerals.map(([, name, end, share, x, y, n]) => [name, n ? `${tr("mesuré")} (n = ${n})` : share === null ? "" : `${end}${share}`, x, y])),
     table(["Oxyde", "Mère (%)", "Calculé (%)", "Écart (%)"], found.oxides),
     found.traces.length ? el("details", { className: "fold" }, el("summary", {}, "Coefficients de partage globaux demandés par les traces"),
       el("p", {}, "D = 1 + ln(fille / mère) / ln F, cristallisation fractionnée de Rayleigh avec le F du bilan. Un D négatif demande autre chose que la cristallisation : mélange, contamination ou une autre source."),
@@ -2619,6 +2632,31 @@ function temperatureField() {
       { hint: "Un grenat est comparé à la moyenne des biotites du même échantillon." }) : null);
 }
 
+/** A number typed for a setting, kept when it is within its limits. */
+function amount(key, max) {
+  const box = el("input", { type: "number", min: 0, max, step: "any", value: settings[key], oninput: () =>
+    box.value !== "" && box.validity.valid && change({ [key]: +box.value }, 400) });
+  return box;
+}
+
+// A crystal and its liquid: which ones go together, and what the calculation cannot know
+function crystalField() {
+  const { crystals, liquids, columns } = info.pairs[current], two = current === TWO_PYROXENES;
+  const among = [...columns.map(c => [`${tr("Du même échantillon")} (${c})`, c]), ...(current === RHODES ? [] : [[two ? "Tous les orthopyroxènes du tableau" : "Tous les liquides du tableau", "*"]])];
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]),
+    current === RHODES ? selectField("Cristaux", "pt_mineral", [["Olivine, sinon clinopyroxène", null], ["Olivine", "Olivine"], ["Clinopyroxène", "Clinopyroxene"]]) : null,
+    among.length > 1 ? selectField(two ? "Orthopyroxènes comparés" : "Liquides comparés", "pt_liquids", [[`${tr("Choix automatique :")} ${among[0][0]}`, null], ...among], {},
+      { hint: two ? `${crystals} clinopyroxènes et ${liquids} orthopyroxènes dans le tableau.` : `${crystals} cristaux et ${liquids} liquides (verres et roches) dans le tableau.` }) : null,
+    [CPX_LIQUID, OLIVINE_LIQUID, PLAGIOCLASE_LIQUID].includes(current) ? field("Eau dans le liquide (% H₂O)", amount("pt_water", 15), {
+      hint: { [CPX_LIQUID]: "1 % de plus : environ 13 °C de moins.", [OLIVINE_LIQUID]: "1 % de plus : environ 16 °C de moins.", [PLAGIOCLASE_LIQUID]: "1 % de plus : environ 30 °C de moins." }[current] }) : null,
+    [OLIVINE_LIQUID, PLAGIOCLASE_LIQUID].includes(current) ? field("Pression supposée (kbar)", amount("pt_pressure", 100), { hint: "1 kbar de plus : environ 5 °C de plus." }) : null,
+    current === CPX_LIQUID ? selectField("Baromètre", "pt_barometer", [["Putirka (2008), équation 31", "putirka2008"], ["Neave et Putirka (2017)", "neave2017"]], {},
+      { hint: "Celui de 2017 est fait pour les basaltes tholéiitiques. Sur des magmas d’arc, il s’écarte de 3,9 kbar en moyenne (Wieser et al. 2023)." }) : null,
+    [CPX_LIQUID, OLIVINE_LIQUID, RHODES].includes(current) ? field("Fer du liquide en Fe³⁺ (%)", amount("pt_ferric", 90), { hint: "0 : tout le fer est compté en Fe²⁺. Un magma d’arc en a souvent 20 à 30 %." }) : null,
+    current === CPX_LIQUID ? check("Tests d’équilibre en plus : Di-Hd, En-Fs et Ca-Ts", "pt_strict", undefined,
+      "Plus sévère : écarte aussi les cristaux dont la composition n’est pas celle attendue à cette pression et cette température.") : null);
+}
+
 function ownField() {
   if (["Boîtes à moustaches", "Violons", "Histogrammes", "Matrice de nuages"].includes(current)) {
     const six = current === "Matrice de nuages" ? " Au moins 2, et 6 au plus." : "";
@@ -2655,6 +2693,7 @@ function ownField() {
   if (current === SULFUR) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[SULFUR]),
     check("Basaltes de dorsale et eau de mer", "sulfur_sources", undefined, "Soufre des basaltes de dorsale frais : 0 ± 2 ‰. Sulfate de l’océan actuel : 21 ‰."));
   if ([ZR_SATURATION, CPX_T, GARNET_BIOTITE].includes(current)) return temperatureField();
+  if (CRYSTALS.includes(current)) return crystalField();
   if (current in FIGURE_NOTES) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]));
   if (current === "Gibbs") return el("div", {}, el("p", { className: "note" },
     "Gibbs n’a pas donné d’équation pour les limites entre ses trois domaines : ils sont nommés à leur place, pas tracés."));
@@ -2922,6 +2961,11 @@ const FIGURE_NOTES = {
   "Saturation en apatite (P₂O₅, SiO₂)": "La température à laquelle ce magma serait juste saturé en apatite. Trop haute pour un granite hyperalumineux (A/CNK au-dessus de 1,1), où l’apatite est plus soluble. Les roches hors de 45 à 75 % de SiO₂ ne sont pas dessinées.",
   "Pression et température (amphibole)": "La pression vient de l’aluminium. Elle vaut pour un granite presque solide, avec quartz, plagioclase, feldspath potassique, biotite, magnétite et ilménite ou titanite, et pour le bord des cristaux. La température est celle de l’équation 5 de Putirka (2016).",
   [CPX_T]: "Le clinopyroxène seul, sans le verre ni le liquide. L’équation demande la pression.",
+  [CPX_LIQUID]: "Chaque clinopyroxène est comparé aux verres et aux roches du tableau. La pression et la température sont la moyenne de celles des liquides avec qui il peut être en équilibre (fer et magnésium). La croix donne l’erreur des équations : la profondeur d’un seul cristal est peu précise, regarde le nuage entier. Une roche riche en cristaux accumulés n’est pas un liquide.",
+  [TWO_PYROXENES]: "Chaque clinopyroxène est comparé aux orthopyroxènes avec qui il peut être en équilibre (fer et magnésium). Ni la composition du liquide ni son eau ne comptent. La croix donne l’erreur des équations.",
+  [OLIVINE_LIQUID]: "La température à laquelle l’olivine et un liquide du tableau sont en équilibre. Seuls les liquides au bon rapport Fe/Mg comptent. L’équation demande la pression et l’eau.",
+  [PLAGIOCLASE_LIQUID]: "La température à laquelle le plagioclase et un liquide du tableau sont en équilibre. L’eau change beaucoup le résultat : donne-la si tu la connais.",
+  [RHODES]: "Un cristal dans la bande grise a pu cristalliser du liquide de son échantillon. Au-dessus, il vient d’un liquide plus riche en magnésium, ou la roche a perdu des cristaux. En dessous, il vient d’un liquide plus évolué, ou la roche en a accumulé.",
   [GARNET_BIOTITE]: "L’échange de fer et de magnésium entre le grenat et la biotite. Les expériences vont de 550 à 800 °C, avec un grenat pauvre en calcium et en manganèse (moins de 20 % du site) et une biotite pauvre en titane et en aluminium.",
   [HAFNIUM]: "L’hafnium des zircons dit d’où venait leur magma. Près de la ligne du manteau, il vient d’en sortir. Sous zéro (CHUR), une vieille croûte a refondu, et les lignes grises donnent l’époque où elle avait quitté le manteau.",
   "Spectre d'âges U-Pb (zircons détritiques)": "Les âges des zircons d’un sable ou d’un grès. Chaque pic est une époque de magmatisme dans les roches qui l’ont nourri, et les grains les plus jeunes limitent l’âge du dépôt.",
@@ -3556,7 +3600,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "recalibrate", "recalibrate_drift", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "color_value", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "carbonate_given", "pt_pressure", "pt_sample", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "color_value", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "carbonate_given", "pt_pressure", "pt_sample", "pt_water", "pt_strict", "pt_ferric", "pt_mineral", "pt_liquids", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "iso_re", "iso_os", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {
