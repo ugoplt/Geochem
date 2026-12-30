@@ -42,7 +42,7 @@ from geochem.diagrams import (
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb, sr_nd, pb_pb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
     rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, molybdenite_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age, stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur,
-    zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite,
+    zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite, clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, rhodes, mantle_melting,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
@@ -78,7 +78,7 @@ ALL_DIAGRAMS = {
     "correlation": (correlation_heatmap, {}), "scatter_matrix": (scatter_matrix, {}),
     "pca": (pca_biplot, {}), "dendrogram": (dendrogram, {}),
     "density_scatter": (density_scatter, {}), "xy": (xy, {"fit": "all"}), "ternary": (ternary, {}),
-    **{fn.__name__: (fn, {}) for fn in (zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite, stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur, a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
+    **{fn.__name__: (fn, {}) for fn in (zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite, clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, rhodes, mantle_melting, stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur, a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
     "reference_materials": (measured_vs_recommended, {}), "session_drift": (session_drift, {}),
     "depth_profile": (depth_profile, {"marks": "3-5 : F"}),
     "strat_log": (strat_log, {"marks": "3-5 : F\nPb | 4 : I\nPb | 5 - 3 : II", "beds": "0-4 : sand, shells\n4-9 : clay, roots",
@@ -328,6 +328,14 @@ def gen_datasets():
     ds.append(("67_minerals_pt", pd.DataFrame(
         [["A", *garnet], ["A", *biotite], ["B", *garnet], ["B", *biotite], ["C", *garnet], [None, *biotite], ["D", *hornblende], ["D", *augite], ["E", 44, None, "n.d.", 19, 10, 10, 1, 1]],
         columns=["Sample", "SiO2", "TiO2", "Al2O3", "FeOT", "MgO", "CaO", "Na2O", "K2O"]).assign(MnO=0.3, Unit=["U", "V", "W"] * 3), {"group": "Unit"}))
+
+    # Crystals beside a glass and a rock: a hole, a text, a crystal without a liquid of its sample
+    olivine, plagioclase, glass, enstatite = ([39, 0, 0, 19, 41.6, 0.2, 0, 0], [50.4, 0, 31.2, 0.6, 0, 14.1, 3.3, 0.1], [51, 1.2, 17, 8.9, 6.2, 10, 3.1, 0.8], [54.7, 0.25, 1.6, 12, 28.6, 1.7, 0.04, 0])
+    clinopyroxene = [51.3, 0.6, 3.1, 7.4, 16, 20.4, 0.32, 0]
+    ds.append(("72_crystals_liquid", pd.DataFrame(
+        [["A", *clinopyroxene], ["A", *enstatite], ["A", *olivine], ["A", *plagioclase], ["A", *glass], ["B", *clinopyroxene], ["B", *glass], ["C", *olivine], [None, *plagioclase],
+         ["B", 51, None, "n.d.", 9, 6, 10, 3, 1], ["B", *olivine]],
+        columns=["Sample", "SiO2", "TiO2", "Al2O3", "FeOT", "MgO", "CaO", "Na2O", "K2O"]).assign(Unit=(["U", "V", None] * 4)[:11]), {"group": "Unit"}))
 
     # Molybdenites: a hole, a text, no Re at all, Os above what it can be; and organic carbon
     ds.append(("68_molybdenite", pd.DataFrame({

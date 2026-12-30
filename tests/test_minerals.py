@@ -76,7 +76,7 @@ def test_the_published_rocks_are_no_minerals():
     from pathlib import Path
     from geochem import load
     for path in (Path(__file__).parents[1] / "examples" / "published").glob("*.csv"):
-        assert path.name == "matan_minerals.csv" or not mostly_minerals(load(path).canonical_df()), path.name
+        assert path.name in ("matan_minerals.csv", "misti_volcano.csv") or not mostly_minerals(load(path).canonical_df()), path.name
 
 
 def test_corners_of_the_feldspars():

@@ -146,13 +146,14 @@ Le classement est dans `geochem/naming.py`.
 | **Roches magmatiques** | Terres rares et traces | Spectre de terres rares `ree_pattern`, Spectre de terres rares (Boynton) `ree_pattern`, Spectre de terres rares, norme au choix `ree_normalized`, Spectre multi-éléments `spider_pm`, Spectre multi-éléments (N-MORB) `spider_morb`, Spectre multi-éléments, norme au choix `spider_normalized` |
 | **Roches magmatiques** | Source du magma | Enrichissement de la source `la_yb_nb_yb`, Basalte de panache ou non `nb_y_zr_y`, Source et taux de fusion `zr_nb`, Fractionnement des terres rares `la_yb_yb` |
 | **Roches magmatiques** | Contexte tectonique | Arc ou manteau `th_yb_nb_yb`, Contexte des basaltes `ti_v`, Contexte des granites `granite_rb_ynb`, Contexte des granites (Nb, Y) `granite_nb_y`, Contexte des granites (Rb, Yb + Ta) `granite_rb_ybta`, Contexte des granites (Ta, Yb) `granite_ta_yb` |
-| **Roches magmatiques** | Température du magma | Température de saturation du zircon `zircon_saturation`, Température de saturation de l’apatite `apatite_saturation` |
+| **Roches magmatiques** | Température du magma | Température de saturation du zircon `zircon_saturation`, Température de saturation de l’apatite `apatite_saturation`, Pression et température de fusion `mantle_melting` |
 | **Isotopes et âges** | Âge U-Pb | Concordia (Wetherill) `concordia_wetherill`, Concordia (Tera-Wasserburg) `concordia_tera_wasserburg`, Âges des zircons détritiques `age_spectrum`, Âge moyen pondéré `weighted_mean_age` |
 | **Isotopes et âges** | Isochrones | Âge Rb-Sr `rb_sr_isochron`, Âge Sm-Nd `sm_nd_isochron`, Âge Lu-Hf `lu_hf_isochron`, Âge Re-Os `re_os_isochron`, Âge Re-Os de la molybdénite `molybdenite_isochron` |
 | **Isotopes et âges** | Origine de la matière | Manteau ou croûte (Sr, Nd) `sr_nd`, Réservoirs du plomb `pb_pb`, Manteau ou croûte recyclée (Hf) `hf_age` |
 | **Isotopes et âges** | Isotopes stables | Origine des eaux `stable_water`, Origine des carbonates `carbon_oxygen`, Origine du soufre `sulfur`, Isotopes du mercure `mercury` |
 | **Minéraux** | Nom et composition | Feldspaths `feldspar`, Pyroxènes `pyroxene`, Olivines `olivine`, Amphiboles calciques `amphibole`, Micas noirs `dark_mica`, Micas blancs `white_mica`, Grenats `garnet`, Spinelles `spinel_trivalent`, Spinelles, Cr# et Mg# `spinel_cr_mg`, Sulfures `sulfides` |
-| **Minéraux** | Température et pression | Pression et température par l’amphibole `amphibole_pt`, Température par le clinopyroxène `clinopyroxene_t`, Température par le grenat et la biotite `garnet_biotite` |
+| **Minéraux** | Température et pression | Pression et température par l’amphibole `amphibole_pt`, Température par le clinopyroxène `clinopyroxene_t`, Température par le grenat et la biotite `garnet_biotite`, Pression et température par deux pyroxènes `two_pyroxene_pt` |
+| **Minéraux** | Cristal et liquide | Pression et température, pyroxène-liquide `clinopyroxene_liquid_pt`, Température, olivine-liquide `olivine_liquid_t`, Température, plagioclase-liquide `plagioclase_liquid_t`, Cristal et liquide en équilibre `rhodes` |
 | **Gisements** | Magma fertile | Fertilité par Sr/Y `sr_y`, Fertilité par La/Yb `la_yb`, Fertilité par Sr/Y et La/Yb `fertility_crossplot`, Fertilité par le zircon `zircon_fertility`, Oxydation du magma par le zircon `zircon_redox` |
 | **Gisements** | Type de gisement | Altération hydrothermale `alteration_box`, Roche ou gisement par l’apatite `apatite_source`, Type de gisement par l’apatite `apatite_deposit`, Porphyre ou skarn par l’apatite `apatite_porphyry`, Fluor et chlore de l’apatite `apatite_halogens` |
 | **Roches sédimentaires** | Composition | Altération météorique `a_cn_k`, Nom des grès et argilites `herron`, Nom des grès `pettijohn` |
@@ -382,9 +383,22 @@ Ces limites sont prises dans des rapports de l'USGS et des articles qui citent c
 | `amphibole_pt` | P = 0,5 + 0,331 Al + 0,995 Al² (kbar, ± 16 %), Mutch et al. (2016) ; T = 1781 − 132,74 Si + 116,6 Ti − 69,41 Fe + 101,62 Na (± 30 °C), Putirka (2016), équation 5 | granites presque solides, bord des cristaux |
 | `clinopyroxene_t` | Putirka (2008), équation 32d, à la pression donnée (± 58 °C, ± 87 °C avec de l'eau) | clinopyroxène seul |
 | `garnet_biotite` | 12454 − 4,662 T + 0,057 P + 3RT ln K = 0 (T en K, P en bars), Ferry & Spear (1978) | 550 à 800 °C, grenat pauvre en Ca et Mn |
+| `clinopyroxene_liquid_pt` | Putirka (2008), équations 31 (± 2,9 kbar) et 33 (± 45 °C) résolues ensemble. `barometer="neave2017"` : Neave & Putirka (2017), ± 1,4 kbar | KD(Fe-Mg) à 0,08 près de celui attendu ; `strict=True` teste aussi Di-Hd, En-Fs et Ca-Ts ; 2017 : basaltes tholéiitiques |
+| `two_pyroxene_pt` | Putirka (2008), équations 36 (± 56 °C) et 39 (± 3,2 kbar) | KD(Fe-Mg) de 1,09 ± 0,14 |
+| `olivine_liquid_t` | Putirka (2008), équation 22, à la pression donnée (± 29 °C) | KD(Fe-Mg) de 0,30 ± 0,05 |
+| `plagioclase_liquid_t` | Putirka (2008), équation 24a, à la pression donnée (± 36 °C) | KD(Ab-An) de 0,10 ± 0,05 sous 1050 °C, 0,27 ± 0,11 au-dessus |
+| `rhodes` | KD(Fe-Mg) de 0,30 ± 0,05 pour l'olivine, 0,28 ± 0,08 pour le clinopyroxène ; Rhodes et al. (1979), Putirka (2008) | cristaux et liquide du même échantillon |
+| `mantle_melting` | olivine en équilibre ajoutée au basalte jusqu'à Fo 90, KD(Fe-Mg) de Tamura et al. (2000) ou `exchange=0.30` ; Lee et al. (2009), équations 2 (± 0,2 GPa) et 3 (± 3 %), ou `method="plank2016"` : Plank & Forsyth (2016), ± 0,24 GPa et ± 39 °C ; solidus sec de Hirschmann (2000) | basaltes à 8,5 % de MgO au moins, qui n'ont perdu que de l'olivine |
 
 T en kelvins ; M = (Na + K + 2 Ca)/(Al × Si) en fractions de cations. Une roche hors du domaine n'est pas dessinée. Un grenat est
-comparé à la moyenne des biotites du même échantillon (`sample="Lame"` dit la colonne). `calculated()` donne ces valeurs en colonnes.
+comparé à la moyenne des biotites du même échantillon (`sample="Lame"` dit la colonne). Un cristal est comparé à tous les verres
+et roches de son échantillon, ou du tableau avec `sample="*"`, et la valeur est la moyenne de celles des liquides en équilibre
+avec lui ; `water=4` donne l'eau du liquide en %. Sur 543 expériences d'arc, Wieser et al. (2023) trouvent des erreurs de 2 à
+3,5 kbar par cristal, et 3,9 kbar pour Neave & Putirka (2017). `calculated()` donne ces valeurs en colonnes.
+
+`mantle.primary(df)` donne la composition du magma primaire et le pourcentage d'olivine rajoutée. Le calcul retrouve l'exemple
+publié par McNab & Ball (2023, échantillon UT-09 DV04 : 2,07 GPa et 1370 °C avec un KD de 0,30) et le premier échantillon du
+tableau de Lee et al. (2,39 GPa et 1503 °C). Ce tableau garde le KD du départ : remis à jour à chaque pas, il donne 2,84 GPa et 1544 °C.
 
 Les équations sont prises dans des programmes et articles qui les citent. Sur les expériences qui ont servi à les établir, l'écart type est
 de 27 °C pour l'amphibole de Putirka et de 1,6 kbar pour la pression de Mutch.
@@ -1363,6 +1377,8 @@ geochem/
   neodymium.py      âges modèles Nd
   molybdenite.py    Re-Os de la molybdénite
   thermometers.py   températures et pressions des roches et des minéraux
+  equilibrium.py    un cristal et son liquide : pression, température, équilibre
+  mantle.py         un basalte et son manteau : olivine perdue, pression et température de fusion
   style.py          style publication
   customize.py      couche de personnalisation fine
   markers.py        les 145 symboles (formes et remplissages)

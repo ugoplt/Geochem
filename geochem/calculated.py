@@ -17,7 +17,8 @@ from .molybdenite import model_age
 from .neodymium import model_ages
 from .norm import cipw
 from .organic import _held, organic
-from . import thermometers
+from . import equilibrium, thermometers
+from . import mantle as melting
 from .texture import SOIL, folk_name, grain_shares, usda_name
 
 # {column: formula}, see formula.py
@@ -58,8 +59,9 @@ def _temperatures(df, mineral, pressure, sample, method) -> dict[str, pd.Series]
 
 
 def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = False, initial=(),
-               pressure: float = 5, sample: str = None, zircon_saturation: str = "boehnke2013") -> pd.DataFrame:
-    """One row per row of df, one column per value that at least one analysis allows. carbonates : see sediments.cia(), plutonic : see norm.cipw(), initial : see hafnium(). pressure (kbar), sample, zircon_saturation : see thermometers."""
+               pressure: float = 5, sample: str = None, zircon_saturation: str = "boehnke2013",
+               liquid: dict = None, mantle: dict = None) -> pd.DataFrame:
+    """One row per row of df, one column per value that at least one analysis allows. carbonates : see sediments.cia(), plutonic : see norm.cipw(), initial : see hafnium(). pressure (kbar), sample, zircon_saturation : see thermometers, liquid : what equilibrium.columns() is given, mantle : what mantle.columns() is."""
     zircon = _is_zircon(df)
     if df.attrs.get("water"):
         return pd.DataFrame(index=df.index)
@@ -84,6 +86,9 @@ def calculated(df: pd.DataFrame, carbonates: bool = False, plutonic: bool = Fals
         else:
             found |= {f"{name} (norm)": norm[name] for name in norm if norm[name].max() > 0}
     found |= _temperatures(df, mineral, pressure, sample, zircon_saturation)
+    if not zircon:
+        found |= equilibrium.columns(df, pressure, **(liquid or {}))
+        found |= melting.columns(df, **(mantle or {}))
     if zircon:
         if "Ti" in df:
             found["T Ti-in-zircon (°C)"] = ti_in_zircon(df["Ti"])

@@ -478,7 +478,7 @@ class Reading:
 
     def _cations(self) -> None:
         """
-        "Si" beside "SiO2" is in ppm, in % or per formula unit. In ppm it is about ten
+        "Si" beside "SiO2" is in ppm, in %, per formula unit, or its detection limit. In ppm it is about ten
         thousand times the oxide; a trace measured otherwise may be some way off.
         """
         ratio = {}
@@ -496,16 +496,18 @@ class Reading:
         if 0.9 < np.median([ratio[c] for c in low]) < 1.1 and np.ptp([ratio[c] for c in low]) < 0.5:
             self._take("wt%", low)
             return
+        # hundreds, whatever the oxide says: the detection limits of a microprobe, in ppm
+        limits = sum(_values(self.df[c]).median() > 30 for c in low) > len(low) / 2
         # with the ones beside them, that have no oxide to be compared to
         order, left, beside = list(self.df.columns), set(low), True
         while beside:
-            beside = [c for c in self.bare if c not in left and not ratio.get(c, 0) >= 100
-                      and any(0 <= k < len(order) and order[k] in left for k in (order.index(c) - 1, order.index(c) + 1))
-                      and not _values(self.df[c]).max() > 30]
+            beside = [c for c in self.bare if c not in left
+                      and any(0 <= order.index(c) + step < len(order) and order[order.index(c) + step] in left for step in ((-2, -1, 1, 2) if limits else (-1, 1)))
+                      and (limits or not (ratio.get(c, 0) >= 100 or _values(self.df[c]).max() > 30))]
             left |= set(beside)
         self._leave(left)
-        self.notes.append("Laissées de côté, ce sont des cations par formule et pas des teneurs : "
-                          + ", ".join(str(c) for c in order if c in left))
+        self.notes.append(f"Laissées de côté, ce sont des {'limites de détection' if limits else 'cations par formule'} et pas des teneurs : "
+                          + ", ".join(str(c).strip() for c in order if c in left))
 
     def _column_of_units(self) -> None:
         """A portable XRF repeats the unit on each line."""

@@ -17,7 +17,9 @@ from itertools import combinations
 import numpy as np
 import pandas as pd
 
+from . import equilibrium
 from .iron import total_feo
+from .minerals import _oxides, cations
 
 OXIDES = ("SiO2", "TiO2", "Al2O3", "FeOT", "MnO", "MgO", "CaO", "Na2O", "K2O", "P2O5")
 _NEEDED = ("SiO2", "TiO2", "Al2O3", "MgO", "CaO", "Na2O", "K2O")
@@ -59,6 +61,21 @@ class Balance:
         return {name: 100 * share / total if total else 0.0 for name, share in self.minerals.items()}
 
 
+def measured(df: pd.DataFrame) -> dict:
+    """{mineral of MINERALS: (mean of its analyses in this table, how many)}, nothing in a table of rocks."""
+    names = equilibrium.kinds(df)
+    if names.isna().all():
+        return {}
+    oxides = _oxides(df)
+    potash = names.eq("Feldspar") & (cations(df, 8)["K"] > 0.4)
+    found = {"olivine": names == "Olivine", "clinopyroxene": equilibrium.clinopyroxenes(df), "orthopyroxene": equilibrium.orthopyroxenes(df),
+             "plagioclase": equilibrium.plagioclases(df), "hornblende": names == "Amphibole", "biotite": names == "Biotite", "K-feldspar": potash,
+             "magnetite": names.eq("Spinel") & (oxides["FeO"] > 60),
+             "ilmenite": oxides["TiO2"].between(35, 60) & oxides["FeO"].between(30, 60) & (oxides["SiO2"] < 2)}
+    analyses = df.select_dtypes("number")
+    return {name: (analyses[mine].mean(), int(mine.sum())) for name, mine in found.items() if mine.any()}
+
+
 def _of_moles(moles: dict) -> pd.Series:
     grams = pd.Series({oxide: n * _MASS[oxide] for oxide, n in moles.items()}, dtype=float).reindex(OXIDES).fillna(0)
     return 100 * grams / grams.sum()
@@ -87,6 +104,11 @@ def _rock(rock: pd.Series, who: str) -> pd.Series:
     return 100 * found / found.sum()
 
 
+def _crystal(given: pd.Series, name: str) -> np.ndarray:
+    """Its oxides brought to 100 %, 0 for one that was not analyzed."""
+    return _rock(given.reindex([*OXIDES, *(c for c in given.index if c not in OXIDES)]).fillna({c: 0 for c in OXIDES if c != "FeOT"}).dropna(), name).to_numpy()
+
+
 def _solve(columns: np.ndarray, target: np.ndarray) -> np.ndarray:
     """Least squares without a share below zero: when there is one, every smaller set of columns is tried, there are few."""
     n = columns.shape[1]
@@ -112,7 +134,7 @@ def balance(parent: pd.Series, daughter: pd.Series, minerals: dict) -> Balance:
     names, columns = ["melt"], [end.to_numpy()]
     for name, given in minerals.items():
         if isinstance(given, pd.Series):
-            names.append(name), columns.append(_rock(given.reindex([*OXIDES, *(c for c in given.index if c not in OXIDES)]).fillna(0), name).to_numpy())
+            names.append(name), columns.append(_crystal(given, name))
         elif name == _FREE and given is None:
             names += [(name, 1), (name, 0)]
             columns += [composition(name, 100).to_numpy(), composition(name, 0).to_numpy()]
@@ -154,7 +176,7 @@ def best_balances(parent: pd.Series, daughter: pd.Series, compositions: dict = N
     start, end = _rock(parent, "parent").to_numpy(), _rock(daughter, "daughter").to_numpy()
     if start[OXIDES.index("SiO2")] < 57:
         among = [name for name in among if name not in _FELSIC]
-    solids = {name: np.column_stack([composition(name, 100), composition(name, 0)]) if name == _FREE and given[name] is None
+    solids = {name: _crystal(given[name], name)[:, None] if isinstance(given[name], pd.Series) else np.column_stack([composition(name, 100), composition(name, 0)]) if given[name] is None and name == _FREE
               else composition(name, given[name]).to_numpy()[:, None] for name in among}
     found = []
     for size in range(1, most + 1):

@@ -53,6 +53,7 @@ THEMES = {
         "Température du magma": {
             "Saturation en zircon (Zr, M)": ("Température de saturation du zircon", "Roche totale : Zr, M"),
             "Saturation en apatite (P₂O₅, SiO₂)": ("Température de saturation de l’apatite", "Roche totale : P₂O₅, SiO₂"),
+            "Fusion du manteau (Lee, Plank et Forsyth)": ("Pression et température de fusion", "Basaltes : magma primaire, fusion du manteau"),
         },
     },
     "Isotopes et âges": {
@@ -98,6 +99,13 @@ THEMES = {
             "Pression et température (amphibole)": ("Pression et température par l’amphibole", "Amphiboles calciques"),
             "Température (clinopyroxène)": ("Température par le clinopyroxène", "Clinopyroxène seul"),
             "Température (grenat et biotite)": ("Température par le grenat et la biotite", "Échange Fe-Mg"),
+            "Pression et température (deux pyroxènes)": ("Pression et température par deux pyroxènes", "Clinopyroxène et orthopyroxène"),
+        },
+        "Cristal et liquide": {
+            "Pression et température (clinopyroxène et liquide)": ("Pression et température, pyroxène-liquide", "Clinopyroxène et son liquide"),
+            "Température (olivine et liquide)": ("Température, olivine-liquide", "Olivine et son liquide"),
+            "Température (plagioclase et liquide)": ("Température, plagioclase-liquide", "Plagioclase et son liquide"),
+            "Équilibre du cristal et du liquide (Rhodes)": ("Cristal et liquide en équilibre", "Diagramme de Rhodes, KD Fe-Mg"),
         },
     },
     "Gisements": {
