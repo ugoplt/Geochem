@@ -35,7 +35,7 @@ def _patterns() -> dict[str, re.Pattern]:
 
 
 _PATTERNS = _patterns()
-_NOT_A_VALUE = re.compile(r"(?<![A-Za-z])(?:err(?:or|eur)?s?|s\.?[de]\.?|std\w*|st\.?\s*dev\w*|stdev\w*|sigma|unc\w*|incert\w*|[eé]cart\w*|rsd|n|nb|ci|[12]\s*s[de]?|flag|precision|repro\w*)(?![A-Za-z])|σ|±", re.I)
+_NOT_A_VALUE = re.compile(r"(?<![A-Za-z])(?:err(?:or|eur)?s?|s\.?[de]\.?|std\w*|st\.?\s*dev\w*|stdev\w*|sigma|unc\w*|incert\w*|[eé]cart\w*|rsd|n|nb|ci|[12]\s*s[de]?|flag|precision|repro\w*|r[eé]f[eé]rence|accepted|certified|expected)(?![A-Za-z])|σ|±", re.I)
 _RAW = re.compile(r"raw|brut|measured|uncorr", re.I)
 # "Organic" goes last: the figures are read on carbonates, waters and sulfides
 _ASIDE = re.compile(r"org|toc|doc|poc|dic|co2|ch4|phosph|po4", re.I)

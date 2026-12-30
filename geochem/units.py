@@ -33,15 +33,15 @@ _SPELLINGS = {
     "ppm": ("ppm", "mg/kg", "ug/g", "g/t", "mg_per_kg", "ug_per_g", "g_per_t"),
     "ppb": ("ppb", "ng/g", "ug/kg", "mg/t", "ug_per_kg", "microg_per_kg", "ng_per_g"),
     "ppt": ("ppt", "pg/g", "ng/kg", "ng_per_kg"),
-    "g/L": ("g/l", "gl-1"), "mg/L": ("mg/l", "mgl", "mgl-1", "mg_l", "mg_per_l"),
-    "µg/L": ("ug/l", "ugl", "ugl-1", "ug_l", "ug_per_l", "mkg/l", "mcg/l"), "ng/L": ("ng/l", "ngl", "ngl-1"),
+    "g/L": ("g/l", "gl-1"), "mg/L": ("mg/l", "mgl", "mgl-1", "mg_l", "mg_per_l", "ug/ml", "ugml-1"),
+    "µg/L": ("ug/l", "ugl", "ugl-1", "ug_l", "ug_per_l", "mkg/l", "mcg/l", "ng/ml", "ngml-1"), "ng/L": ("ng/l", "ngl", "ngl-1", "pg/ml", "pgml-1"),
     "meq/L": ("meq/l", "meql-1", "meq_l"), "mmol/L": ("mmol/l", "mmoll-1"), "µmol/L": ("umol/l", "umoll-1"),
 }
 _UNIT_OF = {s: unit for unit, spellings in _SPELLINGS.items() for s in spellings}
 
 _BRACKETED = re.compile(r"\s*[(\[]([^()\[\]]*)[)\]]")
 _TOKEN = (r"mass\s*%|ox(?:ide)?\s*%|(?:oxide|elemental)\s+percents?|wt\.?\s*%\s*ox(?:ide)?|m/m\s*%|%\s*(?:masse|massique|pds|poids|m/m|w/w)|(?:wt|weight|mass)[_\s]?percent|percent|wt[_\s]?pct|(?:mg|ug|microg|ng|g)_per_(?:kg|g|t|l)|[mun]gl(?!-)|m[kc]g/l|wt\.?\s*%|%\s*wt|wt|%|pct|ppm|ppb|ppt|"
-          r"g/100\s*g|(?:g|mg|ug|ng|meq|mmol|umol)(?:/l|[\s.]l-1)|g/kg|mg/g|mg/kg|ug/kg|ng/kg|ug/g|ng/g|pg/g|mg/t|g/t")
+          r"g/100\s*g|(?:g|mg|ug|ng|meq|mmol|umol)(?:/l|[\s.]l-1)|[unp]g/ml|g/kg|mg/g|mg/kg|ug/kg|ng/kg|ug/g|ng/g|pg/g|mg/t|g/t")
 # after a separator ("Sr_ppm", "Mg24_ppm_mean"), or glued for unambiguous ones ("SiO2%")
 _TRAILING = re.compile(rf"(?:[\s_,;-]+({_TOKEN})|(wt\.?\s*%|%|ppm|ppb))(?:[\s_](?:mean|median|avg|average|moy(?:enne)?))?$")
 # "SiO2_%_ME_XRF26", "Dy_ppm_MS61L_REE": the code of the method, as ALS writes it
@@ -69,7 +69,7 @@ _OXIDE_OF = {"si": "sio2", "ti": "tio2", "zr": "zro2", "al": "al2o3", "cr": "cr2
              "co": "coo", "ba": "bao", "sr": "sro", "na": "na2o", "k": "k2o", "p": "p2o5", "nb": "nb2o5", "ta": "ta2o5", "la": "la2o3", "ce": "ce2o3", "nd": "nd2o3", "y": "y2o3",
              "th": "tho2", "u": "uo2"}
 # "ng g⁻¹", "mg.kg-1", "µg·L−1", "mg kg^-1"
-_POWER = re.compile(r"(?<![a-z])([munp]?g|meq|[mu]mol)[\s.·•⋅∙*_]*(kg|g|t|l)\s*\^?\s*[-−–‐‑]\s*1(?!\d)")
+_POWER = re.compile(r"(?<![a-z])([munp]?g|meq|[mu]mol)[\s.·•⋅∙*_]*(kg|g|t|ml|l)\s*\^?\s*[-−–‐‑]\s*1(?!\d)")
 
 
 # "milligrams per liter", "parts per billion"
@@ -125,7 +125,7 @@ _BASIS = re.compile(r"(?:[\s_(]+as)?[\s_(]+(hco3|caco3)(?![a-z0-9])")
 
 # "NO3-N (mg/L)", "Nitrate (mg/L as N)", "SO4-S": the mass of the nitrogen, or of the sulfur, alone
 _ION_NAME = re.compile(r"(?:nitrate|nitrite|ammonium|ammonia|sul(?:f|ph)ate)s?|no[23]|nh[34]|so4")
-_AS_ELEMENT = re.compile(r"[\s_]as[\s_]+([ns])(?![a-z0-9])|^(?:[-\s_](?=n)|-)([ns])(?![a-z0-9])")
+_AS_ELEMENT = re.compile(r"[\s_]as[\s_]+([ns])(?![a-z0-9])|^(?:[-\s_](?=n)|-)([ns])(?![a-z0-9])|^-?\s*\(([ns])\)")
 
 
 def _content(name: str, unit: str | None) -> str:
@@ -144,9 +144,13 @@ def is_content(name: str) -> bool:
     return bool(_CONTENT.fullmatch(split_unit(name)[0]))
 
 
+# "li7(lr)", "as75_hr_conc", of an Element 2 or XR: the resolution of the mass spectrometer
+_RESOLUTION = re.compile(r"^([a-z]{1,2}\d{1,3})(?:\s*\([lmh]r\)|_[lmh]r(?=[\s_(]|$))(?:_conc)?")
+
+
 def _spelled(header) -> str:
     """The mass before the symbol, the oxide of 'Ox%(Si)' by its name."""
-    text = _ISOTOPE_LAST.sub(r"\3\1\2", clean_text(header))
+    text = _RESOLUTION.sub(r"\1", _ISOTOPE_LAST.sub(r"\3\1\2", clean_text(header)))
     if of := _OF.match(text):
         return f"{of[2] if of[1] == 'w' else _OXIDE_OF.get(of[2], text)} (wt%)"
     return text
@@ -159,12 +163,13 @@ def split_unit(header) -> tuple[str, str | None]:
         unit = parse_unit(re.sub(r"[_,\s]", "", _BASIS.sub("", alkalinity[1])))
         if unit and (basis or unit == "meq/L"):
             return f"alkalinity as {basis[1] if basis else 'hco3'}", unit
-    if ion := _ION_NAME.match(clean_text(header)):
+    text = re.sub(r"^(so4|po4)\s*=", r"\1", clean_text(header))                     # "SO4=", its two charges
+    if ion := _ION_NAME.match(text):
         rest = ion.string[ion.end():]
         if basis := _AS_ELEMENT.search(rest):
             name, unit = _split(ion[0] + rest[:basis.start()] + rest[basis.end():])
-            return f"{name} as {basis[1] or basis[2]}", parse_unit(unit or "")
-    name, unit = _split(_spelled(header))
+            return f"{name} as {basis[1] or basis[2] or basis[3]}", parse_unit(unit or "")
+    name, unit = _split(_spelled(text))
     return _content(_ISOTOPE_LAST.sub(r"\3\1\2", name), unit), parse_unit(unit or "")
 
 

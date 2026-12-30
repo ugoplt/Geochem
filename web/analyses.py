@@ -6,9 +6,10 @@ rocks, the balance between two magmas, the formulas of the minerals. A part of S
 import numpy as np
 import pandas as pd
 
-from geochem import equilibrium, published
+from geochem import diffusion, equilibrium, published
 from geochem.balance import MINERALS, SETS, balance, best_balances, bulk_coefficients, default_minerals, measured
 from geochem.classified import IGNEOUS, SEDIMENTARY, agreement, certainty, classified
+from geochem.diagrams.diffusion import fits
 from geochem.diagrams.fertility import is_mineral
 from geochem.iron import total_feo
 from geochem.quality import _oxide_total
@@ -28,8 +29,9 @@ class Analyses:
         """Which ones this table allows."""
         if df.attrs.get("water") or self.dataset.water:
             return []
-        if is_mineral(df):
-            crystals = ["formulas"] * bool(not formulas(df.head(50)).empty or not formulas(df).empty)
+        zoned = ["durations"] * bool("Distance" in df and diffusion.profiles(df))
+        if is_mineral(df) or zoned:
+            crystals = zoned + ["formulas"] * bool(not formulas(df.head(50)).empty or not formulas(df).empty)
             return crystals + ["balance"] * bool(crystals and set(_MAJORS) <= set(df) and df.loc[equilibrium.is_liquid(df), list(_MAJORS)].notna().all(axis=1).sum() > 1)
         found = []
         if not classified(df).empty or not classified(df, "sedimentary").empty:
@@ -211,3 +213,28 @@ class Analyses:
         head = ["Colonne" if self.dataset.across else "Ligne", "Nom", *found.columns]
         body = [[*line, *(written(v, digits[c]) for c, v in zip(found, row))] for line, row in zip(lines, found.itertuples(index=False, name=None))]
         return {"head": head, "rows": body, "ids": [int(r) for r in rows], "file": self._file([head, *body], 2)}
+
+    def durations(self, settings) -> dict:
+        """How long each zoned crystal stayed hot, with the conditions, and what weakens the answer."""
+        from studio import _with_comma
+
+        s = self.usable(settings)
+        df = self.table(s)[0]
+        low, high = diffusion.RANGE
+        head = ["Cristal", "Analyses", "T (°C)", "Angle avec c (°)", "Fo du cœur", "Fo du bord", "Durée (jours)", "De (jours)", "À (jours)", "Part du profil (%)", "Au départ", "À savoir"]
+        body = []
+        for name, (fit, own, rows) in fits(df, s["diff_by"], **self._diffusion(s)).items():
+            line = [name, str(len(rows)), _with_comma(own["celsius"]), _with_comma(own["angle"])]
+            if not isinstance(fit, diffusion.Fit):
+                body.append(line + [""] * 7 + ["Magma trop réduit pour cette équation" if "fugacity" in str(fit) else "Pas assez zoné, ou trop peu d’analyses"])
+                continue
+            days = lambda seconds: _with_comma(float(f"{seconds / diffusion.DAY:.3g}"), 7)
+            warned = [text for text, true in (
+                (f"Température hors des mesures ({low} à {high} °C).", not low <= own["celsius"] <= high),
+                ("Le profil s’arrête avant le cœur : durée minimale.", fit.short),
+                ("Bord à bord : seule la moitié la plus zonée compte.", fit.both),
+                (f"Avec l’autre départ, tout aussi proche : {days(fit.other or 1)} jours.", fit.other is not None)) if true]
+            start = f"Bord ajouté sur {_with_comma(round(fit.edge))} µm" if fit.edge else "Cristal homogène"
+            body.append(line + [_with_comma(round(fit.core, 1)), _with_comma(round(fit.rim, 1)), days(fit.seconds), *map(days, fit.ends),
+                                _with_comma(round(100 * fit.parts["profile"])), start, " ".join(warned)])
+        return {"head": head, "rows": body, "file": self._file([head, *body], 2)}

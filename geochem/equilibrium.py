@@ -5,7 +5,7 @@ whether they could be in equilibrium. The equations are those of Putirka (2008):
     clinopyroxene and liquid      T: 33    P: 31, or Neave & Putirka (2017)
     two pyroxenes                 T: 36    P: 39
     olivine and liquid            T: 22
-    plagioclase and liquid        T: 24a
+    plagioclase and liquid        T: 24a    H2O: Waters & Lange (2015)
 
 Each crystal is set against every liquid of the table, or against those of its sample, and the mean
 is that of the liquids it could be in equilibrium with. A liquid is a glass, a groundmass or a rock:
@@ -18,13 +18,16 @@ import re
 import numpy as np
 import pandas as pd
 
-from . import minerals
+from . import hygrometer, minerals
 from .together import FILE, SHEET
 
 ZERO = 273.15
 EVERY = "*"                              # asked for as a sample: every liquid of the table
 BAROMETERS = {"putirka2008": ("Putirka 2008", 2.9), "neave2017": ("Neave & Putirka 2017", 1.4)}      # what is said, ± kbar
 ERRORS = {"clinopyroxene": 45, "two_pyroxenes": (56, 3.2), "olivine": 29, "plagioclase": 36}          # ± °C, ± kbar, of the calibrations
+# wt%: at a known temperature (± 10 °C), then with that of equation 24a, on the 214 experiments of Waters & Lange (2015)
+WATER_ERRORS = (0.4, 1.3)
+WATER_WITHIN = (699, 1301)                                                            # °C, the experiments went from 750 to 1244
 EXCHANGE = {"Olivine": (0.30, 0.05), "Clinopyroxene": (0.28, 0.08)}                                    # KD(Fe-Mg) crystal-liquid, Putirka (2008)
 PYROXENES = (1.09, 0.14)                                                                               # KD(Fe-Mg) clinopyroxene-orthopyroxene
 _ROCKS = ("LOI", "Zr", "Rb", "Sr", "Y", "Ba", "Nb", "La", "Ce", "Th")
@@ -290,27 +293,80 @@ def olivine_liquid(df: pd.DataFrame, pressure: float = 5, water: float = 0, samp
     return _mean(df, crystals, one, kept, T=t)
 
 
+def _plagioclase_pairs(df, crystals, liquids, sample):
+    """(position of the crystal, of the liquid, its An and Ab from 0 to 1, the cations of the liquid) of each pair."""
+    f, melts = minerals.cations(df[crystals], 8), _of_liquids(df, liquids)
+    whole = f["Ca"] + f["Na"] + f["K"]
+    one, other = _pairs(df, crystals, liquids, sample)
+    return one, other, (f["Ca"] / whole).to_numpy()[one], (f["Na"] / whole).to_numpy()[one], {k: v[other] for k, v in melts.items()}
+
+
+def _equation_24a(anorthite, albite, x, pressure, water):
+    with np.errstate(all="ignore"):
+        return 1e4 / (6.4706 + 0.3128 * np.log(anorthite / (x["Ca"] * x["Al"] ** 2 * x["Si"] ** 2)) - 8.103 * x["Si"] + 4.872 * x["K"]
+                      + 1.5346 * albite ** 2 + 8.661 * x["Si"] ** 2 - 3.341e-2 * pressure + 0.18047 * water) - ZERO
+
+
+def _exchange_kept(anorthite, albite, x, t):
+    """Putirka (2008): KD(Ab-An) of 0.10 ± 0.05 below 1050 °C, 0.27 ± 0.11 above."""
+    with np.errstate(all="ignore"):
+        exchange = albite * x["Al"] * x["Ca"] / (anorthite * x["Na"] * x["Si"])
+        return np.where(t < 1050, np.abs(exchange - 0.10) <= 0.05, np.abs(exchange - 0.27) <= 0.11)
+
+
 def plagioclase_liquid(df: pd.DataFrame, pressure: float = 5, water: float = 0, sample: str = None) -> pd.DataFrame:
     """T (°C) of each plagioclase at this pressure (kbar), over the liquids in equilibrium with it."""
     crystals, liquids = plagioclases(df), is_liquid(df)
     if not crystals.any() or not liquids.any():
         return _empty(df)
-    f, melts = minerals.cations(df[crystals], 8), _of_liquids(df, liquids)
-    whole = f["Ca"] + f["Na"] + f["K"]
-    one, other = _pairs(df, crystals, liquids, sample)
-    anorthite, albite = (f["Ca"] / whole).to_numpy()[one], (f["Na"] / whole).to_numpy()[one]
-    x = {k: v[other] for k, v in melts.items()}
-    with np.errstate(all="ignore"):
-        t = 1e4 / (6.4706 + 0.3128 * np.log(anorthite / (x["Ca"] * x["Al"] ** 2 * x["Si"] ** 2)) - 8.103 * x["Si"] + 4.872 * x["K"]
-                   + 1.5346 * albite ** 2 + 8.661 * x["Si"] ** 2 - 3.341e-2 * pressure + 0.18047 * water) - ZERO
+    one, _, anorthite, albite, x = _plagioclase_pairs(df, crystals, liquids, sample)
+    t = _equation_24a(anorthite, albite, x, pressure, water)
+    return _mean(df, crystals, one, np.isfinite(t) & _exchange_kept(anorthite, albite, x, t), T=t)
+
+
+def plagioclase_water(df: pd.DataFrame, celsius: float = None, pressure: float = 2, sample: str = None) -> pd.DataFrame:
+    """
+    H2O (wt%) of the liquids in equilibrium with each plagioclase, Waters & Lange (2015), at this temperature (°C) and this
+    pressure (kbar).
+
+    celsius : None for that of equation 24a of Putirka (2008), both equations solved together. The water is then three times less
+        certain: see WATER_ERRORS
+    """
+    crystals, liquids = plagioclases(df), is_liquid(df)
+    if not crystals.any() or not liquids.any():
+        return _empty(df).assign(H2O=np.nan)
+    one, other, anorthite, albite, x = _plagioclase_pairs(df, crystals, liquids, sample)
+    with np.errstate(all="ignore"):                          # those that no temperature could keep need no calculation
         exchange = albite * x["Al"] * x["Ca"] / (anorthite * x["Na"] * x["Si"])
-        # Putirka (2008): 0.10 ± 0.05 below 1050 °C, 0.27 ± 0.11 above
-        kept = np.isfinite(t) & np.where(t < 1050, np.abs(exchange - 0.10) <= 0.05, np.abs(exchange - 0.27) <= 0.11)
-    return _mean(df, crystals, one, kept, T=t)
+    near = np.flatnonzero((exchange >= 0.05) & (exchange <= 0.38))
+    one, other, anorthite, albite, x = one[near], other[near], anorthite[near], albite[near], {k: v[near] for k, v in x.items()}
+    oxides = minerals._oxides(df[liquids])
+    melts = {("FeOT" if o == "FeO" else o): oxides[o].to_numpy(float)[other] for o in ("SiO2", "TiO2", "Al2O3", "FeO", "MgO", "CaO", "Na2O", "K2O")}
+
+    def wet(t):
+        return hygrometer.water(t, pressure, anorthite, albite, melts)
+
+    if celsius is None:
+        low, high = np.full(len(near), 1.0), np.full(len(near), 5.0)
+        off = low - wet(_equation_24a(anorthite, albite, x, pressure, low))
+        with np.errstate(all="ignore"):
+            for _ in range(8):                               # secants: almost a straight line
+                now = high - wet(_equation_24a(anorthite, albite, x, pressure, high))
+                step = np.where(np.abs(now) < 1e-4, 0, now * (high - low) / (now - off))
+                low, off, high = high, now, high - np.clip(step, -8, 8)
+        h, t = high, _equation_24a(anorthite, albite, x, pressure, high)
+        h = np.where(np.abs(now) < 0.01, h, np.nan)
+    else:
+        t = np.full(len(near), float(celsius))
+        h = wet(t)
+    # the activities are polynomials of the temperature, that mean nothing far from the experiments
+    kept = (t > WATER_WITHIN[0]) & (t < WATER_WITHIN[1]) & (h > -1) & (h < 12) & _exchange_kept(anorthite, albite, x, t)
+    found = _mean(df, crystals, one, kept, T=t, H2O=h)
+    return found.assign(H2O=found["H2O"].clip(lower=0))
 
 
 def columns(df: pd.DataFrame, pressure: float = 5, water: float = 0, barometer: str = "putirka2008", sample: str = None,
-            strict: bool = False, ferric: float = 0) -> dict[str, pd.Series]:
+            strict: bool = False, ferric: float = 0, celsius: float = None) -> dict[str, pd.Series]:
     """Everything above that the table allows, as columns for it. sample : see pairing()."""
     cpx, liquids = clinopyroxenes(df), is_liquid(df)
     found = {}
@@ -325,6 +381,8 @@ def columns(df: pd.DataFrame, pressure: float = 5, water: float = 0, barometer: 
     add(cpx, orthopyroxenes(df), lambda c: two_pyroxenes(df, c), {"P two pyroxenes (kbar)": "P", "T two pyroxenes (°C)": "T"}, "Orthopyroxenes for clinopyroxene")
     add(olivines(df), liquids, lambda c: olivine_liquid(df, pressure, water, c, ferric), {f"T olivine-liquid, {pressure:g} kbar (°C)": "T"}, "Liquids for olivine")
     add(plagioclases(df), liquids, lambda c: plagioclase_liquid(df, pressure, water, c), {f"T plagioclase-liquid, {pressure:g} kbar (°C)": "T"}, "Liquids for plagioclase")
+    add(plagioclases(df), liquids, lambda c: plagioclase_water(df, celsius, pressure, c),
+        {f"H2O plagioclase-liquid{f', {celsius:g} °C' if celsius else ''} (wt%)": "H2O"}, "Liquids for water")
     return found
 
 

@@ -42,7 +42,7 @@ from geochem.diagrams import (
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb, sr_nd, pb_pb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
     rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, molybdenite_isochron, concordia_wetherill, concordia_tera_wasserburg, age_spectrum, hf_age, stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur,
-    zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite, clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, rhodes, mantle_melting,
+    zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite, clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, plagioclase_water, rhodes, mantle_melting, olivine_diffusion,
     sr_y, la_yb, fertility_crossplot, zircon_fertility, zircon_redox,
     apatite_source, apatite_deposit, apatite_porphyry, apatite_halogens,
     boxplot, violin, histogram, correlation_heatmap,
@@ -78,7 +78,7 @@ ALL_DIAGRAMS = {
     "correlation": (correlation_heatmap, {}), "scatter_matrix": (scatter_matrix, {}),
     "pca": (pca_biplot, {}), "dendrogram": (dendrogram, {}),
     "density_scatter": (density_scatter, {}), "xy": (xy, {"fit": "all"}), "ternary": (ternary, {}),
-    **{fn.__name__: (fn, {}) for fn in (zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite, clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, rhodes, mantle_melting, stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur, a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
+    **{fn.__name__: (fn, {}) for fn in (zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite, clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, plagioclase_water, rhodes, mantle_melting, olivine_diffusion, stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur, a_cn_k, alteration_box, herron, pettijohn, folk_texture, usda_texture, grain_curves, grain_cumulative, grain_sorting, sample_map, weighted_mean_age, laser_signal, miyashiro, fe_number, ti_v, jensen, norm_basalt, norm_minerals, feldspar, pyroxene, olivine, spinel_trivalent, spinel_cr_mg, garnet, amphibole, dark_mica, white_mica, sulfides)},
     "reference_materials": (measured_vs_recommended, {}), "session_drift": (session_drift, {}),
     "depth_profile": (depth_profile, {"marks": "3-5 : F"}),
     "strat_log": (strat_log, {"marks": "3-5 : F\nPb | 4 : I\nPb | 5 - 3 : II", "beds": "0-4 : sand, shells\n4-9 : clay, roots",
@@ -336,6 +336,14 @@ def gen_datasets():
         [["A", *clinopyroxene], ["A", *enstatite], ["A", *olivine], ["A", *plagioclase], ["A", *glass], ["B", *clinopyroxene], ["B", *glass], ["C", *olivine], [None, *plagioclase],
          ["B", 51, None, "n.d.", 9, 6, 10, 3, 1], ["B", *olivine]],
         columns=["Sample", "SiO2", "TiO2", "Al2O3", "FeOT", "MgO", "CaO", "Na2O", "K2O"]).assign(Unit=(["U", "V", None] * 4)[:11]), {"group": "Unit"}))
+
+    # Zoned olivines: a hole, a text, one that is even, one too short, one read from its rim and the other to it
+    away, steps = np.arange(0, 200, 10.0), np.random.default_rng(3)
+    zoned = pd.concat([pd.DataFrame({"Sample": name, "Distance (µm)": x, "MgO": mgo + steps.normal(0, 0.05, len(x))}) for name, x, mgo in (
+        ("A", away, 42 + 4 * np.exp(-away / 50)), ("B", away, 46 - 3 * np.exp(-(190 - away) / 40)), ("C", away, np.full(20, 44.0)), ("D", away[:4], np.full(4, 44.0)))], ignore_index=True)
+    zoned = zoned.assign(SiO2=39.5, FeO=(58.5 - zoned["MgO"]).astype(object), Unit=["U", "V"] * 32)
+    zoned.loc[5, "FeO"], zoned.loc[9, "Distance (µm)"] = "n.d.", np.nan
+    ds.append(("73_zoned_olivines", zoned, {"group": "Unit"}))
 
     # Molybdenites: a hole, a text, no Re at all, Os above what it can be; and organic carbon
     ds.append(("68_molybdenite", pd.DataFrame({

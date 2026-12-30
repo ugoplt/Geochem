@@ -49,6 +49,7 @@ from geochem.diagrams.major import HARKER_Y_COLS, total_feo
 from geochem.diagrams.normalization import (
     NMORB_SUN1989, PRIMITIVE_MANTLE_SUN1989, REE_ORDER, SPIDER_ORDER_PM,
 )
+from geochem.diagrams.diffusion import why_not as no_duration
 from geochem.diagrams.profile import BAND, MAX_COLUMNS, profile_columns
 from geochem.diagrams.ages import chart
 from geochem.diagrams.facies import library
@@ -85,7 +86,7 @@ from geochem.style import palette_colors
 from geochem.summary import summary
 from geochem.highlight import PLACES as ZONE_PLACES, SHAPES as ZONE_SHAPES, frames, highlight
 from geochem.uncertainty import average, error_bars, stem
-from geochem import reduction
+from geochem import reduction, solution
 from geochem.together import FILE, SHEET
 from geochem.spectrum import YOUNGEST, grain_ages, has_ages
 from geochem.units import UNITS
@@ -105,7 +106,7 @@ from geochem.models import KINDS as MODELS, Model, composition_of, needed_elemen
 from geochem.formula import FormulaError, names_of, read
 from geochem.norm import NEEDED as NORM_NEEDS
 from geochem.minerals import amphibole_places, dark_mica_places, feldspar_shares, garnet_shares, olivine_places, pyroxene_shares, spinel_places, sulfide_shares, white_mica_places
-from geochem import equilibrium, mantle, minerals
+from geochem import diffusion, equilibrium, mantle, minerals
 from geochem.diagrams.thresholds import GUIDELINES, SEDIMENT, limited_metals, over_limit
 from geochem.diagrams.water import MAJOR, charge_balance, is_water
 
@@ -119,7 +120,8 @@ EXAMPLES = {"grand_canyon": "grand_canyon.csv", "arizona": "arizona_granites.csv
             "oman": "oman_ophiolite.csv", "stockholm": "stockholm_sediments.csv",
             "yucatan": "yucatan_groundwater.csv", "taurus": "taurus_apatite.csv",
             "arizona_micas": "arizona_micas.csv", "anshan": "anshan_zircons.csv", "caucasus": "caucasus_detrital.csv",
-            "matan": "matan_minerals.csv", "svalbard": "svalbard_shales.csv", "misti": "misti_volcano.csv"}
+            "matan": "matan_minerals.csv", "svalbard": "svalbard_shales.csv", "misti": "misti_volcano.csv",
+            "kilauea": "kilauea_olivines.csv"}
 
 # Opened first when the data allow it
 PROFILE, LOG = "Profil en profondeur", "Log stratigraphique"
@@ -156,11 +158,14 @@ ORGANIC_NAMES = {"TOC": "le carbone organique (TOC, en %)", "S2": "S2 (mg/g)", "
 
 ZR_SATURATION, P_SATURATION, AMPHIBOLE_PT, CPX_T, GARNET_BIOTITE = "Saturation en zircon (Zr, M)", "Saturation en apatite (P₂O₅, SiO₂)", "Pression et température (amphibole)", "Température (clinopyroxène)", "Température (grenat et biotite)"
 MELTING = "Fusion du manteau (Lee, Plank et Forsyth)"
+DURATION = "Durée de diffusion (olivine)"
 # {figure: the minerals it takes, as the page says them, and what is beside them}
 CPX_LIQUID, TWO_PYROXENES, OLIVINE_LIQUID = "Pression et température (clinopyroxène et liquide)", "Pression et température (deux pyroxènes)", "Température (olivine et liquide)"
 PLAGIOCLASE_LIQUID, RHODES = "Température (plagioclase et liquide)", "Équilibre du cristal et du liquide (Rhodes)"
+WET = "Eau du magma (plagioclase et liquide)"
 CRYSTALS = {CPX_LIQUID: (equilibrium.clinopyroxenes, equilibrium.is_liquid, "clinopyroxène"), TWO_PYROXENES: (equilibrium.clinopyroxenes, equilibrium.orthopyroxenes, "clinopyroxène"),
             OLIVINE_LIQUID: (equilibrium.olivines, equilibrium.is_liquid, "olivine"), PLAGIOCLASE_LIQUID: (equilibrium.plagioclases, equilibrium.is_liquid, "plagioclase"),
+            WET: (equilibrium.plagioclases, equilibrium.is_liquid, "plagioclase"),
             RHODES: (None, equilibrium.is_liquid, "olivine ou de clinopyroxène")}
 
 AXES, TRIANGLE = "Deux axes au choix", "Triangle au choix"
@@ -265,6 +270,12 @@ def _text(v):
     return isinstance(v, str)
 
 
+def _of_crystals(v):
+    """[[crystal, °C, degrees from its c axis, µm from its rim to where its rim began], ...], None for what is that of all"""
+    ways = (_within(500, 1600), _within(0, 90), _within(0, 1e5))
+    return isinstance(v, list) and len(v) <= 500 and all(isinstance(own, list) and len(own) == 4 and _text(own[0]) and len(own[0]) <= 200 and all(value is None or way(value) for way, value in zip(ways, own[1:])) for own in v)
+
+
 REE_OTHER, SPIDER_OTHER = "Terres rares, autre normalisation", "Spider, autre normalisation"
 COMPARISON, DRIFT = "Matériaux de référence", "Dérive de la séance"
 
@@ -350,9 +361,11 @@ def _rules(df) -> dict:
         **dict.fromkeys(("xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "density_x", "density_y", "color_value"), lambda v: v is None or _readable(v, df)),
         "mean_reject": _flag, "signal_parts": _flag, "mean_order": _one_of("age", "table"),
         "cia_carbonates": _flag, "norm_plutonic": _flag, "hf_crust": _flag, "water_line": _flag, "sulfur_sources": _flag, "pt_pressure": _within(0, 100), "zr_method": _one_of(*ZIRCON),
-        "pt_water": _within(0, 15), "pt_barometer": _one_of(*equilibrium.BAROMETERS), "pt_strict": _flag, "pt_ferric": _within(0, 90), "pt_mineral": _one_of(None, *equilibrium.EXCHANGE),
+        "pt_t": lambda v: v is None or _within(700, 1300)(v), "pt_water": _within(0, 15), "pt_barometer": _one_of(*equilibrium.BAROMETERS), "pt_strict": _flag, "pt_ferric": _within(0, 90), "pt_mineral": _one_of(None, *equilibrium.EXCHANGE),
         "mantle_method": _one_of(*mantle.METHODS), "mantle_fo": _within(80, 96), "mantle_kd": lambda v: v is None or _within(0.2, 0.5)(v), "mantle_water": _within(0, 15),
         "mantle_ferric": _within(0, 90), "mantle_mgo": _within(0, 30), "mantle_solidus": _flag,
+        "diff_t": _within(500, 1600), "diff_fmq": _within(-6, 8), "diff_p": _within(0, 5000), "diff_angle": _within(0, 90), "diff_shape": _one_of(*diffusion.SHAPES),
+        "diff_sigma_t": _within(0, 200), "diff_sigma_fmq": _within(0, 5), "diff_by": lambda v: v is None or v in df, "diff_crystals": _of_crystals,
         "pt_liquids": lambda v: v in (None, equilibrium.EVERY) or v in df,
         "pt_sample": lambda v: v is None or v in df, "carbonate_scale": _one_of("VPDB", "VSMOW"), "carbonate_given": _one_of(None, "VPDB", "VSMOW"), "xy_log_x": _flag, "xy_log_y": _flag, "xy_fit": _one_of(None, "all", "group"), "xy_model": _one_of(None, *MODELS), "xy_until": _within(0.01, 0.95), "xy_r": _within(0, 0.95),
         **dict.fromkeys(("xy_from", "xy_to"), lambda v: v is None or _text(v) and len(v) <= 300), "color_scale": _one_of(None, "linear", "log"), "color_map": _one_of(*SCALES), "published": _one_of(None, *PUBLISHED_KINDS),
@@ -414,7 +427,8 @@ def default_settings(df, group=None) -> dict:
         "spec_by_group": True, "spec_curve": "kde", "spec_peaks": True, "spec_youngest": "yc2s", "spec_cutoff": 1000, "spec_discordance": 10,
         "xy_x": None, "xy_y": None, "xy_log_x": False, "xy_log_y": False, "xy_fit": None, "xy_model": None, "xy_from": None, "xy_to": None, "xy_d": {}, "xy_until": 0.5, "xy_r": 0.3, "color_value": None, "color_scale": None, "color_map": "viridis", "published": None,
         "mean_reject": True, "signal_parts": True, "mean_order": "age", "cia_carbonates": False, "norm_plutonic": False, "hf_crust": True, "water_line": False, "sulfur_sources": True, "pt_pressure": 5, "zr_method": "boehnke2013", "mantle_method": "lee2009", "mantle_fo": 90, "mantle_kd": None, "mantle_water": 0, "mantle_ferric": 15,
-        "mantle_mgo": mantle.LEAST, "mantle_solidus": True, "pt_water": 0, "pt_barometer": "putirka2008", "pt_strict": False, "pt_ferric": 0, "pt_mineral": None, "pt_liquids": None, "pt_sample": None, "carbonate_scale": "VPDB", "carbonate_given": None, "tri_top": None, "tri_left": None, "tri_right": None,
+        "mantle_mgo": mantle.LEAST, "mantle_solidus": True, "diff_t": 1200, "diff_fmq": 0, "diff_p": 100, "diff_angle": 0, "diff_shape": "best",
+        "diff_sigma_t": 10, "diff_sigma_fmq": 0.3, "diff_by": None, "diff_crystals": [], "pt_t": None, "pt_water": 0, "pt_barometer": "putirka2008", "pt_strict": False, "pt_ferric": 0, "pt_mineral": None, "pt_liquids": None, "pt_sample": None, "carbonate_scale": "VPDB", "carbonate_given": None, "tri_top": None, "tri_left": None, "tri_right": None,
         "spec_bandwidth": None, "spec_bins": None, "density_x": None, "density_y": None,
         "look": "simple", "band_color": BAND, "columns": [], "core": "", "marks": "", "column_colors": "Log", "profile_unit": "file",
         "curves": "", "layers": "", "beds": "", "facies": "", "ages": "", "log_columns": None, "log_facies_text": "auto", 
@@ -627,6 +641,7 @@ class Studio(Analyses):
         self.origins = [dataset.origins[i] for i in self.rows] if dataset.origins else []     # sheet or file of each row
         self.initial = dataset.initial           # isotope columns already at the age of the rocks
         self.signal = self.reduction = None      # of a laser: the studio of its counts, and how the concentrations come from them
+        self.liquid = self.dilution = None       # of an ICP-MS: the studio of its solutions, and how the rocks come from them
         self.source = None                       # (name, bytes) of a file, to read another sheet
         self.columns = self._columns()
         found = group_columns(df)
@@ -648,6 +663,10 @@ class Studio(Analyses):
             return cls(zircon_alaska.load_grains(), group="Période",
                        build=lambda grains: zircon_alaska.load_zircons(grains, reset=False))
         rocks = geochem.load(ROOT / "examples" / "published" / EXAMPLES[name])
+        if name == "kilauea":                        # the conditions and the first steps that the authors give
+            studio = cls(rocks, group="Sample")
+            studio.settings |= {"diff_fmq": 0.4, "diff_p": 85, "diff_crystals": [["Ol 8", 1360, 0, 76], ["Ol 32", 1240, 90, 45], ["Ol 13", 1300, 90, None]]}
+            return studio
         if name == "misti":                          # by deposit rather than by mineral
             return cls(rocks, group="Unit")
         if name == "arizona_micas":                  # five rocks, each with its own age
@@ -737,8 +756,31 @@ class Studio(Analyses):
                 "file": self.laser_file() if self.reduction else None,
                 "first": self.reduction or {"glass": first.glass, "internal": first.internal}}
 
+    def solution(self) -> dict:
+        """What the page asks to go from the solutions to the rocks."""
+        can = solution.choices((self.liquid or self).dataset)
+        return {**can, "first": self.dilution or can["first"], "file": self.laser_file() if self.dilution else None}
+
+    def _solution(self) -> dict | None:
+        """What the page is told of it: whether to offer it, how it was done, the columns corrected before."""
+        if self.liquid is None and (self.signal is not None or not solution.measured(self.dataset)):
+            return None
+        liquid = self.liquid or self
+        return {"offered": self.liquid is not None or solution.choices(self.dataset)["offered"], "done": self.dilution,
+                "before": {raw: {"name": name, "unit": unit} for raw, (name, unit) in liquid.changes.items()} if self.liquid else {}}
+
+    def diluted(self, how: dict | None) -> "Studio":
+        """The rocks, from the solutions that were measured; None: the solutions again."""
+        liquid = self.liquid or self
+        if how is None:
+            return liquid
+        found = solution.dilute(liquid.dataset, solution.settings_from(how))
+        studio = Studio._opened(solution.opened(liquid.dataset, found))
+        studio.liquid, studio.dilution, studio.source = liquid, how, liquid.source
+        return studio
+
     def laser_file(self) -> str:
-        """The concentrations calculated from the signal, as a spreadsheet opens them."""
+        """The concentrations calculated from the signal, or from the solutions, as a spreadsheet opens them."""
         table = self.automatic.df
         return _spreadsheet([["" if pd.isna(v) else str(v).replace(".", ",") if c != "Sample" else v for c, v in zip(table, row)] for row in [table.columns, *table.itertuples(index=False)]],
                             {i: False for i, c in enumerate(table) if c == "Sample"})
@@ -769,6 +811,7 @@ class Studio(Analyses):
             raise ValueError(f"Cet exemple a besoin de sa colonne {e}") from e
         studio.automatic, studio.changes, studio.source = self.automatic, real, self.source
         studio.signal, studio.reduction = self.signal, self.reduction
+        studio.liquid, studio.dilution = self.liquid, self.dilution
         studio.columns = studio._columns()
         studio.settings["iso_by_group"] = self.settings["iso_by_group"]
         place = {row: i for i, row in enumerate(studio.rows)}
@@ -831,7 +874,7 @@ class Studio(Analyses):
         diagrams = [{"name": name, "family": family, "why": self.why_not(name, settings)}
                     for name, (_, family, _) in DIAGRAMS.items()]
         possible = [d["name"] for d in diagrams if d["why"] is None]
-        first = next((n for n in [SIGNAL, HAFNIUM, *[WEIGHTED] * bool(df.attrs.get("other_dates")), *[SPECTRUM] * self._many_grains(df, settings), *[CPX_LIQUID, OLIVINE_LIQUID] * bool(mostly_minerals(df)), *self._mineral_figures(df), *FIRST, *["Terres rares, chondrite (McDonough & Sun)", "Boîtes à moustaches"] * bool(is_mineral(df)), *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
+        first = next((n for n in [SIGNAL, DURATION, HAFNIUM, *[WEIGHTED] * bool(df.attrs.get("other_dates")), *[SPECTRUM] * self._many_grains(df, settings), *[CPX_LIQUID, OLIVINE_LIQUID] * bool(mostly_minerals(df)), *self._mineral_figures(df), *FIRST, *["Terres rares, chondrite (McDonough & Sun)", "Boîtes à moustaches"] * bool(is_mineral(df)), *(p for p in possible if p not in (AXES, TRIANGLE)), AXES] if n in possible), None)
         # what the table is for on top, and there it stays while the settings change
         self.main = self.main or first and DIAGRAMS[first][1]
         diagrams.sort(key=lambda d: d["family"] != self.main)
@@ -850,11 +893,13 @@ class Studio(Analyses):
             "numeric": _numeric_cols(df),
             "free": {"names": names_of(df), "xy": list(default_axes(df) or ()), "density": list(_auto_xy(df, None, None)), "corners": list(default_corners(df) or ()),
                      "model": self._model(settings)[1]},
+            "solution": self._solution(),
             "laser": {"signal": self.signal is None, "reduced": self.reduction} if self.signal or channels(self.dataset.df) else None,
             "columns_of_profile": profile_columns(df), "isotopes": channels(df), "level_range": self._level_range(), "level_unit": self.dataset.level_unit or "",
             "profile_units": self._profile_units,
             "oxygen_scale": oxygen_scale(oxygen) if (oxygen := stable(df, "18O")) else None,
             "pairs": self._pairs(df, settings),
+            "zoned": list(diffusion.profiles(df, settings["diff_by"])) if "Distance" in df else [],
             "pt_sample": sample_column(df), "pt_samples": [str(c) for c in sample_columns(df)],
             "metals": metals_of(df, settings["background"]), "references": references_of(df),
             "limited": limited_metals(df),
@@ -925,7 +970,7 @@ class Studio(Analyses):
         """(settings, table, row in the opened table of each of its rows, what is calculated from it)"""
         s = self.usable(settings)
         df, _, rows, *_ = self._prepared(s)
-        return s, df, rows, calculated(df, s["cia_carbonates"], s["norm_plutonic"], self.initial, s["pt_pressure"], s["pt_sample"], s["zr_method"], self._liquid(s), self._mantle(s))
+        return s, df, rows, calculated(df, s["cia_carbonates"], s["norm_plutonic"], self.initial, s["pt_pressure"], s["pt_sample"], s["zr_method"], {**self._liquid(s), "celsius": s["pt_t"]}, self._mantle(s))
 
     def calculated(self, settings) -> list[list[str]]:
         """Header, then one line per analysis kept: where it is, its name, its group, what is calculated from it."""
@@ -1000,6 +1045,8 @@ class Studio(Analyses):
         """The settings for this diagram: the comparison keeps the reference materials."""
         if name == SIGNAL:                       # a panel per file
             return {**s, "group": FILE if FILE in df.columns else None, "average": None, "errors": None}
+        if name == DURATION:                     # a panel per crystal, and each analysis at its place
+            return {**s, "average": None, "group": None, "color_value": None}
         if name == DRIFT:                        # its colors are the materials
             return {**s, "hide_materials": False, "average": None, "errors": None, "group": None, "color_value": None}
         return {**s, "hide_materials": False, "average": None, "errors": None} if name == COMPARISON else s
@@ -1360,6 +1407,8 @@ class Studio(Analyses):
             return self._why_no_crystal(name, df, settings)
         if name == MELTING:
             return self._why_no_mantle(df, settings)
+        if name == DURATION:
+            return self._why_no_duration(df, settings)
         if name in (ZR_SATURATION, P_SATURATION, AMPHIBOLE_PT, CPX_T, GARNET_BIOTITE):
             return self._why_no_temperature(name, df, settings)
         if name == SPECTRUM:
@@ -1424,6 +1473,23 @@ class Studio(Analyses):
             return "Il manque le fer (FeO, Fe2O3 ou FeOT)"
         return None if found["T"].notna().any() else f"Il faut des basaltes avec au moins {_with_comma(settings['mantle_mgo'])} % de MgO, moins magnésiens que la fusion du manteau"
 
+    @staticmethod
+    def _diffusion(s) -> dict:
+        """What olivine_diffusion() and its fits() take."""
+        return {"celsius": s["diff_t"], "delta_fmq": s["diff_fmq"], "mpa": s["diff_p"], "angle": s["diff_angle"], "shape": s["diff_shape"],
+                "sigma_celsius": s["diff_sigma_t"], "sigma_fmq": s["diff_sigma_fmq"],
+                "crystals": {name: {"celsius": celsius, "angle": angle, "edge": edge, "shape": "step" if edge else None} for name, celsius, angle, edge in s["diff_crystals"]}}
+
+    def _why_no_duration(self, df, settings):
+        if "Distance" not in df:
+            return "Il faut la distance de chaque analyse le long du cristal (µm), ou les coordonnées X et Y de la microsonde"
+        if not diffusion.forsterite(df).notna().any():
+            return "Il faut des analyses d’olivine (oxydes en %, ou Fo)"
+        if not diffusion.profiles(df, settings["diff_by"]):
+            return f"Il faut au moins {diffusion.LEAST} analyses par cristal"
+        why = no_duration(df, settings["diff_by"], **self._diffusion(settings))
+        return why and ("Le magma est trop réduit pour cette équation : augmente ΔFMQ ou la température" if "fugacity" in why else "Aucun cristal n’est assez zoné pour donner une durée")
+
     def _why_no_crystal(self, name, df, settings):
         crystals, beside = self._crystals_and_liquids(name, df, settings)
         if not crystals.any() or not beside.any():
@@ -1438,7 +1504,8 @@ class Studio(Analyses):
         liquid = {**self._liquid(settings), "sample": column}
         values = {CPX_LIQUID: lambda: equilibrium.clinopyroxene_liquid(df, **liquid), TWO_PYROXENES: lambda: equilibrium.two_pyroxenes(df, column),
                   OLIVINE_LIQUID: lambda: equilibrium.olivine_liquid(df, settings["pt_pressure"], settings["pt_water"], column, settings["pt_ferric"]),
-                  PLAGIOCLASE_LIQUID: lambda: equilibrium.plagioclase_liquid(df, settings["pt_pressure"], settings["pt_water"], column)}[name]()
+                  PLAGIOCLASE_LIQUID: lambda: equilibrium.plagioclase_liquid(df, settings["pt_pressure"], settings["pt_water"], column),
+                  WET: lambda: equilibrium.plagioclase_water(df, settings["pt_t"], settings["pt_pressure"], column)}[name]()
         return None if values["T"].notna().any() else "Aucun cristal n’est en équilibre avec un liquide de ce tableau, avec ces réglages"
 
     @staticmethod
@@ -1807,8 +1874,10 @@ class Studio(Analyses):
             kw |= {"initial": self.initial, "crust_lines": s["hf_crust"]}
         if name == ZR_SATURATION:
             kw["method"] = s["zr_method"]
-        if name in (CPX_T, GARNET_BIOTITE, OLIVINE_LIQUID, PLAGIOCLASE_LIQUID):
+        if name in (CPX_T, GARNET_BIOTITE, OLIVINE_LIQUID, PLAGIOCLASE_LIQUID, WET):
             kw["pressure"] = s["pt_pressure"]
+        if name == WET:
+            kw["celsius"] = s["pt_t"]
         if name in CRYSTALS:
             kw["sample"] = s["pt_liquids"]
         if name in (CPX_LIQUID, OLIVINE_LIQUID, PLAGIOCLASE_LIQUID):
@@ -1819,6 +1888,10 @@ class Studio(Analyses):
             kw |= {"barometer": s["pt_barometer"], "strict": s["pt_strict"]}
         if name == MELTING:
             kw |= {**self._mantle(s), "solidus": s["mantle_solidus"]}
+        if name == DURATION:
+            kw |= self._diffusion(s)
+            if s["diff_by"]:
+                kw["group_col"] = s["diff_by"]
         if name == RHODES:
             kw["mineral"] = s["pt_mineral"]
         if name == GARNET_BIOTITE:
@@ -1967,7 +2040,8 @@ class Studio(Analyses):
         report, done = self._filtered(s)[1], self._corrected(s)[1]
         laser = self.reduction and {**self.reduction, "glass": MATERIALS[self._glass()].name}
         return {"rows": len(self.df), "means": bool(s["average"]), "below": out_of_limits(self.dataset)[0], "by_hand": by_hand, "materials": len(self._removed(s)) - by_hand,
-                "cleaned": report, "recalibrated": (MATERIALS[s["recalibrate"]].name, done.analyses, s["recalibrate_drift"]) if done else None, "laser": laser, "settings": s}
+                "cleaned": report, "recalibrated": (MATERIALS[s["recalibrate"]].name, done.analyses, s["recalibrate_drift"]) if done else None, "laser": laser,
+                "solution": self.dilution and solution.told(self.liquid.dataset, solution.settings_from(self.dilution)), "settings": s}
 
     def _glass(self) -> str:
         df = self.signal.dataset.df
@@ -2124,6 +2198,10 @@ class Studio(Analyses):
                 put("valeurs_calculees.csv", self.calculated_file(s))
             if self.reduction:
                 put("teneurs_laser.csv", self.laser_file())
+            if self.dilution:
+                put("teneurs_roches.csv", self.laser_file())
+            if "durations" in self._analyses(self.table(s)[0]):
+                put("durees_de_diffusion.csv", self.durations(s)["file"])
             put("resume_par_groupe.csv", self.summary_file(s))
             for language, file, heading in (("fr", "legendes_et_methode", "Méthode"), ("en", "captions_and_methods", "Methods")):
                 z.writestr(f"{file}.txt", "\n\n".join(

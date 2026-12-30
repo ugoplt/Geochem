@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from . import laser
-from .aliases import ALIASES, OXIDES, TRACE_OXIDES, oxide_fraction, recognize
+from .aliases import ALIASES, IONS, OXIDES, TRACE_OXIDES, oxide_fraction, recognize
 from .units import TO_PPM, clean_text, parse_unit, split_unit
 
 _NOT_ELEMENTS = {"Sample", "Latitude", "Longitude", "Altitude", "Rock_type", "Age", "pH", "EC", "Depth", "Height",
@@ -136,6 +136,51 @@ def jeol_report(text: str) -> pd.DataFrame | None:
     return table
 
 
+_PLACE_RE = re.compile(r"(?:stage|beam|platine|pos(?:ition)?)?[\s_-]*([xy])[\s_-]*(?:pos(?:ition)?|coord(?:inate)?)?[\s_]*[(\[/]?\s*(mm|[µμu]m|microns?)?\s*[)\]]?$", re.I)
+_TRAVERSE = 6                          # analyses in a row, at least
+_FARTHEST = 500                        # µm between two of them
+
+
+def along_the_stage(df: pd.DataFrame, names) -> pd.Series | None:
+    """
+    µm from the first point of its traverse, for the analyses that a microprobe did one after the other along a line. The
+    stage is in mm for a JEOL and in whole µm for a CAMECA. None without any traverse.
+    """
+    from .uncertainty import stem                           # it reads the recognizer, that reads this module
+
+    found = {}
+    for c in df.columns:
+        if place := _PLACE_RE.match(str(c).strip()):
+            found.setdefault(place[1].lower(), (c, place[2]))
+    if len(found) < 2:
+        return None
+    (x, unit), (y, _) = found["x"], found["y"]
+    x, y = (pd.to_numeric(df[c], errors="coerce").to_numpy(float) for c in (x, y))
+    known = np.isfinite(x) & np.isfinite(y)
+    if known.sum() < _TRAVERSE:
+        return None
+    whole = np.all(x[known] % 1 == 0) and np.all(y[known] % 1 == 0)
+    scale = 1000 if unit == "mm" else 1 if unit else 1 if whole else 1000 if max(np.abs(x[known]).max(), np.abs(y[known]).max()) < 300 else None
+    if scale is None:
+        return None
+    x, y = x * scale, y * scale
+    of = [stem(v) for v in df[names].astype(str)] if names is not None else [""] * len(df)
+    steps = np.hypot(np.diff(x), np.diff(y))
+    away, first = np.full(len(df), np.nan), 0
+    while first < len(df) - 1:
+        last = first + 1
+        while last < len(df) and of[last] == of[first] and 0 < steps[last - 1] <= min(_FARTHEST, 3 * np.median(steps[first:last])):
+            last += 1
+        run = slice(first, last)
+        straight = np.hypot(x[last - 1] - x[first], y[last - 1] - y[first]) > 0.9 * steps[first:last - 1].sum()
+        if last - first >= _TRAVERSE and straight:
+            away[run] = np.hypot(x[run] - x[first], y[run] - y[first]).round(3)
+            first = last
+        else:
+            first = max(first + 1, last - 1)
+    return pd.Series(away, df.index) if np.isfinite(away).any() else None
+
+
 def glitter(text: str) -> pd.DataFrame | None:
     """The block of the concentrations, below their detection limits as "<0.30"; elements in rows."""
     if not text.lstrip().startswith("GLITTER"):
@@ -240,7 +285,117 @@ def refuse_plate(rows: list[list]) -> None:
                              "Fais un tableau avec une ligne par échantillon et le nom de ce qui est dosé en en-tête")
 
 
-_CHROMATOGRAPHY = {"rettime", "retentiontime"}
+# ── Reports ─────────────────────────────────────────────────────────────────────
+
+_ELEMENT_ROW = re.compile(r"\s*[A-Z][a-z]?\d{1,3}\s*\([LMH]R\)\s*")
+
+
+def element_report(rows: list[list]) -> pd.DataFrame | None:
+    """
+    Thermo Element 2 and Element XR: the isotopes in the row "Isotope", then for each solution "Intensity AVG",
+    "Intensity STD", "Concentration AVG", "Concentration STD" and its flags, the unit at the right of each value.
+    """
+    start = next((i for i, row in enumerate(rows[:30]) if any(str(c).strip() == "Isotope" for c in row)
+                  and sum(bool(_ELEMENT_ROW.fullmatch(str(c))) for c in row) > 1), None)
+    if start is None:
+        return None
+    what = next(j for j, cell in enumerate(rows[start]) if str(cell).strip() == "Isotope")
+    isotopes = {j: str(cell).strip() for j, cell in enumerate(rows[start]) if _ELEMENT_ROW.fullmatch(str(cell))}
+
+    def at(row, j):
+        return row[j] if j < len(row) and not pd.isna(row[j]) and str(row[j]).strip() not in ("", "-") else None
+
+    after = rows[start + 1:]
+    unit_of = {j: next((u for row in after if str(at(row, what) or "").startswith("Concentration") and (u := parse_unit(at(row, j + 1) or ""))), None) for j in isotopes}
+    headers = {j: f"{isotope} ({unit_of[j]})" if unit_of[j] else isotope for j, isotope in isotopes.items()}
+    solutions, lines = [], []
+    for number, row in enumerate(after, start + 2):
+        kind = str(at(row, what) or "")
+        if kind.startswith("Intensity AVG"):
+            solutions.append({"Sample": next((str(c).strip() for c in row[:what] if not pd.isna(c) and str(c).strip()), None)})
+            lines.append(number)
+        elif kind.startswith("Concentration") and solutions:
+            for j, header in headers.items():
+                if (value := _to_number(at(row, j))) is not None:
+                    solutions[-1][header if "AVG" in kind else f"{header} 1s error"] = value
+    if not solutions:
+        return None
+    table = pd.DataFrame(solutions, index=lines)
+    if table.shape[1] < 2:
+        raise ValueError("cet export d'un ICP-MS Element ne contient que des intensités (cps) : fais l'étalonnage dans son logiciel, "
+                         "puis exporte les concentrations (Concentration AVG)")
+    values = [h for h in headers.values() if h in table]
+    table = table[["Sample", *(c for v in values for c in (v, f"{v} 1s error") if c in table)]]
+    table = table[table[values].notna().any(axis=1)]
+    table.attrs["note"] = "Lu dans le rapport d'un ICP-MS Element 2 ou XR : une ligne par solution, avec les lignes « Concentration AVG »"
+    return table
+
+
+_ICAP_LINE = re.compile(r"\s*([A-Z][a-z]?)(\d{3})(\d)(?:-(\d))?\s*")
+
+
+def icap_report(rows: list[list]) -> pd.DataFrame | None:
+    """Thermo iCAP 6000, "Horizontal Table Report": "Al3961" is the line at 396.1 nm, and the first columns have no name."""
+    if not any(str(c).strip() == "Horizontal Table Report" for row in rows[:5] for c in row[:3]):
+        return None
+    start = next((i for i, row in enumerate(rows[:20]) if sum(bool(_ICAP_LINE.fullmatch(str(c))) for c in row) > 1), None)
+    if start is None:
+        return None
+    first = next(j for j, cell in enumerate(rows[start]) if _ICAP_LINE.fullmatch(str(cell)))
+    names = {j: f"{m[1]} {m[2]}.{m[3]}" + (f" {{{m[4]}}}" if m[4] else "") for j, cell in enumerate(rows[start]) if (m := _ICAP_LINE.fullmatch(str(cell)))}
+    kept, lines = [], []
+    for number, row in enumerate(rows[start + 1:], start + 2):
+        if len(row) < 2 or pd.isna(row[1]) or not str(row[1]).strip():
+            continue
+        # "F 1.650": the software flags a value out of its limits
+        found = {name: _to_number(re.sub(r"^\s*[A-Za-z]\s+(?=[-.\d])", "", str(row[j]))) for j, name in names.items() if j < len(row)}
+        kept.append({"Date": row[0], "Sample": row[1], **({"Method": row[3]} if first > 3 else {}), **found})
+        lines.append(number)
+    if not kept:
+        return None
+    table = pd.DataFrame(kept, index=lines)
+    table = table[table[list(names.values())].notna().any(axis=1)]
+    table.attrs["note"] = "Lu dans le rapport d'un ICP-OES iCAP 6000 : « Al3961 » est la raie à 396.1 nm. L'unité est celle de la méthode, le fichier ne la dit pas"
+    return table
+
+
+def chromeleon_summary(rows: list[list]) -> pd.DataFrame | None:
+    """Chromeleon: a column "Amount" for each ion, whose name and unit are written on the rows below."""
+    start = next((i for i, row in enumerate(rows[:20]) if [_plain(c) for c in row].count("amount") > 1), None)
+    if start is None:
+        return None
+    plain = [_plain(c) for c in rows[start]]
+    sample = next((j for name in ("samplename", "injectionname", "name", "sample") for j, p in enumerate(plain) if p == name), None)
+    amounts = [j for j, p in enumerate(plain) if p == "amount"]
+    first = next((i for i, row in enumerate(rows[start + 1:start + 8], start + 1) if not pd.isna(row[0]) and _to_number(row[0]) is not None), None)
+    if sample is None or first is None:
+        return None
+    names = {}
+    for j in amounts:
+        under = [str(row[j]).strip() for row in rows[start + 1:first] if j < len(row) and isinstance(row[j], str)]
+        ion = next((c for c in under if (name := recognize(f"{c} (mg/L)")) in ALIASES and name not in _NOT_ELEMENTS), None)
+        unit = next((u for c in under if (u := parse_unit(c))), None)
+        if ion:
+            names[j] = f"{ion} ({unit})" if unit else ion
+    if len(names) < 2:
+        return None
+    kept = [(number, {"Sample Name": row[sample], **{name: row[j] if j < len(row) else None for j, name in names.items()}})
+            for number, row in enumerate(rows[first:], first + 1) if not pd.isna(row[0]) and _to_number(row[0]) is not None and len(row) > sample and not pd.isna(row[sample])]
+    return pd.DataFrame([row for _, row in kept], index=[number for number, _ in kept])
+
+
+def report(rows: list[list]) -> pd.DataFrame | None:
+    """The table of a report that is not one: a row for each analysis, its line in the file as index."""
+    for i, row in enumerate(rows[:80]):                    # the text of a carbon analyzer, saved as a workbook
+        if len(row) > 3 and [str(c).strip() for c in row[:4]] == ["Type", "Anal.", "Sample Name", "Sample ID"]:
+            return carbon_analyzer("\n".join("\t".join("" if pd.isna(c) else str(c) for c in line) for line in rows))
+    for read in (element_report, icap_report, chromeleon_summary):
+        if (table := read(rows)) is not None:
+            return table
+    return None
+
+
+_CHROMATOGRAPHY = {"rettime", "retentiontime", "peakname", "peaktype"}
 
 
 def is_chromatography(df: pd.DataFrame) -> bool:
@@ -456,8 +611,11 @@ class Reading:
         said = {**{c: split_unit(c)[1] for c in df.columns}, **units}
         self.oxides = {c: name for c, name in mapping.items() if name in _OF_OXIDES and said.get(c) in (None, "wt%")}
         self.bare = [c for c in df.columns if not said.get(c) and (name := _element(c)) is not None
-                     and name not in OXIDES and oxide_fraction(c, name) == 1]
+                     and (name not in OXIDES or name in IONS) and oxide_fraction(c, name) == 1]
         self.elements = {c: _element(c) for c in self.bare if recognize(str(c)) or re.search(r"\d", str(c))}
+        in_words = {c: _element(c) for c in self.bare if c not in self.elements}          # "Chloride", "Sulfate"
+        if len(in_words) > 1:
+            self.elements |= in_words
         for look in (self._stage, self._cations, self._column_of_units, self._title, self._limits, self._majors, self._percent, self._halogens):
             look()
         self.elements = {c: name for c, name in self.elements.items() if c not in self.out}
@@ -610,14 +768,27 @@ _CHECK_RE = re.compile(
     r"|calibration\d+|(?:rinse|rincage|wash|lavage)\d*|[ci]c[vb]\d*|(?:cal|calib|calibration)?(?:std|standard|etalon)s?\d+|(?:std|standard)check\d*|check(?:std|standard)\d*")
 # "page 1 blank", "Lab_Blank_2". Not "blanc", which places are called
 _BLANK_RE = re.compile(r".*[\s_-]blank[\s_-]*\d*", re.I)
-_TYPES = {"calstd", "calblk", "calibration", "blank", "blk", "rinse", "std", "standard", "ccv", "ccb", "icv", "icb", "qc", "bkgnd", "blkvrfy", "driftchk"}
+# "AB-220630-02 ICV 1", "CCV-L 1", "CCB_r02": the checks of a method, after the name of their batch
+_CODE_RE = re.compile(r"(?:.*[\s_])?(?:[IC]C[VB]|ICSA?B?|CRI|CRQL|LL(?:OQ|QC|QLS)|IS(?:CA|CAB))(?:[-_\s]?[ABHLM])?(?:[-_\s]?r?\d+[a-z]?)*")
+# these also begin the names of samples: read so beside two of the former only
+_SHORT_CODE_RE = re.compile(r"(?:.*[\s_])?(?:MB|LB|LRB|LFB|LCS|MRL|QCS?\d?|IBC|CBC)(?:[_\s]r?\d+[a-z]?)*")
+# "5% HNO3 Rinse", "Diluent Blk", "100 ppb Hg QC Std", "Cal Std 1", "Standard 5 ppm"
+_SAID_RE = re.compile(r"(?<![a-z])(?:rinse|rin[cç]age|qc[\s_](?:std|standard|blk|blank|check)|(?:cal(?:ibration)?|check|dilu[ea]nt)[\s_]*(?:std|standard|blk|blank)"
+                      r"|(?:std|standard)[\s_-]*\d+(?:[.,]\d+)?[\s_]*(?:pp[mbt]|[mun]g/l))(?![a-z])", re.I)
+_TYPES = {"calstd", "calblk", "calibration", "blank", "blk", "rinse", "std", "standard", "ccv", "ccb", "icv", "icb", "qc", "bkgnd", "blkvrfy", "driftchk", "rse", "earunin", "runin", "conditioning"}
 
 
 def not_analyses(df: pd.DataFrame, names: list[str]) -> pd.Series:
     """True for the blanks, the rinses, the calibration and its checks, by their name or their type."""
     out = pd.Series(False, index=df.index)
     for c in names:
-        out |= df[c].map(lambda v: isinstance(v, str) and (_CHECK_RE.fullmatch(_plain(v)) or _BLANK_RE.fullmatch(v.strip())) is not None).astype(bool)
+        out |= df[c].map(lambda v: isinstance(v, str) and bool(_CHECK_RE.fullmatch(_plain(v)) or _BLANK_RE.fullmatch(v.strip()) or _SAID_RE.search(v))).astype(bool)
+        coded = df[c].map(lambda v: isinstance(v, str) and bool(_CODE_RE.fullmatch(v.strip()))).astype(bool)
+        if coded.sum() > 1:
+            coded |= df[c].map(lambda v: isinstance(v, str) and bool(_SHORT_CODE_RE.fullmatch(v.strip()))).astype(bool)
+        out |= coded
+        if out.sum() > 1:
+            out |= df[c].map(lambda v: isinstance(v, str) and bool(re.fullmatch(r"QC[\s_-]?\w{1,4}", v.strip()))).astype(bool)
     for c in df.columns:
         if _plain(c) in ("type", "sampletype"):
             out |= df[c].map(lambda v: isinstance(v, str) and _plain(v) in _TYPES).astype(bool)
@@ -634,7 +805,7 @@ def rejected(df: pd.DataFrame) -> pd.Series:
 
 
 # where the software writes what the user typed, the best first
-_NAMES = ("samplename", "sampleid", "comment", "comments", "commentaire", "commentaires", "label", "object", "objet",
+_NAMES = ("samplename", "solutionlabel", "sampleid", "comment", "comments", "commentaire", "commentaires", "label", "object", "objet",
           "spot", "spotname", "refusuario", "userref", "analysis", "analyse", "analysisname", "point", "filename", "sourcefile", "datasetpoint", "location")
 # a number, better than nothing
 _NUMBERS = ("readingno", "readingnumber", "reading", "fileno")

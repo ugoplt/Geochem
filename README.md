@@ -153,7 +153,8 @@ Le classement est dans `geochem/naming.py`.
 | **Isotopes et âges** | Isotopes stables | Origine des eaux `stable_water`, Origine des carbonates `carbon_oxygen`, Origine du soufre `sulfur`, Isotopes du mercure `mercury` |
 | **Minéraux** | Nom et composition | Feldspaths `feldspar`, Pyroxènes `pyroxene`, Olivines `olivine`, Amphiboles calciques `amphibole`, Micas noirs `dark_mica`, Micas blancs `white_mica`, Grenats `garnet`, Spinelles `spinel_trivalent`, Spinelles, Cr# et Mg# `spinel_cr_mg`, Sulfures `sulfides` |
 | **Minéraux** | Température et pression | Pression et température par l’amphibole `amphibole_pt`, Température par le clinopyroxène `clinopyroxene_t`, Température par le grenat et la biotite `garnet_biotite`, Pression et température par deux pyroxènes `two_pyroxene_pt` |
-| **Minéraux** | Cristal et liquide | Pression et température, pyroxène-liquide `clinopyroxene_liquid_pt`, Température, olivine-liquide `olivine_liquid_t`, Température, plagioclase-liquide `plagioclase_liquid_t`, Cristal et liquide en équilibre `rhodes` |
+| **Minéraux** | Cristal et liquide | Pression et température, pyroxène-liquide `clinopyroxene_liquid_pt`, Température, olivine-liquide `olivine_liquid_t`, Température, plagioclase-liquide `plagioclase_liquid_t`, Eau du magma, plagioclase-liquide `plagioclase_water`, Cristal et liquide en équilibre `rhodes` |
+| **Minéraux** | Cristaux zonés | Durée depuis la recharge, olivine zonée `olivine_diffusion` |
 | **Gisements** | Magma fertile | Fertilité par Sr/Y `sr_y`, Fertilité par La/Yb `la_yb`, Fertilité par Sr/Y et La/Yb `fertility_crossplot`, Fertilité par le zircon `zircon_fertility`, Oxydation du magma par le zircon `zircon_redox` |
 | **Gisements** | Type de gisement | Altération hydrothermale `alteration_box`, Roche ou gisement par l’apatite `apatite_source`, Type de gisement par l’apatite `apatite_deposit`, Porphyre ou skarn par l’apatite `apatite_porphyry`, Fluor et chlore de l’apatite `apatite_halogens` |
 | **Roches sédimentaires** | Composition | Altération météorique `a_cn_k`, Nom des grès et argilites `herron`, Nom des grès `pettijohn` |
@@ -387,8 +388,10 @@ Ces limites sont prises dans des rapports de l'USGS et des articles qui citent c
 | `two_pyroxene_pt` | Putirka (2008), équations 36 (± 56 °C) et 39 (± 3,2 kbar) | KD(Fe-Mg) de 1,09 ± 0,14 |
 | `olivine_liquid_t` | Putirka (2008), équation 22, à la pression donnée (± 29 °C) | KD(Fe-Mg) de 0,30 ± 0,05 |
 | `plagioclase_liquid_t` | Putirka (2008), équation 24a, à la pression donnée (± 36 °C) | KD(Ab-An) de 0,10 ± 0,05 sous 1050 °C, 0,27 ± 0,11 au-dessus |
+| `plagioclase_water` | Waters & Lange (2015) à `celsius=` (± 0,35 % d'eau, 0,4 avec ± 10 °C) ; sans elle, résolue avec l'équation 24a de Putirka (2008), ± 1,3 % | le même KD(Ab-An) ; 750 à 1244 °C, 0 à 3,5 kbar, An 17 à 95, 45 à 80 % de SiO₂ |
 | `rhodes` | KD(Fe-Mg) de 0,30 ± 0,05 pour l'olivine, 0,28 ± 0,08 pour le clinopyroxène ; Rhodes et al. (1979), Putirka (2008) | cristaux et liquide du même échantillon |
 | `mantle_melting` | olivine en équilibre ajoutée au basalte jusqu'à Fo 90, KD(Fe-Mg) de Tamura et al. (2000) ou `exchange=0.30` ; Lee et al. (2009), équations 2 (± 0,2 GPa) et 3 (± 3 %), ou `method="plank2016"` : Plank & Forsyth (2016), ± 0,24 GPa et ± 39 °C ; solidus sec de Hirschmann (2000) | basaltes à 8,5 % de MgO au moins, qui n'ont perdu que de l'olivine |
+| `olivine_diffusion` | diffusion à une dimension, coefficient de Dohmen & Chakraborty (2007) qui suit la composition, `angle=` à l'axe c (Costa & Chakraborty 2004), tampon FMQ de Frost (1991) | profil d'au moins 6 analyses jusqu'au cœur ; mesures de 700 à 1200 °C |
 
 T en kelvins ; M = (Na + K + 2 Ca)/(Al × Si) en fractions de cations. Une roche hors du domaine n'est pas dessinée. Un grenat est
 comparé à la moyenne des biotites du même échantillon (`sample="Lame"` dit la colonne). Un cristal est comparé à tous les verres
@@ -402,6 +405,15 @@ tableau de Lee et al. (2,39 GPa et 1503 °C). Ce tableau garde le KD du départ 
 
 Les équations sont prises dans des programmes et articles qui les citent. Sur les expériences qui ont servi à les établir, l'écart type est
 de 27 °C pour l'amphibole de Putirka et de 1,6 kbar pour la pression de Mutch.
+
+### Durée de diffusion dans l'olivine
+
+`olivine_diffusion` prend une colonne de distance (µm, mm ou nm), ou les coordonnées X et Y de la platine dans un export brut de
+microsonde. Le bord est reconnu, et le départ est choisi entre un cristal homogène et un nouveau bord ajouté (test F, 99 %) ;
+`crystals={"Ol 32": {"celsius": 1240, "angle": 90}}` donne ce qui est propre à un cristal. L'intervalle à 1σ compte l'ajustement,
+la température et l'oxydation, pas l'erreur du coefficient lui-même (au plus 0,5 unité log d'après ses auteurs). Contrôle : trois
+olivines du Kīlauea publiées par l'USGS (Lynn & DeSmither 2023) donnent 6, 246 et 147 jours avec les conditions des auteurs, qui
+trouvent 7, 276 et 168 jours à 30 % près. L'écart vient du tampon d'oxygène.
 
 ### Analyser tout le tableau
 
@@ -1166,7 +1178,12 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | Microsonde CAMECA | en-têtes `Weight% SiO2`, `W%(Si)` ou `Ox%(Si)`, noms pris dans « Comment », atomes % et limites de détection laissés de côté | en-têtes imités |
 | ICP-MS Agilent, MassHunter | élément au-dessus de plusieurs colonnes (`Conc.`, `CPS`, `RSD`), modes de gaz, étalons internes laissés de côté, blancs, étalons et analyses rejetées (`Rjct`) retirés | exports réels |
 | ICP-OES PerkinElmer, Syngistix | une ligne par raie (`Analyte Name`, `Reported Conc (Samp)`) réunie en une ligne par échantillon | un export réel |
-| Chromatographie ionique, Chromeleon | une feuille par ion, réunies avec leur colonne « Amount » | exports réels |
+| Chromatographie ionique, Chromeleon | une feuille par ion, réunies avec leur colonne « Amount » ; ou le résumé, avec le nom et l'unité des ions sous l'en-tête | exports réels |
+| ICP-MS Thermo Element 2 et XR | cinq lignes par solution (`Intensity AVG`, `Concentration AVG`…) réunies en une, isotopes `Li7(LR)`, unité à droite de chaque valeur | exports réels |
+| ICP-OES Thermo iCAP 6000 | « Horizontal Table Report » : `Al3961` est la raie à 396.1 nm, l'unité est demandée | exports réels |
+| ICP-OES Agilent | noms pris dans « Solution Label », en-têtes `Ag (328.068 nm) ppm` | exports réels |
+| Analyseur élémentaire et IRMS | `δ¹³CVPDB (‰)`, `δ¹⁵NAir (‰)`, `%C`, `%N`, colonnes de référence laissées de côté | un tableau réel |
+| Contrôles de laboratoire | `ICV`, `CCB`, `ICSAB`, `QC Std`, `Rinse`… retirés, même après le nom de leur série | exports réels |
 | Microsonde JEOL, rapport complet | trois tableaux par analyse réunis en une ligne, avec l'erreur de comptage et la limite de détection de chaque élément | exports réels, comparés au tableau récapitulatif |
 | Microsonde JEOL | tableau récapitulatif en mass %, noms pris dans « Comment », lignes Minimum, Maximum, Average et Sigma retirées | exports réels |
 | pXRF Olympus Vanta | en-têtes en français ou en anglais, première ligne `sep = ","` | exports réels |
@@ -1181,6 +1198,31 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | ICP-OES, ICP-MS, une ligne par élément | longueurs d'onde, gaz de cellule, tableau remis en colonnes | fichiers imités |
 | Ablation laser, signal brut | une figure du signal, blanc de gaz et ablation repérés | exports réels d'Agilent et de Qtegra |
 | WD-XRF, une feuille par échantillon | feuilles réunies | classeurs réels |
+
+### De la solution à la roche
+
+Un ICP-MS ou un ICP-OES donne la teneur de la solution, et non celle de la roche. Quand un export garde ses blancs, la page
+propose « Calculer celles des roches » :
+
+    teneur = (solution × dilution − moyenne des blancs) × volume ÷ masse
+
+- la masse, le volume et la dilution sont les mêmes pour tous, ou propres à chaque échantillon (colle les colonnes de ton tableur)
+- les blancs de chimie sont reconnus à leur nom, et tu peux en choisir d'autres
+- à partir de trois blancs, la limite de détection vaut 3σ : ce qui est dessous s'écrit `<0,03`
+- l'erreur ajoute celle de la mesure à la dispersion des blancs
+- la colonne « Total Dil. » de MassHunter est déjà dans ses teneurs, elle n'est pas appliquée une deuxième fois ; pour une autre
+  colonne de dilution, la question est posée
+- les éléments dont le blanc fait au moins 10 % de la mesure sont signalés
+
+```python
+import geochem
+from geochem.solution import Settings, dilute, opened
+
+data = geochem.load("run.csv")                                # ppb, µg/L, mg/L… dans la solution
+found = dilute(data, Settings(mass=0.1, volume=50))           # g, mL
+found.table.to_csv("roches.csv", index=False)                 # ppm, 1σ, « < » la limite de détection
+rocks = opened(data, found).canonical_df()                    # pour les figures
+```
 
 Le signal brut du laser (coups par seconde au cours du temps, un fichier par analyse) s'ouvre sur sa propre figure :
 
@@ -1370,6 +1412,7 @@ geochem/
   recognizer.py     chargement tableur + classement des colonnes
   instruments.py    exports bruts des logiciels d'appareils
   laser.py          signal brut du laser : isotopes, blanc de gaz, ablation
+  solution.py       de la solution à la roche : blanc, masse, volume, dilution, limite de détection
   reduction.py      teneurs d'une séance de laser depuis son signal brut
   uncertainty.py    colonnes d'erreur, barres d'erreur, moyenne des mesures répétées
   highlight.py      zones surlignées
@@ -1378,6 +1421,8 @@ geochem/
   molybdenite.py    Re-Os de la molybdénite
   thermometers.py   températures et pressions des roches et des minéraux
   equilibrium.py    un cristal et son liquide : pression, température, équilibre
+  hygrometer.py     l'eau d'un magma, d'après un plagioclase et son liquide
+  diffusion.py      une olivine zonée : combien de temps le fer et le magnésium ont diffusé
   mantle.py         un basalte et son manteau : olivine perdue, pression et température de fusion
   style.py          style publication
   customize.py      couche de personnalisation fine
