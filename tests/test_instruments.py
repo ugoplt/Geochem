@@ -2,12 +2,15 @@
 Files as the software of the instruments writes them, without any retouching.
 The layouts are those of real exports; the values are invented.
 """
+import re
+
 import numpy as np
 import pandas as pd
 import pytest
 
 import geochem
 from geochem.aliases import recognize
+from geochem.grain_size import grain_statistics, size_columns
 from geochem.units import split_unit
 
 
@@ -451,3 +454,89 @@ def test_the_note_on_units_goes_with_the_columns_corrected(read):
     assert any(n.startswith("3 lignes de blancs") for n in data.notes)
     assert "1 ligne de blanc ou d'étalonnage retirée : page 1 blank" in read(ICPMS.replace("standard check", "s").replace("Lab_Blank_2", "t")).notes
     assert said(data)                                             # the automatic reading is as it was
+
+
+# ── Grain sizes, by laser diffraction ───────────────────────────────────────────
+
+SIZES = [float(f"{0.02 * 10 ** (k / 10):.3g}") for k in range(51)]                          # 0.02 to 2000 µm, three digits
+MIDDLES = {"C1_0-2cm": (20, 60), "C1_0-2cm ": (20.5, 63), "C2_4-6cm": (35, 200)}
+
+
+def grains(middle):
+    """% in each class, around one of them."""
+    part = np.exp(-((np.arange(len(SIZES)) - middle) / 4) ** 2 / 2)
+    return [f"{v:.2f}" for v in 100 * part / part.sum()]
+
+
+def malvern(record=(), comma=False, sizes=SIZES):
+    """What Mastersizer writes when its export is ordered in columns: a line for each field, a column for each measurement."""
+    names = [name.strip() for name in MIDDLES]
+    rows = [*record, ["Sample Name", *names], ["Measurement Date Time", *["12.03.2021 10:15:27"] * 3], ["Mode", "61.2", "64.0", "205"],
+            ["Dx (10)", "18.1", "19.0", "70.2"], ["Dx (50)", *(str(d) for _, d in MIDDLES.values())], ["Dx (90)", "170", "181", "560"],
+            ["Result Below (2) μm", "0.01", "0.02", "0.00"], ["Kurtosis [3]", "6.475", "3.026", "1.653"]]
+    rows += [[f"{size:g}", *values] for size, *values in zip(sizes, *(grains(m) for m, _ in MIDDLES.values()))]
+    return [[cell.replace(".", ",") if comma and k and "Date" not in row[0] or comma and row[0][0].isdigit() else cell for k, cell in enumerate(row)] for row in rows]
+
+
+def tabs(rows):
+    return "\n".join("\t".join(row) for row in rows) + "\n"
+
+
+def upright(rows):
+    return [list(row) for row in zip(*rows)]
+
+
+def test_malvern_in_columns_gives_a_row_for_each_measurement(read):
+    data = read(tabs(malvern()), "laser.txt")
+    df = data.canonical_df(keep=data.unknown)
+    assert list(df["Sample"]) == ["C1_0-2cm", "C1_0-2cm", "C2_4-6cm"]             # measured twice: not "C1_0-2cm.1"
+    assert data.across and data.lines == [2, 3, 4]
+    assert size_columns(data.df) == [f"{s:g}" for s in SIZES]
+    assert list(data.df["Dx (50)"].astype(float)) == [60, 63, 200]
+
+
+@pytest.mark.parametrize("comma", [False, True])
+def test_malvern_gives_the_same_sizes_in_columns_as_in_rows(read, comma):
+    rows = malvern(comma=comma)
+    turned, straight = read(tabs(rows), "columns.txt"), read(tabs(upright(rows)), "rows.txt")
+    pd.testing.assert_frame_equal(grain_statistics(turned.df), grain_statistics(straight.df))
+    assert not straight.across and straight.lines == [2, 3, 4]
+
+
+def test_malvern_in_columns_under_the_numbers_of_its_records(read):
+    data = read(tabs(malvern(record=[["Record Number", "7", "8", "9"]])), "laser.txt")
+    assert list(data.canonical_df()["Sample"]) == ["C1_0-2cm", "C1_0-2cm", "C2_4-6cm"] and data.across
+
+
+def test_malvern_in_columns_in_a_workbook(tmp_path):
+    rows = [[float(cell) if re.fullmatch(r"[\d.]+", cell) else cell for cell in row] for row in malvern()]
+    data = workbook(tmp_path / "laser.xlsx", Export=[["Core C"], *rows])
+    assert list(data.canonical_df()["Sample"]) == ["C1_0-2cm", "C1_0-2cm", "C2_4-6cm"]
+    assert len(size_columns(data.df)) == len(SIZES) and data.lines == [2, 3, 4]
+
+
+@pytest.mark.parametrize("corner", ["Size (µm)", "Particle Size Bins (µ)", "Size Classes (μm)", "Sample Name"])
+def test_sizes_in_rows_with_nothing_above_them(read, corner):
+    lines = [[corner, "2014-111", "2012-101"], *([f"{s:g}", a, b] for s, a, b in zip(SIZES, grains(20), grains(35)))]
+    data = read(tabs(lines), "laser.txt")
+    assert list(data.canonical_df()["Sample"]) == ["2014-111", "2012-101"] and len(size_columns(data.df)) == len(SIZES)
+
+
+def test_an_empty_column_of_a_transposed_export_is_not_a_sample(read):
+    data = read("\n".join("\t".join([*row, "", ""]) for row in malvern()), "laser.txt")
+    assert len(data.df) == 3
+
+
+@pytest.mark.parametrize("header, first", [
+    ("Depth (cm),Quartz,Calcite", [k + 1 for k in range(20)]),                     # each column adds up to 100, by chance
+    ("Sample,Quartz,Calcite", [k + 1 for k in range(20)]),
+    ("Time,Signal A,Signal B", [0.5 * k for k in range(1, 21)]),
+])
+def test_other_first_columns_of_numbers_stay_where_they_are(read, header, first):
+    data = read(header + "\n" + "".join(f"{x},5,{4.5 + 0.05 * k}\n" for k, x in enumerate(first)))
+    assert not data.across and len(data.df) == 20
+
+
+def test_sizes_against_what_passes_are_not_two_samples(read):
+    data = read("Size (µm),Retained (g),Passing (%)\n" + "".join(f"{s},{k},{k}\n" for k, s in enumerate(SIZES)))
+    assert not data.across and len(data.df) == len(SIZES)

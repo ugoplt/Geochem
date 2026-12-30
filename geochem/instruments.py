@@ -1,6 +1,6 @@
 """
 Files as the software of the instruments writes them: GLITTER, iolite, Qtegra and
-MassHunter, JEOL microprobes, portable XRF, core scanners.
+MassHunter, JEOL microprobes, portable XRF, core scanners, laser granulometers.
 
 Each function takes a table, or what is above it, and gives back an ordinary table: one
 row per analysis, headers that recognize() understands. What is not a concentration is
@@ -15,7 +15,8 @@ import numpy as np
 import pandas as pd
 
 from . import laser
-from .aliases import ALIASES, IONS, OXIDES, TRACE_OXIDES, oxide_fraction, recognize
+from .aliases import ALIASES, IONS, OXIDES, TRACE_OXIDES, normalize, not_elements, oxide_fraction, recognize
+from .grain_size import FEWEST, distribution, size_columns
 from .units import TO_PPM, clean_text, parse_unit, split_unit
 
 _NOT_ELEMENTS = {"Sample", "Latitude", "Longitude", "Altitude", "Rock_type", "Age", "pH", "EC", "Depth", "Height",
@@ -557,6 +558,47 @@ def one_row_per_analysis(df: pd.DataFrame) -> pd.DataFrame | None:
     return out
 
 
+# "Dx (50)" of a Mastersizer 3000, "d (0.5)" of a Mastersizer 2000
+_PERCENTILE_RE = re.compile(r"dx?\s*\(\s*\d+(?:[.,]\d+)?\s*\)")
+_SIZE_RE = re.compile(r"\bsizes?\b|\btailles?\b|\bdiam[eè]t|\b(?:um|microns?)\b")
+_MOST_FIELDS = 400                    # a laser has about a hundred classes
+
+
+def grain_sizes_in_rows(df: pd.DataFrame) -> pd.DataFrame | None:
+    """
+    Mastersizer exports its records in rows or in columns. In columns the sizes are under each other:
+    one row per measurement again, or None for any other table.
+    """
+    names = df.attrs.pop("header", [])                     # as written: pandas adds ".1" to a sample measured twice
+    if df.shape[1] < 2 or not FEWEST <= len(df) <= _MOST_FIELDS or len(size_columns(df)) >= FEWEST:
+        return None
+    fields = df.iloc[:, 0]
+    if not size_columns(pd.DataFrame(columns=fields.dropna().astype(str).unique())):
+        return None
+    out = df[fields.notna()].set_index(df.columns[0]).T
+    out.columns = [str(c).strip() for c in out.columns]
+    names = names if len(names) == df.shape[1] else list(df.columns)
+    if "Sample" not in map(recognize, out.columns):
+        out.insert(0, "Sample", [str(name).strip() for name in names[1:]])
+    out.index = range(2, len(out) + 2)                     # the first column has the names of the fields
+    out = out[df.iloc[:, 1:].notna().any().to_numpy()]
+    sizes = size_columns(out)
+    if len(sizes) < FEWEST or out.columns.isin(sizes).sum() > len(sizes):    # a class is given once
+        return None
+    if any(_PERCENTILE_RE.match(clean_text(c)) for c in out.columns):
+        return out
+    # without them, sizes and not depths or times: it is said, or each is so many times the one before
+    values = pd.to_numeric(pd.Series(sizes).str.replace(",", "."), errors="coerce")
+    steps = np.diff(np.log(values))
+    if values.notna().all() and not _SIZE_RE.search(clean_text(df.columns[0])) and np.std(steps) > 0.25 * np.mean(steps):
+        return None
+    try:
+        whole = distribution(out).share.notna().all(axis=1)
+    except ValueError:
+        return None
+    return out if whole.all() else None
+
+
 # ── Counts ──────────────────────────────────────────────────────────────────────
 
 _SCANNER = {"mse", "kcps", "cps", "egain", "eoffset", "fslope", "foffset"}
@@ -585,8 +627,13 @@ def counts(df: pd.DataFrame, above: str) -> tuple[pd.DataFrame, list[str]]:
     return df.rename(columns={c: f"{c} ({'cps' if speed else 'counts'})" for c in elements}), notes
 
 
+def counted(df: pd.DataFrame) -> int:
+    """How many columns counts() has named as such."""
+    return sum(bool(re.search(r" \((?:counts|cps)\)$", str(c))) for c in df.columns)
+
+
 def is_counts(df: pd.DataFrame) -> bool:
-    return any(re.search(r" \((?:counts|cps)\)$", str(c)) for c in df.columns)
+    return counted(df) > 0
 
 
 # ── Units that nobody wrote ─────────────────────────────────────────────────────
@@ -605,6 +652,7 @@ class Reading:
 
     def __init__(self, df: pd.DataFrame, mapping: dict, units: dict, above: str):
         self.df, self.mapping, self.above = df, mapping, above
+        self.given = units                             # on the row under the headers
         self.units: dict[str, str] = {}
         self.out: set[str] = set()                     # not concentrations at all
         self.notes: list[str] = []
@@ -616,7 +664,7 @@ class Reading:
         in_words = {c: _element(c) for c in self.bare if c not in self.elements}          # "Chloride", "Sulfate"
         if len(in_words) > 1:
             self.elements |= in_words
-        for look in (self._stage, self._cations, self._column_of_units, self._title, self._limits, self._majors, self._percent, self._halogens):
+        for look in (self._stage, self._other_names, self._beyond_percent, self._cations, self._column_of_units, self._title, self._limits, self._majors, self._percent, self._halogens):
             look()
         self.elements = {c: name for c, name in self.elements.items() if c not in self.out}
 
@@ -633,6 +681,28 @@ class Reading:
         """X, Y and Z of the stage: neither yttrium nor an altitude."""
         if {"X", "Y"} <= {str(c).strip().upper() for c in self.df.columns}:
             self._leave(c for c in self.df.columns if str(c).strip().upper() in ("Y", "Z"))
+
+    def _other_names(self) -> None:
+        self._leave(not_elements(self.df.columns))
+
+    def _beyond_percent(self) -> None:
+        """No oxide makes more than 100 %: "Manganese" at 1056 is the metal, and NiO at 127 the end of a table in ppm."""
+        def most(c):
+            return _values(self.df[c]).max()
+
+        silent = [c for c in self.df.columns if self.mapping.get(c) and not split_unit(c)[1] and c not in self.given and c not in self.out]
+        words = [c for c in silent if self.mapping[c] in OXIDES and recognize(f"{c} (ppm)") not in (None, self.mapping[c])]
+        if any(most(c) > 100 for c in words):
+            self._take("ppm", words)
+        run = []
+        for c in [*self.df.columns, None]:
+            if c in silent and (normalize(c) in TRACE_OXIDES or self.mapping[c] in ("NiO", "Cr2O3")):
+                run.append(c)
+                continue
+            if any(most(k) > 100 for k in run):
+                self._take("ppm", run)
+            run = []
+        self.oxides = {c: name for c, name in self.oxides.items() if c not in self.units}
 
     def _cations(self) -> None:
         """
