@@ -583,7 +583,7 @@ def grain_sizes_in_rows(df: pd.DataFrame) -> pd.DataFrame | None:
     out.index = range(2, len(out) + 2)                     # the first column has the names of the fields
     out = out[df.iloc[:, 1:].notna().any().to_numpy()]
     sizes = size_columns(out)
-    if len(sizes) < FEWEST:
+    if len(sizes) < FEWEST or out.columns.isin(sizes).sum() > len(sizes):    # a class is given once
         return None
     if any(_PERCENTILE_RE.match(clean_text(c)) for c in out.columns):
         return out

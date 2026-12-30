@@ -105,3 +105,8 @@ def test_a_mole_of_nitrogen_is_a_mole_of_nitrate(tmp_path):
     df = load(tmp_path, "Depth (m),NO3-N [µM],NH4_N (umol/L),Cl [mM]\n1,10,100,2\n2,20,200,3\n").canonical_df()
     assert list(df["NO3"]) == pytest.approx([0.62004, 1.24008]) and list(df["NH4"]) == pytest.approx([1.8039, 3.6078])
     assert list(df["Cl"]) == pytest.approx([70.9, 106.35])
+
+
+def test_points_picked_twice_on_a_sample_are_not_classes_of_sizes(tmp_path):
+    rows = "".join(f"#{i} S{i} BSE_stitch,{1000 + 9 * k},{300 + 7 * k * i}\n" for i in range(1, 13) for k in (1, 2))
+    assert len(load(tmp_path, "Sample,GrainA(SEM)X,GrainA(SEM)Y\n" + rows).df) == 24
