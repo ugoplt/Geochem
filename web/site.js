@@ -253,7 +253,6 @@ $("#try").onclick = $("#see").onclick = () => {
   $(".go").scrollIntoView({ block: "nearest" });
   open({ example: example.id }, EXAMPLES[example.id], undefined, example.diagram);
 };
-$("#choose").onclick = () => $("#file").click();
 $("#file").onchange = e => openFiles(e.target.files);
 
 // The files dropped anywhere are opened, also over another table
@@ -3885,5 +3884,6 @@ function buildPanel() {
   else {
     if (location.hash) history.replaceState(null, "", location.pathname);
     offerResume();
+    openFiles($("#file").files);                           // chosen while the page was still loading
   }
 }
