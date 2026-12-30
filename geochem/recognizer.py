@@ -784,6 +784,7 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     if emptied[sep] is not None:
         df = df.set_axis([name or f"Unnamed: {k}" for k, name in enumerate(names)], axis=1).pipe(_unique_names).iloc[1:]
     df.attrs["above"] = "\n".join("\t".join(_filled(row)) for row in tables[sep][:-minus_i])
+    df.attrs["header"] = list(names)
     df.attrs["wide"] = [i for i in lines if _filled(tables[sep][i - 1][width:])]
     return df
 
@@ -906,11 +907,12 @@ def _sheet_table(raw: pd.DataFrame) -> pd.DataFrame:
         raw = raw.astype(object)
         raw.iloc[emptied] = None
     i = -_find_header(rows)[2]
-    names, seen = [], {}
+    names, seen, written = [], {}, []
     for k, cell in enumerate(_whole_header(rows, i)):
         if isinstance(cell, float) and cell.is_integer():
             cell = int(cell)                               # a sample named 12
         name = f"Unnamed: {k}" if pd.isna(cell) else str(cell)
+        written.append(name)
         seen[name] = seen.get(name, -1) + 1
         names.append(f"{name}.{seen[name]}" if seen[name] else name)
     table = raw.set_axis(range(1, len(raw) + 1), axis=0).iloc[i + 1:].dropna(how="all")
@@ -921,6 +923,7 @@ def _sheet_table(raw: pd.DataFrame) -> pd.DataFrame:
             table = table.iloc[:len(table) - len(after)]
     table = table.infer_objects()
     table.columns = names
+    table.attrs["header"] = written
     table.attrs["above"] = "\n".join("\t".join(_filled(row)) for row in raw.iloc[:i].values.tolist())
     return table
 
@@ -1085,7 +1088,8 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     if (pivoted := instruments.one_row_per_analysis(df)) is not None:
         df = pivoted
     df, notes = instruments.counts(df, above)
-    table, upright = df, _maybe_transpose(df)
+    table, upright = df, instruments.grain_sizes_in_rows(df)
+    upright = _maybe_transpose(df) if upright is None else upright
     df = _titles_to_column(df) if upright is df else upright
     if note := df.attrs.pop("note", None):
         notes.append(note)
