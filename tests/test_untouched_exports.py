@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 import geochem
+from geochem.aliases import recognize
 
 
 def read(tmp_path, text, name="run.csv"):
@@ -278,3 +279,120 @@ s-08,9.6,25.2,0.651,1366.71,9.81,0.0569,9.03,4.350,0.446
     assert df["206Pb/238U age"].tolist() == [4.457, 4.388, 4.35] and df["U"].iloc[0] == 75.5 and len(df) == 3
     errors = dataset.errors()
     assert abs(errors["238U/206Pb"].iloc[0] - 1428.46 * 0.0648) < 0.1 and errors["206Pb/238U age"].iloc[0] == 0.294
+
+
+# ── Element 2 and Element XR, iCAP 6000, Chromeleon: the reports as their software writes them ──
+
+def element_report(**conc):
+    """The report of an Element: five rows for each solution, the unit at the right of each value."""
+    rows = [[None, None, None, "Isotope", None, None, "Li7(LR)", None, "Fe56(MR)", None, "As75(HR)", None, "In115(LR)", None]]
+    for name, values in conc.items():
+        spread = [x for v in values for x in (v, "ng/mL" if v is not None else None)]
+        rows += [[name.replace("_", " "), None, None, "Intensity AVG", "[cps]", None, 5000, None, 6000, None, 70, None, 90000, None],
+                 [None, None, None, "Intensity STD", "[cps]", None, 50, None, 60, None, 7, None, 900, None],
+                 [None, None, None, "Concentration AVG", None, None, *spread, None, None],
+                 [None, None, None, "Concentration STD", None, None, *[x if isinstance(x, str) or x is None else 0.01 for x in spread], None, None],
+                 [None, None, None, "Flags", None, None, "-", None, "-", None, "-", None, "-", None]]
+    return [*rows, [None] * 14, ["Flags:   S=Amplifier Skipped    D=Intensity Defocussed   O=Overflow", *[None] * 13]]
+
+
+@pytest.mark.parametrize("kind", ["xlsx", "txt"])
+def test_the_report_of_an_element_xr(tmp_path, kind):
+    rows = element_report(Cal_Std_1=(None, None, None), Post_cal_rinse=(0, 0, 0), GR_1=(1.5, 2000, 0.4), GR_2=(2.5, 3000, -0.01))
+    path = tmp_path / f"run.{kind}"
+    if kind == "xlsx":
+        pd.DataFrame(rows).to_excel(path, header=False, index=False)
+    else:
+        path.write_text("\n".join("\t".join("" if c is None else str(c) for c in row) for row in rows))
+    ds = geochem.load(path)
+    df = ds.canonical_df()
+    assert list(df["Sample"]) == ["GR 1", "GR 2"]
+    assert df["Li"].tolist() == pytest.approx([0.0015, 0.0025])                          # ng/mL, in mg/L
+    assert df["As"].iloc[0] == pytest.approx(0.0004) and "In" not in df
+    assert df[[c for c in ("Fe", "FeOT") if c in df][0]].iloc[1] / df[[c for c in ("Fe", "FeOT") if c in df][0]].iloc[0] == pytest.approx(1.5)
+    assert "Element" in ds.notes[0]
+
+
+def test_an_element_xr_without_concentrations_is_said_so(tmp_path):
+    rows = element_report(A=(None, None, None), B=(None, None, None))
+    pd.DataFrame(rows).to_excel(tmp_path / "a.xlsx", header=False, index=False)
+    with pytest.raises(ValueError, match="étalonnage"):
+        geochem.load(tmp_path / "a.xlsx")
+
+
+@pytest.mark.parametrize("header,name", [
+    ("Li7(LR) (ng/mL)", "Li"), ("Fe56(MR) (µg/L)", "Fe"), ("As75_HR_ppb", "As"), ("La139(LR) ppb", "La"), ("Rb85_LR_conc (ppb)", "Rb"), ("Li7_LR_sd (ppb)", None), ("Li7_LR_flag", None),
+    ("SO4= (mg/L)", "SO4"), ("NO3- (N) (mg/L)", "NO3")])
+def test_the_names_that_the_instruments_write(header, name):
+    assert recognize(header) == name
+
+
+def test_the_table_report_of_an_icap(tmp_path):
+    head = ["", "", "", "", "Al3961", "Al3961-2", "Ba4554", "Ca3179", "Sr4077"]
+    rows = [["Horizontal Table Report"], ["Author:", "", "Published:", "2022-10-06 12:02:54"], ["Notes:"], [], head,
+            ["10/5/2022  12:15:27PM", "Blank", "admin", "Method 24", " -48.3", " -172.9", " 27.7", " 4.01", " 1.2"],
+            ["10/5/2022  12:19:39PM", "Std-1", "admin", "Method 24", " 285.0", " 22290.", " 19910.", " 760.3", " 88."],
+            ["10/5/2022  12:44:55PM", "QC_1", "admin", "Method 24", " 1.95", " 1.65", " 1.95", " 19.6", " 1.9"],
+            ["10/5/2022  12:49:03PM", "BAS-1", "admin", "Method 24", " 8.20", "F 8.40", " .110", " 7.10", " .400"],
+            ["10/5/2022  12:53:03PM", "BAS-2", "admin", "Method 24", " 8.60", " 8.70", " .150", " 7.50", " .500"]]
+    pd.DataFrame(rows).to_excel(tmp_path / "icap.xlsx", header=False, index=False)
+    ds = geochem.load(tmp_path / "icap.xlsx")
+    assert ds.without_unit and set(ds.without_unit.values()) >= {"Al", "Ba", "Ca", "Sr"}         # the unit is that of the method: it is asked
+    df = ds.read_as({raw: (name, "ppm") for raw, name in ds.without_unit.items()}).canonical_df()
+    assert list(df["Sample"]) == ["BAS-1", "BAS-2"] and df["Ba"].tolist() == [0.11, 0.15] and df["Sr"].tolist() == [0.4, 0.5]
+
+
+@pytest.mark.parametrize("units_first", [True, False])
+def test_the_summary_of_chromeleon(tmp_path, units_first):
+    amounts = ["Amount "] * 3
+    ions, detector, units = ["", "", "Flouride", "Chloride", "Sulfate"], ["", "", *["CD_1_Total"] * 3], ["", "", *["mg/L"] * 3]
+    rows = [["", "Anion Summary Report"], [], ["No. ", "Sample Name ", *amounts], *([units, ions, detector] if units_first else [[], detector, ions, units]),
+            [1, "RINSE", "n.a.", "n.a.", "n.a."], [2, "Standard 5 ppm", 5, 5, 5], [3, "Spring", 0.2, 12, 30], [4, "River", "n.a.", 9, 22]]
+    pd.DataFrame(rows).to_excel(tmp_path / "ic.xlsx", header=False, index=False)
+    df = geochem.load(tmp_path / "ic.xlsx").canonical_df()
+    assert list(df["Sample"]) == ["Spring", "River"]
+    assert df["Cl"].tolist() == [12, 9] and df["SO4"].tolist() == [30, 22] and df["F"].iloc[0] == 0.2
+
+
+def test_the_peaks_of_one_injection_are_not_a_profile(tmp_path):
+    rows = [["No.", "Time", "Peak Name", "Peak Type", "Area", "Height", "Amount"], [1, 3.2, "Fluoride", "BMB", 11.7, 67.8, 24.9], [2, 4.5, "Chloride", "BMB", 7.5, 55, 25]]
+    ds = read(tmp_path, "\n".join(",".join(map(str, row)) for row in rows))
+    assert "Height" not in [c.canonical for c in ds.columns]
+
+
+def test_the_checks_of_a_laboratory_with_the_name_of_their_batch(tmp_path):
+    names = ["AB-220630-02 ICV 1", "AB-220630-02 ICB 1", "AB-220630-02 ICSA 1", "AB-220630-02 ICSAB 1", "AB-220630-02 CCV-L 1", "CCB_r02", "5% HNO3 Rinse", "5% HNO3 QC Blk", "100 ppb Hg QC Std",
+             "Diluent Blank 2", "AB-250410-01 Cal Std 1 1", "1p_post cal rinse", "WO-22253-03-A-1", "ICSU-12", "MB-1", "Blanco 3", "CCV-Pluton basalt"]
+    df = read(tmp_path, "Sample,Zr (ppm),Rb (ppm)\n" + "".join(f"{n},{i + 1},{i + 2}\n" for i, n in enumerate(names))).canonical_df()
+    assert list(df["Sample"]) == names[12:]
+
+
+def test_the_isotopes_of_an_elemental_analyzer(tmp_path):
+    ds = read(tmp_path, "ID,Name,Sample Type,Reference δ¹³C (‰),%N,δ¹⁵NAir (‰),%C,δ¹³CVPDB (‰)\n1,MT,Blank,,0.01,,0.01,\n2,USGS 40,IRMS SRM,-26.39,9.5,-4.5,40.8,-26.4\n3,S1,Sample,,0.2,4,2.1,-27.1\n4,S2,Sample,,0.3,5,3.1,-25.9\n")
+    from geochem.organic import organic
+    found = organic(ds.canonical_df(keep=ds.unknown))
+    assert found["d13C"].dropna().tolist()[-2:] == [-27.1, -25.9] and found["TOC"].tolist()[-2:] == [2.1, 3.1] and found["TN"].tolist()[-2:] == [0.2, 0.3]
+
+
+def test_an_element_writes_no_unit_beside_a_rinse(tmp_path):
+    rows = element_report(Rinse=(0, 0, 0), GR_1=(1.5, 2000, 0.4))
+    rows[3] = [None if c == "ng/mL" else c for c in rows[3]]
+    pd.DataFrame(rows).to_excel(tmp_path / "a.xlsx", header=False, index=False)
+    ds = geochem.load(tmp_path / "a.xlsx")
+    assert [c for c in ds.df.columns if c.startswith("Li7") and "error" not in c] == ["Li7(LR) (µg/L)"] and not ds.without_unit
+
+
+def test_the_sheet_of_the_ions_rather_than_the_form_of_one_injection(tmp_path):
+    with pd.ExcelWriter(tmp_path / "ic.xlsx") as book:
+        pd.DataFrame([["Sample Name:", "Spring"], ["Injection Type:", "Unknown"], ["Run Time:", 17], ["Operator:", "x"]]).to_excel(book, sheet_name="Peak Analysis", header=False, index=False)
+        pd.DataFrame([["No. ", "Name ", "Amount ", "Amount "], ["", "", "Chloride", "Sulfate"], [1, "Spring", 12, 30], [2, "River", 9, 22]]).to_excel(book, sheet_name="Summary", header=False, index=False)
+    ds = geochem.load(tmp_path / "ic.xlsx")
+    assert ds.without_unit == {"Chloride": "Cl", "Sulfate": "SO4"}
+
+
+def test_a_shimadzu_table_saved_as_a_workbook(tmp_path):
+    rows = [["[Header]"], ["System", "TOC-L"], [], ["[Data]"], ["Type", "Anal.", "Sample Name", "Sample ID", "Origin", "Result(TOC)", "Result(TN)", "Unit"],
+            ["Standard", "TOC", "std 5", "", "a", "", "", "mg/L"], ["Unknown", "TOC", "Lake", "L1", "a", 4.2, 0.3, "mg/L"], ["Unknown", "TOC", "River", "R1", "a", 5.5, 0.6, "mg/L"]]
+    pd.DataFrame(rows).to_excel(tmp_path / "toc.xlsx", header=False, index=False)
+    ds = geochem.load(tmp_path / "toc.xlsx")
+    assert list(ds.df["Sample"]) == ["Lake L1", "River R1"] and "TOC (mg/L)" in ds.df

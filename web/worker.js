@@ -46,6 +46,14 @@ def reduce(how):
     current = current.reduced(json.loads(how)) if how else current.signal or current
     return json.dumps(current.describe())
 
+def solution():
+    return json.dumps(current.solution())
+
+def dilute(how):
+    global current
+    current = current.diluted(json.loads(how) if how else None)
+    return json.dumps(current.describe())
+
 def sample(row, settings):
     return json.dumps(current.sample(row, json.loads(settings)))
 
@@ -206,6 +214,8 @@ const actions = {
   },
   laser: () => JSON.parse(call("laser")()),
   reduce: ({ how }) => JSON.parse(call("reduce")(how ? JSON.stringify(how) : "")),
+  solution: () => JSON.parse(call("solution")()),
+  dilute: ({ how }) => JSON.parse(call("dilute")(how ? JSON.stringify(how) : "")),
   read_as: ({ changes, settings }) => JSON.parse(call("read_as")(changes, settings)),
   formula: ({ text, settings }) => JSON.parse(call("formula")(text, settings)),
   calculated: ({ settings }) => JSON.parse(call("calculated")(settings)),

@@ -229,7 +229,7 @@ _ELEMENT_WORDS = {
 _ION_WORDS = {
     "bicarbonate": "HCO3", "hydrogenocarbonate": "HCO3", "hydrogénocarbonate": "HCO3", "carbonate": "CO3",
     "sulfate": "SO4", "sulphate": "SO4", "nitrate": "NO3", "nitrite": "NO2", "ammonium": "NH4",
-    "chloride": "Cl", "chlorure": "Cl", "fluoride": "F", "fluorure": "F", "bromide": "Br", "bromure": "Br",
+    "chloride": "Cl", "chlorure": "Cl", "fluoride": "F", "flouride": "F", "fluorure": "F", "bromide": "Br", "bromure": "Br",
 }
 _FORMULA = r"(ca|mg|na|k|nh4|hco3|co3|so4|no3|no2|cl|f|br|sr|ba|li)"
 # "HCO3-", "Ca2+", "Ca++", "SO4 2-", "SO4--", and "Calcium (Ca2+)", whatever sign was typed
@@ -339,7 +339,7 @@ _FOOTNOTE_RE = re.compile(r"[a-g*#†‡]$")
 # "7  Li  [ He ]", "137Ba (KED)", "75 -> 91  As  [ O2 ]": the gas in the cell, the mass after it
 _GAS_RE = re.compile(r"^(\d{1,3})\s*(?:->\s*\d{1,3}\s*)?\[?([a-z]{1,2})\]?\s*(?:[\[(]\s*(?:no\s*gas|he|hehe|h2|o2|nh3|ked|std|dt|cct|stdr?)\s*[\])])?$")
 # "Al 396.153", "Al 396.152 {85} (Axial)": the wavelength of an ICP-OES
-_LINE_RE = re.compile(r"^([a-z]{1,2})\s*\(?\d{3}[.,]\d{2,4}(?:\s*nm)?\)?(?:\s*\{[^}]*\})?(?:\s*[\[(]?\s*(?:axial|radial)\s*[\])]?)?$")
+_LINE_RE = re.compile(r"^([a-z]{1,2})\s*\(?\d{3}[.,]\d{1,4}(?:\s*nm)?\)?(?:\s*\{[^}]*\})?(?:\s*[\[(]?\s*(?:axial|radial)\s*[\])]?)?$")
 # "Zn_icp", "Al Concentration", "Mg, filtered"
 _METHOD_RE = re.compile(r"(?:[_\s]+(?:icp(?:[-_]?(?:ms|oes|aes))?|p?xrf|epma|edx|eds|concentration|conc\.?)|,\s*(?:un)?filtr?er?ed)$")
 

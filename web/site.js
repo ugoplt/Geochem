@@ -177,10 +177,14 @@ async function open(request, label, kept, diagram = kept?.diagram) {
   }
 }
 
-async function restore({ sheet, changes, settings, reduction }) {
+async function restore({ sheet, changes, settings, reduction, dilution }) {
   try {
     if (sheet && sheet !== info.sheet) info = await ask("sheet", { sheet });
     if (reduction) info = await ask("reduce", { how: reduction });
+    if (dilution) {                              // the columns that were corrected in the solutions come first
+      if (Object.keys(dilution.before).length) info = await ask("read_as", { changes: JSON.stringify(dilution.before), settings: "{}" });
+      info = await ask("dilute", { how: dilution.how });
+    }
     // the chosen points are already numbered for the corrected table
     if (Object.keys(changes).length) info = await ask("read_as", { changes: JSON.stringify(changes), settings: "{}" });
     info = await ask("update", { settings: JSON.stringify(settings) });
@@ -190,7 +194,8 @@ async function restore({ sheet, changes, settings, reduction }) {
 }
 
 function keepWork() {
-  work.keep(table, { sheet: info.sheet, changes: corrections(), settings, diagram: current, reduction: info.laser?.reduced });
+  work.keep(table, { sheet: info.sheet, changes: corrections(), settings, diagram: current, reduction: info.laser?.reduced,
+    dilution: info.solution?.done && { how: info.solution.done, before: info.solution.before } });
 }
 
 /** Offers the last table on the first page. */
@@ -340,10 +345,20 @@ function showNotes() {
 
 /** The signal of a laser gives concentrations, which are another table: from one to the other. */
 function laserBar() {
-  const box = $("#laser"), laser = info.laser;
-  box.hidden = !laser;
-  if (!laser) return;
+  const box = $("#laser"), laser = info.laser, solution = info.solution;
+  box.hidden = !laser && !solution?.offered;
+  if (box.hidden) return;
   const link = (text, onclick) => el("button", { className: "link", onclick }, text);
+  if (!laser) {
+    box.replaceChildren(...!solution.done
+      ? [el("span", {}, "Ces teneurs sont-elles celles des solutions ? "), el("button", { className: "main", onclick: showSolution }, "Calculer celles des roches")]
+      : [el("span", {}, "Teneurs calculées depuis les solutions :"), link("Télécharger le tableau", async () => save((await ask("solution")).file, `${tr("teneurs_roches")}.csv`)),
+        link("Revoir le calcul", showSolution), link("Revoir les solutions", async e => {
+          e.currentTarget.disabled = true;
+          await toTable(null, "dilute");
+        })]);
+    return;
+  }
   box.replaceChildren(...laser.signal
     ? [el("span", {}, "Signal brut du laser, en coups par seconde. "), el("button", { className: "main", onclick: showLaser }, "Calculer les teneurs")]
     : [el("span", {}, "Teneurs du laser :"), link("Télécharger le tableau", async () => save((await ask("laser")).file, `${tr("teneurs_laser")}.csv`)), link("Revoir le calcul", showLaser), link("Revoir le signal", async e => {
@@ -353,8 +368,8 @@ function laserBar() {
 }
 
 /** how: the choices for the concentrations; null: the signal again */
-async function toTable(how) {
-  info = await ask("reduce", { how });
+async function toTable(how, by = "reduce") {
+  info = await ask(by, { how });
   settings = info.settings;
   showTool();
 }
@@ -437,6 +452,56 @@ async function showLaser() {
   dialog(el("h2", {}, "Des coups par seconde aux ppm"),
     el("p", {}, "Le blanc de gaz est retiré, chaque isotope est rapporté à l’étalon interne, puis au verre de référence (",
       el("a", { href: "https://doi.org/10.1039/JA9961100899", target: "_blank", rel: "noopener" }, "Longerich et al., 1996"), "). Tes fichiers ne changent pas."),
+    box, el("div", { className: "apply" }, wrong, go));
+}
+
+/** What is needed to go from the solutions to the rocks: the mass, the volume, the dilution, the blanks. */
+async function showSolution() {
+  let can;
+  try { can = await ask("solution"); } catch (e) { say(e.message); return; }
+  const how = { ...can.first, samples: { ...can.first.samples }, blanks: [...can.first.blanks ?? []] }, box = el("div", { className: "laser" });
+  const wrong = el("p", { className: "error", role: "alert", hidden: true });
+  const input = (key, props = {}) => el("input", { type: "text", inputMode: "decimal", value: how[key] == null ? "" : decimal(how[key]),
+    oninput: e => { how[key] = commaNumber(e.currentTarget.value.trim()); }, ...props });
+  const written = rows => Object.entries(rows).map(([name, cells]) => [name, ...cells.map(v => v == null ? "" : decimal(v))].join(" ; ").replace(/( ; )+$/, "")).join("\n");
+  const others = can.names.filter(n => !can.blanks.includes(n));
+  const chosen = (names) => tags(names, names.filter(n => how.blanks.includes(n)), (n, on) => { how.blanks = on ? [...how.blanks, n] : how.blanks.filter(b => b !== n); });
+  const draw = () => {
+    const water = how.kind === "water", table = el("textarea", { placeholder: water ? "PUITS-1 ; ; ; 10" : "GR-1 ; 0,1002 ; 50\nGR-2 ; 0,0987 ; 50 ; 10", value: written(how.samples), oninput: e => {
+      how.samples = Object.fromEntries(e.currentTarget.value.split("\n").map(line => line.trim().split(/\s*[;\t]\s*/)).filter(cells => cells.length > 1 && cells[0])
+        .map(([name, ...cells]) => [name, [0, 1, 2].map(k => commaNumber(cells[k]?.trim()))]));
+    } });
+    box.replaceChildren(...[
+      field("Ce qui a été analysé", select([["Une roche ou un minéral mis en solution", "rock"], ["Une eau", "water"]], how.kind, v => { how.kind = v; draw(); })),
+      water ? null : field("Masse dissoute (g)", input("mass", { placeholder: "0,1" })),
+      water ? null : field("Volume de la solution (mL)", input("volume", { placeholder: "50" }), { hint: "Celui dans lequel cette masse a été reprise." }),
+      field("Dilution avant la mesure", input("dilution"), { hint: "10 si la solution a été diluée 10 fois et que le logiciel ne l’a pas comptée. Sinon 1." }),
+      can.dilution ? field(`Colonne « ${can.dilution.column} »`, select([["À préciser", null], ["Déjà comptée dans les teneurs", true], ["À multiplier", false]], how.applied, v => { how.applied = v; }),
+        { hint: can.dilution.applied ? "MassHunter multiplie lui-même les teneurs par cette colonne." : "Sinon la dilution serait comptée deux fois, ou pas du tout." }) : null,
+      el("details", { className: "wide", open: Object.keys(how.samples).length > 0 }, el("summary", {}, "Une masse, un volume ou une dilution propre à chaque échantillon"),
+        table, el("p", { className: "note" }, "Nom ; masse ; volume ; dilution. Tu peux coller ces colonnes depuis un tableur. Une case vide prend la valeur du dessus.")),
+      el("div", { className: "field wide" }, el("div", { className: "label" }, "Blancs à soustraire"),
+        can.blanks.length ? chosen(can.blanks) : el("p", { className: "note" }, "Aucun nom de blanc dans ce fichier."),
+        el("p", { className: "note" }, "Ceux qui ont suivi toute la chimie avec tes échantillons. À partir de trois, ils donnent aussi la limite de détection (3σ).")),
+      others.length > 1 ? el("details", { className: "wide", open: others.some(n => how.blanks.includes(n)) }, el("summary", {}, "Le blanc porte un autre nom"), chosen(others)) : null,
+    ].filter(Boolean));
+  };
+  draw();
+  const go = el("button", { className: "main", onclick: async () => {
+    go.disabled = true;
+    wrong.hidden = true;
+    try {
+      await toTable(how, "dilute");
+      $("#info").close();
+      say("Teneurs calculées. Toutes les figures s’en servent.");
+    } catch (e) {
+      wrong.textContent = `${e.message.replace(/\.$/, "")}.`;
+      wrong.hidden = false;
+      go.disabled = false;
+    }
+  } }, "Calculer");
+  dialog(el("h2", {}, "De la solution à la roche"),
+    el("p", {}, "Teneur = (solution × dilution − blanc) × volume ÷ masse. Tes fichiers ne changent pas."),
     box, el("div", { className: "apply" }, wrong, go));
 }
 
@@ -533,6 +598,8 @@ function showReading() {
     info.notes.length ? el("ul", {}, ...info.notes.map(n => el("li", {}, n))) : null,
     el("p", {}, "Une colonne est mal lue ? Choisis ce qu’elle contient, et son unité. Ton fichier ne change pas. "
       + "Une colonne « Pas lue » peut quand même servir à colorer les points."),
+    info.solution && !info.solution.done ? el("p", {}, "Ces teneurs sont celles des solutions mesurées, et non celles des roches ? ",
+      el("button", { className: "link", onclick: showSolution }, "Calculer celles des roches")) : null,
     bare.length > 1 ? el("div", { className: "reading" }, field(`Donner une unité aux ${bare.length} colonnes qui n’en ont pas`,
       select([["Laisser comme elles sont lues", null], ...options.units.map(u => [u, u])], null,
         u => { if (u) for (const c of bare) setters.get(c.raw)(c.bare, u); }),

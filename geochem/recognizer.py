@@ -54,6 +54,7 @@ class RecognizedDataset:
     without_unit: dict[str, str] = field(default_factory=dict)      # {header: element}, when the file says no unit
     aside: list[str] = field(default_factory=list)            # those of them that are not read, said in the notes
     spelled: dict[str, str] = field(default_factory=dict)     # row_units as the file writes them: "mg/kg" for "ppm"
+    apart: pd.DataFrame | None = None                         # the blanks, the calibration and its checks, that are not in df
     _converted: dict = field(default_factory=dict, init=False, repr=False, compare=False)    # by _values()
 
     @property
@@ -717,6 +718,9 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
     if (concentrations := instruments.glitter(text)) is not None:
         return concentrations
 
+    if (report := instruments.report(list(_csv.reader(io.StringIO(text), delimiter="\t" if text.count("\t") > text.count(",") else ",")))) is not None:
+        return report
+
     # the delimiter whose header is best recognized; at equality, spaces come last
     # because they also cut the names ("Mean Creek 3")
     best = plain = None  # (header, not spaces, delimiter); plain: when no name is recognized
@@ -1055,6 +1059,12 @@ def _in_words(cells: pd.Series) -> bool:
         and cells.str.contains(r"[^\W\d_]{4}").mean() > 0.5 and _coerce_numeric(cells).isna().all()
 
 
+def _has_carbon_isotopes(df: pd.DataFrame) -> bool:
+    from .stable import _rest                               # it reads this module
+
+    return any(_rest(c, "13C") is not None for c in df.columns)
+
+
 def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     """One table: orientation, rows that are not samples, units, meaning of the columns."""
     above = df.attrs.pop("above", "")
@@ -1083,6 +1093,10 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     if instruments.is_chromatography(df):                   # the height of a peak, not of a bed
         mapping |= {raw: None for raw, canon in mapping.items() if canon in LEVELS}
 
+    called = [raw for raw, canon in mapping.items() if canon == "Sample"]
+    if len(called) > 1 and pd.to_numeric(df[called[0]], errors="coerce").notna().all():
+        better = next((raw for raw in called[1:] if df[raw].notna().mean() > 0.8 and pd.to_numeric(df[raw], errors="coerce").isna().mean() > 0.5), None)
+        mapping |= dict.fromkeys(called[:called.index(better)]) if better else {}          # "ID" is a number, "Name" says more
     names = next((raw for raw, canon in mapping.items() if canon == "Sample"), None)
     first = df.columns[0] if df.shape[1] else None
     if names is None and first is not None and mapping[first] is None:
@@ -1094,6 +1108,11 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
                          + ", ".join(df.loc[extra, names].astype(str)))
             df = df[~extra]
 
+    carbon = next((raw for raw in df.columns if split_unit(raw) == ("c", "wt%")), None)
+    if carbon and "TOC" not in mapping.values() and any(split_unit(raw) == ("n", "wt%") for raw in df.columns) and _has_carbon_isotopes(df):
+        mapping[carbon] = "TOC"
+        notes.append(f"« {carbon} » est lue comme le carbone organique, à côté de δ13C et de l'azote. Si les carbonates n'ont pas été retirés "
+                     "avant la mesure, laisse cette colonne de côté")
     under, before = df.iloc[0] if len(df) else {}, dict(mapping)
     df, row_units, every_unit = _pop_units_row(df, mapping)
     apart = [raw for raw, canon in before.items() if canon and mapping[raw] is None]
@@ -1137,11 +1156,12 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
     if "Sample" not in mapping.values() and (written := instruments.column_of_names(df)) is not None:
         mapping[written] = "Sample"
     checks = instruments.not_analyses(df, [raw for raw, canon in mapping.items() if canon == "Sample" or raw == first])
+    blanks = None
     if checks.any():
         label = next((raw for raw, canon in mapping.items() if canon == "Sample"), first)
         gone = list(dict.fromkeys(df.loc[checks, label].map(lambda v: "sans nom" if pd.isna(v) else str(v))))
         notes.append(("1 ligne de blanc ou d'étalonnage retirée : " if checks.sum() == 1 else f"{checks.sum()} lignes de blancs ou d'étalonnage retirées : ") + ", ".join(gone[:8]) + ("…" if len(gone) > 8 else ""))
-        df = df[~checks]
+        blanks, df = df[checks], df[~checks]
     if (struck := instruments.rejected(df)).any():
         label = next((raw for raw, canon in mapping.items() if canon == "Sample"), first)
         notes.append(f"{struck.sum()} analyse{'s' * int(struck.sum() > 1)} rejetée{'s' * int(struck.sum() > 1)} dans le logiciel de l'appareil (Rjct) : " + ", ".join(df.loc[struck, label].dropna().astype(str)))
@@ -1164,7 +1184,7 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
                for raw, canonical in mapping.items()]
     return RecognizedDataset(df=df.reset_index(drop=True), columns=columns, notes=notes,
                              lines=[int(i) if i > 0 else None for i in df.index], across=upright is not table,
-                             row_units=every_unit, without_unit=reading.elements, spelled=spelled, aside=masses)
+                             row_units=every_unit, without_unit=reading.elements, spelled=spelled, aside=masses, apart=blanks)
 
 
 def _chemistry(dataset: RecognizedDataset) -> list[str]:
@@ -1235,8 +1255,14 @@ def _load_excel(path: Path, sheet: str | None = None, kind: str = workbook.EXCEL
     for name, raw in sheets.items():
         if raw.empty:
             continue
-        instruments.refuse_plate(raw.values.tolist())
-        table = _sheet_table(raw)
+        rows = raw.values.tolist()
+        instruments.refuse_plate(rows)
+        try:
+            table = instruments.report(rows)
+        except ValueError as e:
+            refused = e
+            continue
+        table = _sheet_table(raw) if table is None else table
         single = instruments.one_row_per_analysis(table)
         if single is not None and single.attrs.get(instruments.REPORT):
             reports[name] = single
@@ -1264,7 +1290,7 @@ def _load_excel(path: Path, sheet: str | None = None, kind: str = workbook.EXCEL
 
     # the solutions of the calibration, or its checks, may have more elements than the samples
     measured = [name for name in sheets if not together.CHECKS.search(name) and (known(name) > 2 or instruments.is_counts(tables[name].df))]
-    main = sheet if sheet in tables else max(tables, key=known)
+    main = sheet if sheet in tables else max(tables, key=lambda name: (known(name), len(tables[name].without_unit)))
     if sheet is None and measured and together.CHECKS.search(main):
         main = max(measured, key=known)
     richest = main if sheet is None and main in sheets else max(sheets or tables, key=known)

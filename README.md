@@ -1166,7 +1166,12 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | Microsonde CAMECA | en-têtes `Weight% SiO2`, `W%(Si)` ou `Ox%(Si)`, noms pris dans « Comment », atomes % et limites de détection laissés de côté | en-têtes imités |
 | ICP-MS Agilent, MassHunter | élément au-dessus de plusieurs colonnes (`Conc.`, `CPS`, `RSD`), modes de gaz, étalons internes laissés de côté, blancs, étalons et analyses rejetées (`Rjct`) retirés | exports réels |
 | ICP-OES PerkinElmer, Syngistix | une ligne par raie (`Analyte Name`, `Reported Conc (Samp)`) réunie en une ligne par échantillon | un export réel |
-| Chromatographie ionique, Chromeleon | une feuille par ion, réunies avec leur colonne « Amount » | exports réels |
+| Chromatographie ionique, Chromeleon | une feuille par ion, réunies avec leur colonne « Amount » ; ou le résumé, avec le nom et l'unité des ions sous l'en-tête | exports réels |
+| ICP-MS Thermo Element 2 et XR | cinq lignes par solution (`Intensity AVG`, `Concentration AVG`…) réunies en une, isotopes `Li7(LR)`, unité à droite de chaque valeur | exports réels |
+| ICP-OES Thermo iCAP 6000 | « Horizontal Table Report » : `Al3961` est la raie à 396.1 nm, l'unité est demandée | exports réels |
+| ICP-OES Agilent | noms pris dans « Solution Label », en-têtes `Ag (328.068 nm) ppm` | exports réels |
+| Analyseur élémentaire et IRMS | `δ¹³CVPDB (‰)`, `δ¹⁵NAir (‰)`, `%C`, `%N`, colonnes de référence laissées de côté | un tableau réel |
+| Contrôles de laboratoire | `ICV`, `CCB`, `ICSAB`, `QC Std`, `Rinse`… retirés, même après le nom de leur série | exports réels |
 | Microsonde JEOL, rapport complet | trois tableaux par analyse réunis en une ligne, avec l'erreur de comptage et la limite de détection de chaque élément | exports réels, comparés au tableau récapitulatif |
 | Microsonde JEOL | tableau récapitulatif en mass %, noms pris dans « Comment », lignes Minimum, Maximum, Average et Sigma retirées | exports réels |
 | pXRF Olympus Vanta | en-têtes en français ou en anglais, première ligne `sep = ","` | exports réels |
@@ -1181,6 +1186,31 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | ICP-OES, ICP-MS, une ligne par élément | longueurs d'onde, gaz de cellule, tableau remis en colonnes | fichiers imités |
 | Ablation laser, signal brut | une figure du signal, blanc de gaz et ablation repérés | exports réels d'Agilent et de Qtegra |
 | WD-XRF, une feuille par échantillon | feuilles réunies | classeurs réels |
+
+### De la solution à la roche
+
+Un ICP-MS ou un ICP-OES donne la teneur de la solution, et non celle de la roche. Quand un export garde ses blancs, la page
+propose « Calculer celles des roches » :
+
+    teneur = (solution × dilution − moyenne des blancs) × volume ÷ masse
+
+- la masse, le volume et la dilution sont les mêmes pour tous, ou propres à chaque échantillon (colle les colonnes de ton tableur)
+- les blancs de chimie sont reconnus à leur nom, et tu peux en choisir d'autres
+- à partir de trois blancs, la limite de détection vaut 3σ : ce qui est dessous s'écrit `<0,03`
+- l'erreur ajoute celle de la mesure à la dispersion des blancs
+- la colonne « Total Dil. » de MassHunter est déjà dans ses teneurs, elle n'est pas appliquée une deuxième fois ; pour une autre
+  colonne de dilution, la question est posée
+- les éléments dont le blanc fait au moins 10 % de la mesure sont signalés
+
+```python
+import geochem
+from geochem.solution import Settings, dilute, opened
+
+data = geochem.load("run.csv")                                # ppb, µg/L, mg/L… dans la solution
+found = dilute(data, Settings(mass=0.1, volume=50))           # g, mL
+found.table.to_csv("roches.csv", index=False)                 # ppm, 1σ, « < » la limite de détection
+rocks = opened(data, found).canonical_df()                    # pour les figures
+```
 
 Le signal brut du laser (coups par seconde au cours du temps, un fichier par analyse) s'ouvre sur sa propre figure :
 
@@ -1370,6 +1400,7 @@ geochem/
   recognizer.py     chargement tableur + classement des colonnes
   instruments.py    exports bruts des logiciels d'appareils
   laser.py          signal brut du laser : isotopes, blanc de gaz, ablation
+  solution.py       de la solution à la roche : blanc, masse, volume, dilution, limite de détection
   reduction.py      teneurs d'une séance de laser depuis son signal brut
   uncertainty.py    colonnes d'erreur, barres d'erreur, moyenne des mesures répétées
   highlight.py      zones surlignées

@@ -85,7 +85,7 @@ from geochem.style import palette_colors
 from geochem.summary import summary
 from geochem.highlight import PLACES as ZONE_PLACES, SHAPES as ZONE_SHAPES, frames, highlight
 from geochem.uncertainty import average, error_bars, stem
-from geochem import reduction
+from geochem import reduction, solution
 from geochem.together import FILE, SHEET
 from geochem.spectrum import YOUNGEST, grain_ages, has_ages
 from geochem.units import UNITS
@@ -627,6 +627,7 @@ class Studio(Analyses):
         self.origins = [dataset.origins[i] for i in self.rows] if dataset.origins else []     # sheet or file of each row
         self.initial = dataset.initial           # isotope columns already at the age of the rocks
         self.signal = self.reduction = None      # of a laser: the studio of its counts, and how the concentrations come from them
+        self.liquid = self.dilution = None       # of an ICP-MS: the studio of its solutions, and how the rocks come from them
         self.source = None                       # (name, bytes) of a file, to read another sheet
         self.columns = self._columns()
         found = group_columns(df)
@@ -737,8 +738,31 @@ class Studio(Analyses):
                 "file": self.laser_file() if self.reduction else None,
                 "first": self.reduction or {"glass": first.glass, "internal": first.internal}}
 
+    def solution(self) -> dict:
+        """What the page asks to go from the solutions to the rocks."""
+        can = solution.choices((self.liquid or self).dataset)
+        return {**can, "first": self.dilution or can["first"], "file": self.laser_file() if self.dilution else None}
+
+    def _solution(self) -> dict | None:
+        """What the page is told of it: whether to offer it, how it was done, the columns corrected before."""
+        if self.liquid is None and (self.signal is not None or not solution.measured(self.dataset)):
+            return None
+        liquid = self.liquid or self
+        return {"offered": self.liquid is not None or solution.choices(self.dataset)["offered"], "done": self.dilution,
+                "before": {raw: {"name": name, "unit": unit} for raw, (name, unit) in liquid.changes.items()} if self.liquid else {}}
+
+    def diluted(self, how: dict | None) -> "Studio":
+        """The rocks, from the solutions that were measured; None: the solutions again."""
+        liquid = self.liquid or self
+        if how is None:
+            return liquid
+        found = solution.dilute(liquid.dataset, solution.settings_from(how))
+        studio = Studio._opened(solution.opened(liquid.dataset, found))
+        studio.liquid, studio.dilution, studio.source = liquid, how, liquid.source
+        return studio
+
     def laser_file(self) -> str:
-        """The concentrations calculated from the signal, as a spreadsheet opens them."""
+        """The concentrations calculated from the signal, or from the solutions, as a spreadsheet opens them."""
         table = self.automatic.df
         return _spreadsheet([["" if pd.isna(v) else str(v).replace(".", ",") if c != "Sample" else v for c, v in zip(table, row)] for row in [table.columns, *table.itertuples(index=False)]],
                             {i: False for i, c in enumerate(table) if c == "Sample"})
@@ -769,6 +793,7 @@ class Studio(Analyses):
             raise ValueError(f"Cet exemple a besoin de sa colonne {e}") from e
         studio.automatic, studio.changes, studio.source = self.automatic, real, self.source
         studio.signal, studio.reduction = self.signal, self.reduction
+        studio.liquid, studio.dilution = self.liquid, self.dilution
         studio.columns = studio._columns()
         studio.settings["iso_by_group"] = self.settings["iso_by_group"]
         place = {row: i for i, row in enumerate(studio.rows)}
@@ -850,6 +875,7 @@ class Studio(Analyses):
             "numeric": _numeric_cols(df),
             "free": {"names": names_of(df), "xy": list(default_axes(df) or ()), "density": list(_auto_xy(df, None, None)), "corners": list(default_corners(df) or ()),
                      "model": self._model(settings)[1]},
+            "solution": self._solution(),
             "laser": {"signal": self.signal is None, "reduced": self.reduction} if self.signal or channels(self.dataset.df) else None,
             "columns_of_profile": profile_columns(df), "isotopes": channels(df), "level_range": self._level_range(), "level_unit": self.dataset.level_unit or "",
             "profile_units": self._profile_units,
@@ -1967,7 +1993,8 @@ class Studio(Analyses):
         report, done = self._filtered(s)[1], self._corrected(s)[1]
         laser = self.reduction and {**self.reduction, "glass": MATERIALS[self._glass()].name}
         return {"rows": len(self.df), "means": bool(s["average"]), "below": out_of_limits(self.dataset)[0], "by_hand": by_hand, "materials": len(self._removed(s)) - by_hand,
-                "cleaned": report, "recalibrated": (MATERIALS[s["recalibrate"]].name, done.analyses, s["recalibrate_drift"]) if done else None, "laser": laser, "settings": s}
+                "cleaned": report, "recalibrated": (MATERIALS[s["recalibrate"]].name, done.analyses, s["recalibrate_drift"]) if done else None, "laser": laser,
+                "solution": self.dilution and solution.told(self.liquid.dataset, solution.settings_from(self.dilution)), "settings": s}
 
     def _glass(self) -> str:
         df = self.signal.dataset.df
@@ -2124,6 +2151,8 @@ class Studio(Analyses):
                 put("valeurs_calculees.csv", self.calculated_file(s))
             if self.reduction:
                 put("teneurs_laser.csv", self.laser_file())
+            if self.dilution:
+                put("teneurs_roches.csv", self.laser_file())
             put("resume_par_groupe.csv", self.summary_file(s))
             for language, file, heading in (("fr", "legendes_et_methode", "Méthode"), ("en", "captions_and_methods", "Methods")):
                 z.writestr(f"{file}.txt", "\n\n".join(

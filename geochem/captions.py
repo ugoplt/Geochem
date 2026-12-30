@@ -12,6 +12,7 @@ The caption of a figure and the paragraph on how it was made, in English ("en") 
     by_hand, materials   analyses taken out one by one, and because they are reference materials
     cleaned      {"rows": analyses, "cells": values} that the filters of settings took out
     recalibrated (name of the material, its analyses, whether the drift was followed)
+    solution     how the rocks were calculated from the solutions: mass, volume, dilution, blanks
     laser        how the concentrations were calculated: glass, internal, content, drift
     settings     what was chosen, as named in web/studio.py
 """
@@ -374,6 +375,23 @@ def method(name: str | None, facts: dict, language: str = "en") -> str:
                         f"Les concentrations sont calculées à partir du signal des analyses par ablation laser, blanc de gaz soustrait, {standard}, et {laser.get('glass')} comme étalon externe."))
         if laser.get("drift", "line") != "mean":
             said.append(say("The drift of the sensitivity was followed through the session.", "La dérive de la sensibilité est suivie au cours de la séance."))
+    if liquid := facts.get("solution"):
+        water, common = liquid["kind"] == "water", not liquid["own"] and liquid["mass"] and liquid["volume"]
+        blanks = f", after subtraction of the mean of {_count(liquid['blanks'], 'blank', 'blanks')}" if liquid["blanks"] else ""
+        blancs = f", après soustraction de la moyenne de {_count(liquid['blanks'], 'blanc', 'blancs')}" if liquid["blanks"] else ""
+        if water:
+            said.append(say(f"Concentrations were calculated from those measured in the solutions{blanks}.", f"Les concentrations sont calculées à partir de celles mesurées dans les solutions{blancs}."))
+        else:
+            prepared = say(f" ({_number(liquid['mass'], False)} g of sample in {_number(liquid['volume'], False)} mL)", f" ({_number(liquid['mass'], True)} g d'échantillon dans {_number(liquid['volume'], True)} mL)") if common else say(
+                ", with the mass and the volume of each sample", ", avec la masse et le volume de chaque échantillon")
+            said.append(say(f"Concentrations in the rocks were calculated from those measured in the solutions{prepared}{blanks}.",
+                            f"Les concentrations dans les roches sont calculées à partir de celles mesurées dans les solutions{prepared}{blancs}."))
+        if liquid["dilution"] != 1:
+            said.append(say(f"The solutions were diluted {_number(liquid['dilution'], False)} times before the measurement.", f"Les solutions ont été diluées {_number(liquid['dilution'], True)} fois avant la mesure."))
+        elif liquid["file"]:
+            said.append(say("The dilution of each solution was taken into account.", "La dilution de chaque solution est prise en compte."))
+        if liquid["blanks"] >= 3:
+            said.append(say("The detection limit is three standard deviations (3σ) of these blanks.", "La limite de détection vaut trois écarts-types (3σ) de ces blancs."))
     if n := facts.get("below"):
         said.append(say(f"{_count(n, 'value', 'values')} below the detection limit {'was' if n == 1 else 'were'} replaced by half of it.",
                         f"{_count(n, 'valeur', 'valeurs')} sous la limite de détection {'a été remplacée' if n == 1 else 'ont été remplacées'} par la moitié de cette limite."))
