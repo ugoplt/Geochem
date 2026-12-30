@@ -4,6 +4,7 @@ const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 const PYTHON = `
 import json, sys
 sys.path.insert(0, "web")
+import dilution
 import studio
 
 current = None
@@ -53,6 +54,12 @@ def dilute(how):
     global current
     current = current.diluted(json.loads(how) if how else None)
     return json.dumps(current.describe())
+
+def spiking():
+    return json.dumps(dilution.spiking(current.dataset.df if current else None))
+
+def spiked(how):
+    return json.dumps(dilution.spiked(json.loads(how)))
 
 def sample(row, settings):
     return json.dumps(current.sample(row, json.loads(settings)))
@@ -168,7 +175,7 @@ const isWorkbook = data => {
   return a === 0x50 && b === 0x4b || a === 0xd0 && b === 0xcf;
 };
 const scipy = () => need("scipy", () => py.loadPackage("scipy", { messageCallback() {} }));
-const scipyFor = name => /^(Dendrogramme|Isochrone|Concordia|Spectre d'âges|Âge moyen|Durée)/.test(name) && scipy();
+const scipyFor = name => /^(Dendrogramme|Ar-Ar|Al-Mg|Isochrone|Concordia|Spectre d'âges|Âge moyen|Durée)/.test(name) && scipy();
 
 const rocks = () => need("published", async () => {
   const found = await fetch("published.npz");
@@ -219,6 +226,8 @@ const actions = {
   reduce: ({ how }) => JSON.parse(call("reduce")(how ? JSON.stringify(how) : "")),
   solution: () => JSON.parse(call("solution")()),
   dilute: ({ how }) => JSON.parse(call("dilute")(how ? JSON.stringify(how) : "")),
+  spiking: () => JSON.parse(call("spiking")()),
+  spiked: ({ how }) => JSON.parse(call("spiked")(JSON.stringify(how))),
   read_as: ({ changes, settings }) => JSON.parse(call("read_as")(changes, settings)),
   formula: ({ text, settings }) => JSON.parse(call("formula")(text, settings)),
   calculated: ({ settings }) => JSON.parse(call("calculated")(settings)),

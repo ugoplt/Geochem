@@ -40,7 +40,7 @@ def _numbers(column: pd.Series) -> pd.Series:
     return (column if pd.api.types.is_numeric_dtype(column) else _coerce_numeric(column, file_comma="decimal")).astype(float)
 
 
-def _error_column(df: pd.DataFrame, column) -> tuple[object, float, bool] | None:
+def error_column(df: pd.DataFrame, column) -> tuple[object, float, bool] | None:
     """(header, by how much to multiply it to have 1σ, in % of the value) of the error that follows a column."""
     after = list(df.columns)[list(df.columns).index(column) + 1:][:1]
     found = _parse(after[0]) if after else None
@@ -53,8 +53,8 @@ def _error_column(df: pd.DataFrame, column) -> tuple[object, float, bool] | None
     return after[0], 1 / (how.level or 2), how.relative
 
 
-def _with_error(df: pd.DataFrame, column) -> tuple[pd.Series, pd.Series]:
-    values, held = _numbers(df[column]), _error_column(df, column)
+def with_error(df: pd.DataFrame, column) -> tuple[pd.Series, pd.Series]:
+    values, held = _numbers(df[column]), error_column(df, column)
     if held is None:
         return values, pd.Series(np.nan, df.index)
     error = _numbers(df[held[0]]).abs() * held[1]
@@ -75,7 +75,7 @@ def oxygen(df: pd.DataFrame) -> pd.DataFrame:
     for (value, error), isotope in zip((("x", "sx"), ("y", "sy"), ("excess", "se")), ("18O", "17O", "Δ17O")):
         if (column := stable(df, isotope)) is not None:
             found[isotope] = column.column
-            out[value], out[error] = _with_error(df, column.column)
+            out[value], out[error] = with_error(df, column.column)
     if len(found) < 2:
         raise ValueError("Columns required: " + " and ".join([f"δ{i}" for i in ("17O", "18O") if i not in found][: 2 - len(found)]))
     line = TERRESTRIAL * out["x"]
@@ -142,16 +142,16 @@ def al_mg(df: pd.DataFrame, x_error: float = 2.0, y_error: float = 0.5) -> pd.Da
     ratio = _named(df, _RATIO)
     if ratio is None:
         raise ValueError("Columns required: 27Al/24Mg")
-    x, sx = _with_error(df, ratio)
+    x, sx = with_error(df, ratio)
     star = _named(df, _STAR)
     if star is not None:
-        y, sy = _with_error(df, star)
+        y, sy = with_error(df, star)
     else:
         heavy = _named(df, _MG26)
         light = _named(df, _MG25)
         if heavy is None or light is None:
             raise ValueError("Columns required: δ26Mg*, or δ25Mg and δ26Mg")
-        (a, sa), (b, sb) = _with_error(df, heavy), _with_error(df, light)
+        (a, sa), (b, sb) = with_error(df, heavy), with_error(df, light)
         y = ((1 + a / 1000) - (1 + b / 1000) ** (1 / BETA)) * 1000
         sy = np.hypot(sa, sb / BETA)
     out = pd.DataFrame({"x": x, "sx": sx.fillna(x.abs() * x_error / 200), "y": y, "sy": sy.fillna(y_error / 2)})
@@ -187,7 +187,7 @@ def hydrogen_places(df: pd.DataFrame) -> tuple[pd.DataFrame, str]:
     water = _named(df, _WATER)
     if gone := [name for name, held in (("δD", column), ("H2O", water)) if held is None]:
         raise ValueError("Columns required: " + ", ".join(gone))
-    out = pd.DataFrame(dict(zip(("x", "sx", "y", "sy"), (*_with_error(df, water), *_with_error(df, column.column)))))
+    out = pd.DataFrame(dict(zip(("x", "sx", "y", "sy"), (*with_error(df, water), *with_error(df, column.column)))))
     if out[["x", "y"]].isna().any(axis=1).all():
         raise ValueError("No analysis has all these values")
     unit = "ppm" if re.search(r"ppm|µg/g|μg/g", _text(water)) else "wt%"
@@ -200,4 +200,4 @@ def meteorite_columns(df: pd.DataFrame) -> list[str]:
     """The headers of the values above and of their errors."""
     held = stable_columns(df)
     held += [c for c in (_named(df, p) for p in (_RATIO, _STAR, _MG26, _MG25, _MG_NUMBER, _WATER)) if c is not None and c not in held]
-    return [name for c in held for name in (c, *(_error_column(df, c) or ())[:1])]
+    return [name for c in held for name in (c, *(error_column(df, c) or ())[:1])]

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from . import uncertainty
+from . import argon, uncertainty
 from .recognizer import _coerce_numeric
 from .spectrum import grain_ages, has_ages
 
@@ -54,6 +54,8 @@ _USUAL = {name: system for system in SYSTEMS for name in [system.split(" ")[0]] 
 _RADIUS = re.compile(r"(?:grain|crystal|domain|diffusion)?[\s_]*(radius|size|diameter|width|rayon|taille|diam[eè]tre)(?:[\s_]*(?:of )?(?:grain|crystal|domain))?", re.I)
 _GRAINY = re.compile(r"grain|crystal|domain|cristal|radius|rayon", re.I)
 _TC = re.compile(r"^(?:tc|t\s?c|closure[\s_]*(?:temp\w*|t)|temp\w*[\s_]*(?:de )?(?:closure|fermeture))\b", re.I)
+_ROCK = re.compile(r"(?:rock|sample|roche|[eé]chantillon|outcrop|affleurement|locality|unit|unit[eé])(?:[\s_-]*(?:name|id|no|nom|n°|number))?|rock type", re.I)
+_CRYSTAL = re.compile(r"(?:crystal|cristal|grain|mineral grain|muscovite|biotite|mica|zircon|apatite|titanite|rutile)(?:[\s_-]*(?:name|id|no|nom|n°|number))?", re.I)
 _METHOD = re.compile(r"method|system|chronometer|technique|dating|m[eé]thode|syst[eè]me", re.I)
 FIRST_RATE, RADIUS = 10.0, 100.0         # °C/Ma, µm
 _SLOWEST, _FASTEST = 0.1, 1000.0         # °C/Ma, what a rate can be when two ages are too close
@@ -96,6 +98,24 @@ def _text_columns(df):
     return [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c])]
 
 
+def _named(df, pattern):
+    """The first column with this name whose values come back."""
+    return next((c for c in df.columns if pattern.fullmatch(re.sub(r"[\s_]+", " ", str(c)).strip()) and 0 < df[c].nunique() < df[c].notna().sum()), None)
+
+
+def _dated(df) -> pd.Series:
+    """Age of each row, Ma. A sample heated by steps has one age, that of its plateau, on the first step of it."""
+    try:
+        found = argon.steps(df)
+    except ValueError:                                                            # not heated by steps
+        return grain_ages(df, discordance=None)["age"]
+    age = pd.Series(np.nan, df.index)
+    for _, own in found.groupby("run", sort=False):
+        if level := argon.plateau(own):
+            age[own.index[level.first]] = level.age
+    return age
+
+
 def _numbers(column):
     return (column if pd.api.types.is_numeric_dtype(column) else _coerce_numeric(column, file_comma="decimal")).astype(float)
 
@@ -136,7 +156,7 @@ def cooling(df: pd.DataFrame, by: str = None, radius: float = RADIUS, method: st
     path, system, age (Ma), celsius and rate (°C/Ma, where the mineral closed) on the rows of df.
 
     The closure temperature depends on the rate, which depends on the closure temperatures: both are calculated again until
-    they agree. by: the column of the rocks, "Sample" by default. radius: µm, for the grains whose size is not in the table.
+    they agree. by: the column of the rocks, "Sample" or the like by default. radius: µm, for the grains whose size is not in the table.
     method: how the minerals were dated when no column says it. rate: °C/Ma, to keep the same everywhere.
     """
     if not has_ages(df):
@@ -150,12 +170,12 @@ def cooling(df: pd.DataFrame, by: str = None, radius: float = RADIUS, method: st
     methods = df[held["method"]] if "method" in held else pd.Series(method, df.index, dtype=object)
     systems = pd.Series([system_of(m, w) for m, w in zip(minerals, methods)], df.index, dtype=object)
     sizes = (_radii(df, held["radius"]) if "radius" in held else nothing).where(lambda v: v > 0).fillna(radius)
-    by = by if by in df else "Sample" if "Sample" in df else None
+    by = by if by in df else "Sample" if "Sample" in df else _named(df, _ROCK)
     paths = df[by].astype(str) if by else pd.Series("", df.index)
     if by == "Sample" and (paths.groupby(paths).size() < 2).all():                  # a name per mineral: "10KL76 Bt"
         stems = paths.map(uncertainty.stem)
         paths = stems if (stems.groupby(stems).size() > 1).any() else pd.Series("", df.index)
-    age = grain_ages(df, discordance=None)["age"]
+    age = _dated(df)
     known = age.notna() & (given.notna() | systems.notna())
     if not known.any():
         raise ValueError("Ages of minerals whose closure temperature is known required: " + ", ".join(sorted({s.split(" ")[0].lower() for s in SYSTEMS})) + ", or a column Tc (°C)")
@@ -208,6 +228,11 @@ class Across:
     @property
     def free(self) -> int:
         return max(len(self.x) - 3, 1)
+
+
+def falls(found: pd.DataFrame) -> bool:
+    """Whether a rock of cooling() has minerals that closed at different temperatures."""
+    return bool((found.dropna(subset=["celsius"]).groupby("path")["celsius"].agg(np.ptp) > 1).any())
 
 
 def _erf(x):
@@ -286,7 +311,8 @@ def crystals(df: pd.DataFrame, by: str = None) -> dict[str, np.ndarray]:
     if "Distance" not in df or not has_ages(df):
         return {}
     known = pd.to_numeric(df["Distance"], errors="coerce").notna() & grain_ages(df, discordance=None)["age"].notna()
-    ways = [df[by].astype(str)] if by in df else []
+    by = by if by in df else _named(df, _CRYSTAL)
+    ways = [df[by].astype(str)] if by else []
     if not ways and "Sample" in df:
         names = df["Sample"].astype(str)
         ways = [names, names.map(uncertainty.stem)]

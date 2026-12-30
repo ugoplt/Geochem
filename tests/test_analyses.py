@@ -31,8 +31,8 @@ def read(file):
 
 
 def test_what_a_table_allows(rocks, minerals):
-    assert rocks.describe()["analyses"] == ["names", "review", "balance"]
-    assert minerals.describe()["analyses"] == ["formulas"]
+    assert rocks.describe()["analyses"] == ["names", "review", "balance", "spike"]
+    assert minerals.describe()["analyses"] == ["formulas", "spike"]
     assert Studio.example("yucatan").describe()["analyses"] == []
 
 

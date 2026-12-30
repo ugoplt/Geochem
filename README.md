@@ -149,6 +149,9 @@ Le classement est dans `geochem/naming.py`.
 | **Roches magmatiques** | Température du magma | Température de saturation du zircon `zircon_saturation`, Température de saturation de l’apatite `apatite_saturation`, Pression et température de fusion `mantle_melting` |
 | **Isotopes et âges** | Âge U-Pb | Concordia (Wetherill) `concordia_wetherill`, Concordia (Tera-Wasserburg) `concordia_tera_wasserburg`, Âges des zircons détritiques `age_spectrum`, Âge moyen pondéré `weighted_mean_age` |
 | **Isotopes et âges** | Isochrones | Âge Rb-Sr `rb_sr_isochron`, Âge Sm-Nd `sm_nd_isochron`, Âge Lu-Hf `lu_hf_isochron`, Âge Re-Os `re_os_isochron`, Âge Re-Os de la molybdénite `molybdenite_isochron` |
+| **Isotopes et âges** | Âge Ar-Ar | Âge plateau Ar-Ar `argon_spectrum`, Isochrone inverse Ar-Ar `argon_isochron` |
+| **Isotopes et âges** | Refroidissement | Chemin de refroidissement `cooling_path`, Âges à travers un cristal `age_profile` |
+| **Isotopes et âges** | Météorites | Âge Al-Mg des chondres et des CAI `al_mg_isochron`, Oxygène des météorites `oxygen_three`, Réservoirs de l’oxygène `oxygen_excess`, Hydrogène et eau `water_hydrogen` |
 | **Isotopes et âges** | Origine de la matière | Manteau ou croûte (Sr, Nd) `sr_nd`, Réservoirs du plomb `pb_pb`, Manteau ou croûte recyclée (Hf) `hf_age` |
 | **Isotopes et âges** | Isotopes stables | Origine des eaux `stable_water`, Origine des carbonates `carbon_oxygen`, Origine du soufre `sulfur`, Isotopes du mercure `mercury` |
 | **Minéraux** | Nom et composition | Feldspaths `feldspar`, Pyroxènes `pyroxene`, Olivines `olivine`, Amphiboles calciques `amphibole`, Micas noirs `dark_mica`, Micas blancs `white_mica`, Grenats `garnet`, Spinelles `spinel_trivalent`, Spinelles, Cr# et Mg# `spinel_cr_mg`, Sulfures `sulfides` |
@@ -414,6 +417,36 @@ microsonde. Le bord est reconnu, et le départ est choisi entre un cristal homog
 la température et l'oxydation, pas l'erreur du coefficient lui-même (au plus 0,5 unité log d'après ses auteurs). Contrôle : trois
 olivines du Kīlauea publiées par l'USGS (Lynn & DeSmither 2023) donnent 6, 246 et 147 jours avec les conditions des auteurs, qui
 trouvent 7, 276 et 168 jours à 30 % près. L'écart vient du tampon d'oxygène.
+
+### Argon, refroidissement, météorites
+
+`argon_spectrum` et `argon_isochron` lisent l'export du laboratoire tel quel : une ligne par palier, avec l'âge, son erreur et le ³⁹Ar.
+Un plateau est fait de 5 paliers consécutifs au moins, avec plus de 50 % du ³⁹Ar, d'âges égaux (χ² à 5 %) et sans pente (Schaen et al. 2021).
+J et la constante de désintégration sont retrouvés à partir des âges du tableau : l'âge de l'isochrone est donc sur la même base que ceux du laboratoire.
+Contrôle : les isochrones de huit micas et amphiboles de Butte publiées par l'USGS (Lund et al. 2018).
+
+`cooling_path` calcule la température de fermeture de Dodson (1973) de chaque minéral daté, avec sa taille de grain et la vitesse de
+refroidissement de sa roche, les deux recalculées jusqu'à ce qu'elles s'accordent. `closure.SYSTEMS` donne les 14 systèmes Ar-Ar et U-Pb.
+Un échantillon chauffé par paliers compte pour l'âge de son plateau. Une colonne `Tc (°C)` ajoute les autres méthodes.
+
+`age_profile` ajuste deux modèles aux âges mesurés du bord au cœur : une diffusion en volume, et un front derrière lequel un fluide a remplacé
+le cristal. `spot=20` compte la largeur du faisceau. Avec `system="Muscovite Ar-Ar"` et `celsius=400`, la longueur de diffusion devient une durée.
+
+`al_mg_isochron` donne (²⁶Al/²⁷Al)₀ et l'âge après les CAI (5,25 × 10⁻⁵, Larsen et al. 2011 ; ²⁶Al : 0,705 Ma) ; δ²⁶Mg* est calculé avec δ²⁵Mg et δ²⁶Mg
+quand il manque. `oxygen_three`, `oxygen_excess` et `water_hydrogen` calculent aussi δ¹⁷O, Δ¹⁷O ou le Mg# quand le tableau donne de quoi le faire.
+
+### Dilution isotopique
+
+Le site, « Préparer une dilution isotopique » sur l'accueil ou « Dilution isotopique » dans « Analyser », donne la masse de spike à ajouter,
+l'erreur qui en résulte, puis la teneur de chaque échantillon. 29 éléments, avec le blanc et les échantillons radiogéniques. Dans Python :
+
+```python
+from geochem import spike
+
+own = spike.Spike("Sm", 149, 147, content=1.0, tracer_share=97, reference_share=0.3)   # µg de Sm par g de solution, % des atomes
+spike.plan(own, ppm=4.2, sample=0.1)                       # la dose, le rapport du mélange, l'erreur multipliée par combien
+spike.contents(own, [["GR-1", 0.1002, 0.3518, 2.8514, 0.02]])      # nom, g, g de spike, rapport mesuré, son erreur (%, 2σ)
+```
 
 ### Analyser tout le tableau
 
@@ -1423,6 +1456,10 @@ geochem/
   equilibrium.py    un cristal et son liquide : pression, température, équilibre
   hygrometer.py     l'eau d'un magma, d'après un plagioclase et son liquide
   diffusion.py      une olivine zonée : combien de temps le fer et le magnésium ont diffusé
+  argon.py          Ar-Ar par paliers : plateau, isochrone inverse
+  closure.py        températures de fermeture, refroidissement, âges à travers un cristal
+  meteorites.py     Al-Mg, trois isotopes de l'oxygène, hydrogène et eau
+  spike.py          dilution isotopique : dose de spike, erreur, teneurs
   mantle.py         un basalte et son manteau : olivine perdue, pression et température de fusion
   style.py          style publication
   customize.py      couche de personnalisation fine

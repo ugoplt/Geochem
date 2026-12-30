@@ -134,6 +134,7 @@ const EXAMPLES = {
   matan: "Minéraux des volcans de Matan, Arabie (Stelten & Downs, 2022)",
   misti: "Cristaux et verres du Misti, Pérou (Takach et al., 2024)",
   kilauea: "Olivines zonées du Kīlauea, Hawaï (Lynn & DeSmither, 2023)",
+  butte: "Micas de Butte datés par paliers, Montana (Lund et al., 2018)",
   zircons: "Zircons d’Alaska (Kreiner & Vazquez, 2022)",
   svalbard: "Schistes noirs du Spitzberg (Blattmann et al., 2024)",
   stockholm: "Carottes de sédiments (Paul et al., 2024)",
@@ -157,7 +158,7 @@ async function open(request, label, kept, diagram = kept?.diagram) {
     table = { id: kept?.id ?? crypto.randomUUID(), label, request };
     if (kept) await restore(kept);
     settings = info.settings;
-    const read = info.columns.some(c => c.name), columns = el("button", { className: "link", onclick: showReading }, "Indiquer ce que sont les colonnes");
+    const read = info.columns.some(c => c.name || c.beside), columns = el("button", { className: "link", onclick: showReading }, "Indiquer ce que sont les colonnes");
     if (info.first && (read || kept || info.first === SIGNAL)) showTool(options.renamed[diagram] || diagram);
     else if (info.first) openError("Aucune colonne reconnue. ", columns, " ou ",
       el("button", { className: "link", onclick: () => showTool(info.first) }, "tracer deux colonnes au choix"));
@@ -1212,6 +1213,9 @@ const WET = "Eau du magma (plagioclase et liquide)";
 const CRYSTALS = [CPX_LIQUID, TWO_PYROXENES, OLIVINE_LIQUID, PLAGIOCLASE_LIQUID, WET, RHODES];
 const DURATION = "Durée de diffusion (olivine)";
 const MELTING = "Fusion du manteau (Lee, Plank et Forsyth)";
+const ARGON_SPECTRUM = "Ar-Ar, spectre par paliers", ARGON_ISOCHRON = "Ar-Ar, isochrone inverse", AL_MG = "Al-Mg, isochrone (chondres, CAI)";
+const COOLING = "Refroidissement (âges, fermeture)", ACROSS = "Profil d'âge dans un cristal";
+const OXYGEN = "Oxygène triple (δ¹⁷O, δ¹⁸O)", OXYGEN_MG = "Oxygène triple (Δ¹⁷O, Mg#)", HYDROGEN = "Hydrogène et eau (δD, H₂O)";
 const MOLYBDENITE = "Isochrone Re-Os (molybdénite)";
 const HAFNIUM = "Manteau ou croûte recyclée (εHf, âge)";
 const LOG = "Log stratigraphique";
@@ -2079,7 +2083,7 @@ $("#plate-open").onclick = () => {
 
 // ── The whole table at once ──────────────────────────────────────────────────
 
-const ANALYSES = { names: ["Noms des roches", showNames], review: ["Contrôle des valeurs", showReview], balance: ["Bilan de masse", showBalance], formulas: ["Formules des minéraux", showFormulas], durations: ["Durées de diffusion", showDurations] };
+const ANALYSES = { names: ["Noms des roches", showNames], review: ["Contrôle des valeurs", showReview], balance: ["Bilan de masse", showBalance], formulas: ["Formules des minéraux", showFormulas], durations: ["Durées de diffusion", showDurations], spike: ["Dilution isotopique", showSpike] };
 let analysis = null, analysisAt = 0;                    // the one shown, and how many were asked for
 
 function showAnalysis(key) {
@@ -2147,6 +2151,103 @@ async function showFormulas(put, doubtful = false) {
       el("button", { className: "link", onclick: () => showFormulas(put, !doubtful) }, doubtful ? "Voir toutes les analyses" : "Ne voir que celles-là")) : null,
     ...longTable(doubtful ? { ...found, rows: found.rows.filter(r => r.at(-1)), ids: found.ids.filter((_, i) => found.rows[i].at(-1)) } : found, "formules_des_mineraux"));
 }
+
+// The spike of the laboratory, kept in this browser from one time to the next: nothing of the samples
+let spike = null;
+const SPIKE_KEPT = ["element", "tracer", "reference", "content", "unit", "tracer_share", "reference_share", "ratio", "error", "blank"];
+const isotope = (mass, element) => `${String(mass).replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d])}${element}`;
+
+/** Isotope dilution: how much spike to weigh, then the contents. Works without a table. */
+async function showSpike(put) {
+  const can = await ask("spiking");
+  if (!spike) {
+    let kept = {};
+    try { kept = JSON.parse(localStorage.getItem("spike")) ?? {}; } catch { /* a private window */ }
+    if (!(kept.element in can.elements)) kept = {};
+    spike = { element: "Sm", content: null, unit: "element", tracer_share: null, reference_share: null, ratio: null, error: null, blank: null, ...kept, ppm: null, sample: null, rows: [] };
+    [spike.tracer, spike.reference] = kept.tracer ? [kept.tracer, kept.reference] : can.elements[spike.element].usual;
+  }
+  if (can.columns && !spike.rows.length) {
+    const [element, tracer, reference] = can.columns.pair;
+    if (element !== spike.element || tracer !== spike.tracer || reference !== spike.reference)
+      Object.assign(spike, { element, tracer, reference, content: null, tracer_share: null, reference_share: null, ratio: null });
+    spike.rows = can.columns.rows;
+  }
+  const how = spike, form = el("div", { className: "laser" }), result = el("div", { className: "spiked" });
+  let wait, asked = 0;
+  const later = () => { clearTimeout(wait); wait = setTimeout(work, 350); };
+  const number = (key, props = {}) => el("input", { type: "text", inputMode: "decimal", value: how[key] == null ? "" : decimal(how[key]), oninput: e => {
+    const value = commaNumber(e.currentTarget.value.trim());
+    e.currentTarget.setAttribute("aria-invalid", Number.isNaN(value));
+    if (Number.isNaN(value)) return;
+    how[key] = value;
+    later();
+  }, ...props });
+  const typed = v => v === "" || v == null ? null : Number.isFinite(commaNumber(v)) ? commaNumber(v) : null;
+  const draw = () => {
+    const own = can.elements[how.element], name = mass => isotope(mass, how.element), [spiked, other] = [name(how.tracer), name(how.reference)];
+    const masses = own.isotopes.map(([mass, share]) => [`${name(mass)} (${share ? `${decimal(share)} %` : tr("artificiel")})`, mass]);
+    const natural = own.isotopes.find(([mass]) => mass === how.tracer)[1] / own.isotopes.find(([mass]) => mass === how.reference)[1];
+    const again = change => { Object.assign(how, change); draw(); later(); };
+    form.replaceChildren(
+      field("Élément", select(Object.keys(can.elements).map(e => [e, e]), how.element, element => {
+        const [tracer, reference] = can.elements[element].usual;
+        again({ element, tracer, reference, content: null, tracer_share: null, reference_share: null, ratio: null });
+      }, { translate: false })),
+      field("Isotope ajouté (traceur)", select(masses, how.tracer, tracer => again({ tracer, tracer_share: null, ratio: null }))),
+      field("Isotope de référence", select(masses.filter(([, mass]) => own.isotopes.find(i => i[0] === mass)[1] > 0), how.reference, reference => again({ reference, reference_share: null, ratio: null }))),
+      field("Teneur du spike", number("content"), { hint: "Celle de la solution de spike, sur son certificat ou d’après ton calibrage." }),
+      field("Elle est donnée en", select([[`µg de ${how.element} par g`, "element"], [`µg de ${spiked} par g`, "isotope"], [`nmol de ${spiked} par g`, "nmol"]], how.unit, unit => { how.unit = unit; later(); })),
+      field(`${spiked} dans le spike (% des atomes)`, number("tracer_share")),
+      field(`${other} dans le spike (% des atomes)`, number("reference_share")),
+      el("details", { className: "wide", open: [how.ratio, how.error, how.blank].some(v => v != null) }, el("summary", {}, "Échantillon radiogénique, blanc, erreur du spike"),
+        el("div", { className: "laser" },
+          field(`${spiked}/${other} de l’échantillon`, number("ratio", { placeholder: decimal(+natural.toPrecision(5)) }), { hint: "Vide : celui de la nature. À donner pour un plomb, un strontium ou un osmium radiogénique." }),
+          field(`Blanc de ${how.element} (ng)`, number("blank", { placeholder: "0" })),
+          field("Erreur sur la teneur du spike (%, 2σ)", number("error", { placeholder: "0" })))),
+      el("h3", { className: "wide" }, "Combien de spike ajouter"),
+      field(`${how.element} attendu dans l’échantillon (ppm)`, number("ppm")),
+      field("Masse de l’échantillon (g)", number("sample", { placeholder: "0,1" })),
+      el("div", { className: "wide", id: "spike-plan", ariaLive: "polite" }),
+      el("h3", { className: "wide" }, "Teneurs après la mesure"),
+      el("div", { className: "field wide" }, el("label", { htmlFor: "spike-rows" }, `Nom ; échantillon (g) ; spike (g) ; ${spiked}/${other} mesuré ; son erreur (%, 2σ)`),
+        el("textarea", { id: "spike-rows", placeholder: "GR-1 ; 0,1002 ; 0,3518 ; 2,8514 ; 0,02", spellcheck: false,
+          value: how.rows.map(row => row.map(v => v == null ? "" : typeof v === "number" ? decimal(v) : v).join(" ; ").replace(/( ; )+$/, "")).join("\n"), oninput: e => {
+            how.rows = e.currentTarget.value.split("\n").map(line => line.trim().split(/\s*[;\t]\s*/)).filter(cells => cells.length > 1 && cells[0])
+              .map(([first, ...cells]) => [first, ...[0, 1, 2, 3].map(k => typed(cells[k]?.trim()))]);
+            later();
+          } }),
+        el("p", {}, can.columns ? `Lu dans ton tableau : ${can.columns.columns.join(", ")}.` : "Tu peux coller ces colonnes depuis un tableur. Le rapport est corrigé du biais de masse et des interférences.")));
+  };
+  const work = async () => {
+    try { localStorage.setItem("spike", JSON.stringify(Object.fromEntries(SPIKE_KEPT.map(k => [k, how[k]])))); } catch { /* a private window */ }
+    const mine = ++asked, planned = $("#spike-plan");
+    let found;
+    try { found = await ask("spiked", { how }); } catch (e) {
+      if (mine === asked) { planned?.replaceChildren(el("p", { className: "note" }, `${e.message.replace(/\.$/, "")}.`)); result.replaceChildren(); }
+      return;
+    }
+    if (mine !== asked || !planned) return;
+    const short = (v, digits = 3) => v == null ? "" : decimal(+v.toPrecision(digits)), mass = grams => grams < 0.1 ? `${short(grams * 1000)}\u00a0mg` : `${short(grams)}\u00a0g`;
+    const { plan } = found;
+    planned.replaceChildren(...(plan ? [
+      el("p", {}, "Ajoute ", el("b", {}, mass(plan.dose)), ` de solution de spike. Le mélange aura un rapport ${isotope(how.tracer, how.element)}/${isotope(how.reference, how.element)} de ${short(plan.ratio, 4)}, et l’erreur de la mesure sera multipliée par ${short(plan.amplification)}.`),
+      el("p", {}, plan.low && plan.high ? `Entre ${mass(plan.low)} et ${mass(plan.high)}, elle ne grandit pas de plus d’un quart.` : plan.low ? `Au-dessus de ${mass(plan.low)}, elle ne grandit pas de plus d’un quart.` : plan.high ? `Jusqu’à ${mass(plan.high)}, elle ne grandit pas de plus d’un quart.` : ""),
+      el("table", {}, el("thead", {}, el("tr", {}, ...["Dose", "Spike", "Rapport du mélange", "Erreur multipliée par"].map(h => el("th", {}, h)))),
+        el("tbody", {}, ...plan.table.map(([times, grams, ratio, grown]) => el("tr", { className: times === 1 ? "best" : "" }, el("td", {}, times === 1 ? "La meilleure" : `× ${decimal(times)}`), el("td", {}, mass(grams)), el("td", {}, short(ratio, 4)),
+          el("td", {}, grown > can.poor ? el("span", { className: "unsure" }, short(grown)) : short(grown))))))]
+      : [el("p", { className: "note" }, "Donne la teneur attendue et la masse de l’échantillon.")]));
+    result.replaceChildren(...(found.rows.length ? longTable(found, "dilution_isotopique") : []));
+  };
+  draw();
+  put(el("p", {}, "Un échantillon mélangé à une masse connue de spike : le rapport du mélange donne sa teneur. Le calcul reste dans ton navigateur, et ton spike est gardé pour la prochaine fois."), form, result);
+  work();
+}
+$("#spike").onclick = () => {
+  const box = el("div", { className: "spike-alone" }, el("p", {}, "Calcul en cours…"));
+  dialog(el("h2", {}, "Dilution isotopique"), box);
+  showSpike((...content) => box.replaceChildren(...content)).catch(e => box.replaceChildren(el("p", { className: "error" }, e.message)));
+};
 
 async function showDurations(put) {
   const found = await ask("durations", { settings: JSON.stringify(settings) });
@@ -2694,7 +2795,7 @@ function besidesLog(node) {
 // Figures that draw no sample one by one, and among them those that no group changes
 const MAP = "Carte des échantillons", SIGNAL = "Signal du laser (temps)", PROFILE = "Profil en profondeur", WEIGHTED = "Âge moyen pondéré";
 const WITHOUT_POINTS = ["Minéraux normatifs (CIPW)", "Boîtes à moustaches", "Histogrammes", "Matrice de corrélation", "Densité de points (2D)", "Dendrogramme", SIGNAL];
-const WITHOUT_GROUPS = ["Matrice de corrélation", "Densité de points (2D)", SIGNAL, "Dérive de la séance"];
+const WITHOUT_GROUPS = [ARGON_SPECTRUM, ARGON_ISOCHRON, ACROSS, "Matrice de corrélation", "Densité de points (2D)", SIGNAL, "Dérive de la séance"];
 const OWN_COLORS = ["Minéraux normatifs (CIPW)", "Dendrogramme"];
 const DRIFT = "Dérive de la séance";
 
@@ -2780,7 +2881,47 @@ function crystalField() {
       "Plus sévère : écarte aussi les cristaux dont la composition n’est pas celle attendue à cette pression et cette température.") : null);
 }
 
+// Nine panels at most: which runs or which crystals are drawn
+const panelsField = (label, key, names) => names.length < 2 ? null : el("div", { className: "field" }, el("div", { className: "label" }, label),
+  tags(names.slice(0, 100), settings[key], (v, on) => change({ [key]: toggled(settings[key], v, on) }, 300)),
+  el("p", {}, names.length > 9 ? "Aucun choisi : les neuf premiers. 9 au plus sur la figure." : "Aucun choisi : tous."));
+
+// Step heating: what counts as a plateau, and the steps of the isochron
+function argonField() {
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[current]),
+    current === ARGON_ISOCHRON ? check("Tous les paliers", "ar_every", undefined, "Sinon, ceux du plateau seulement, ou tous quand il n’y a pas de plateau.") : null,
+    field("Paliers consécutifs pour un plateau", amount("ar_least", 30, 3), { hint: "5 au moins, avec 50 % du ³⁹Ar (Schaen et al. 2021). Beaucoup d’études en acceptent 3." }),
+    panelsField("Échantillons", "ar_runs", info.steps));
+}
+
+// Several minerals of a rock: what the closure temperatures suppose
+function coolingField() {
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[COOLING]),
+    info.cooling.includes("method") ? null : selectField("Méthode de datation", "cool_method", [["L’habituelle de chaque minéral", null], ["Ar-Ar", "Ar-Ar"], ["U-Pb", "U-Pb"]], {}, { hint: "Aucune colonne ne la donne. Une apatite n’est placée que si la méthode est connue." }),
+    field(info.cooling.includes("radius") ? "Rayon des grains sans taille (µm)" : "Rayon de diffusion (µm)", amount("cool_radius", 5000, 1), { hint: "Le rayon des grains. 10 fois plus grand : environ 60 à 140 °C de plus." }),
+    field("Vitesse de refroidissement (°C/Ma)", amount("cool_rate", 10000, 0.01, tr("Calculée")), { hint: "Case vide : calculée avec les âges de chaque roche, puis reportée dans les températures jusqu’à ce que les deux s’accordent." }),
+    info.group_options.length ? selectField("Colonne des roches", "cool_by", [["Reconnue", null], ...info.group_options.map(c => [c, c])], {}, { hint: "Les âges d’une même roche sont reliés." }) : null);
+}
+
+// Ages across a crystal: diffusion or fluid
+function acrossField() {
+  return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[ACROSS]),
+    field("Largeur d’une analyse (µm)", amount("ap_spot", 500), { hint: "Celle du faisceau ou du laser. Une analyse large adoucit un front net, qui ressemble alors à de la diffusion." }),
+    selectField("Minéral et méthode", "ap_system", [["À préciser", null], ...info.systems.map(s => [mineralSaid(s), s])], {}, { hint: "Avec une température, la longueur de diffusion devient une durée." }),
+    field("Température (°C)", amount("ap_t", 1300, 100, "")),
+    panelsField("Cristaux", "ap_crystals", info.aged),
+    info.group_options.length ? selectField("Colonne des cristaux", "ap_by", [["Reconnue", null], ...info.group_options.map(c => [c, c])]) : null);
+}
+const MINERALS_SAID = { Clinopyroxene: "Clinopyroxène", Orthopyroxene: "Orthopyroxène", "K-feldspar": "Feldspath potassique" };
+const mineralSaid = system => { const at = system.lastIndexOf(" "), name = system.slice(0, at); return `${tr(MINERALS_SAID[name] ?? name)}, ${system.slice(at + 1)}`; };
+
 function ownField() {
+  if (current === ARGON_SPECTRUM || current === ARGON_ISOCHRON) return argonField();
+  if (current === COOLING) return coolingField();
+  if (current === ACROSS) return acrossField();
+  if (current === AL_MG) return el("div", {}, el("p", { className: "note" }, FIGURE_NOTES[AL_MG]),
+    settings.group ? check("Une isochrone par groupe", "iso_by_group", undefined, "Les minéraux d’un même chondre ont cristallisé ensemble : une droite par chondre.") : null,
+    field("Erreur sur ²⁷Al/²⁴Mg (%, 2σ)", amount("al_x", 50, 0.01)), field("Erreur sur δ²⁶Mg* (‰, 2σ)", amount("al_y", 20, 0.001), { hint: "Ces deux erreurs ne servent que là où ton tableau n’en donne pas." }));
   if (["Boîtes à moustaches", "Violons", "Histogrammes", "Matrice de nuages"].includes(current)) {
     const six = current === "Matrice de nuages" ? " Au moins 2, et 6 au plus." : "";
     return el("div", { className: "field" }, el("div", { className: "label" }, "Éléments"),
@@ -3051,6 +3192,14 @@ const NORM_NOTES = {
   "Minéraux normatifs (CIPW)": "Les minéraux que donnerait l’analyse, calculés sans eau à partir des éléments majeurs. Une barre par roche, ou la moyenne de chaque groupe au-delà de 40 roches.",
 };
 const FIGURE_NOTES = {
+  [ARGON_SPECTRUM]: "Un échantillon chauffé par paliers : chaque boîte est un palier, large comme sa part de ³⁹Ar, haute de ses erreurs. Des paliers voisins du même âge forment un plateau. Un spectre qui monte par marches : l’échantillon a perdu de l’argon. Un spectre en U : il en a trop.",
+  [ARGON_ISOCHRON]: "La droite coupe l’axe horizontal à l’âge, et l’axe vertical à l’argon piégé. S’il n’est pas celui de l’air (tirets), l’âge du plateau est faussé et celui de l’isochrone vaut mieux. J et la constante de désintégration sont ceux que le laboratoire a utilisés, retrouvés à partir des âges du tableau.",
+  [AL_MG]: "²⁶Al a disparu en quelques millions d’années. La pente dit combien il en restait quand le chondre a cristallisé, donc combien de temps après les premiers solides (CAI, ²⁶Al/²⁷Al = 5,25 × 10⁻⁵). Cette durée suppose que ²⁶Al était réparti partout pareil.",
+  [COOLING]: "Chaque minéral garde son âge à partir d’une température différente. Reliés, les âges d’une même roche donnent son refroidissement. Températures de fermeture de Dodson (1973), avec les coefficients de diffusion publiés. Pour l’hélium et les traces de fission, ajoute une colonne Tc (°C). Un échantillon chauffé par paliers compte pour un âge, celui de son plateau. Un minéral qui a poussé sous sa température de fermeture donne l’âge de sa croissance, pas celui du refroidissement.",
+  [ACROSS]: "Un âge plus jeune vers le bord peut venir de deux choses. L’argon ou le plomb a diffusé hors du cristal : l’âge change peu à peu. Ou un fluide a remplacé le bord : l’âge change d’un coup. Les deux modèles sont ajustés, et le plus proche des analyses est en couleur franche. Quand ils se valent, il faut des analyses plus fines près du changement.",
+  [OXYGEN]: "Sur la ligne terrestre (TF), l’oxygène a seulement été fractionné. Les chondres et les CAI sont sur des lignes de pente 1 : ils ont mélangé un oxygène riche en ¹⁶O et un autre plus lourd. PCM : minéraux de chondres primitifs (Ushikubo et al. 2012).",
+  [OXYGEN_MG]: "Δ¹⁷O est l’écart à la ligne terrestre : il dit dans quel réservoir le chondre s’est formé. Avec le Mg#, il sépare les chondres formés avec plus ou moins de poussière et de glace. Tirets : moyennes des chondrites ordinaires H, L et LL (Clayton et al. 1991).",
+  [HYDROGEN]: "L’eau de la matrice et son hydrogène. Une droite entre deux pôles est un mélange, par exemple de l’eau des argiles et de la matière organique. La Terre actuelle est près de 0 ‰ (océan) et de − 60 à − 80 ‰ (manteau).",
   "Tholéiitique ou calco-alcalin (Miyashiro)": "Au-dessus de la ligne, le magma s’enrichit en fer (tholéiitique). En dessous, il est calco-alcalin. Les ordonnées passent en échelle log si une roche n’a presque plus de MgO.",
   "Ferreux ou magnésien (Frost)": "Les granites ferreux viennent souvent d’un magma sec et réduit, les magnésiens d’un magma d’arc, plus riche en eau. Limite de Frost & Frost (2008).",
   "Volcanites, cations (Jensen)": "Pour des volcanites subalcalines, surtout anciennes et métamorphisées. (T) tholéiitique, (CA) calco-alcalin.",
@@ -3728,7 +3877,7 @@ function titleField() {
 
 // Kept out of the settings file: they belong to one table, not to a style
 const TABLE_ONLY = ["impossible", "totals", "total_min", "total_max", "outliers", "threshold", "per_group", "drop", "hide_materials", "recalibrate", "recalibrate_drift", "average", "errors_read",
-                    "points", "zones", "named", "names_col", "density_x", "density_y", "color_value", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "carbonate_given", "pt_pressure", "pt_sample", "pt_water", "pt_strict", "pt_ferric", "pt_mineral", "pt_liquids", "age", "age_column",
+                    "points", "zones", "named", "names_col", "density_x", "density_y", "color_value", "xy_x", "xy_y", "tri_top", "tri_left", "tri_right", "mean_reject", "mean_order", "signal_parts", "cia_carbonates", "norm_plutonic", "hf_crust", "carbonate_given", "ar_runs", "al_x", "al_y", "cool_radius", "cool_method", "cool_rate", "cool_by", "ap_spot", "ap_system", "ap_t", "ap_by", "ap_crystals", "pt_pressure", "pt_sample", "pt_water", "pt_strict", "pt_ferric", "pt_mineral", "pt_liquids", "age", "age_column",
                     "iso_by_group", "iso_x", "iso_y", "iso_re", "iso_os", "upb_fit", "upb_68", "upb_76", "spec_cutoff", "spec_bandwidth", "spec_bins", "columns", "core", "marks", "curves", "layers", "beds", "facies", "ages", "log_window", "log_scale", "log_step", "background", "reference", "metals"];
 
 function keepField() {

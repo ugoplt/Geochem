@@ -27,6 +27,8 @@ def cooling_path(df: pd.DataFrame, group_col: str = None, by: str = None, radius
     """
     df = df.reset_index(drop=True)
     data = closure.cooling(df, by, radius, method, rate)
+    if not closure.falls(data):
+        raise ValueError("At least two minerals of the same rock, with different closure temperatures, required")
     fig, ax = plt.subplots(figsize=figsize)
     x, y = data["age"], data["celsius"]
     names = list(pd.unique(data["path"].dropna()))
@@ -88,7 +90,8 @@ def _said(own, system, celsius) -> list[str]:
         lines = [f"Front at {_micron(own.edge)} µm"] if own.better == "front" else []
     elif system and celsius:
         lines.append(f"{_time(closure.duration(own.length, system, celsius))} at {celsius:g} °C")
-    return [*lines, f"MSWD: diffusion {own.chi[0] / own.free:.2g}, front {own.chi[1] / own.free:.2g}"]
+    misfits = [f"{v:.0f}" if v >= 10 else f"{v:.2g}" for v in (own.chi[0] / own.free, own.chi[1] / own.free)]
+    return [*lines, f"MSWD: diffusion {misfits[0]}, front {misfits[1]}"]
 
 
 _TITLES = {"diffusion": "diffusion fits better", "front": "a front fits better", "single": "a single age is enough", None: "diffusion or front"}

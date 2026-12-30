@@ -54,6 +54,22 @@ REFERENCES = {
     "ludwig1998": _r("Ludwig (1998)", "Ludwig K.R. (1998). On the treatment of concordant uranium-lead ages. Geochimica et Cosmochimica Acta 62, 665-676.", "10.1016/S0016-7037(98)00059-3"),
     "jaffey1971": _r("Jaffey et al. (1971)", "Jaffey A.H., Flynn K.F., Glendenin L.E., Bentley W.C., Essling A.M. (1971). Precision measurement of half-lives and specific activities of 235U and 238U. Physical Review C 4, 1889-1906.", "10.1103/PhysRevC.4.1889"),
     "hiess2012": _r("Hiess et al. (2012)", "Hiess J., Condon D.J., McLean N., Noble S.R. (2012). 238U/235U systematics in terrestrial uranium-bearing minerals. Science 335, 1610-1614.", "10.1126/science.1215507"),
+    "schaen2021": _r("Schaen et al. (2021)", "Schaen A.J. et al. (2021). Interpreting and reporting 40Ar/39Ar geochronologic data. Geological Society of America Bulletin 133, 461-487.", "10.1130/B35560.1"),
+    "fleck1977": _r("Fleck et al. (1977)", "Fleck R.J., Sutter J.F., Elliot D.H. (1977). Interpretation of discordant 40Ar/39Ar age-spectra of Mesozoic tholeiites from Antarctica. Geochimica et Cosmochimica Acta 41, 15-32.", "10.1016/0016-7037(77)90184-3"),
+    "lee2006": _r("Lee et al. (2006)", "Lee J.-Y., Marti K., Severinghaus J.P., Kawamura K., Yoo H.-S., Lee J.B., Kim J.S. (2006). A redetermination of the isotopic abundances of atmospheric Ar. Geochimica et Cosmochimica Acta 70, 4507-4512.", "10.1016/j.gca.2006.06.1563"),
+    "dodson1973": _r("Dodson (1973)", "Dodson M.H. (1973). Closure temperature in cooling geochronological and petrological systems. Contributions to Mineralogy and Petrology 40, 259-274.", "10.1007/BF00373790"),
+    "cherniak2001": _r("Cherniak & Watson (2001)", "Cherniak D.J., Watson E.B. (2001). Pb diffusion in zircon. Chemical Geology 172, 5-24.", "10.1016/S0009-2541(00)00233-3"),
+    "cherniak2004": _r("Cherniak et al. (2004)", "Cherniak D.J., Watson E.B., Grove M., Harrison T.M. (2004). Pb diffusion in monazite: a combined RBS/SIMS study. Geochimica et Cosmochimica Acta 68, 829-840."),
+    "cherniak1993": _r("Cherniak (1993)", "Cherniak D.J. (1993). Lead diffusion in titanite and preliminary results on the effects of radiation damage on Pb transport. Chemical Geology 110, 177-194.", "10.1016/0009-2541(93)90253-F"),
+    "cherniak2000": _r("Cherniak (2000)", "Cherniak D.J. (2000). Pb diffusion in rutile. Contributions to Mineralogy and Petrology 139, 198-207."),
+    "cherniak1991": _r("Cherniak et al. (1991)", "Cherniak D.J., Lanford W.A., Ryerson F.J. (1991). Lead diffusion in apatite and zircon using ion implantation and Rutherford Backscattering techniques. Geochimica et Cosmochimica Acta 55, 1663-1673."),
+    "clayton1973": _r("Clayton et al. (1973)", "Clayton R.N., Grossman L., Mayeda T.K. (1973). A component of primitive nuclear composition in carbonaceous meteorites. Science 182, 485-488.", "10.1126/science.182.4111.485"),
+    "clayton1991": _r("Clayton et al. (1991)", "Clayton R.N., Mayeda T.K., Goswami J.N., Olsen E.J. (1991). Oxygen isotope studies of ordinary chondrites. Geochimica et Cosmochimica Acta 55, 2317-2337.", "10.1016/0016-7037(91)90107-G"),
+    "young1998": _r("Young & Russell (1998)", "Young E.D., Russell S.S. (1998). Oxygen reservoirs in the early solar nebula inferred from an Allende CAI. Science 282, 452-455.", "10.1126/science.282.5388.452"),
+    "ushikubo2012": _r("Ushikubo et al. (2012)", "Ushikubo T., Kimura M., Kita N.T., Valley J.W. (2012). Primordial oxygen isotope reservoirs of the solar nebula recorded in chondrules in Acfer 094 carbonaceous chondrite. Geochimica et Cosmochimica Acta 90, 242-264.", "10.1016/j.gca.2012.05.010"),
+    "larsen2011": _r("Larsen et al. (2011)", "Larsen K.K., Trinquier A., Paton C., Schiller M., Wielandt D., Ivanova M.A., Connelly J.N., Nordlund Å., Krot A.N., Bizzarro M. (2011). Evidence for magnesium isotope heterogeneity in the solar protoplanetary disk. The Astrophysical Journal Letters 735, L37.", "10.1088/2041-8205/735/2/L37"),
+    "nishiizumi2004": _r("Nishiizumi (2004)", "Nishiizumi K. (2004). Preparation of 26Al AMS standards. Nuclear Instruments and Methods in Physics Research B 223-224, 388-392."),
+    "davis2015": _r("Davis et al. (2015)", "Davis A.M., Richter F.M., Mendybaev R.A., Janney P.E., Wadhwa M., McKeegan K.D. (2015). Isotopic mass fractionation laws for magnesium and their effects on 26Al-26Mg systematics in solar system materials. Geochimica et Cosmochimica Acta 158, 245-261."),
     "york2004": _r("York et al. (2004)", "York D., Evensen N.M., López Martínez M., De Basabe Delgado J. (2004). Unified equations for the slope, intercept, and standard errors of the best straight line. American Journal of Physics 72, 367-375.", "10.1119/1.1632486"),
     "vermeesch2012": _r("Vermeesch (2012)", "Vermeesch P. (2012). On the visualisation of detrital age distributions. Chemical Geology 312-313, 190-194.", "10.1016/j.chemgeo.2012.04.021"),
     "botev2010": _r("Botev et al. (2010)", "Botev Z.I., Grotowski J.F., Kroese D.P. (2010). Kernel density estimation via diffusion. Annals of Statistics 38, 2916-2957.", "10.1214/10-AOS799"),
@@ -188,6 +204,14 @@ CITED = {
     "Durée de diffusion (olivine)": ("dohmen2007", "costa2004", "frost1991"),
     "Isochrone Re-Os": ("york2004", "smoliar1996"),
     "Isochrone Re-Os (molybdénite)": ("york2004", "smoliar1996"),
+    "Ar-Ar, spectre par paliers": ("fleck1977", "schaen2021"),
+    "Ar-Ar, isochrone inverse": ("york2004", "schaen2021", "lee2006"),
+    "Al-Mg, isochrone (chondres, CAI)": ("york2004", "larsen2011", "nishiizumi2004", "davis2015"),
+    "Refroidissement (âges, fermeture)": ("dodson1973", "schaen2021", "cherniak1991", "cherniak1993", "cherniak2000", "cherniak2001", "cherniak2004"),
+    "Profil d'âge dans un cristal": (),
+    "Oxygène triple (δ¹⁷O, δ¹⁸O)": ("clayton1973", "young1998", "ushikubo2012"),
+    "Oxygène triple (Δ¹⁷O, Mg#)": ("clayton1991",),
+    "Hydrogène et eau (δD, H₂O)": (),
     "Sr/Y vs Y": ("richards2007",),
     "(La/Yb)N vs Y": ("richards2007",),
     "Sr/Y vs (La/Yb)N": ("richards2007",),
@@ -226,6 +250,8 @@ _COMPOSITIONS = {
 _CHOSEN = {"Terres rares, autre normalisation": "norm_ree", "Spider, autre normalisation": "norm_spider"}
 _ON_A_BACKGROUND = ("Facteur d'enrichissement", "Géoaccumulation (Igeo)", "Contamination (CF, PLI)")
 
+
+_LEAD = {"Zircon U-Pb": ["cherniak2001"], "Monazite U-Pb": ["cherniak2004"], "Titanite U-Pb": ["cherniak1993"], "Rutile U-Pb": ["cherniak2000"], "Apatite U-Pb": ["cherniak1991"]}
 
 # nothing but the data on them, or a construction that belongs to nobody
 NO_ARTICLE = {
@@ -269,6 +295,8 @@ def cited(name: str, settings: dict | None = None) -> list[Reference]:
         keys += ["neave2017"] * (s.get("pt_barometer") == "neave2017") + ["mollo2013", "neave2019"] * bool(s.get("pt_strict"))
     if name == "Fusion du manteau (Lee, Plank et Forsyth)":
         keys += ["plank2016" if s.get("mantle_method") == "plank2016" else "lee2009"] + ["tamura2000"] * (not s.get("mantle_kd")) + ["hirschmann2000", "katz2003"] * bool(s.get("mantle_solidus", True))
+    if name == "Profil d'âge dans un cristal" and s.get("ap_system") and s.get("ap_t"):         # the time that diffusion took
+        keys += _LEAD.get(s["ap_system"], ["schaen2021"])
     if name == "Log stratigraphique" and str(s.get("ages", "")).strip():
         keys.append("cohen2025")
     found = [REFERENCES[key] for key in keys]

@@ -138,3 +138,10 @@ def test_a_first_step_with_excess_argon_does_not_crush_the_others(butte):
     low, high = argon_spectrum(butte, only=["607-03"]).axes[0].get_ylim()
     assert low > 60 and high < 100
     plt.close("all")
+
+
+@pytest.mark.parametrize("free", [1, 2, 3, 4, 9, 30])
+def test_the_probability_of_a_misfit(free):
+    from scipy.stats import chi2
+    for chi in (0, 0.01, 1, free, 3 * free, 200):
+        assert argon.by_chance(chi, free) == pytest.approx(chi2.sf(chi, free), rel=1e-9, abs=1e-300)

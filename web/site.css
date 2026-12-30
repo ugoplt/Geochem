@@ -126,6 +126,9 @@ body.over::after { content: "Lâche ton tableau ici"; position: fixed; inset: 14
 #units[hidden], #laser[hidden] { display: none }
 .laser { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 24px }
 .laser .field { min-width: 0 }
+.laser h3.wide { margin: .9em 0 .5em; padding-top: .9em; border-top: 1.5px solid var(--line) }
+.laser .best td { font-weight: 650 }
+.spiked { margin-top: 12px }
 .laser .wide { grid-column: 1 / -1 }
 .laser textarea { min-height: 5em; resize: vertical }
 .laser details { padding: .3em 0 .9em }

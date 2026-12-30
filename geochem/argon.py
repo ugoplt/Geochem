@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from math import erfc, exp, lgamma, log, sqrt
 
 import numpy as np
 import pandas as pd
@@ -159,12 +160,20 @@ def released(own: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     return np.concatenate([[0], ends[:-1]]), ends
 
 
+def by_chance(chi: float, free: int) -> float:
+    """Probability of a χ² at least this high. Without scipy, 10 MB that a browser does not have to load for a plateau."""
+    half = chi / 2
+    if half <= 0:
+        return 1.0
+    odd = free % 2
+    return (erfc(sqrt(half)) if odd else 0) + sum(exp((i + odd / 2) * log(half) - half - lgamma(i + odd / 2 + 1)) for i in range(free // 2))
+
+
 def plateau(own: pd.DataFrame, least: int = LEAST, share: float = SHARE) -> Plateau | None:
     """
     The consecutive steps with the most 39Ar whose ages agree (χ² test at 5 %) and do not slope along the release
     (99 %), at least `least` of them with more than `share` of the 39Ar. None when there are none.
     """
-    from scipy.stats import chi2                                                 # 10 MB that a browser only loads for this
     start, end = released(own)
     age, weight = own["age"].to_numpy(float), 1 / own["error"].to_numpy(float) ** 2
     middle, best = (start + end) / 2, None
@@ -176,7 +185,7 @@ def plateau(own: pd.DataFrame, least: int = LEAST, share: float = SHARE) -> Plat
             w, t, u = weight[inside], age[inside], middle[inside]
             mean, free = np.average(t, weights=w), k - i
             misfit = np.sum(w * (t - mean) ** 2)
-            if chi2.sf(misfit, free) < 0.05:
+            if by_chance(misfit, free) < 0.05:
                 continue
             away = u - np.average(u, weights=w)
             if free > 1 and np.sum(w * away * t) ** 2 / np.sum(w * away ** 2) > 6.63:

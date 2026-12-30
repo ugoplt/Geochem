@@ -10,6 +10,9 @@ from ..style import apply_publication_style, save_figure
 from ..grain_size import size_columns
 from ..molybdenite import molybdenite_columns
 from ..organic import organic_columns
+from ..argon import argon_columns
+from ..closure import cooling_columns
+from ..meteorites import meteorite_columns
 from ..stable import stable_columns
 from ..texture import grain_columns
 from . import (
@@ -20,6 +23,7 @@ from . import (
     nb_y_zr_y, zr_ti, th_yb_nb_yb, la_yb_nb_yb, cr_ni, zr_nb,
     granite_rb_ynb, granite_nb_y, granite_rb_ybta, granite_ta_yb,
     sr_nd, pb_pb, rb_sr_isochron, sm_nd_isochron, lu_hf_isochron, re_os_isochron, molybdenite_isochron, hf_age, stable_water, carbon_oxygen, sulfur, mercury,
+    argon_spectrum, argon_isochron, al_mg_isochron, cooling_path, age_profile, oxygen_three, oxygen_excess, water_hydrogen,
     source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur,
     zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite,
     clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, plagioclase_water, rhodes, mantle_melting, olivine_diffusion,
@@ -55,7 +59,8 @@ def auto_plot_all(dataset: RecognizedDataset,
     Returns list of saved file paths.
     """
     grp = dataset.resolve_group(group_col)
-    df = dataset.canonical_df(keep=[grp, *grain_columns(dataset.df), *size_columns(dataset.df), *stable_columns(dataset.df), *organic_columns(dataset.df), *molybdenite_columns(dataset.df)])
+    df = dataset.canonical_df(keep=[grp, *grain_columns(dataset.df), *size_columns(dataset.df), *stable_columns(dataset.df), *organic_columns(dataset.df), *molybdenite_columns(dataset.df),
+                                    *argon_columns(dataset.df), *meteorite_columns(dataset.df), *cooling_columns(dataset.df)])
     if publication_style:
         apply_publication_style()
 
@@ -127,7 +132,8 @@ def auto_plot_all(dataset: RecognizedDataset,
     _try("molybdenite_isochron", molybdenite_isochron)
     _try("hafnium_age",     hf_age, initial=dataset.initial)
     for fn in (stable_water, carbon_oxygen, sulfur, mercury, source_rock, hydrogen_tmax, hydrogen_oxygen, carbon_nitrogen, carbon_sulfur, zircon_saturation, apatite_saturation, amphibole_pt, clinopyroxene_t, garnet_biotite,
-               clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, plagioclase_water, rhodes, mantle_melting, olivine_diffusion):
+               clinopyroxene_liquid_pt, two_pyroxene_pt, olivine_liquid_t, plagioclase_liquid_t, plagioclase_water, rhodes, mantle_melting, olivine_diffusion,
+               argon_spectrum, argon_isochron, al_mg_isochron, cooling_path, age_profile, oxygen_three, oxygen_excess, water_hydrogen):
         _try(fn.__name__, fn)
 
     # ── Fertility

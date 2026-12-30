@@ -128,3 +128,28 @@ def test_the_profile_figure(tmp_path):
 def test_a_profile_needs_a_distance_and_ages():
     with pytest.raises(ValueError, match="required"):
         age_profile(pd.DataFrame({"Sample": ["a"] * 6, "Age": [1.0, 2, 3, 4, 5, 6]}))
+
+
+def test_one_mineral_is_not_a_cooling_path():
+    table = pd.DataFrame({"Sample": ["A", "A", "B"], "Mineral": ["zircon", "zircon", "zircon"], "Age": [20.0, 21.0, 22.0]})
+    assert not closure.falls(closure.cooling(table))
+    with pytest.raises(ValueError, match="required"):
+        cooling_path(table)
+    assert closure.falls(closure.cooling(table.assign(Mineral=["zircon", "biotite", "zircon"])))
+
+
+def test_a_sample_heated_by_steps_has_the_age_of_its_plateau():
+    from geochem import argon
+    data = geochem.load("examples/published/butte_argon.csv")
+    df = data.canonical_df(keep=[*argon.argon_columns(data.df), "Material"])
+    found = closure.cooling(df)["age"].dropna()
+    levels = [argon.plateau(own) for _, own in argon.steps(df).groupby("run", sort=False)]
+    assert sorted(found) == pytest.approx(sorted(level.age for level in levels if level)) and len(found) == 6
+
+
+def test_the_rocks_and_the_crystals_are_found_by_their_name():
+    rocks = pd.DataFrame({"Rock": ["G1", "G1", "G2", "G2"], "Mineral": ["Hornblende", "Biotite"] * 2, "Method": "Ar-Ar", "Age": [41.0, 30.0, 60.0, 55.0]})
+    assert set(closure.cooling(rocks)["path"]) == {"G1", "G2"}
+    x = np.tile(np.arange(10.0, 200, 20), 2)
+    ages = pd.DataFrame({"Crystal": np.repeat(["a", "b"], 10), "Distance": x, "Age": 100 + x / 10})
+    assert list(closure.crystals(ages)) == ["a", "b"]
