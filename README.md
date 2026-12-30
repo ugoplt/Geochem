@@ -1235,6 +1235,7 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | ICP-OES, ICP-MS, une ligne par élément | longueurs d'onde, gaz de cellule, tableau remis en colonnes | fichiers imités |
 | Ablation laser, signal brut | une figure du signal, blanc de gaz et ablation repérés | exports réels d'Agilent et de Qtegra |
 | Granulomètre laser Malvern, Mastersizer | export en lignes ou en colonnes (`Ordering`) : les mesures en colonnes sont remises en lignes, les répétitions gardent le même nom | exports réels, dans les deux sens |
+| Bases de données, un résultat par ligne | une ligne par prélèvement, unités réunies, `<` et codes de remarque suivis, dissous et total séparés | exports réels de l'USGS et d'EGRET ; Water Quality Portal et Naïades imités |
 | WD-XRF, une feuille par échantillon | feuilles réunies | classeurs réels |
 
 ### De la solution à la roche
@@ -1392,6 +1393,7 @@ Le **loader** (`geochem.load`) gère automatiquement les fichiers du monde réel
 - **Préambule** : lignes de commentaires/titres avant l'en-tête → ignorées (CSV et Excel)
 - **Lignes ajoutées par les labos** : limites de détection, méthodes, moyennes, écarts-types → retirées, elles ne sont pas tracées comme des échantillons
 - **En-tête détecté** : la bonne ligne d'en-tête est trouvée même précédée de texte
+- **Un résultat par ligne** : les bases de données d'eaux (Water Quality Portal, Naïades, Hub'Eau, EGRET) et de laboratoires sont remises en une ligne par prélèvement et une colonne par paramètre, dans une seule unité. Les valeurs sous la limite le restent, la part dissoute n'est jamais mêlée au total, et une lixiviation ne passe pas pour la teneur
 - **Excel multi-feuilles** : majeurs et traces sur deux feuilles → réunis par nom d'échantillon ; une feuille qui porte sur d'autres échantillons n'est pas mélangée
 - **Une feuille par échantillon ou par séance** : mises bout à bout si elles ont les mêmes colonnes et des échantillons différents ; dans le doute (noms répétés, colonnes en plus), la réunion est seulement proposée. Les feuilles d'étalons restent à part, et un classeur de comptages s'ouvre sur ses échantillons plutôt que sur les solutions d'étalonnage
 - **Plusieurs fichiers** : mis bout à bout quand au moins la moitié des mesures sont communes, même avec un autre ordre de colonnes, d'autres en-têtes, unités ou décimales ; côte à côte quand ils portent sur les mêmes échantillons. Une erreur donnée autrement est convertie, ou laissée de côté si son niveau (1σ, 2σ) n'est pas dit. Un fichier donné deux fois compte une fois

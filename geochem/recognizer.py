@@ -11,7 +11,7 @@ import pandas as pd
 from pathlib import Path
 from dataclasses import dataclass, field, replace
 
-from . import instruments, uncertainty, workbook
+from . import instruments, results, uncertainty, workbook
 from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, distance_factor, not_elements, other_than_u_pb, oxide_fraction, recognize, recognize_dataframe, recognize_level
 from .places import degrees
 from .from_elements import SHARES, oxides_of
@@ -668,6 +668,9 @@ def _find_header(rows: list) -> tuple[int, int, int]:
     names. In a transposed table the names are in the first column instead, and the
     header is the first row with several cells (a title has only one).
     """
+    for i, row in enumerate(rows[:200]):         # one result per line: what the first lines hold may be better known than the names
+        if results.is_header(row):
+            return 50, len(_filled(row)), -i
     best = (0, 0, 0)
     for i, row in enumerate(rows[:20]):
         cells = _filled(row)
@@ -1085,9 +1088,12 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
                                  notes=["C'est le signal brut du laser, en coups par seconde, et pas encore des teneurs. Pour les autres figures, "
                                         "calcule d'abord les teneurs, avec un verre de référence passé dans la même séance"],
                                  lines=[int(i) if i > 0 else None for i in signal.index])
-    if (pivoted := instruments.one_row_per_analysis(df)) is not None:
-        df = pivoted
+    if (pivoted := results.one_line_per_sample(df)) is None:
+        pivoted = instruments.one_row_per_analysis(df)
+    arranged = pivoted.attrs.pop("said", []) if pivoted is not None else []
+    df = df if pivoted is None else pivoted
     df, notes = instruments.counts(df, above)
+    notes += arranged
     table, upright = df, instruments.grain_sizes_in_rows(df)
     upright = _maybe_transpose(df) if upright is None else upright
     df = _titles_to_column(df) if upright is df else upright
