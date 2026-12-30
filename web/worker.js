@@ -55,8 +55,8 @@ def dilute(how):
     current = current.diluted(json.loads(how) if how else None)
     return json.dumps(current.describe())
 
-def spiking():
-    return json.dumps(dilution.spiking(current.dataset.df if current else None))
+def spiking(alone):
+    return json.dumps(dilution.spiking(current.dataset.df if current and not alone else None))
 
 def spiked(how):
     return json.dumps(dilution.spiked(json.loads(how)))
@@ -226,7 +226,7 @@ const actions = {
   reduce: ({ how }) => JSON.parse(call("reduce")(how ? JSON.stringify(how) : "")),
   solution: () => JSON.parse(call("solution")()),
   dilute: ({ how }) => JSON.parse(call("dilute")(how ? JSON.stringify(how) : "")),
-  spiking: () => JSON.parse(call("spiking")()),
+  spiking: ({ alone }) => JSON.parse(call("spiking")(!!alone)),
   spiked: ({ how }) => JSON.parse(call("spiked")(JSON.stringify(how))),
   read_as: ({ changes, settings }) => JSON.parse(call("read_as")(changes, settings)),
   formula: ({ text, settings }) => JSON.parse(call("formula")(text, settings)),
