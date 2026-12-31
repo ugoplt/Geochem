@@ -315,7 +315,7 @@ if dataset.notes:
 with st.sidebar:
     st.header("2 · Regroupement")
     group_options = ["(aucun)"] + group_columns(df)
-    default_grp, default_category = EXAMPLES.get(example, ("Rock_type", "Classification des roches"))
+    default_grp, default_category = EXAMPLES.get(example, ("Rock_type", "Environnement : eaux" if is_water(df) and "Na2O" not in df else "Classification des roches"))
     default_grp = next((g for g in (default_grp, "Group", TITLES, SHEET, FILE) if g in group_options), "(aucun)")
     group_col = kept_choice("Colorer par", "group", group_options, default_grp,
                             help=f"Colonnes de {MAX_GROUPS} valeurs distinctes au plus")
