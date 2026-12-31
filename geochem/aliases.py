@@ -172,6 +172,7 @@ ALIASES = {
 
     # ── METADATA ──────────────────────────────────────────────────────────────
     "Sample": [
+        "grain spot", "grain. spot", "grain.spot",             # of an ion probe
         "sample", "échantillon", "echantillon", "sample_id", "sampleid",
         "sample_name", "id", "nom", "name", "label", "sample_number", "sample_no", "numéro", "numero",
     ],
@@ -500,6 +501,8 @@ def recognize(raw: str) -> str | None:
     LA-ICP-MS pattern → typing errors in plain words.
     """
     name, unit = split_unit(raw)
+    if re.match(r"f[\s_]?20[678]c?$", name):                       # the share of common lead: no fluorine
+        return None
     if name.startswith("alkalinity as "):
         return "HCO3"
     if name.endswith((" as n", " as s")):

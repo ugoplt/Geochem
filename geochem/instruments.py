@@ -738,19 +738,35 @@ class Reading:
                           + ", ".join(str(c).strip() for c in order if c in left))
 
     def _column_of_units(self) -> None:
-        """A portable XRF repeats the unit on each line."""
+        """A portable XRF repeats the unit on each line. Others give one after each value: "As, Unit, Pb, Unit", "As, As_unit"."""
+        order = list(self.df.columns)
+        beside, silent = {}, {*self.bare, *(c for c in self.oxides if not split_unit(c)[1] and c not in self.given)}
+        for i, c in enumerate(order[1:], 1):
+            header = re.sub(r"\.\d+$", "", clean_text(c))
+            if not (said := re.fullmatch(r"(.*?)[\s_.(-]*unit[eé]?s?\)?", header)) or not self.df[c].map(lambda v: isinstance(v, str) and parse_unit(v) is not None).any():
+                continue
+            of = next((k for k in silent if clean_text(k) == said[1]), None) if said[1] else order[i - 1] if order[i - 1] in silent else None
+            if of is not None:
+                beside[of] = c, bool(said[1])
+        if len(beside) > 1 or any(named for _, named in beside.values()):
+            for c, (column, _) in beside.items():
+                self._in_the_unit_of(column, [c])
+            return
         column = next((c for c in self.df.columns if _plain(c) in _UNIT_HEADERS), None)
         if column is None or not self.bare:
             return
+        self._in_the_unit_of(column, self.bare)
+
+    def _in_the_unit_of(self, column: str, columns: list[str]) -> None:
         given = self.df[column].map(lambda v: parse_unit(v) if isinstance(v, str) else None)
         found = given.dropna().unique()
         if len(found) == 1:
-            self._take(found[0])
+            self._take(found[0], columns)
         elif len(found) > 1 and all(u in TO_PPM for u in found):
             scale = given.map(TO_PPM).fillna(1.0)
-            for c in self.bare:
+            for c in columns:
                 self.df[c] = [_scaled(v, k) for v, k in zip(self.df[c], scale)]
-            self._take("ppm")
+            self._take("ppm", columns)
             self.notes.append("L'unité change d'une ligne à l'autre (" + ", ".join(found) + ") : tout est converti en ppm")
 
     def _title(self) -> None:

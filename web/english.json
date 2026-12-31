@@ -1015,6 +1015,7 @@
 "{} : colonne « {} » utilisée, pas": "{}: column “{}” used, not",
 "1 ligne de blanc ou d'étalonnage retirée": "1 blank or calibration row taken out",
 "1 ligne de blanc ou d'étalonnage retirée :": "1 blank or calibration row taken out:",
+"L'erreur était sous chaque valeur, une ligne sur deux : {} analyses, avec leur erreur (« {} ») dans une colonne à côté": "The error was under each value, every other row: {} analyses, with their error (“{}”) in a column beside",
 "Un résultat par ligne : {} résultats rangés en {} lignes, une par prélèvement, avec {} paramètres": "One result per row: {} results arranged in {} rows, one per sampling, with {} parameters",
 "{} résultats de blancs ou de matériaux de référence retirés": "{} results of blanks or reference materials taken out",
 "Plusieurs parts pour un même paramètre : « {} » est lue en premier, les autres sont dans des colonnes à part": "Several fractions of the same parameter: “{}” is read first, the others are in columns of their own",
