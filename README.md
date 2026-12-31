@@ -658,7 +658,7 @@ Un export de granulomètre laser ou une colonne de tamis, avec une colonne par t
 
 | En-tête | Lecture |
 |---|---|
-| `0.297`, `0.326`… (nombres seuls, en µm, ou en mm si aucun ne dépasse 64) | milieu de la classe, comme les lasers l'écrivent |
+| `0.297`, `0.326`… (nombres seuls, en µm, ou en mm si aucun ne dépasse 64) | milieu de la classe ; limite basse pour un Mastersizer 3000. Les `Dx (50)`, `d (0.5)` ou `D50` écrits à côté départagent |
 | `63 µm`, `0.5 mm`, `4 phi`, `-1.00phi_2mm`, `#230` ou `230 mesh` (tamis ASTM) | limite basse de la classe, ce que garde un tamis |
 | `63-125 µm`, `<63 µm`, `>2 mm` | les limites écrites |
 
@@ -671,7 +671,9 @@ La texture se déduit des mêmes colonnes quand le sable, le silt et l'argile ne
 Les tailles peuvent aussi être les unes sous les autres, avec une colonne par échantillon, comme Mastersizer les exporte
 en colonnes : le tableau est remis dans le bon sens.
 
-Sur un export Beckman Coulter publié par l'USGS, D10, D50 et D90 sont retrouvés à 0,2 % près.
+Sur un export Beckman Coulter publié par l'USGS, D10, D50 et D90 sont retrouvés à 0,2 % près. Sur 24 exports
+publics de Mastersizer sur 25, l'écart médian avec les valeurs du logiciel est aussi de 0,2 % au plus. Une mesure dont
+l'export ne contient pas les grains les plus gros s'en écarte davantage : c'est le cas de 6 des 10 mesures du dernier.
 
 ### Texture : sable, silt, argile
 

@@ -11,7 +11,7 @@ import geochem
 from geochem.calculated import calculated
 from geochem.diagrams import grain_curves, grain_cumulative, grain_sorting
 from geochem.diagrams.auto import auto_plot_all
-from geochem.grain_size import distribution, grain_statistics
+from geochem.grain_size import distribution, grain_statistics, percentile_columns, size_columns
 from geochem.texture import grain_shares
 
 
@@ -139,3 +139,61 @@ def test_a_curve_apart_has_no_marker_at_each_size():
     customize(fig, PlotConfig(point_styles={"": {0: {"color": "red"}}}))
     apart = next(line for line in fig.axes[0].lines if line.get_gid() == "point")
     assert apart.get_marker() in ("None", None, "") and apart.get_color() == "red"
+
+
+# ── Where a size alone stands in its class ──────────────────────────────────────
+
+GRID = 0.01 * 350000 ** (np.arange(101) / 100)                       # the classes of a Mastersizer 3000
+PLACES = {"lower": (GRID, np.r_[GRID[1:], GRID[-1] ** 2 / GRID[-2]]), "upper": (np.r_[GRID[0] ** 2 / GRID[1], GRID[:-1]], GRID)}
+PLACES["middle"] = tuple(np.sqrt(GRID * other) for other in (PLACES["upper"][0], PLACES["lower"][1]))
+
+
+def sized(place, headers=None, unit=1.0):
+    """A size alone above each class, with the percentiles of the software beside."""
+    low, high = PLACES[place]
+    rows = [np.diff(100 * (1 - norm.cdf(-np.log2(np.r_[low, high[-1]] / 1000), *s))) for s in SAMPLES.values()]
+    df = pd.DataFrame(rows, columns=[f"{g * unit:.3g}" for g in GRID])
+    for header, q in zip(headers or (), (10, 50, 90)):
+        df[header] = [f"{unit * 1000 * 2.0 ** -(m + s * norm.ppf(1 - q / 100)):.4g}" for m, s in SAMPLES.values()]
+    return df
+
+
+@pytest.mark.parametrize("headers", [("Dx (10)", "Dx (50)", "Dx (90)"), ("d (0.1)", "d (0.5)", "d (0.9)"), ("D10 (µm)", "D50 (µm)", "D90 (µm)"), ("Dv10", "Dv50", "Dv90")])
+@pytest.mark.parametrize("place", PLACES)
+def test_the_percentiles_of_the_software_tell_where_its_sizes_stand(place, headers):
+    found = grain_statistics(sized(place, headers))
+    assert list(found["D50 (µm)"]) == pytest.approx([1000 * 2.0 ** -m for m, _ in SAMPLES.values()], rel=0.01)
+
+
+def test_percentiles_in_mm_like_the_sizes():
+    found = grain_statistics(sized("lower", ("Dx (10)", "Dx (50)", "Dx (90)"), unit=0.001))
+    assert list(found["D50 (µm)"]) == pytest.approx([1000 * 2.0 ** -m for m, _ in SAMPLES.values()], rel=0.01)
+
+
+def test_the_classes_of_a_mastersizer_are_known_without_its_percentiles():
+    found = grain_statistics(sized("lower"))
+    assert list(found["D50 (µm)"]) == pytest.approx([1000 * 2.0 ** -m for m, _ in SAMPLES.values()], rel=0.01)
+
+
+def test_percentiles_of_something_else_change_nothing():
+    df = laser()
+    pd.testing.assert_frame_equal(grain_statistics(df.assign(**{"Dx (50)": [3, 900, 7]})), grain_statistics(df))
+
+
+def test_the_percentiles_are_kept_for_the_figures(tmp_path):
+    df = sized("upper", ("Dx (10)", "Dx (50)", "Dx (90)")).assign(SampleID=list(SAMPLES))
+    df.to_csv(tmp_path / "psa.csv", index=False)
+    data = geochem.load(tmp_path / "psa.csv")
+    kept = data.canonical_df(keep=[*size_columns(data.df), *percentile_columns(data.df)])
+    assert list(grain_statistics(kept)["D50 (µm)"]) == pytest.approx([1000 * 2.0 ** -m for m, _ in SAMPLES.values()], rel=0.01)
+    assert percentile_columns(kept[["Dx (50)"]]) == []                                 # nothing to compare them to
+
+
+def test_measurements_cut_short_do_not_tell_where_the_sizes_stand():
+    df = sized("lower", ("Dx (10)", "Dx (50)", "Dx (90)")).iloc[[0, 1, 1, 1]].reset_index(drop=True)
+    sizes = size_columns(df)
+    df = df.drop(columns=sizes[88:])                                                   # no longer the classes of a Mastersizer
+    cut = [c for c in sizes[:88] if float(c) > 700]
+    df.loc[1:, cut] = 0.0                                                              # some 15 % of it is coarser, and left out
+    df["Dx (10)"], df["Dx (50)"], df["Dx (90)"] = [191.5, 270, 270, 270], [250.0, 490, 490, 490], [326.3, 900, 900, 900]
+    assert grain_statistics(df)["D50 (µm)"][0] == pytest.approx(250, rel=0.01)
