@@ -61,6 +61,18 @@ def spiking(alone):
 def spiked(how):
     return json.dumps(dilution.spiked(json.loads(how)))
 
+def calibrated(how):
+    return json.dumps(dilution.calibrated(json.loads(how)))
+
+def doubling(alone):
+    return json.dumps(dilution.doubling(current.dataset.df if current and not alone else None))
+
+def doubled(how):
+    return json.dumps(dilution.doubled(json.loads(how)))
+
+def spike_pairs(element):
+    return json.dumps(dilution.pairs(element))
+
 def sample(row, settings):
     return json.dumps(current.sample(row, json.loads(settings)))
 
@@ -228,6 +240,10 @@ const actions = {
   dilute: ({ how }) => JSON.parse(call("dilute")(how ? JSON.stringify(how) : "")),
   spiking: ({ alone }) => JSON.parse(call("spiking")(!!alone)),
   spiked: ({ how }) => JSON.parse(call("spiked")(JSON.stringify(how))),
+  calibrated: ({ how }) => JSON.parse(call("calibrated")(JSON.stringify(how))),
+  doubling: ({ alone }) => JSON.parse(call("doubling")(!!alone)),
+  doubled: ({ how }) => JSON.parse(call("doubled")(JSON.stringify(how))),
+  spike_pairs: ({ element }) => JSON.parse(call("spike_pairs")(element)),
   read_as: ({ changes, settings }) => JSON.parse(call("read_as")(changes, settings)),
   formula: ({ text, settings }) => JSON.parse(call("formula")(text, settings)),
   calculated: ({ settings }) => JSON.parse(call("calculated")(settings)),

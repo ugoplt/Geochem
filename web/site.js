@@ -2154,17 +2154,125 @@ async function showFormulas(put, doubtful = false) {
 
 // The spike of the laboratory, kept in this browser from one time to the next: nothing of the samples
 let spike = null;
-const SPIKE_KEPT = ["element", "tracer", "reference", "content", "unit", "tracer_share", "reference_share", "ratio", "error", "blank"];
+const SPIKE_KEPT = ["element", "tracer", "reference", "content", "unit", "tracer_share", "reference_share", "ratio", "error", "blank", "standard_measured", "standard_true"];
 const isotope = (mass, element) => `${String(mass).replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d])}${element}`;
+
+let guessed = null;                                     // the table for which one or two isotopes was chosen
+let spikeKind = "one";                                  // "one" isotope added, for a content, or "two", for a fractionation
+const spikeKinds = (put, alone) => el("div", { className: "seg spike-kinds" }, ...[["one", "Un isotope : la teneur"], ["two", "Double spike : le fractionnement"]].map(([kind, label]) =>
+  el("button", { type: "button", "aria-pressed": kind === spikeKind, onclick: () => { spikeKind = kind; showSpike(put, alone).catch(e => put(el("p", { className: "error" }, e.message))); } }, label)));
+const typedNumber = v => v === "" || v == null ? null : Number.isFinite(commaNumber(v)) ? commaNumber(v) : null;
+/** An area with a line per sample: its name, then `count` numbers. rows: those there; onrows: gets what is written */
+const spikeLines = (rows, count, placeholder, onrows) => el("textarea", { placeholder, spellcheck: false,
+  value: rows.map(row => row.map(v => v == null ? "" : typeof v === "number" ? decimal(v) : v).join(" ; ").replace(/( ; )+$/, "")).join("\n"),
+  oninput: e => onrows(e.currentTarget.value.split("\n").map(line => line.trim().split(/\s*[;\t]\s*/)).filter(cells => cells.length > 1 && cells[0])
+    .map(([first, ...cells]) => [first, ...Array.from({ length: count }, (_, k) => typedNumber(cells[k]?.trim()))])) });
+/** A number of how[key], `later` once it is typed */
+const spikeNumber = (how, key, later, props = {}) => el("input", { type: "text", inputMode: "decimal", value: how[key] == null ? "" : decimal(how[key]), oninput: e => {
+  const value = commaNumber(e.currentTarget.value.trim());
+  e.currentTarget.setAttribute("aria-invalid", Number.isNaN(value));
+  if (Number.isNaN(value)) return;
+  how[key] = value;
+  later();
+}, ...props });
+
+const otherSpike = { standard_measured: null, standard_true: null, known_rows: [] };      // what goes with the isotopes
+let twin = null;                                        // the double spike and what was measured with it
+/** Double spike: how much to add, then the fractionation of each sample against the standard. */
+async function showDouble(put, alone) {
+  const can = await ask("doubling", { alone }), from = alone ? null : table?.id;
+  const fresh = element => ({ element, isotopes: [...can.elements[element].usual], shares: [null, null, null, null], content: null });
+  if (!twin) {
+    let kept = {};
+    try { kept = JSON.parse(localStorage.getItem("doublespike")) ?? {}; } catch { /* a private window */ }
+    twin = { ...fresh("Fe"), standard: "", ...(kept.element in can.elements && kept.isotopes?.length === 4 ? kept : {}), rows: [] };
+  }
+  if (twin.from && twin.from !== from) twin.rows = [];
+  if (can.columns && twin.from !== from) {
+    const { element, isotopes, rows } = can.columns;
+    if (element !== twin.element || isotopes.join() !== twin.isotopes.join()) Object.assign(twin, fresh(element), { isotopes });
+    Object.assign(twin, { rows, from });
+  } else if (!twin.rows.length) twin.from = null;
+  const how = twin, form = el("div", { className: "laser" }), result = el("div", { className: "spiked doubled" }), planned = el("div", { className: "wide", ariaLive: "polite" }), pairs = el("div", { className: "wide" });
+  let wait, asked = 0;
+  const later = () => { clearTimeout(wait); wait = setTimeout(work, 350); };
+  const draw = () => {
+    const own = can.elements[how.element], name = mass => isotope(mass, how.element), below = how.isotopes[0];
+    const masses = own.isotopes.filter(([, share]) => share > 0).map(([mass, share]) => [`${how.element}-${mass} (${decimal(share)} %)`, mass]);
+    const ratios = how.isotopes.slice(1).map(mass => `${name(mass)}/${name(below)}`).join(" ; ");
+    const again = () => { draw(); later(); };
+    const share = k => el("input", { type: "text", inputMode: "decimal", value: how.shares[k] == null ? "" : decimal(how.shares[k]), oninput: e => {
+      const value = commaNumber(e.currentTarget.value.trim());
+      e.currentTarget.setAttribute("aria-invalid", Number.isNaN(value));
+      if (!Number.isNaN(value)) { how.shares[k] = value; later(); }
+    } });
+    pairs.replaceChildren(el("button", { type: "button", className: "link", onclick: async e => {
+      const element = how.element;
+      e.currentTarget.disabled = true;
+      e.currentTarget.textContent = tr("Calcul en cours…");
+      const found = await ask("spike_pairs", { element });
+      if (element !== how.element) return;
+      pairs.replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...["Isotopes à ajouter", "Mesurer", "Part du premier dans le spike (%)", "Spike dans le mélange (%)", `2σ sur δ${isotope(own.delta[0], element)} (‰)`].map(h => el("th", {}, h)))),
+        el("tbody", {}, ...found.map(line => el("tr", {}, ...line.map(c => el("td", {}, c)))))), el("p", { className: "note" }, "Pour des isotopes purs, sans compter leur prix ni les interférences."));
+    } }, "Pas encore de double spike ? Comparer les paires d’isotopes"));
+    form.replaceChildren(
+      field("Élément", select(Object.keys(can.elements).map(e => [e, e]), how.element, element => { Object.assign(how, fresh(element), { rows: [] }); again(); }, { translate: false })),
+      pairs,
+      el("h3", { className: "wide" }, "Composition du double spike"),
+      ...how.isotopes.flatMap((mass, k) => [
+        field(k ? `Isotope ${k + 1}` : "Isotope sous la barre des rapports", select(masses, mass, picked => {
+          const other = how.isotopes.indexOf(picked);      // already one of the four: they change places
+          if (other >= 0) { [how.isotopes[other], how.shares[other]] = [mass, how.shares[k]]; }
+          how.isotopes[k] = picked;
+          how.shares[k] = null;
+          again();
+        })),
+        field(`${name(mass)} dans le spike (% des atomes)`, share(k))]),
+      el("h3", { className: "wide" }, "Combien de spike ajouter"),
+      planned,
+      el("h3", { className: "wide" }, "Fractionnement après la mesure"),
+      field("Nom du standard", el("input", { type: "text", value: how.standard, placeholder: "IRMM", oninput: e => { how.standard = e.currentTarget.value; later(); } }), { hint: "Les lignes dont le nom contient ce texte donnent le zéro de δ." }),
+      field(`Teneur du spike (µg de ${how.element} par g)`, spikeNumber(how, "content", later), { hint: "Facultatif : avec les masses, chaque échantillon a aussi sa teneur." }),
+      el("div", { className: "field wide" }, el("label", {}, `Nom ; ${ratios} ; échantillon (g) ; spike (g)`, spikeLines(how.rows, 5, "BIR-1 ; 0,412 ; 1,835 ; 1,606", rows => { how.rows = rows; later(); })),
+        el("p", {}, can.columns && how.from ? `Lu dans ton tableau : ${can.columns.columns.join(", ")}.` : "Tu peux coller ces colonnes depuis un tableur. Les masses sont facultatives."),
+        el("p", {}, "Donne les rapports bruts, corrigés des interférences et du blanc : le biais de masse est calculé ici.")));
+  };
+  const work = async () => {
+    try { localStorage.setItem("doublespike", JSON.stringify(Object.fromEntries(["element", "isotopes", "shares", "content", "standard"].map(k => [k, how[k]])))); } catch { /* a private window */ }
+    const mine = ++asked;
+    let found;
+    try { found = await ask("doubled", { how }); } catch (e) {
+      if (mine === asked) { planned.replaceChildren(el("p", { className: "note" }, `${e.message.replace(/\.$/, "")}.`)); result.replaceChildren(); }
+      return;
+    }
+    if (mine !== asked) return;
+    const short = (v, digits = 3) => decimal(+v.toPrecision(digits)), share = v => `${decimal(Math.round(100 * v))} %`, { plan, standards } = found;
+    planned.replaceChildren(
+      el("p", {}, "Vise ", el("b", {}, share(plan.proportion)), ` de ${how.element} venant du spike, en moles. Entre ${share(plan.low)} et ${share(plan.high)}, l’erreur ne grandit pas de plus d’un quart.`),
+      el("table", {}, el("thead", {}, el("tr", {}, ...["Part du spike", `2σ sur δ${isotope(found.delta[0], how.element)} (‰)`].map(h => el("th", {}, h)))),
+        el("tbody", {}, ...plan.table.map(([p, error]) => el("tr", {}, el("td", {}, share(p)), el("td", {}, error == null ? "" : short(error, 2)))))),
+      el("p", { className: "note" }, "Erreur minimale, celle du comptage et du bruit des amplificateurs, pour 10 V en tout pendant 8 minutes."));
+    result.replaceChildren(...(found.rows.length ? [
+      el("p", {}, !standards.count ? "Aucun standard dans la liste : δ est donné contre la composition moyenne de la nature, et son zéro n’est pas celui de ton laboratoire."
+        : standards.spread == null ? `Zéro : la moyenne de ${standards.count} standard${standards.count > 1 ? "s" : ""}. Il en faut trois pour connaître la reproductibilité.`
+          : `Zéro : la moyenne de ${standards.count} standards. Leur reproductibilité est de ± ${short(standards.spread, 2)} ‰ (2 écarts-types).`),
+      ...longTable(found, "double_spike")] : []));
+  };
+  draw();
+  put(spikeKinds(put, alone), el("p", {}, "Deux isotopes ajoutés, quatre mesurés : le calcul sépare le fractionnement de l’échantillon de celui de l’instrument, même si une partie de l’élément est perdue en chimie. Méthode de Rudge et al. (2009), loi exponentielle."), form, result);
+  work();
+}
 
 /** Isotope dilution: how much spike to weigh, then the contents. alone: without the open table. */
 async function showSpike(put, alone = false) {
+  if (spikeKind === "two") return showDouble(put, alone);
   const can = await ask("spiking", { alone }), from = alone ? null : table?.id;
+  if (can.double && guessed !== from) { guessed = from; spikeKind = "two"; return showDouble(put, alone); }
   if (!spike) {
     let kept = {};
     try { kept = JSON.parse(localStorage.getItem("spike")) ?? {}; } catch { /* a private window */ }
     if (!(kept.element in can.elements)) kept = {};
-    spike = { element: "Sm", content: null, unit: "element", tracer_share: null, reference_share: null, ratio: null, error: null, blank: null, ...kept, ppm: null, sample: null, rows: [] };
+    spike = { element: "Sm", content: null, unit: "element", tracer_share: null, reference_share: null, ratio: null, error: null, blank: null, ...kept, ppm: null, sample: null, known: null, known_rows: [], rows: [] };
     [spike.tracer, spike.reference] = kept.tracer ? [kept.tracer, kept.reference] : can.elements[spike.element].usual;
   }
   // the rows of another table are not those of this one; those typed by hand stay
@@ -2172,23 +2280,16 @@ async function showSpike(put, alone = false) {
   if (can.columns && spike.from !== from) {
     const [element, tracer, reference] = can.columns.pair;
     if (element !== spike.element || tracer !== spike.tracer || reference !== spike.reference)
-      Object.assign(spike, { element, tracer, reference, content: null, tracer_share: null, reference_share: null, ratio: null });
+      Object.assign(spike, { element, tracer, reference, content: null, tracer_share: null, reference_share: null, ratio: null, ...otherSpike });
     spike.rows = can.columns.rows;
     spike.from = from;
   } else if (!spike.rows.length) spike.from = null;
   const how = spike, form = el("div", { className: "laser" }), result = el("div", { className: "spiked" });
   // the form may be open here and still there, closed, in the other window: no name of its own is enough to find a part of it
-  const planned = el("div", { className: "wide", ariaLive: "polite" }), written = `spike-rows-${Date.now()}`;
+  const planned = el("div", { className: "wide", ariaLive: "polite" }), checked = el("div", { className: "spiked" }), written = `spike-rows-${Date.now()}`;
   let wait, asked = 0;
   const later = () => { clearTimeout(wait); wait = setTimeout(work, 350); };
-  const number = (key, props = {}) => el("input", { type: "text", inputMode: "decimal", value: how[key] == null ? "" : decimal(how[key]), oninput: e => {
-    const value = commaNumber(e.currentTarget.value.trim());
-    e.currentTarget.setAttribute("aria-invalid", Number.isNaN(value));
-    if (Number.isNaN(value)) return;
-    how[key] = value;
-    later();
-  }, ...props });
-  const typed = v => v === "" || v == null ? null : Number.isFinite(commaNumber(v)) ? commaNumber(v) : null;
+  const number = (key, props) => spikeNumber(how, key, later, props);
   const draw = () => {
     const own = can.elements[how.element], name = mass => isotope(mass, how.element), [spiked, other] = [name(how.tracer), name(how.reference)];
     const plain = mass => `${how.element}-${mass}`;          // a list has no exponents of its own
@@ -2198,10 +2299,10 @@ async function showSpike(put, alone = false) {
     form.replaceChildren(
       field("Élément", select(Object.keys(can.elements).map(e => [e, e]), how.element, element => {
         const [tracer, reference] = can.elements[element].usual;
-        again({ element, tracer, reference, content: null, tracer_share: null, reference_share: null, ratio: null });
+        again({ element, tracer, reference, content: null, tracer_share: null, reference_share: null, ratio: null, ...otherSpike });
       }, { translate: false })),
-      field("Isotope ajouté (traceur)", select(masses, how.tracer, tracer => again({ tracer, tracer_share: null, ratio: null }))),
-      field("Isotope de référence", select(masses.filter(([, mass]) => own.isotopes.find(i => i[0] === mass)[1] > 0), how.reference, reference => again({ reference, reference_share: null, ratio: null }))),
+      field("Isotope ajouté (traceur)", select(masses, how.tracer, tracer => again({ tracer, tracer_share: null, ratio: null, ...otherSpike }))),
+      field("Isotope de référence", select(masses.filter(([, mass]) => own.isotopes.find(i => i[0] === mass)[1] > 0), how.reference, reference => again({ reference, reference_share: null, ratio: null, ...otherSpike }))),
       field("Teneur du spike", number("content"), { hint: "Celle de la solution de spike, sur son certificat ou d’après ton calibrage." }),
       field("Elle est donnée en", select([[`µg de ${how.element} par g`, "element"], [`µg de ${plain(how.tracer)} par g`, "isotope"], [`nmol de ${plain(how.tracer)} par g`, "nmol"]], how.unit, unit => { how.unit = unit; later(); })),
       field(`${spiked} dans le spike (% des atomes)`, number("tracer_share")),
@@ -2211,25 +2312,39 @@ async function showSpike(put, alone = false) {
           field(`${spiked}/${other} de l’échantillon`, number("ratio", { placeholder: decimal(+natural.toPrecision(5)) }), { hint: "Vide : celui de la nature. À donner pour un plomb, un strontium ou un osmium radiogénique." }),
           field(`Blanc de ${how.element} (ng)`, number("blank", { placeholder: "0" })),
           field("Erreur sur la teneur du spike (%, 2σ)", number("error", { placeholder: "0" })))),
+      el("details", { className: "wide", open: how.known_rows.length > 0 }, el("summary", {}, "Étalonner le spike avec une solution connue"),
+        el("div", { className: "laser" },
+          field(`Teneur de la solution connue (µg de ${how.element} par g)`, number("known"), { hint: "Une solution de composition isotopique naturelle, par exemple un standard gravimétrique." }),
+          el("div", { className: "field wide" }, el("label", {}, `Mélange ; solution connue (g) ; spike (g) ; ${spiked}/${other} mesuré ; son erreur (%, 2σ)`,
+            spikeLines(how.known_rows, 4, "M1 ; 0,5012 ; 0,4023 ; 5,8721 ; 0,02", rows => { how.known_rows = rows; later(); }))),
+          el("div", { className: "wide" }, checked))),
       el("h3", { className: "wide" }, "Combien de spike ajouter"),
       field(`${how.element} attendu dans l’échantillon (ppm)`, number("ppm")),
       field("Masse de l’échantillon (g)", number("sample", { placeholder: "0,1" })),
       planned,
       el("h3", { className: "wide" }, "Teneurs après la mesure"),
       el("div", { className: "field wide" }, el("label", { htmlFor: written }, `Nom ; échantillon (g) ; spike (g) ; ${spiked}/${other} mesuré ; son erreur (%, 2σ)`),
-        el("textarea", { id: written, placeholder: "GR-1 ; 0,1002 ; 0,3518 ; 2,8514 ; 0,02", spellcheck: false,
-          value: how.rows.map(row => row.map(v => v == null ? "" : typeof v === "number" ? decimal(v) : v).join(" ; ").replace(/( ; )+$/, "")).join("\n"), oninput: e => {
-            how.rows = e.currentTarget.value.split("\n").map(line => line.trim().split(/\s*[;\t]\s*/)).filter(cells => cells.length > 1 && cells[0])
-              .map(([first, ...cells]) => [first, ...[0, 1, 2, 3].map(k => typed(cells[k]?.trim()))]);
-            later();
-          } }),
+        Object.assign(spikeLines(how.rows, 4, "GR-1 ; 0,1002 ; 0,3518 ; 2,8514 ; 0,02", rows => { how.rows = rows; later(); }), { id: written }),
         el("p", {}, can.columns ? `Lu dans ton tableau : ${can.columns.columns.join(", ")}.` : "Tu peux coller ces colonnes depuis un tableur."),
-        el("p", {}, "Donne un rapport déjà corrigé du biais de masse et des interférences : ce calcul ne les corrige pas.")));
+        el("p", {}, "Donne un rapport déjà corrigé des interférences. Sans standard ci-dessous, il doit aussi être corrigé du biais de masse.")),
+      el("details", { className: "wide", open: how.standard_measured != null }, el("summary", {}, "Corriger le biais de masse avec un standard"),
+        el("div", { className: "laser" },
+          field(`${spiked}/${other} mesuré sur le standard, sans spike`, number("standard_measured"), { hint: "Mesuré pendant la même séance. Chaque rapport, étalonnage compris, est corrigé du même facteur. Laisse vide si tes rapports sont déjà corrigés." }),
+          field("Son vrai rapport", number("standard_true", { placeholder: natural ? decimal(+natural.toPrecision(5)) : "" }), { hint: natural ? "Vide : celui de la nature." : "Ce traceur n’existe pas dans la nature : prends un standard qui en contient." }))));
   };
   const work = async () => {
     try { localStorage.setItem("spike", JSON.stringify(Object.fromEntries(SPIKE_KEPT.map(k => [k, how[k]])))); } catch { /* a private window */ }
     const mine = ++asked;
     let found;
+    if (how.known_rows.length) ask("calibrated", { how }).then(({ content, error, count, ...lines }) => {
+      if (mine !== asked) return;
+      const unit = how.unit === "nmol" ? `nmol de ${how.element}-${how.tracer} par g` : `µg de ${how.unit === "isotope" ? `${how.element}-${how.tracer}` : how.element} par g`;
+      checked.replaceChildren(...(content == null ? [] : [el("p", {}, "Teneur du spike : ", el("b", {}, decimal(+content.toPrecision(5))), ` ${unit}${error == null ? "" : ` ± ${decimal(+error.toPrecision(2))}`}. `,
+        el("button", { type: "button", className: "link", onclick: () => { how.content = content; if (error != null) how.error = +(100 * error / content).toPrecision(2); draw(); later(); } }, "Prendre cette teneur")),
+      el("p", { className: "note" }, count > 1 ? `Moyenne de ${count} mélanges, erreur à 95 % d’après leur dispersion.` : "Un seul mélange : fais-en plusieurs, avec des doses différentes, pour connaître l’erreur.")]),
+      el("div", { className: "wide" }, el("table", {}, el("thead", {}, el("tr", {}, ...lines.head.map(h => el("th", {}, h)))), el("tbody", {}, ...lines.rows.map(r => el("tr", {}, ...r.map(c => el("td", {}, c))))))));
+    }, e => { if (mine === asked) checked.replaceChildren(el("p", { className: "note" }, `${e.message.replace(/\.$/, "")}.`)); });
+    else checked.replaceChildren();
     try { found = await ask("spiked", { how }); } catch (e) {
       if (mine === asked) { planned.replaceChildren(el("p", { className: "note" }, `${e.message.replace(/\.$/, "")}.`)); result.replaceChildren(); }
       return;
@@ -2247,7 +2362,7 @@ async function showSpike(put, alone = false) {
     result.replaceChildren(...(found.rows.length ? longTable(found, "dilution_isotopique") : []));
   };
   draw();
-  put(el("p", {}, "Un échantillon mélangé à une masse connue de spike : le rapport du mélange donne sa teneur. Le calcul reste dans ton navigateur, et ton spike est gardé pour la prochaine fois."), form, result);
+  put(spikeKinds(put, alone), el("p", {}, "Un échantillon mélangé à une masse connue de spike : le rapport du mélange donne sa teneur. Le calcul reste dans ton navigateur, et ton spike est gardé pour la prochaine fois."), form, result);
   work();
 }
 $("#spike").onclick = () => {

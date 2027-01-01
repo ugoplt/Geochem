@@ -129,6 +129,9 @@ body.over::after { content: "Lâche ton tableau ici"; position: fixed; inset: 14
 .laser h3.wide { margin: .9em 0 .5em; padding-top: .9em; border-top: 1.5px solid var(--line) }
 .laser .best td { font-weight: 650 }
 .spiked { margin-top: 12px }
+.laser .wide > label:has(> textarea) { display: block }
+.laser label > textarea { display: block; width: 100%; margin-top: .4em; font-weight: 400 }
+.spike-kinds { margin: .2em 0 1em }
 .laser .wide { grid-column: 1 / -1 }
 .laser textarea { min-height: 5em; resize: vertical }
 .laser details { padding: .3em 0 .9em }
@@ -382,7 +385,7 @@ dialog table.reading { table-layout: fixed }
 #analysis > p:first-child { margin-top: 0 }
 #analysis .long td { padding-right: 1.4em }
 #analysis .long .link { text-align: left }
-.spiked .wide td:nth-child(4) { white-space: normal; min-width: 15em }
+.spiked:not(.doubled) .wide td:nth-child(4), .doubled .wide td:nth-child(3) { white-space: normal; min-width: 15em }
 .spiked .wide td { vertical-align: top }
 .spiked .wide th { white-space: normal }
 #analysis .remarked th { white-space: normal; vertical-align: bottom }
