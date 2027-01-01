@@ -3338,7 +3338,7 @@ const FIGURE_NOTES = {
   "Micas noirs (phlogopite, annite)": "Le côté droit est riche en fer, le haut en aluminium. Tout le fer est compté ensemble. Les micas blancs sont laissés de côté.",
   "Micas blancs (phengite, paragonite)": "Plus Si augmente, plus le mica tend vers la céladonite (phengite). Un point sous la ligne contient du fer ferrique à la place de l’aluminium. Na/(Na + K) donne la part de paragonite.",
   "Sulfures (Cu-Fe-S)": "En atomes. Les cercles vides sont les formules idéales. Les sulfures d’autres métaux (sphalérite, galène, arsénopyrite…) sont laissés de côté.",
-  "Courbes granulométriques": "En % par φ, pour comparer des classes de largeurs différentes. Trait épais : médiane du groupe. Une taille seule dans son en-tête (0.297) est le milieu d’une classe, comme les lasers l’écrivent. Avec son unité (63 µm, 4 phi), c’est sa limite basse, ce que garde un tamis.",
+  "Courbes granulométriques": "En % par φ, pour comparer des classes de largeurs différentes. Trait épais : médiane du groupe. Une taille seule dans son en-tête (0.297) est le milieu d’une classe, ou sa limite basse pour un Mastersizer 3000 ; les D10, D50 et D90 écrits à côté départagent. Avec son unité (63 µm, 4 phi), c’est sa limite basse, ce que garde un tamis.",
   "Granulométrie cumulée": "Part des grains plus fins que chaque taille. D10, D50 et D90 sont dans le tableau à télécharger.",
   "Taille et tri des grains (Folk et Ward)": "Plus bas, mieux trié : un sable de dune est en bas, une vase ou une coulée de débris en haut. φ augmente quand la taille diminue.",
   "Texture des sédiments (Folk)": "Sable, silt et argile, ramenés à 100 % sans les graviers. Le nom de chaque échantillon est dans le tableau à télécharger.",

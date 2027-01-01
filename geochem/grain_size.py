@@ -1,8 +1,8 @@
 """
 Distributions of grain sizes: one column per class, as a laser or a column of sieves gives them.
 
-A size alone in its header ("0.297") is the middle of a class, the way lasers write it. A size with
-its unit ("63 µm", "4 phi") is the lower limit of the class, what a sieve keeps.
+A size alone in its header ("0.297") is the middle of a class, unless the percentiles that the software
+wrote beside ("Dx (50)") say otherwise: a Mastersizer writes the lower limit. A size with its unit ("63 µm", "4 phi") is the lower limit of the class, what a sieve keeps.
 Statistics of Folk & Ward (1957), sizes of Wentworth (1922). φ = -log2 of the size in mm.
 """
 from __future__ import annotations
@@ -30,6 +30,10 @@ _PAN_RE = re.compile(r"(?:bottom[\s_]*)?pan(?:[\s_]*(?:\(g\)|\(%\)|g|%))?|fond")
 MESH = {4: 4750, 5: 4000, 6: 3350, 7: 2800, 8: 2360, 10: 2000, 12: 1700, 14: 1400, 16: 1180, 18: 1000, 20: 850, 25: 710, 30: 600, 35: 500,
         40: 425, 45: 355, 50: 300, 60: 250, 70: 212, 80: 180, 100: 150, 120: 125, 140: 106, 170: 90, 200: 75, 230: 63, 270: 53, 325: 45,
         400: 38, 450: 32, 500: 25, 635: 20}
+
+# "Dx (50)" and "d (0.5)" of a Mastersizer, "D50 (µm)", "Dv90"
+_PERCENTILE_RE = re.compile(r"d[xv]?[\s_]*[(\[]?\s*(0[.,]\d+|\d{1,2})\s*[)\]]?\s*(?:[(\[]?\s*(um|microns?|mm)\s*[)\]]?)?")
+_MASTERSIZER = 0.01, 3500.0, 101      # its classes, when nobody changed them: µm, and how many
 
 FEWEST = 5                  # classes
 FEWEST_BARE = 10            # numbers alone, with nothing that says what they are
@@ -116,10 +120,51 @@ def _classes(df) -> tuple[list, np.ndarray, np.ndarray, bool]:
         steps = np.sign(np.diff(sizes))
         if steps[0] and (steps == steps[0]).all():
             order = np.argsort(sizes)
-            sizes = np.log(sizes[order] * (1000 if sizes.max() <= 64 else 1))
-            limits = np.r_[1.5 * sizes[0] - 0.5 * sizes[1], (sizes[1:] + sizes[:-1]) / 2, 1.5 * sizes[-1] - 0.5 * sizes[-2]]
-            return [bare[i] for i in order], np.exp(limits[:-1]), np.exp(limits[1:]), False
+            return [bare[i] for i in order], *_around(sizes[order] * _to_um(sizes), 0.5), False
     return [], np.array([]), np.array([]), False
+
+
+def _to_um(sizes) -> int:
+    """Numbers alone are in mm when none is above 64."""
+    return 1000 if max(sizes) <= 64 else 1
+
+
+def _around(sizes, place) -> tuple[np.ndarray, np.ndarray]:
+    """The limits of the classes whose sizes are given: their lower limits (place 0), their middles (0.5) or their upper limits (1)."""
+    logs = np.log(sizes)
+    ends = np.r_[2 * logs[0] - logs[1], logs, 2 * logs[-1] - logs[-2]]
+    limits = np.exp(place * ends[:-1] + (1 - place) * ends[1:])
+    return limits[:-1], limits[1:]
+
+
+def _percentiles_given(df) -> dict:
+    """{column: (% finer, "um", "mm" or None)}"""
+    found = {c: _PERCENTILE_RE.fullmatch(clean_text(c)) for c in df.columns}
+    return {c: (_number(m[1]) * (100 if _number(m[1]) < 1 else 1), m[2]) for c, m in found.items() if m and _number(m[1]) > 0}
+
+
+def _placed(df, columns, middles: Distribution, whole: pd.Series) -> Distribution:
+    """The classes of sizes alone, where the percentiles written in the same table put them, else around their
+    middles. whole: the sum of each row; one that lacks its coarsest grains has other percentiles than the software wrote."""
+    from .recognizer import _coerce_numeric
+
+    sizes = np.array([_number(clean_text(c)) for c in columns])
+    scale = _to_um(sizes)
+    sizes = sizes * scale
+    places = {place: Distribution(*_around(sizes, place), middles.share) for place in (0, 0.5, 1)}
+    if given := _percentiles_given(df):
+        written = np.column_stack([_coerce_numeric(df[c]).astype(float) * {"mm": 1000, None: scale}.get(unit, 1) for c, (_, unit) in given.items()])
+        full = (whole.between(99, 101) | whole.between(0.99, 1.01)).to_numpy()
+        written = np.log(np.where((written > 0) & (full | ~full.any())[:, None], written, np.nan))
+        away = {place: np.abs(np.log(found.percentiles(*(q for q, _ in given.values()))) - written) for place, found in places.items()}
+        away = {place: np.median(gaps[~np.isnan(gaps)]) for place, gaps in away.items() if not np.isnan(gaps).all()}
+        nearest = min(away, key=away.get, default=None)
+        if nearest is not None and away[nearest] < np.median(np.diff(np.log(sizes))) / 4:       # else they are of something else
+            return places[nearest]
+    low, high, many = _MASTERSIZER
+    if len(sizes) == many and np.allclose(sizes[[0, -1]], (low, high), rtol=0.005):
+        return places[0]
+    return middles
 
 
 def _pan(df) -> list:
@@ -135,6 +180,12 @@ def _sorted(kept):
 def size_columns(df) -> list:
     """The columns of the classes, whatever is in them."""
     return _classes(df)[0]
+
+
+def percentile_columns(df) -> list:
+    """The columns "Dx (50)" written beside sizes alone, that distribution() compares them to."""
+    columns = size_columns(df)
+    return list(_percentiles_given(df)) if columns and all(_BARE_RE.fullmatch(clean_text(c)) for c in columns) else []
 
 
 def distribution(df: pd.DataFrame) -> Distribution:
@@ -172,7 +223,8 @@ def distribution(df: pd.DataFrame) -> Distribution:
     if not right.any():
         raise ValueError("The grain sizes do not add up to 100 % in any row")
     values = values.fillna(0).where(right)
-    return Distribution(low, high, 100 * values.div(values.sum(axis=1, min_count=1), axis=0))
+    found = Distribution(low, high, 100 * values.div(values.sum(axis=1, min_count=1), axis=0))
+    return _placed(df, columns, found, whole) if all(_BARE_RE.fullmatch(clean_text(c)) for c in columns) else found
 
 
 def has_grain_sizes(df) -> bool:

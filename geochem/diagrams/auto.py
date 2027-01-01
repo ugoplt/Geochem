@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 
 from ..recognizer import RecognizedDataset
 from ..style import apply_publication_style, save_figure
-from ..grain_size import size_columns
+from ..grain_size import percentile_columns, size_columns
 from ..molybdenite import molybdenite_columns
 from ..organic import organic_columns
 from ..argon import argon_columns
@@ -59,7 +59,7 @@ def auto_plot_all(dataset: RecognizedDataset,
     Returns list of saved file paths.
     """
     grp = dataset.resolve_group(group_col)
-    df = dataset.canonical_df(keep=[grp, *grain_columns(dataset.df), *size_columns(dataset.df), *stable_columns(dataset.df), *organic_columns(dataset.df), *molybdenite_columns(dataset.df),
+    df = dataset.canonical_df(keep=[grp, *grain_columns(dataset.df), *size_columns(dataset.df), *percentile_columns(dataset.df), *stable_columns(dataset.df), *organic_columns(dataset.df), *molybdenite_columns(dataset.df),
                                     *argon_columns(dataset.df), *meteorite_columns(dataset.df), *cooling_columns(dataset.df)])
     if publication_style:
         apply_publication_style()

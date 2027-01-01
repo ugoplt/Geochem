@@ -373,3 +373,9 @@ def test_a_unit_is_enough_for_an_element_that_had_none():
     app = opened("Sample,As [75],Cd [111],Pb [208]\nsoil 1,2.5,0.3,14\nsoil 2,3.5,0.4,16\nsoil 3,1.5,0.2,12\n")
     correct(app, {"As [75]": {"Changer l'unité": "ppb"}})
     assert any(s.value == "« As [75] » : lue comme As, en ppb" for s in app.success)
+
+
+@newer
+def test_a_table_of_waters_opens_on_the_figures_of_waters():
+    app = opened("Sample,Cr (µg/L),Ni (µg/L),As (µg/L)\nw1,1.5,3,12\nw2,2,4,8\nw3,1,2,5\n")
+    assert next(r for r in app.radio if r.label == "Catégorie").value == "Environnement : eaux"

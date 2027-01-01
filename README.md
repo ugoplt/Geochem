@@ -675,7 +675,7 @@ Un export de granulomètre laser ou une colonne de tamis, avec une colonne par t
 
 | En-tête | Lecture |
 |---|---|
-| `0.297`, `0.326`… (nombres seuls, en µm, ou en mm si aucun ne dépasse 64) | milieu de la classe, comme les lasers l'écrivent |
+| `0.297`, `0.326`… (nombres seuls, en µm, ou en mm si aucun ne dépasse 64) | milieu de la classe ; limite basse pour un Mastersizer 3000. Les `Dx (50)`, `d (0.5)` ou `D50` écrits à côté départagent |
 | `63 µm`, `0.5 mm`, `4 phi`, `-1.00phi_2mm`, `#230` ou `230 mesh` (tamis ASTM) | limite basse de la classe, ce que garde un tamis |
 | `63-125 µm`, `<63 µm`, `>2 mm` | les limites écrites |
 
@@ -688,7 +688,9 @@ La texture se déduit des mêmes colonnes quand le sable, le silt et l'argile ne
 Les tailles peuvent aussi être les unes sous les autres, avec une colonne par échantillon, comme Mastersizer les exporte
 en colonnes : le tableau est remis dans le bon sens.
 
-Sur un export Beckman Coulter publié par l'USGS, D10, D50 et D90 sont retrouvés à 0,2 % près.
+Sur un export Beckman Coulter publié par l'USGS, D10, D50 et D90 sont retrouvés à 0,2 % près. Sur 24 exports
+publics de Mastersizer sur 25, l'écart médian avec les valeurs du logiciel est aussi de 0,2 % au plus. Une mesure dont
+l'export ne contient pas les grains les plus gros s'en écarte davantage : c'est le cas de 6 des 10 mesures du dernier.
 
 ### Texture : sable, silt, argile
 
@@ -1252,6 +1254,7 @@ Les fichiers s'ouvrent comme le logiciel les écrit, sans rien retoucher :
 | ICP-OES, ICP-MS, une ligne par élément | longueurs d'onde, gaz de cellule, tableau remis en colonnes | fichiers imités |
 | Ablation laser, signal brut | une figure du signal, blanc de gaz et ablation repérés | exports réels d'Agilent et de Qtegra |
 | Granulomètre laser Malvern, Mastersizer | export en lignes ou en colonnes (`Ordering`) : les mesures en colonnes sont remises en lignes, les répétitions gardent le même nom | exports réels, dans les deux sens |
+| Bases de données, un résultat par ligne | une ligne par prélèvement, unités réunies, `<` et codes de remarque suivis, dissous et total séparés | exports réels de l'USGS et d'EGRET ; Water Quality Portal et Naïades imités |
 | WD-XRF, une feuille par échantillon | feuilles réunies | classeurs réels |
 
 ### De la solution à la roche
@@ -1409,6 +1412,7 @@ Le **loader** (`geochem.load`) gère automatiquement les fichiers du monde réel
 - **Préambule** : lignes de commentaires/titres avant l'en-tête → ignorées (CSV et Excel)
 - **Lignes ajoutées par les labos** : limites de détection, méthodes, moyennes, écarts-types → retirées, elles ne sont pas tracées comme des échantillons
 - **En-tête détecté** : la bonne ligne d'en-tête est trouvée même précédée de texte
+- **Un résultat par ligne** : les bases de données d'eaux (Water Quality Portal, Naïades, Hub'Eau, EGRET) et de laboratoires sont remises en une ligne par prélèvement et une colonne par paramètre, dans une seule unité. Les valeurs sous la limite le restent, la part dissoute n'est jamais mêlée au total, et une lixiviation ne passe pas pour la teneur
 - **Excel multi-feuilles** : majeurs et traces sur deux feuilles → réunis par nom d'échantillon ; une feuille qui porte sur d'autres échantillons n'est pas mélangée
 - **Une feuille par échantillon ou par séance** : mises bout à bout si elles ont les mêmes colonnes et des échantillons différents ; dans le doute (noms répétés, colonnes en plus), la réunion est seulement proposée. Les feuilles d'étalons restent à part, et un classeur de comptages s'ouvre sur ses échantillons plutôt que sur les solutions d'étalonnage
 - **Plusieurs fichiers** : mis bout à bout quand au moins la moitié des mesures sont communes, même avec un autre ordre de colonnes, d'autres en-têtes, unités ou décimales ; côte à côte quand ils portent sur les mêmes échantillons. Une erreur donnée autrement est convertie, ou laissée de côté si son niveau (1σ, 2σ) n'est pas dit. Un fichier donné deux fois compte une fois

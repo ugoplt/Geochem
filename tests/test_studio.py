@@ -1027,6 +1027,29 @@ def test_the_waters_open_on_piper(waters):
         assert waters.draw(name, waters.settings)[:4] == b"\x89PNG"
 
 
+METALS = "Cr (µg/L),Ni (µg/L),As (µg/L)"
+ISOTOPES = "d18O (‰ VSMOW),dD"
+
+
+@pytest.mark.parametrize("header, values, first", [
+    (METALS, "1.5,3,12", "Eau potable (UE, OMS)"),                                                     # a mine water
+    (METALS + ",Hf (µg/L),Ce (µg/L),U (µg/L),Ti (µg/L)", "1.5,3,12,.1,2,3,4", "Eau potable (UE, OMS)"),   # not a zircon
+    (f"{METALS},{ISOTOPES}", "1.5,3,12,-7,-46", "Eaux (δ¹⁸O, δD)"),
+    ("Ca (mg/L),Na (mg/L),HCO3 (mg/L),Cl (mg/L),Cr (µg/L),Ni (µg/L)", "40,20,120,30,1,3", "Gibbs"),
+    ("Zr (µg/L),Nb (µg/L)", "1.5,3", "Boîtes à moustaches"),                                           # no limit for them
+    ("Cr (ppm),Ni (ppm)", "150,30", "Cr vs Ni"),                                                       # rocks
+    ("SiO2 (%),Na2O (%),K2O (%),Cr (ppm),Ni (ppm),Hg (ng/L)", "52,3,1,150,30,4", "TAS")])
+def test_waters_open_on_a_figure_of_waters(header, values, first):
+    seen = table(f"Sample,{header}\n" + "".join(f"w{i},{values}\n" for i in range(6))).describe()
+    assert seen["first"] == first and seen["diagrams"][0]["family"] == next(d["family"] for d in seen["diagrams"] if d["name"] == first)
+
+
+def test_isotopes_of_a_few_waters_do_not_hide_the_metals_of_all():
+    rows = "".join(f"w{i},1.5,3,12,{'-7,-46' if i < 2 else ','}\n" for i in range(8))
+    seen = table(f"Sample,{METALS},{ISOTOPES}\n{rows}").describe()
+    assert seen["first"] == "Eau potable (UE, OMS)" and not next(d["why"] for d in seen["diagrams"] if d["name"] == "Eaux (δ¹⁸O, δD)")
+
+
 def test_a_water_is_clicked_in_piper(waters):
     _, places = waters.show("Piper", waters.settings)
     assert {p[2] for p in places["points"]} == set(range(359)) and len(places["points"]) == 3 * 359
