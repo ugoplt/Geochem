@@ -132,6 +132,47 @@ def amplification(spike: Spike, ratio):
     return value if value.ndim else float(value)
 
 
+# Student's t, 95 % on both sides, for 1 to 10 degrees of freedom
+_STUDENT = (12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228)
+
+
+def bias(spike: Spike, measured: float, true: float = None) -> float:
+    """What multiplies the measured ratios to correct the mass bias, from the same ratio of an unspiked standard. true: of this standard, the one of nature by default."""
+    held = spike.isotopes
+    true = held[spike.tracer][1] / held[spike.reference][1] if true is None else true
+    if not (true > 0 and measured > 0):
+        raise ValueError("The measured and the true ratio of the standard are required")
+    return true / measured
+
+
+def calibrate(spike: Spike, ppm: float, rows) -> dict:
+    """
+    The content of the spike solution, in its unit, from mixtures with a solution of known content (µg/g) and natural composition: reverse isotope dilution.
+    rows: [name, g of the known solution, g of spike, ratio, its 2σ in %]. {"content", "error" (95 %, from the scatter, None for a single mixture), "count", "rows": [{"name", "ratio",
+    "content", "error" (2σ, of the measurement), "amplification", "why"}]}
+    """
+    one = spike._replace(content=1.0)
+    _check(one)
+    if not ppm > 0:
+        raise ValueError("The content of the known solution is required")
+    found = []
+    for name, sample, solution, ratio, error in rows:
+        out = {"name": name, "ratio": ratio, "content": None, "error": None, "amplification": None, "why": "missing"}
+        found.append(out)
+        if not all(v is not None and v > 0 for v in (sample, solution, ratio)):
+            continue
+        grown = amplification(one, ratio)
+        if not np.isfinite(grown):
+            out["why"] = "outside"
+            continue
+        value = float(ppm / content(one, ratio, sample, solution))
+        out |= {"content": value, "error": value * grown * (error or 0) / 100, "amplification": grown, "why": None if grown < POOR else "over" if ratio > best_ratio(one) else "under"}
+    values = np.array([f["content"] for f in found if f["content"] is not None])
+    n = len(values)
+    scatter = float((_STUDENT[n - 2] if n <= 11 else 2.2 - 0.24 * (1 - 11 / n)) * values.std(ddof=1) / np.sqrt(n)) if n > 1 else None
+    return {"content": float(values.mean()) if n else None, "error": scatter, "count": n, "rows": found}
+
+
 def _atoms(spike: Spike, ratio):
     """Moles of the element in the sample per mole of tracer added."""
     a, b = _shares(spike)

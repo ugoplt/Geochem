@@ -95,3 +95,31 @@ def test_an_artificial_isotope_is_a_tracer_too():
 def test_a_spike_poorer_than_nature_is_refused():
     with pytest.raises(ValueError, match="required"):
         spike.plan(spike.Spike("Sm", 149, 147, 1.0, 10.0, 60.0), 4.2, 0.1)
+
+
+def test_the_spike_is_calibrated_with_a_known_solution():
+    own = spike.Spike("Sm", 149, 147, 1.3, 97.0, 0.3)
+    rows = [["a", 0.5, 0.4, float(spike.ratio_of(own, 2.0, 0.5, 0.4)), 0.05], ["b", 0.5, 0.9, float(spike.ratio_of(own, 2.0, 0.5, 0.9)), 0.05], ["c", 0.5, 0.9, 1e-3, 0.05], ["d", None, 0.9, 3, None]]
+    found = spike.calibrate(own._replace(content=None), 2.0, rows)
+    assert [f["why"] for f in found["rows"]] == [None, None, "outside", "missing"]
+    assert found["content"] == pytest.approx(1.3) and found["rows"][0]["content"] == pytest.approx(1.3) and found["count"] == 2
+    moles = spike.calibrate(own._replace(unit="nmol", content=None), 2.0, rows)["content"]
+    assert own._replace(unit="nmol", content=moles).moles == pytest.approx(own.moles)
+
+
+def test_the_scatter_of_the_calibrations_is_its_error():
+    own = spike.Spike("Sm", 149, 147, 1.0, 97.0, 0.3)
+    rows = [[str(c), 0.5, 0.4, float(spike.ratio_of(own._replace(content=c), 2.0, 0.5, 0.4)), None] for c in (0.99, 1.0, 1.01)]
+    found = spike.calibrate(own, 2.0, rows)
+    assert found["content"] == pytest.approx(1.0) and found["error"] == pytest.approx(4.303 * 0.01 / 3 ** 0.5, rel=1e-3)        # Student, 95 %
+    assert spike.calibrate(own, 2.0, rows[:1])["error"] is None
+
+
+def test_the_standard_corrects_the_mass_bias():
+    own = spike.Spike("Sm", 149, 147, 1.0, 97.0, 0.3)
+    true = float(spike.ratio_of(own, 4.2, 0.1, 0.35))
+    factor = spike.bias(own, measured=spike.natural_ratio(own) * 1.02)
+    assert factor == pytest.approx(1 / 1.02) and true * 1.02 * factor == pytest.approx(true)
+    assert spike.bias(own._replace(ratio=5.0), measured=0.94, true=0.92) == pytest.approx(0.92 / 0.94)
+    with pytest.raises(ValueError, match="true ratio"):
+        spike.bias(spike.Spike("Pb", 205, 206, 1, 99, 0.01), measured=1.0)

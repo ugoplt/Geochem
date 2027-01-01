@@ -439,7 +439,8 @@ quand il manque. `oxygen_three`, `oxygen_excess` et `water_hydrogen` calculent a
 
 Le site, « Préparer une dilution isotopique » sur l'accueil ou « Dilution isotopique » dans « Analyser », donne la masse de spike à ajouter,
 l'erreur qui en résulte, puis la teneur de chaque échantillon. 29 éléments, avec le blanc et les échantillons radiogéniques.
-Le rapport mesuré doit déjà être corrigé du biais de masse et des interférences. Dans Python :
+Le rapport mesuré doit déjà être corrigé des interférences. Le biais de masse est corrigé si tu donnes le même rapport mesuré sur un
+standard sans spike. La teneur du spike peut venir de mélanges avec une solution connue. Dans Python :
 
 ```python
 from geochem import spike
@@ -447,6 +448,22 @@ from geochem import spike
 own = spike.Spike("Sm", 149, 147, content=1.0, tracer_share=97, reference_share=0.3)   # µg de Sm par g de solution, % des atomes
 spike.plan(own, ppm=4.2, sample=0.1)                       # la dose, le rapport du mélange, l'erreur multipliée par combien
 spike.contents(own, [["GR-1", 0.1002, 0.3518, 2.8514, 0.02]])      # nom, g, g de spike, rapport mesuré, son erreur (%, 2σ)
+spike.calibrate(own, 2.0, [["M1", 0.5012, 0.4023, 5.8721, 0.02]])   # la teneur du spike, d'après une solution à 2,0 µg/g
+spike.bias(own, measured=0.9404)                           # par quoi multiplier les rapports, d'après un standard sans spike
+```
+
+**Double spike.** Avec deux isotopes ajoutés et quatre mesurés, le calcul sépare le fractionnement de l'échantillon de celui de
+l'instrument (loi exponentielle, Rudge et al. 2009). Le site donne la part de spike à viser, δ contre ton standard, et les meilleures
+paires d'isotopes pour qui n'a pas encore de spike. 17 éléments.
+
+```python
+from geochem import doublespike
+
+own = doublespike.DoubleSpike("Fe", (56, 54, 57, 58), (2.5, 0.5, 52, 45))     # l'isotope sous la barre d'abord, % des atomes
+doublespike.plan(own)                                      # la part de spike à viser, l'erreur
+found = doublespike.invert(own, [0.06245, 0.49161, 0.42132])  # 54/56, 57/56, 58/56 mesurés
+doublespike.delta(found.natural, "Fe")                     # δ56Fe (‰) ; retire la moyenne de tes standards
+doublespike.best_pairs("Fe")                               # les meilleures paires d'isotopes purs
 ```
 
 ### Analyser tout le tableau
@@ -1464,7 +1481,8 @@ geochem/
   argon.py          Ar-Ar par paliers : plateau, isochrone inverse
   closure.py        températures de fermeture, refroidissement, âges à travers un cristal
   meteorites.py     Al-Mg, trois isotopes de l'oxygène, hydrogène et eau
-  spike.py          dilution isotopique : dose de spike, erreur, teneurs
+  spike.py          dilution isotopique : dose de spike, erreur, teneurs, étalonnage
+  doublespike.py    double spike : dose, erreur, fractionnement
   mantle.py         un basalte et son manteau : olivine perdue, pression et température de fusion
   style.py          style publication
   customize.py      couche de personnalisation fine
