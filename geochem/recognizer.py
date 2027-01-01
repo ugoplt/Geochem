@@ -11,7 +11,7 @@ import pandas as pd
 from pathlib import Path
 from dataclasses import dataclass, field, replace
 
-from . import instruments, results, uncertainty, workbook
+from . import instruments, layouts, results, uncertainty, workbook
 from .aliases import ALIASES, BEST_AGE, ISOTOPE_RATIOS, UPB_AGES, distance_factor, not_elements, other_than_u_pb, oxide_fraction, recognize, recognize_dataframe, recognize_level
 from .places import degrees
 from .from_elements import SHARES, oxides_of
@@ -793,6 +793,8 @@ def _read_csv_smart(path: Path) -> pd.DataFrame:
 
 
 _LEAD_RE, _UNDER_RE = re.compile(r"(?:20[67]pb|238u)\*?$"), re.compile(r"(?:23[58]u|20[467]pb)\*?$")
+# SQUID, of the ion probes: "206Pb/" above "238U"
+_OVER_RE, _BELOW_RE = re.compile(r"\(?(?:20[4678]pb|23[258]u)(?:\*|r)?\s*/$"), re.compile(r"(?:20[4678]pb|23[258]u|232th)(?:\*|r)?\)?$")
 _FOOTNOTE_RE = re.compile(r"(?<=pb|.u)\*?/[a-z]$", re.IGNORECASE)          # "206Pb/c": see the note c
 
 
@@ -829,6 +831,20 @@ def _join_split_names(rows: list) -> tuple[list, int | None]:
         width = range(len(top))
         if valued := _above_their_values(top, under):
             return [*rows[:i], valued, [None] * len(under), *rows[i + 2:]], i + 1
+        over = [k for k in width if _OVER_RE.match(text(top, k)) and _BELOW_RE.match(text(under, k))]
+        if len(over) > 1:
+            names = []
+            for k in width:
+                above, below = (str(row[k]).strip() if text(row, k) else "" for row in (top, under))
+                if k in over:
+                    name = re.sub(r"[*()\s]", "", above + below)
+                    total = next((title for j in range(k, 0, -1) if i and (title := text(rows[i - 1], j))), "").startswith("total")
+                    names.append(f"{name} age (Ma)" if dated(i, k) else f"Total {name}" if total else name)
+                elif not above and clean_text(below) == "r" and names[-1] and "±" in names[-1]:
+                    names.append("err. corr.")
+                else:
+                    names.append(f"{above} {below}".strip() or None)
+            return [*rows[:i], names, [None] * len(under), *rows[i + 2:]], i + 1
         cut = [k for k in width if _LEAD_RE.match(text(top, k)) and _UNDER_RE.match(text(under, k))]
         if len(cut) < 2:
             continue
@@ -883,6 +899,11 @@ def _ages_named_as_ratios(df: pd.DataFrame, mapping: dict) -> dict[str, str | No
             for raw in ratios if raw in ages or rank(raw) in ranks}
 
 
+def _holds_units(cells: pd.Series) -> bool:
+    cells = cells.dropna()
+    return len(cells) > 1 and not pd.api.types.is_numeric_dtype(cells) and cells.map(lambda v: isinstance(v, str) and parse_unit(v) is not None).mean() > 0.6
+
+
 def _maybe_transpose(df: pd.DataFrame) -> pd.DataFrame:
     """
     Detect a transposed table (elements as ROWS, samples as columns) and
@@ -897,7 +918,10 @@ def _maybe_transpose(df: pd.DataFrame) -> pd.DataFrame:
         t = df.set_index(df.columns[0]).T
         if not any(recognize(c) == "Sample" for c in t.columns):
             t.insert(0, "Sample", t.index.astype(str))
-        return t.set_axis(range(2, len(t) + 2), axis=0)      # the first column has the names
+        t = t.set_axis(range(2, len(t) + 2), axis=0)         # the first column has the names
+        # the column of the units, wherever it is, is the row under the names
+        units = next((k for k in range(1, df.shape[1]) if _holds_units(df.iloc[:, k])), 1)
+        return t.iloc[[units - 1, *(k for k in range(len(t)) if k != units - 1)]]
     return df
 
 
@@ -1101,7 +1125,8 @@ def _recognize_table(df: pd.DataFrame) -> RecognizedDataset:
         notes.append(note)
     if refused := df.attrs.pop("refused", 0):
         notes.append(f"{refused} analyse{'s' * (refused > 1)} sous un titre « Rejected », rejetée{'s' * (refused > 1)} par les auteurs : laissée{'s' * (refused > 1)} de côté")
-    df = _errors_apart(_clean_frame(df))
+    df, under = layouts.errors_under(_unique_names(df.dropna(axis=1, how="all")))
+    df, notes = _errors_apart(_clean_frame(df)), notes + under
     mapping = recognize_dataframe(df)
     mapping |= _ages_named_as_ratios(df, mapping) | dict.fromkeys(strangers := not_elements(df.columns))
     if instruments.is_chromatography(df):                   # the height of a peak, not of a bed
